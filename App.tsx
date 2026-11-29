@@ -5,7 +5,10 @@ import { StatusBar } from 'expo-status-bar';
 
 import './src/i18n';
 import { configureGoogle } from './src/lib/auth';
+import { getDb } from './src/db';
 import { supabase } from './src/lib/supabase';
+import { restoreIfNeeded } from './src/sync/engine';
+import { supabaseRemote } from './src/sync/supabaseRemote';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
 
@@ -21,6 +24,27 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
   const manualSignOut = useRef(false);
+  // Which user's data has been loaded from Supabase (first sign-in on this phone).
+  const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
+  const userId = session?.user.id ?? null;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void (async () => {
+      let ok = false;
+      try {
+        const db = await getDb();
+        ok = (await restoreIfNeeded(db, supabaseRemote, userId)).ok;
+      } catch {
+        ok = false;
+      }
+      if (active) setRestored({ userId, ok });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -42,11 +66,13 @@ export default function App() {
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar style="auto" />
-      {!ready ? (
+      {!ready || (session && restored?.userId !== userId) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
         <HomeScreen
           name={displayName(session)}
+          userId={session.user.id}
+          restoreFailed={restored?.ok === false}
           onBeforeSignOut={() => {
             manualSignOut.current = true;
           }}

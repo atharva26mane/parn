@@ -1,0 +1,177 @@
+import { addLog, deleteLog, editLog, listLogsForDay } from '../db/logs';
+import { getProfile, saveProfile } from '../db/profile';
+import { pendingCount } from '../db/queue';
+import { createTestDb } from '../db/testDb';
+import type { Db, SyncTable } from '../db/types';
+import { getSyncStatus, pull, pushPending, restoreIfNeeded, syncNow, type Remote, type RemoteRow } from './engine';
+
+jest.mock('../lib/id', () => {
+  let n = 0;
+  return { newId: () => `id-${++n}` };
+});
+
+const U = 'user-a';
+const NOW = new Date(2026, 10, 29, 12, 0);
+const at = (s: number) => new Date(NOW.getTime() + s * 1000);
+
+/** In-memory server with the same rules as the SQL migration: upsert by key, older updated_at never wins. */
+class FakeRemote implements Remote {
+  rows = new Map<string, Record<string, unknown>>();
+  calls: string[] = [];
+  failNext = 0;
+
+  private key(table: SyncTable, row: Record<string, unknown>) {
+    return `${table}:${String(table === 'profiles' ? row.user_id : row.id)}`;
+  }
+  async upsert(table: SyncTable, row: Record<string, unknown>) {
+    if (this.failNext > 0) {
+      this.failNext--;
+      throw new Error('network down');
+    }
+    const k = this.key(table, row);
+    const old = this.rows.get(k);
+    this.calls.push(`${k}@${String(row.updated_at)}`);
+    if (old && String(row.updated_at) < String(old.updated_at)) return;
+    this.rows.set(k, { ...row });
+  }
+  async fetchSince(table: SyncTable, userId: string, since: string | null): Promise<RemoteRow[]> {
+    return [...this.rows.entries()]
+      .filter(([k]) => k.startsWith(`${table}:`))
+      .map(([, r]) => r)
+      .filter((r) => r.user_id === userId && (!since || String(r.updated_at) >= since))
+      .sort((a, b) => String(a.updated_at).localeCompare(String(b.updated_at))) as RemoteRow[];
+  }
+}
+
+let db: Db;
+let remote: FakeRemote;
+beforeEach(async () => {
+  db = await createTestDb();
+  remote = new FakeRemote();
+});
+
+describe('push', () => {
+  it('offline: waiting count stays, nothing is lost; online: it drains to 0', async () => {
+    await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
+    remote.failNext = 1;
+    const res = await pushPending(db, remote, U);
+    expect(res.ok).toBe(false);
+    expect(await pendingCount(db, U)).toBe(1);
+    expect((await db.first<{ attempts: number }>('SELECT attempts FROM sync_queue'))?.attempts).toBe(1);
+
+    expect((await pushPending(db, remote, U)).ok).toBe(true);
+    expect(await pendingCount(db, U)).toBe(0);
+    expect(remote.rows.size).toBe(1);
+  });
+
+  it('pushes in order and stops at the first failure', async () => {
+    const log = await addLog(db, U, { drinkType: 'water', amountMl: 250 }, at(0));
+    await editLog(db, U, log.id, { amountMl: 300 }, at(1));
+    await deleteLog(db, U, log.id, at(2));
+    await pushPending(db, remote, U);
+    expect(remote.calls.map((c) => c.split('@')[1])).toEqual([at(0), at(1), at(2)].map((d) => d.toISOString()));
+
+    remote = new FakeRemote();
+    await addLog(db, U, { drinkType: 'water', amountMl: 100 }, at(10));
+    await addLog(db, U, { drinkType: 'water', amountMl: 100 }, at(11));
+    remote.failNext = 1;
+    await pushPending(db, remote, U);
+    expect(await pendingCount(db, U)).toBe(2); // second item did not overtake the first
+  });
+
+  it('is repeat-safe: pushing the same change twice leaves one correct row', async () => {
+    const log = await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
+    const payload = (await db.first<{ payload: string }>('SELECT payload FROM sync_queue'))?.payload as string;
+    await pushPending(db, remote, U);
+    await remote.upsert('water_logs', JSON.parse(payload)); // same push again (e.g. app killed before queue delete)
+    expect(remote.rows.size).toBe(1);
+    expect(remote.rows.get(`water_logs:${log.id}`)?.amount_ml).toBe(250);
+  });
+
+  it('app killed mid-sync: the item is still queued and the next sync finishes it', async () => {
+    await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
+    // Server accepted, but the phone died before the queue row was deleted.
+    const item = await db.first<{ payload: string }>('SELECT payload FROM sync_queue');
+    await remote.upsert('water_logs', JSON.parse(item?.payload as string));
+    expect(await pendingCount(db, U)).toBe(1);
+    await pushPending(db, remote, U);
+    expect(await pendingCount(db, U)).toBe(0);
+    expect(remote.rows.size).toBe(1);
+  });
+});
+
+describe('pull and restore', () => {
+  it('restores a new phone from the server before any screen', async () => {
+    await addLog(db, U, { drinkType: 'chai', amountMl: 150, loggedAt: NOW }, NOW);
+    await saveProfile(db, U, { name: 'Asha', daily_goal_ml: 3000 }, NOW);
+    await syncNow(db, remote, U);
+
+    const phone2 = await createTestDb();
+    expect((await restoreIfNeeded(phone2, remote, U)).ok).toBe(true);
+    expect(await listLogsForDay(phone2, U, '2026-11-29')).toHaveLength(1);
+    expect((await getProfile(phone2, U))?.daily_goal_ml).toBe(3000);
+    expect(await pendingCount(phone2, U)).toBe(0); // pulled rows are not re-queued
+    expect((await getSyncStatus(phone2, U)).lastSyncAt).not.toBeNull();
+  });
+
+  it('restore reports failure instead of pretending, and retries later', async () => {
+    const bad: Remote = {
+      upsert: remote.upsert.bind(remote),
+      fetchSince: async () => {
+        throw new Error('offline');
+      },
+    };
+    expect((await restoreIfNeeded(db, bad, U)).ok).toBe(false);
+    expect((await restoreIfNeeded(db, remote, U)).ok).toBe(true);
+  });
+
+  it('last change wins by updated_at', async () => {
+    const log = await addLog(db, U, { drinkType: 'water', amountMl: 250 }, at(0));
+    await syncNow(db, remote, U);
+    // Server copy is older than a newer local edit -> local stays.
+    await editLog(db, U, log.id, { amountMl: 400 }, at(100));
+    const stale = { ...(remote.rows.get(`water_logs:${log.id}`) as Record<string, unknown>), amount_ml: 111, updated_at: at(50).toISOString() };
+    remote.rows.set(`water_logs:${log.id}`, stale);
+    await pull(db, remote, U);
+    expect((await db.first<{ amount_ml: number }>('SELECT amount_ml FROM water_logs'))?.amount_ml).toBe(400);
+    // A newer server copy overwrites an older local row.
+    remote.rows.set(`water_logs:${log.id}`, { ...stale, amount_ml: 500, updated_at: at(200).toISOString() });
+    await pull(db, remote, U);
+    expect((await db.first<{ amount_ml: number }>('SELECT amount_ml FROM water_logs'))?.amount_ml).toBe(500);
+  });
+
+  it('accepts server timestamps in +00:00 form', async () => {
+    remote.rows.set('water_logs:s1', {
+      id: 's1',
+      user_id: U,
+      drink_type: 'water',
+      amount_ml: 200,
+      logged_at: '2026-11-29T06:30:00+00:00',
+      created_at: '2026-11-29T06:30:00+00:00',
+      updated_at: '2026-11-29T06:30:00+00:00',
+      deleted_at: null,
+    });
+    expect((await pull(db, remote, U)).ok).toBe(true);
+    expect((await db.first<{ logged_at: string }>('SELECT logged_at FROM water_logs'))?.logged_at).toBe('2026-11-29T06:30:00.000Z');
+  });
+
+  it('two users on one phone never see each other after sign-out/sign-in', async () => {
+    await addLog(db, U, { drinkType: 'water', amountMl: 250, loggedAt: NOW }, NOW);
+    await syncNow(db, remote, U);
+    await restoreIfNeeded(db, remote, 'user-b');
+    expect(await listLogsForDay(db, 'user-b', '2026-11-29')).toHaveLength(0);
+    expect(await pendingCount(db, 'user-b')).toBe(0);
+  });
+});
+
+describe('status', () => {
+  it('exposes pending count and last sync time', async () => {
+    expect(await getSyncStatus(db, U)).toEqual({ pending: 0, lastSyncAt: null });
+    await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
+    expect((await getSyncStatus(db, U)).pending).toBe(1);
+    await syncNow(db, remote, U);
+    const s = await getSyncStatus(db, U);
+    expect(s.pending).toBe(0);
+    expect(s.lastSyncAt).not.toBeNull();
+  });
+});

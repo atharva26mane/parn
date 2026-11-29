@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Parn", "tagline": "A little care, every day." },
+  "app": {
+    "name": "Parn",
+    "tagline": "A little care, every day."
+  },
   "signIn": {
     "title": "Welcome to Parn",
     "button": "Sign in with Google",
@@ -14,9 +17,17 @@
   "home": {
     "hello": "Hello, {{name}}",
     "signOut": "Sign out",
-    "savedItems": "Saved items on this phone: {{count}}",
-    "addTestItem": "Add test item",
-    "offlineBanner": "You are offline. Showing saved data."
+    "savedItems": "Logs on this phone: {{count}}",
+    "addTestItem": "Add 250 ml water (debug)",
+    "offlineBanner": "You are offline. Showing saved data.",
+    "pending": "Waiting to sync: {{count}}",
+    "lastSync": "Last sync: {{time}}",
+    "never": "never",
+    "syncNow": "Sync now",
+    "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
+    "restoreFailed": "Could not load your saved data. Check your internet and sync again."
   },
-  "common": { "loading": "Loading…" }
+  "common": {
+    "loading": "Loading…"
+  }
 }

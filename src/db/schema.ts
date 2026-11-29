@@ -1,0 +1,56 @@
+import type { Db } from './types';
+
+const SCHEMA_VERSION = 1;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS profile (
+  user_id TEXT PRIMARY KEY NOT NULL,
+  name TEXT,
+  age INTEGER,
+  language TEXT NOT NULL DEFAULT 'en',
+  wake_time TEXT,
+  sleep_time TEXT,
+  daily_goal_ml INTEGER NOT NULL DEFAULT 2500,
+  preferred_unit TEXT NOT NULL DEFAULT 'ml',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS water_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  drink_type TEXT NOT NULL,
+  amount_ml INTEGER NOT NULL CHECK (amount_ml > 0),
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_water_logs_user_logged ON water_logs (user_id, logged_at);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sync_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_queue_user ON sync_queue (user_id, id);
+`;
+
+export async function migrate(db: Db): Promise<void> {
+  const row = await db.first<{ user_version: number }>('PRAGMA user_version');
+  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+  await db.transaction(async (tx) => {
+    await tx.exec(SCHEMA);
+    await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  });
+}
