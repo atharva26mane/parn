@@ -27,7 +27,14 @@
     "syncError": "सिंकमध्ये अडचण: {{message}}. तुमच्या नोंदी या फोनवर सुरक्षित आहेत.",
     "restoreFailed": "तुमचा जतन केलेला डेटा लोड होऊ शकला नाही. इंटरनेट तपासा आणि पुन्हा सिंक करा."
   },
+  "tabs": { "home": "मुख्यपृष्ठ", "history": "इतिहास", "settings": "सेटिंग्ज" },
+  "add": { "open": "जोडा", "title": "जोडा", "placeholder": "नोंदणी लवकरच येथे उपलब्ध होईल.", "close": "बंद करा" },
+  "history": { "title": "इतिहास", "empty": "तुमचा इतिहास येथे दिसेल." },
+  "sync": { "synced": "सिंक झाले", "waiting": "प्रतीक्षेत", "offline": "ऑफलाइन", "status": "सिंक स्थिती: {{status}}", "detail": "{{status}}. सिंकची प्रतीक्षा: {{count}}. शेवटचे सिंक: {{time}}" },
+  "settings": { "title": "सेटिंग्ज", "search": "सेटिंग्ज शोधा", "noResults": "सेटिंग्ज सापडल्या नाहीत.", "sections": { "language": "भाषा", "look": "दृश्य", "account": "खाते", "about": "माहिती" }, "language": "भाषा", "languageHelp": "इंग्रजी, हिंदी किंवा मराठी निवडा.", "theme": "थीम", "themeHelp": "फोननुसार, लाइट किंवा डार्क निवडा.", "contrast": "उच्च कॉन्ट्रास्ट", "contrastHelp": "सहज वाचण्यासाठी कॉन्ट्रास्ट वाढवा.", "textSize": "मजकूर आकार", "textSizeHelp": "अॅपमधील मजकूर मोठा करा.", "signOut": "साइन आउट", "signOutHelp": "या फोनमधून साइन आउट करा.", "about": "Parn विषयी", "aboutHelp": "दररोज, स्वतःची थोडी काळजी.", "themeValues": { "system": "फोननुसार", "light": "लाइट", "dark": "डार्क" }, "textValues": { "normal": "सामान्य", "large": "मोठा", "extraLarge": "खूप मोठा" } },
   "common": {
-    "loading": "लोड होत आहे…"
+    "loading": "लोड होत आहे…",
+    "on": "चालू",
+    "off": "बंद"
   }
 }
