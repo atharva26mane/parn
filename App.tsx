@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import './src/i18n';
 import { configureGoogle } from './src/lib/auth';
@@ -9,8 +10,9 @@ import { getDb } from './src/db';
 import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
-import { HomeScreen } from './src/screens/HomeScreen';
 import { SignInScreen } from './src/screens/SignInScreen';
+import { PreferencesProvider } from './src/theme';
+import { AppTabs } from './src/navigation/AppTabs';
 
 configureGoogle();
 
@@ -64,23 +66,25 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaProvider>
+      <View style={styles.root}>
       <StatusBar style="auto" />
       {!ready || (session && restored?.userId !== userId) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
-        <HomeScreen
+        <PreferencesProvider userId={session.user.id}><AppTabs
           name={displayName(session)}
           userId={session.user.id}
           restoreFailed={restored?.ok === false}
           onBeforeSignOut={() => {
             manualSignOut.current = true;
           }}
-        />
+        /></PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} />
       )}
-    </SafeAreaView>
+      </View>
+    </SafeAreaProvider>
   );
 }
 

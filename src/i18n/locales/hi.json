@@ -27,7 +27,14 @@
     "syncError": "सिंक में समस्या: {{message}}। आपके लॉग इस फ़ोन पर सुरक्षित हैं।",
     "restoreFailed": "आपका सहेजा हुआ डेटा लोड नहीं हो सका। इंटरनेट जाँचें और फिर सिंक करें।"
   },
+  "tabs": { "home": "होम", "history": "इतिहास", "settings": "सेटिंग्स" },
+  "add": { "open": "जोड़ें", "title": "जोड़ें", "placeholder": "लॉगिंग जल्द ही यहाँ उपलब्ध होगी।", "close": "बंद करें" },
+  "history": { "title": "इतिहास", "empty": "आपका इतिहास यहाँ दिखाई देगा।" },
+  "sync": { "synced": "सिंक हो गया", "waiting": "प्रतीक्षा में", "offline": "ऑफ़लाइन", "status": "सिंक स्थिति: {{status}}", "detail": "{{status}}। सिंक की प्रतीक्षा: {{count}}। आख़िरी सिंक: {{time}}" },
+  "settings": { "title": "सेटिंग्स", "search": "सेटिंग्स खोजें", "noResults": "कोई सेटिंग नहीं मिली।", "sections": { "language": "भाषा", "look": "रूप", "account": "खाता", "about": "जानकारी" }, "language": "भाषा", "languageHelp": "अंग्रेज़ी, हिंदी या मराठी चुनें।", "theme": "थीम", "themeHelp": "फ़ोन, लाइट या डार्क थीम चुनें।", "contrast": "उच्च कंट्रास्ट", "contrastHelp": "आसानी से पढ़ने के लिए कंट्रास्ट बढ़ाएँ।", "textSize": "टेक्स्ट आकार", "textSizeHelp": "ऐप में टेक्स्ट बड़ा करें।", "signOut": "साइन आउट", "signOutHelp": "इस फ़ोन से साइन आउट करें।", "about": "Parn के बारे में", "aboutHelp": "हर दिन, थोड़ी अपनी देखभाल।", "themeValues": { "system": "फ़ोन के अनुसार", "light": "लाइट", "dark": "डार्क" }, "textValues": { "normal": "सामान्य", "large": "बड़ा", "extraLarge": "बहुत बड़ा" } },
   "common": {
-    "loading": "लोड हो रहा है…"
+    "loading": "लोड हो रहा है…",
+    "on": "चालू",
+    "off": "बंद"
   }
 }

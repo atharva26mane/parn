@@ -27,7 +27,14 @@
     "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
     "restoreFailed": "Could not load your saved data. Check your internet and sync again."
   },
+  "tabs": { "home": "Home", "history": "History", "settings": "Settings" },
+  "add": { "open": "Add", "title": "Add", "placeholder": "Logging will be available here soon.", "close": "Close" },
+  "history": { "title": "History", "empty": "Your history will appear here." },
+  "sync": { "synced": "Synced", "waiting": "Waiting", "offline": "Offline", "status": "Sync status: {{status}}", "detail": "{{status}}. Waiting to sync: {{count}}. Last sync: {{time}}" },
+  "settings": { "title": "Settings", "search": "Search settings", "noResults": "No settings found.", "sections": { "language": "Language", "look": "Look", "account": "Account", "about": "About" }, "language": "Language", "languageHelp": "Choose English, Hindi, or Marathi.", "theme": "Theme", "themeHelp": "Follow your phone, light, or dark.", "contrast": "High contrast", "contrastHelp": "Increase contrast for easier reading.", "textSize": "Text size", "textSizeHelp": "Make text larger in the app.", "signOut": "Sign out", "signOutHelp": "Sign out of this phone.", "about": "About Parn", "aboutHelp": "A little care, every day.", "themeValues": { "system": "Follow phone", "light": "Light", "dark": "Dark" }, "textValues": { "normal": "Normal", "large": "Large", "extraLarge": "Extra large" } },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "on": "On",
+    "off": "Off"
   }
 }
