@@ -1,0 +1,22 @@
+{
+  "app": { "name": "Parn", "tagline": "A little care, every day." },
+  "signIn": {
+    "title": "Welcome to Parn",
+    "button": "Sign in with Google",
+    "language": "Language",
+    "cancelled": "Sign-in was cancelled. You can try again.",
+    "denied": "Google sign-in was not allowed. Please try again.",
+    "offline": "No internet. Please connect to sign in.",
+    "failed": "Something went wrong while signing in. Please try again.",
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "notConfigured": "App is not configured. Missing sign-in settings."
+  },
+  "home": {
+    "hello": "Hello, {{name}}",
+    "signOut": "Sign out",
+    "savedItems": "Saved items on this phone: {{count}}",
+    "addTestItem": "Add test item",
+    "offlineBanner": "You are offline. Showing saved data."
+  },
+  "common": { "loading": "Loading…" }
+}
