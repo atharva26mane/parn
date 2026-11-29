@@ -9,3 +9,5 @@ android/app/build/
 .env.*
 !.env.example
 .DS_Store
+android/
+ios/
