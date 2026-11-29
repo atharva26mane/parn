@@ -7,12 +7,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import './src/i18n';
 import { configureGoogle } from './src/lib/auth';
 import { getDb } from './src/db';
+import { getOnboardingStep } from './src/db/onboarding';
 import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
+import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
 
 configureGoogle();
 
@@ -28,6 +30,7 @@ export default function App() {
   const manualSignOut = useRef(false);
   // Which user's data has been loaded from Supabase (first sign-in on this phone).
   const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
+  const [onboardingStep, setOnboardingStep] = useState<{ userId: string; step: number | null } | null>(null);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
@@ -47,6 +50,15 @@ export default function App() {
       active = false;
     };
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId || restored?.userId !== userId) return;
+    let active = true;
+    void getDb().then((db) => getOnboardingStep(db, userId)).then((step) => {
+      if (active) setOnboardingStep({ userId, step });
+    });
+    return () => { active = false; };
+  }, [restored?.userId, userId]);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -69,17 +81,22 @@ export default function App() {
     <SafeAreaProvider>
       <View style={styles.root}>
       <StatusBar style="auto" />
-      {!ready || (session && restored?.userId !== userId) ? (
+      {!ready || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
-        <PreferencesProvider userId={session.user.id}><AppTabs
-          name={displayName(session)}
+        <PreferencesProvider userId={session.user.id}>{onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
-          restoreFailed={restored?.ok === false}
-          onBeforeSignOut={() => {
-            manualSignOut.current = true;
-          }}
-        /></PreferencesProvider>
+          googleName={displayName(session)}
+          initialStep={onboardingStep?.step ?? 0}
+          onDone={() => setOnboardingStep({ userId: session.user.id, step: null })}
+        /> : <AppTabs
+            name={displayName(session)}
+            userId={session.user.id}
+            restoreFailed={restored?.ok === false}
+            onBeforeSignOut={() => {
+              manualSignOut.current = true;
+            }}
+          />}</PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} />
       )}
