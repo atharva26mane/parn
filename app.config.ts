@@ -19,7 +19,8 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-localization',
-    'expo-sqlite',
+    ['expo-sqlite', { useSQLCipher: true }],
+    'expo-secure-store',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
     ['@react-native-google-signin/google-signin'],
   ],
