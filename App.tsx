@@ -15,7 +15,8 @@ import { SignInScreen } from './src/screens/SignInScreen';
 import { clearWidget } from './src/widget/refresh';
 import { writeLastTap } from './src/widget/diagnostics';
 import { isLogNextLink } from './src/widget/link';
-import { dropPendingLink, onWidgetLink } from './src/widget/linkInbox';
+import { dropPendingLink, onWidgetLink, takePendingLink } from './src/widget/linkInbox';
+import { rejectPendingWidgetLink } from './src/widget/readiness';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
@@ -71,12 +72,19 @@ export default function App() {
     ready2.current = { signedIn: !!userId, onboarded: isOnboarded };
   }, [userId, isOnboarded]);
   useEffect(() => {
-    return onWidgetLink((url) => {
-      if (!isLogNextLink(url) || ready2.current.onboarded) return;
-      dropPendingLink(); // not ready to log: never log this old tap later, after sign-in
+    // A cold widget launch arrives before auth and onboarding restore. Do not discard it
+    // until those asynchronous states are known; AppTabs will consume it once ready.
+    const authResolved = ready && (!userId || onboardingStep?.userId === userId);
+    if (!rejectPendingWidgetLink(authResolved, !!userId, isOnboarded)) return;
+    const rejectIfUnready = (url: string) => {
+      if (!isLogNextLink(url)) return;
+      dropPendingLink(); // signed out/onboarding: never log this old tap later, after sign-in
       void writeLastTap({ at: Date.now(), result: 'opened', reason: ready2.current.signedIn ? 'onboarding' : 'signed_out' });
-    });
-  }, []);
+    };
+    const waiting = takePendingLink();
+    if (waiting) rejectIfUnready(waiting);
+    return onWidgetLink(rejectIfUnready);
+  }, [isOnboarded, onboardingStep?.userId, ready, userId]);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
