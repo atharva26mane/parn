@@ -6,7 +6,7 @@ import { loadPlanInputs } from '../lib/planData';
 import { buildPlan } from '../plan/engine';
 import { buildSnapshot } from './snapshot';
 import { clearSnapshot, readSnapshot, writeSnapshot } from './store';
-import { renderWaterWidget, WIDGET_NAMES, type WidgetSize } from './WaterWidget';
+import { safeWidget, WIDGET_NAMES, type WidgetSize } from './WaterWidget';
 import { resolveView } from './state';
 
 /** Redraws every widget on the home screen from the saved snapshot. Cheap; never opens the database. */
@@ -15,7 +15,7 @@ export async function redrawWidgets(): Promise<void> {
   const now = new Date();
   const t = i18n.getFixedT(snapshot?.k ?? 'en');
   const view = resolveView(snapshot, now);
-  await Promise.all((Object.keys(WIDGET_NAMES) as WidgetSize[]).map((size) => requestWidgetUpdate({ widgetName: WIDGET_NAMES[size], renderWidget: () => renderWaterWidget(view, size, t) }).catch(() => undefined)));
+  await Promise.all((Object.keys(WIDGET_NAMES) as WidgetSize[]).map((size) => requestWidgetUpdate({ widgetName: WIDGET_NAMES[size], renderWidget: () => safeWidget(view, size, t) }).catch(() => undefined)));
 }
 
 /** Writes a fresh snapshot for this user, then redraws. Safe to call as often as needed. */

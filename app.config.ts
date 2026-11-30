@@ -31,9 +31,9 @@ const config: ExpoConfig = {
       'react-native-android-widget',
       {
         widgets: [
-      { name: 'ParnWaterSmall', label: 'Parn water (rsmall)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
-      { name: 'ParnWaterMedium', label: 'Parn water (rmedium)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
-      { name: 'ParnWaterLarge', label: 'Parn water (rlarge)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 3, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterSmall', label: 'Parn water', description: "Small, 2x2: today's water and a one-tap add button.", previewImage: './assets/widget-preview-small.png', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterMedium', label: 'Parn water', description: "Medium, 4x2: today's water, the next sip and a one-tap add button.", previewImage: './assets/widget-preview-medium.png', minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterLarge', label: 'Parn water', description: "Large, 4x3: today's water, the next sip, your last three logs and a one-tap add button.", previewImage: './assets/widget-preview-large.png', minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 3, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
         ],
       },
     ],
