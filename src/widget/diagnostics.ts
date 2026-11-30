@@ -4,8 +4,17 @@ import * as SecureStore from 'expo-secure-store';
 // no amounts, no user id, no health data.
 const KEY = 'parn_widget_last_tap';
 export type TapResult = 'logged' | 'opened' | 'failed';
-export type TapReason = 'saved' | 'already_logged' | 'stale' | 'bad_link' | 'save_failed' | 'signed_out' | 'onboarding';
+export type TapReason = 'saved' | 'already_logged' | 'stale' | 'bad_link' | 'save_failed' | 'signed_out' | 'onboarding' | 'received' | 'open_only';
 export type LastTap = { at: number; result: TapResult; reason: TapReason };
+
+const listeners = new Set<() => void>();
+/** Settings listens here so the line updates while the screen is already open. */
+export function onLastTapChanged(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 export async function writeLastTap(tap: LastTap): Promise<void> {
   try {
@@ -13,6 +22,7 @@ export async function writeLastTap(tap: LastTap): Promise<void> {
   } catch {
     // Diagnostics must never break a tap.
   }
+  listeners.forEach((fn) => fn());
 }
 
 export async function readLastTap(): Promise<LastTap | null> {

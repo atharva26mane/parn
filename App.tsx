@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,7 +14,8 @@ import { supabaseRemote } from './src/sync/supabaseRemote';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { clearWidget } from './src/widget/refresh';
 import { writeLastTap } from './src/widget/diagnostics';
-import { isWidgetLink } from './src/widget/link';
+import { isLogNextLink } from './src/widget/link';
+import { dropPendingLink, onWidgetLink } from './src/widget/linkInbox';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
@@ -70,13 +71,11 @@ export default function App() {
     ready2.current = { signedIn: !!userId, onboarded: isOnboarded };
   }, [userId, isOnboarded]);
   useEffect(() => {
-    const note = (url: string | null | undefined) => {
-      if (!isWidgetLink(url) || ready2.current.onboarded) return;
+    return onWidgetLink((url) => {
+      if (!isLogNextLink(url) || ready2.current.onboarded) return;
+      dropPendingLink(); // not ready to log: never log this old tap later, after sign-in
       void writeLastTap({ at: Date.now(), result: 'opened', reason: ready2.current.signedIn ? 'onboarding' : 'signed_out' });
-    };
-    void Linking.getInitialURL().then(note);
-    const sub = Linking.addEventListener('url', ({ url }) => note(url));
-    return () => sub.remove();
+    });
   }, []);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGUAGES } from '../i18n';
 import type { TFunction } from 'i18next';
-import { readLastTap, type LastTap } from '../widget/diagnostics';
+import { onLastTapChanged, readLastTap, type LastTap } from '../widget/diagnostics';
 import { SettingRow } from '../components/SettingRow';
 import { SearchBar } from '../components/SearchBar';
 import { GoalSheet } from '../components/GoalSheet';
@@ -54,6 +54,12 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const [picker, setPicker] = useState<Picker>(null);
   const [remindersOn, setRemindersOn] = useState(true);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
+  // The Settings tab stays mounted, so keep the line current whenever a widget tap is recorded.
+  useEffect(() => {
+    const load = () => void readLastTap().then(setLastTap);
+    load();
+    return onLastTapChanged(load);
+  }, []);
   const [checkInOn, setCheckInOn] = useState(true);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);

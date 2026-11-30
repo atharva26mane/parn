@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { FlexWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import { darkPalette, lightPalette, type Palette } from '../theme/palettes';
-import { buildLogNextUrl } from './link';
+import { buildLogNextUrl, LINK_OPEN } from './link';
 import type { WidgetView } from './state';
 
 export type WidgetSize = 'small' | 'medium' | 'large';
@@ -55,11 +55,11 @@ function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: 
   }
   // Streak: reserved spot. Streaks are not built yet (task 09 rule 2).
   return (
-    <FlexWidget clickAction="OPEN_APP" accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>{top}</FlexWidget>
       <FlexWidget
-        clickAction={canLog ? 'OPEN_URI' : 'OPEN_APP'}
-        clickActionData={canLog ? { uri: logUri } : undefined}
+        clickAction="OPEN_URI"
+        clickActionData={{ uri: canLog ? logUri : LINK_OPEN }}
         accessibilityLabel={canLog ? t('widget.logNextA11y', { ml: snap?.n?.ml ?? 0 }) : t('widget.openA11y')}
         style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: c.primary, borderRadius: 22, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}
       >
@@ -82,7 +82,7 @@ export function renderWaterWidget(view: WidgetView, size: WidgetSize, t: TFuncti
 /** The simplest possible widget: one line of plain text. Used when anything else fails, so the widget is never blank. */
 export function fallbackWidget(text: string, t: TFunction): Representation {
   const one = (c: Colors) => (
-    <FlexWidget clickAction="OPEN_APP" accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, justifyContent: 'center', alignItems: 'center' }}>
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, justifyContent: 'center', alignItems: 'center' }}>
       <TextWidget text={text} style={{ fontSize: 15, fontWeight: '700', color: c.text }} maxLines={4} />
     </FlexWidget>
   );

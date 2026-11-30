@@ -8,6 +8,9 @@ import { STALE_MS } from './state';
 // The widget's "Log next sip" button opens the app with this link. The app logs the sip, then shows the normal undo.
 // (A background tap needs Android to start the app's process and a work job; that cannot be guaranteed on every phone.)
 export const LINK_PREFIX = 'parn://widget/log-next';
+/** Every other widget tap (body, or the button when there is no sip to log) opens the app with this link, so each tap leaves a line in "Last widget tap". */
+export const LINK_OPEN = 'parn://widget/open';
+export const WIDGET_LINK_ROOT = 'parn://widget/';
 const SLOT = /^water:\d{4}-\d{2}-\d{2}:\d{4}$/;
 
 export type LinkParts = { slot: string; ml: number; at: number };
@@ -16,7 +19,8 @@ export function buildLogNextUrl(parts: LinkParts): string {
   return `${LINK_PREFIX}?slot=${encodeURIComponent(parts.slot)}&ml=${parts.ml}&at=${parts.at}`;
 }
 
-export const isWidgetLink = (url: string | null | undefined): url is string => typeof url === 'string' && url.startsWith(LINK_PREFIX);
+export const isWidgetLink = (url: string | null | undefined): url is string => typeof url === 'string' && url.startsWith(WIDGET_LINK_ROOT);
+export const isLogNextLink = (url: string): boolean => url.startsWith(LINK_PREFIX);
 
 /** Null when the link is damaged. Only checks the shape; staleness is checked when it is used. */
 export function parseLogNextUrl(url: string): LinkParts | null {

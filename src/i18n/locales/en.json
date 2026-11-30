@@ -413,7 +413,9 @@
         "bad_link": "unreadable tap",
         "save_failed": "could not save",
         "signed_out": "not signed in",
-        "onboarding": "setup not finished"
+        "onboarding": "setup not finished",
+        "received": "tap received, waiting to log",
+        "open_only": "opened Parn only"
       }
     },
     "notice": {

@@ -73,3 +73,26 @@ describe('the widget always draws something visible', () => {
     expect(drawn(fallbackWidget('x', t)).light).toEqual(['x']);
   });
 });
+
+describe('every widget tap carries a link, so it can always be recorded', () => {
+  type Node = { props: { clickAction?: string; clickActionData?: { uri?: string } }; children?: Node[] };
+  const clicks = (n: Node): { action?: string; uri?: string }[] => [...(n.props?.clickAction ? [{ action: n.props.clickAction, uri: n.props.clickActionData?.uri }] : []), ...(n.children ?? []).flatMap((c) => clicks(c))];
+
+  it('normal: body opens the app link, the button carries the "Log next sip" link for the planned sip', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 2, 10, 10, 30) });
+    const s = snapAt(new Date(2026, 2, 10, 10, 0));
+    stored(encodeSnapshot(s));
+    const found = clicks(buildWidgetTree((await representationFor(WIDGET_NAMES.medium)).dark) as unknown as Node);
+    expect(found.every((c) => c.action === 'OPEN_URI')).toBe(true);
+    expect(found.map((c) => c.uri)).toContain('parn://widget/open');
+    expect(found.map((c) => c.uri)).toContain(`parn://widget/log-next?slot=${encodeURIComponent(s.n!.slot)}&ml=${s.n!.ml}&at=${s.at}`);
+    jest.useRealTimers();
+  });
+
+  it('no sip to log (no snapshot, stale): no log link anywhere, only the open link', async () => {
+    stored(null);
+    const found = clicks(buildWidgetTree((await representationFor(WIDGET_NAMES.small)).light) as unknown as Node);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((c) => c.uri === 'parn://widget/open')).toBe(true);
+  });
+});
