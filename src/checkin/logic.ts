@@ -13,14 +13,16 @@ export type OpenInputs = {
   enabled: boolean;
   /** Today's row, if any (today = 4 AM day rule). */
   today: Pick<CheckIn, 'status'> | null;
+  /** The user closed the auto-opened check-in (Android back) since the app was started. Only a cold start clears this. */
+  dismissedThisSession?: boolean;
 };
 
 /**
  * Opens on its own only when: switched on, not done or skipped today, at or after wake time and before sleep time.
  * "Today" follows the 4 AM day rule, so opening the app at 2 AM still belongs to yesterday's day.
  */
-export function shouldOpenCheckIn({ now, wake, sleep, enabled, today }: OpenInputs): boolean {
-  if (!enabled) return false;
+export function shouldOpenCheckIn({ now, wake, sleep, enabled, today, dismissedThisSession = false }: OpenInputs): boolean {
+  if (!enabled || dismissedThisSession) return false;
   if (today && today.status !== 'in_progress') return false;
   const { wakeAt, sleepAt } = scheduleFor(now, { wake, sleep, goalMl: 1, slotMinutes: 60, stopHours: 1 } as PlanSettings);
   return now.getTime() >= wakeAt.getTime() && now.getTime() < sleepAt.getTime();
@@ -52,3 +54,9 @@ export function summarize(row: CheckIn | null): Summary {
   if (row.status === 'skipped') return { kind: 'skipped' };
   return { kind: 'done', sleep: row.sleep_quality, wakeups: row.night_wakeups, breakfast: row.breakfast, energy: row.energy };
 }
+
+// Lives in memory only, so it resets on a cold app start and survives coming back to the foreground.
+let dismissed = false;
+export const markCheckInDismissed = (): void => { dismissed = true; };
+export const isCheckInDismissed = (): boolean => dismissed;
+export const resetCheckInDismissed = (): void => { dismissed = false; };

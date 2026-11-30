@@ -1,4 +1,4 @@
-import { dayPart, firstUnanswered, shouldOpenCheckIn, summarize } from './logic';
+import { dayPart, isCheckInDismissed, markCheckInDismissed, resetCheckInDismissed, firstUnanswered, shouldOpenCheckIn, summarize } from './logic';
 import type { CheckIn } from '../db/types';
 
 const base = { wake: '06:30', sleep: '23:00', enabled: true, today: null };
@@ -27,6 +27,23 @@ describe('when the check-in opens', () => {
     expect(shouldOpenCheckIn({ ...base, now: at(9), today: { status: 'done' } })).toBe(false);
     expect(shouldOpenCheckIn({ ...base, now: at(9), today: { status: 'skipped' } })).toBe(false);
     expect(shouldOpenCheckIn({ ...base, now: at(9), today: { status: 'in_progress' } })).toBe(true);
+  });
+});
+
+describe('closing with the back button', () => {
+  afterEach(resetCheckInDismissed);
+  it('stays closed on foreground return, even with no row saved', () => {
+    const inputs = { ...base, now: at(9), today: null };
+    expect(shouldOpenCheckIn({ ...inputs, dismissedThisSession: isCheckInDismissed() })).toBe(true);
+    markCheckInDismissed();
+    expect(shouldOpenCheckIn({ ...inputs, dismissedThisSession: isCheckInDismissed() })).toBe(false);
+    expect(shouldOpenCheckIn({ ...inputs, now: at(15), dismissedThisSession: isCheckInDismissed() })).toBe(false);
+  });
+  it('a cold start (flag reset) opens it again if not skipped or finished', () => {
+    markCheckInDismissed();
+    resetCheckInDismissed();
+    expect(shouldOpenCheckIn({ ...base, now: at(9), today: { status: 'in_progress' }, dismissedThisSession: isCheckInDismissed() })).toBe(true);
+    expect(shouldOpenCheckIn({ ...base, now: at(9), today: { status: 'skipped' }, dismissedThisSession: isCheckInDismissed() })).toBe(false);
   });
 });
 

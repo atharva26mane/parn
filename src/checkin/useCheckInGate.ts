@@ -3,13 +3,13 @@ import { AppState } from 'react-native';
 import { getCheckIn, getDb, getProfile } from '../db';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { useTodayKey } from '../lib/useTodayKey';
-import { shouldOpenCheckIn, todayKey } from './logic';
+import { isCheckInDismissed, markCheckInDismissed, shouldOpenCheckIn, todayKey } from './logic';
 import { getCheckInEnabled } from './prefs';
 
 /**
  * True when the check-in should be showing by itself: on app open and each time the app comes back,
  * once wake time has passed and before sleep time, if today's check-in is not done or skipped.
- * `dismiss` hides it for now; skipping or finishing writes a row, so it is not asked again that day.
+ * `close` (Android back) hides it until the next cold start; skipping or finishing writes a row, so it is not asked again that day.
  */
 export function useCheckInGate(userId: string): { open: boolean; close: () => void } {
   const [open, setOpen] = useState(false);
@@ -29,6 +29,7 @@ export function useCheckInGate(userId: string): { open: boolean; close: () => vo
           sleep: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP,
           enabled: await getCheckInEnabled(db, userId),
           today,
+          dismissedThisSession: isCheckInDismissed(),
         });
         if (active && should) setOpen(true);
       } catch {
@@ -45,5 +46,8 @@ export function useCheckInGate(userId: string): { open: boolean; close: () => vo
     };
   }, [userId, dayKeyNow]);
 
-  return { open, close: () => setOpen(false) };
+  return { open, close: () => {
+    markCheckInDismissed(); // back button: stay closed until the next cold start (skip and finish also write a row)
+    setOpen(false);
+  } };
 }
