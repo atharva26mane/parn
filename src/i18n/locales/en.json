@@ -64,7 +64,8 @@
       "look": "Look",
       "account": "Account",
       "about": "About",
-      "water": "Water"
+      "water": "Water",
+      "reminders": "Reminders"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -271,5 +272,33 @@
     "stopHelp": "No planned sips in this time before sleep",
     "stopValue": "{{hours}} h",
     "pickerTitle": "Choose a time"
+  },
+  "reminders": {
+    "channel": {
+      "name": "Water plan",
+      "description": "Reminders for your planned sips of water."
+    },
+    "actions": {
+      "done": "Done",
+      "snooze": "Snooze 15 min"
+    },
+    "notification": {
+      "body": "Time for a sip: {{ml}} ml"
+    },
+    "switch": {
+      "title": "Water reminders",
+      "help": "A reminder at each planned sip. They follow your water plan."
+    },
+    "test": {
+      "title": "Send test reminder",
+      "help": "Shows a reminder in about 5 seconds.",
+      "sent": "A test reminder will arrive in about 5 seconds.",
+      "body": "This is a test reminder."
+    },
+    "blocked": {
+      "title": "Reminders are off on this phone",
+      "body": "Android is not allowing notifications for Parn. Turn them on in Android settings to get reminders.",
+      "button": "Open notification settings"
+    }
   }
 }

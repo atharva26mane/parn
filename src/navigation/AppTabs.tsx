@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -10,19 +10,25 @@ import { SettingsScreen } from '../screens/SettingsScreen';
 import { AddSheet } from '../components/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
-import { useTheme } from '../theme';
+import { usePreferences, useTheme } from '../theme';
+import { useReminders } from '../reminders';
 const Tab = createBottomTabNavigator();
+const navigationRef = createNavigationContainerRef();
+// A tap on a reminder opens the Home tab, where the Next sip card is.
+const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 function TabBar({ state, navigation, userId, onLogged }: any) { const { t } = useTranslation(); const theme = useTheme(); const insets = useSafeAreaInsets(); const [addOpen, setAddOpen] = useState(false); const labels = [t('tabs.home'), t('tabs.history'), t('tabs.settings')]; return <><View style={[styles.bar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: insets.bottom }]}>{state.routes.slice(0, 2).map((route: any, index: number) => <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} accessibilityRole="tab" accessibilityState={{ selected: state.index === index }} accessibilityLabel={labels[index]} style={styles.tab}><Text style={{ color: state.index === index ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[index]}</Text></Pressable>)}<Pressable onPress={() => setAddOpen(true)} accessibilityRole="button" accessibilityLabel={t('add.open')} style={[styles.add, { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface }]}><Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('heading') }}>+</Text></Pressable><Pressable onPress={() => navigation.navigate('Settings')} accessibilityRole="tab" accessibilityState={{ selected: state.index === 2 }} accessibilityLabel={labels[2]} style={styles.tab}><Text style={{ color: state.index === 2 ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[2]}</Text></Pressable></View><AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={onLogged} /></>; }
 type Undo = LoggedResult & { key: number };
 
 export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; onBeforeSignOut: () => void }) {
   const theme = useTheme();
+  const { language } = usePreferences();
+  useReminders(userId, language, openHome);
   const [undo, setUndo] = useState<Undo | null>(null);
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
   const closeUndo = useCallback(() => setUndo(null), []);
   return (
     <>
-      <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
+      <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <TabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} onLogged={onLogged} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
