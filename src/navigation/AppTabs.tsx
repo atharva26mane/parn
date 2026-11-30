@@ -12,6 +12,8 @@ import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
 import { useReminders } from '../reminders';
+import { useCheckInGate } from '../checkin/useCheckInGate';
+import { CheckInScreen } from '../screens/CheckInScreen';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
@@ -23,6 +25,7 @@ export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name
   const theme = useTheme();
   const { language } = usePreferences();
   useReminders(userId, language, openHome);
+  const gate = useCheckInGate(userId);
   const [undo, setUndo] = useState<Undo | null>(null);
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
   const closeUndo = useCallback(() => setUndo(null), []);
@@ -32,9 +35,10 @@ export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name
         <Tab.Navigator tabBar={(props) => <TabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} onLogged={onLogged} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
-          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
+          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
+      <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </>
   );

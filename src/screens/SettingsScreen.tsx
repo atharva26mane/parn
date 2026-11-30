@@ -10,6 +10,9 @@ import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
 import { SwitchRow } from '../components/SwitchRow';
 import { PermissionCard } from '../components/PermissionCard';
+import { CheckInScreen } from './CheckInScreen';
+import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
+import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, savePlanPrefs, saveProfile } from '../db';
@@ -19,7 +22,7 @@ import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { cancelWaterReminders, emitRemindersChanged, getRemindersEnabled, sendTestReminder, setRemindersEnabled, useNotificationPermission } from '../reminders';
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
 
-type Props = { userId: string; onBeforeSignOut: () => void };
+type Props = { userId: string; name: string; onBeforeSignOut: () => void };
 type Item = { section: string; title: string; description: string; value?: string; switchValue?: boolean; onSwitch?: (next: boolean) => void; icon?: 'language' | 'look' | 'account'; action: () => void };
 type Picker = 'wake' | 'sleep' | null;
 
@@ -30,7 +33,7 @@ function toDate(hhmm: string): Date {
   return d;
 }
 
-export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
+export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -41,6 +44,9 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
   const [goalOpen, setGoalOpen] = useState(false);
   const [picker, setPicker] = useState<Picker>(null);
   const [remindersOn, setRemindersOn] = useState(true);
+  const [checkInOn, setCheckInOn] = useState(true);
+  const [listOpen, setListOpen] = useState(false);
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const notifications = useNotificationPermission();
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
 
@@ -48,6 +54,7 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     void getDb().then(async (db) => {
       setUnits(await getWaterUnits(db, userId));
       setRemindersOn(await getRemindersEnabled(db, userId));
+      setCheckInOn(await getCheckInEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -84,6 +91,11 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  async function toggleCheckIn(next: boolean) {
+    setCheckInOn(next);
+    await setCheckInEnabled(await getDb(), userId, next);
+  }
+
   const items = useMemo<Item[]>(() => [
     { section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') },
     { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
@@ -103,9 +115,12 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) },
     { section: 'reminders', title: t('reminders.switch.title'), description: t('reminders.switch.help'), switchValue: remindersOn, onSwitch: (next) => void toggleReminders(next), action: () => undefined },
     { section: 'reminders', title: t('reminders.test.title'), description: t('reminders.test.help'), action: () => void sendTestReminder(userId).then(() => Alert.alert(t('reminders.test.title'), t('reminders.test.sent'))) },
+    { section: 'reminders', title: t('scheduled.title'), description: t('scheduled.help'), action: () => setListOpen(true) },
+    { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
+    { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
@@ -113,7 +128,7 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
       <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
       <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
-      {['language', 'look', 'water', 'reminders', 'account', 'about'].map((section) => {
+      {['language', 'look', 'water', 'reminders', 'checkin', 'account', 'about'].map((section) => {
         const rows = filtered.filter((item) => item.section === section);
         return rows.length ? (
           <View key={section} style={styles.section}>
@@ -140,6 +155,8 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
         />
       ) : null}
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
+      <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
+      <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
       <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
     </ScrollView>
   );

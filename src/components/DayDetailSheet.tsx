@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canEdit, getDb, listLogsForDay, type WaterLog } from '../db';
+import { canEdit, getCheckIn, getDb, listLogsForDay, type CheckIn, type WaterLog } from '../db';
+import { summaryLine } from '../checkin/summaryText';
 import { useTheme } from '../theme';
 import { onWaterChanged } from '../lib/waterEvents';
 import { LogRow } from './LogRow';
@@ -18,6 +19,7 @@ export function DayDetailSheet({ dayKey, userId, goal, total, onClose, onChanged
   const [logs, setLogs] = useState<WaterLog[]>([]);
   const [editing, setEditing] = useState<WaterLog | null>(null);
   const [localTotal, setLocalTotal] = useState(total);
+  const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
 
   const load = useCallback(async () => {
     if (!dayKey) return;
@@ -25,6 +27,7 @@ export function DayDetailSheet({ dayKey, userId, goal, total, onClose, onChanged
     const rows = await listLogsForDay(db, userId, dayKey);
     setLogs([...rows].reverse());
     setLocalTotal(rows.reduce((sum, r) => sum + r.amount_ml, 0));
+    setCheckIn(await getCheckIn(db, userId, dayKey));
   }, [dayKey, userId]);
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export function DayDetailSheet({ dayKey, userId, goal, total, onClose, onChanged
 
   if (!dayKey) return null;
   const reached = localTotal >= goal;
+  const checkInText = summaryLine(t, checkIn);
 
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose}>
@@ -45,6 +49,7 @@ export function DayDetailSheet({ dayKey, userId, goal, total, onClose, onChanged
           </Text>
           <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.goal', { total: localTotal, goal })}</Text>
           <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption') }}>{reached ? t('water.goalReached') : t('history.goalNotReached')}</Text>
+          {checkInText ? <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{checkInText}</Text> : null}
           {logs.length === 0 ? (
             <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('history.noLogs')}</Text>
           ) : (
