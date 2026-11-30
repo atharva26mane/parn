@@ -14,8 +14,10 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs'];
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id' };
+const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins'];
+// check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins' };
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -49,7 +51,7 @@ export async function pushPending(db: Db, remote: Remote, userId: string): Promi
 async function applyRemote(tx: Db, table: SyncTable, userId: string, row: RemoteRow): Promise<void> {
   const remoteUpdated = iso(row.updated_at);
   const pk = PK[table];
-  const localTable = table === 'profiles' ? 'profile' : 'water_logs';
+  const localTable = LOCAL_TABLE[table];
   const local = await tx.first<{ updated_at: string }>(`SELECT updated_at FROM ${localTable} WHERE ${pk} = ? AND user_id = ?`, [
     row[pk],
     userId,
@@ -70,6 +72,26 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
         row.amount_ml,
         iso(row.logged_at),
         iso(row.created_at),
+        remoteUpdated,
+        row.deleted_at ? iso(row.deleted_at) : null,
+      ],
+    );
+  } else if (table === 'check_ins') {
+    await tx.run(
+      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, status, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, day_key) DO UPDATE SET sleep_quality = excluded.sleep_quality, night_wakeups = excluded.night_wakeups,
+         breakfast = excluded.breakfast, energy = excluded.energy, status = excluded.status,
+         updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
+      [
+        userId,
+        row.day_key,
+        row.sleep_quality ?? null,
+        row.night_wakeups ?? null,
+        row.breakfast ?? null,
+        row.energy ?? null,
+        row.status,
+        iso(row.created_at ?? row.updated_at),
         remoteUpdated,
         row.deleted_at ? iso(row.deleted_at) : null,
       ],
