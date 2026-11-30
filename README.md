@@ -17,7 +17,7 @@ Development build (Expo Go does not work):
 `npm run typecheck`, `npm run lint`, `npm test`
 
 ## Build APK on GitHub
-Every push to a `feat/*` branch runs `.github/workflows/build-apk.yml` and uploads `parn-debug-apk`
+Every push to a `feat/*` branch runs `.github/workflows/build-apk.yml` and uploads `parn-debug-apk` (needs Metro) and `parn-standalone-apk` (JS bundled, installs and runs alone)
 (Actions → run → Artifacts). Add repo secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_WEB_CLIENT_ID`.
-The debug APK is signed with the standard Expo debug keystore, so its SHA-1 is always
+Both APKs are signed with the standard Expo debug keystore, so its SHA-1 is always
 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`.
