@@ -1,16 +1,38 @@
 name: Build APKs
 
+# Triggers
+# - Every push to feat/*  -> runs `checks` only (typecheck, lint, test).
+# - Push whose HEAD commit message contains "[apk]" -> also builds the release APK.
+# - Manual "Run workflow" (workflow_dispatch) -> builds release AND debug APKs.
+
 on:
   push:
     branches: ['feat/**']
+  workflow_dispatch:
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+  GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
 
 jobs:
-  build:
+  checks:
     runs-on: ubuntu-latest
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  release-apk:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,21 +43,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleDebug
-        working-directory: android
-      - uses: actions/upload-artifact@v4
+      - uses: actions/cache@v4
         with:
-          name: parn-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android/build-cache
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
       # Release variant = JS bundled into the APK (runs without Metro).
+      # arm64-v8a only: covers the Galaxy S23 and other modern phones; skips native builds for the other ABIs.
       # The Expo template signs release with the standard debug keystore,
       # so the SHA-1 matches the Google Android OAuth client.
-      - run: ./gradlew assembleRelease
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache
         working-directory: android
       - name: Show signing SHA-1
         run: |
@@ -46,3 +69,36 @@ jobs:
         with:
           name: parn-standalone-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
+  debug-apk:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android/build-cache
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # Debug APK needs Metro at runtime (manual use only).
+      - run: ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --build-cache
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parn-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
