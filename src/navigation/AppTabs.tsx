@@ -24,7 +24,7 @@ export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name
     <>
       <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <TabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} onLogged={onLogged} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>

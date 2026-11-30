@@ -218,5 +218,58 @@
       "goal": "Please choose a goal from 500 to 6000 ml.",
       "save": "Your answer could not be saved. Please try again."
     }
+  },
+  "plan": {
+    "cardTitle": "Next sip",
+    "next": "Next sip: {{ml}} ml at {{time}}",
+    "firstSip": "First sip at {{time}}",
+    "firstSipMl": "{{ml}} ml",
+    "logThis": "Log this sip",
+    "whyLabel": "Why this sip changed",
+    "why": "Why?",
+    "goalReached": "Goal reached today",
+    "afterCutoff": "No more sips planned tonight. Drink if you are thirsty.",
+    "nothingPlanned": "Nothing more is planned today. Drink if you are thirsty.",
+    "invalid": "Check your wake and sleep times in Settings.",
+    "reason": {
+      "onSchedule": "This sip follows your plan for today.",
+      "drankEarlier": "You drank earlier, so the amount left was spread over the sips still ahead.",
+      "drankMore": "You drank more than the next sip in one go, so the amount left was spread again.",
+      "logRemoved": "A log was removed, so the amount left was spread again.",
+      "settingsChanged": "Your wake, sleep, goal or slot settings changed, so the plan was rebuilt.",
+      "goalReached": "You have reached today’s goal, so no more sips are planned.",
+      "noMoreTonight": "The time for planned sips has passed for tonight.",
+      "nothingPlanned": "The amount left is less than one 50 ml step, so nothing more is planned.",
+      "beforeWake": "Your plan starts at your wake time.",
+      "invalid": "Your wake and sleep settings need a fix in Settings."
+    },
+    "errors": {
+      "sameTimes": "Wake and sleep times need to be different.",
+      "cutoffBeforeWake": "With this stop time, the sips would end before you wake. Choose a shorter stop time or a later sleep time.",
+      "stopHours": "Choose 1 to 4 hours before bed.",
+      "slot": "Choose 30, 45 or 60 minutes.",
+      "goal": "Please choose a goal from 500 to 6000 ml.",
+      "title": "Check your settings"
+    }
+  },
+  "settingsWater": {
+    "wake": "Wake time",
+    "wakeHelp": "Your first sip is at wake time",
+    "sleep": "Sleep time",
+    "sleepHelp": "Sips stop before this time",
+    "goal": "Daily goal",
+    "goalHelp": "Total water for the day, in ml",
+    "goalValue": "{{ml}} ml",
+    "goalTitle": "Daily goal",
+    "goalLabel": "Goal in ml",
+    "goalPlaceholder": "e.g. 2500",
+    "goalHelpInput": "Between 500 and 6000 ml",
+    "slot": "Sip every",
+    "slotHelp": "How often the plan has a sip",
+    "slotValue": "{{minutes}} min",
+    "stop": "Stop before bed",
+    "stopHelp": "No planned sips in this time before sleep",
+    "stopValue": "{{hours}} h",
+    "pickerTitle": "Choose a time"
   }
 }

@@ -8,16 +8,28 @@ import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
 import { WaterCard } from '../components/WaterCard';
+import { NextSipCard } from '../components/NextSipCard';
 import { LogRow } from '../components/LogRow';
 import { EditLogSheet } from '../components/EditLogSheet';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
+import { loadPlan } from '../lib/planData';
+import { logWater, type LoggedResult } from '../lib/waterActions';
+import { reportSyncError } from '../lib/syncReport';
+import { planAt, type Plan, type ReasonCode } from '../plan';
 
-type Props = { name: string; userId: string; restoreFailed: boolean };
+type Props = {
+  name: string;
+  userId: string;
+  restoreFailed: boolean;
+  onLogged?: (result: LoggedResult) => void;
+};
 
-export function HomeScreen({ name, userId, restoreFailed }: Props) {
+const EMPTY_PLAN: Plan = { state: 'beforeWake', dayKey: '', consumedMl: 0, goalMl: DEFAULT_GOAL_ML, wakeAt: null, cutoffAt: null, slots: [], nextSip: null };
+
+export function HomeScreen({ name, userId, restoreFailed, onLogged }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -27,29 +39,37 @@ export function HomeScreen({ name, userId, restoreFailed }: Props) {
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [logs, setLogs] = useState<WaterLog[]>([]);
   const [status, setStatus] = useState<SyncStatus>({ pending: 0, lastSyncAt: null });
-  const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<WaterLog | null>(null);
+  const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
+  const [reason, setReason] = useState<ReasonCode>('onSchedule');
+  // Recomputes the plan as time passes (no database read).
+  const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async () => {
     const db = await getDb();
-    const [sum, g, u, rows, st] = await Promise.all([
+    const current = new Date();
+    const [sum, g, u, rows, st, bundle] = await Promise.all([
       dayTotal(db, userId, todayKey),
       getDailyGoal(db, userId),
       getWaterUnits(db, userId),
       listLogsForDay(db, userId, todayKey),
       getSyncStatus(db, userId),
+      loadPlan(db, userId, current, todayKey),
     ]);
     setTotal(sum);
     setGoal(g);
     setUnits(u);
     setLogs([...rows].reverse());
     setStatus(st);
+    setPlan(bundle.plan);
+    setReason(bundle.reason);
+    setNow(current);
   }, [userId, todayKey]);
 
   const sync = useCallback(async () => {
     const db = await getDb();
     const result = await syncNow(db, supabaseRemote, userId);
-    setError(result.ok ? null : result.error);
+    if (!result.ok) reportSyncError(result.error);
     await load();
   }, [load, userId]);
 
@@ -57,6 +77,18 @@ export function HomeScreen({ name, userId, restoreFailed }: Props) {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   useEffect(() => onWaterChanged(() => void sync()), [sync]);
   useEffect(() => { void Promise.resolve().then(sync); }, [sync]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const onLog = useCallback(async (ml: number) => {
+    const result = await logWater(userId, ml);
+    onLogged?.(result);
+  }, [onLogged, userId]);
+
+  // The plan is built from the last load; planAt only moves the time forward.
+  const shownPlan = plan.dayKey === todayKey ? planAt(plan, now) : plan;
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
@@ -67,9 +99,10 @@ export function HomeScreen({ name, userId, restoreFailed }: Props) {
         <SyncDot status={status} />
       </View>
       {restoreFailed ? <Text style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('home.restoreFailed')}</Text> : null}
-      {error ? <Text style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('home.syncError', { message: error })}</Text> : null}
 
       <WaterCard total={total} goal={goal} glassMl={units.glass} />
+
+      <NextSipCard plan={shownPlan} reason={reason} onLog={(ml) => void onLog(ml)} />
 
       <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>
         {t('water.todayLogs')}

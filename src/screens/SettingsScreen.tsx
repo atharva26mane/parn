@@ -1,16 +1,130 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGUAGES } from '../i18n';
 import { SettingRow } from '../components/SettingRow';
 import { SearchBar } from '../components/SearchBar';
+import { GoalSheet } from '../components/GoalSheet';
+import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
-import { getDb, getWaterUnits } from '../db';
-import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
-import { DEFAULT_UNITS, type WaterUnits } from '../lib/water';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getDb, getPlanPrefs, getProfile, getWaterUnits, savePlanPrefs, saveProfile } from '../db';
+import { emitWaterChanged } from '../lib/waterEvents';
+import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
+
 type Props = { userId: string; onBeforeSignOut: () => void };
 type Item = { section: string; title: string; description: string; value?: string; icon?: 'language' | 'look' | 'account'; action: () => void };
-export function SettingsScreen({ userId, onBeforeSignOut }: Props) { const { t } = useTranslation(); const theme = useTheme(); const prefs = usePreferences(); const insets = useSafeAreaInsets(); const [query, setQuery] = useState(''); const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS }); const [unitsOpen, setUnitsOpen] = useState(false); useEffect(() => { void getDb().then((db) => getWaterUnits(db, userId)).then(setUnits); }, [userId]); const items = useMemo<Item[]>(() => [{ section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') }, { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) }, { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) }, { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) }, { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) }, { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } }, { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) }], [onBeforeSignOut, prefs, t, units]); const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())); return <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}><Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text><SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />{['language', 'look', 'water', 'account', 'about'].map((section) => { const rows = filtered.filter((item) => item.section === section); return rows.length ? <View key={section} style={styles.section}><Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(`settings.sections.${section}`)}</Text><View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>{rows.map((item) => <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}</View></View> : null; })}{filtered.length === 0 ? <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('settings.noResults')}</Text> : null}<WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} /></ScrollView>; }
+type Picker = 'wake' | 'sleep' | null;
+
+function toDate(hhmm: string): Date {
+  const { h, m } = parseHHMM(hhmm) ?? { h: 7, m: 0 };
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const prefs = usePreferences();
+  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
+  const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
+  const [unitsOpen, setUnitsOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [picker, setPicker] = useState<Picker>(null);
+  const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
+
+  useEffect(() => {
+    void getDb().then(async (db) => {
+      setUnits(await getWaterUnits(db, userId));
+      const profile = await getProfile(db, userId);
+      const p = await getPlanPrefs(db, userId);
+      setSchedule({
+        wake: profile?.wake_time ?? PLAN_DEFAULT_WAKE,
+        sleep: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP,
+        goalMl: profile?.daily_goal_ml ?? DEFAULT_GOAL_ML,
+        slotMinutes: p.slotMinutes as PlanSettings['slotMinutes'],
+        stopHours: p.stopHours,
+      });
+    });
+  }, [userId]);
+
+  // Validates the whole proposed schedule first. A blocked change is never saved.
+  async function savePlan(next: PlanSettings) {
+    const error: ScheduleError | null = validateSchedule(next);
+    if (error) {
+      Alert.alert(t('plan.errors.title'), t(`plan.errors.${error}`));
+      return false;
+    }
+    const db = await getDb();
+    await saveProfile(db, userId, { wake_time: next.wake, sleep_time: next.sleep, daily_goal_ml: next.goalMl });
+    await savePlanPrefs(db, userId, { slotMinutes: next.slotMinutes, stopHours: next.stopHours });
+    setSchedule(next);
+    emitWaterChanged();
+    return true;
+  }
+
+  const items = useMemo<Item[]>(() => [
+    { section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') },
+    { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
+    { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
+    { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
+    { section: 'water', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, action: () => setPicker('wake') },
+    { section: 'water', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, action: () => setPicker('sleep') },
+    { section: 'water', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), action: () => setGoalOpen(true) },
+    { section: 'water', title: t('settingsWater.slot'), description: t('settingsWater.slotHelp'), value: t('settingsWater.slotValue', { minutes: schedule.slotMinutes }), action: () => {
+      const i = SLOT_OPTIONS.indexOf(schedule.slotMinutes);
+      void savePlan({ ...schedule, slotMinutes: SLOT_OPTIONS[(i + 1) % SLOT_OPTIONS.length] });
+    } },
+    { section: 'water', title: t('settingsWater.stop'), description: t('settingsWater.stopHelp'), value: t('settingsWater.stopValue', { hours: schedule.stopHours }), action: () => {
+      const next = schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1;
+      void savePlan({ ...schedule, stopHours: next });
+    } },
+    { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) },
+    { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
+    { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
+  ], [onBeforeSignOut, prefs, t, units, schedule]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+
+  return (
+    <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
+      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
+      <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
+      {['language', 'look', 'water', 'account', 'about'].map((section) => {
+        const rows = filtered.filter((item) => item.section === section);
+        return rows.length ? (
+          <View key={section} style={styles.section}>
+            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(`settings.sections.${section}`)}</Text>
+            <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
+              {rows.map((item) => <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}
+            </View>
+          </View>
+        ) : null;
+      })}
+      {filtered.length === 0 ? <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('settings.noResults')}</Text> : null}
+
+      {picker ? (
+        <DateTimePicker
+          value={toDate(picker === 'wake' ? schedule.wake : schedule.sleep)}
+          mode="time"
+          is24Hour
+          onChange={(_, date) => {
+            const field = picker;
+            setPicker(null);
+            if (date) void savePlan(field === 'wake' ? { ...schedule, wake: formatTime(date) } : { ...schedule, sleep: formatTime(date) });
+          }}
+        />
+      ) : null}
+      <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
+      <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({ root: { flexGrow: 1, padding: 24, gap: 16 }, section: { gap: 8 }, card: { borderWidth: 1, paddingHorizontal: 16 } });

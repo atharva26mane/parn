@@ -151,3 +151,11 @@ export async function countLiveLogs(db: Db, userId: string): Promise<number> {
   );
   return row?.c ?? 0;
 }
+
+/** Live logs with logged time in [fromMs, toMs), oldest first. Used by the plan engine. */
+export function logsBetween(db: Db, userId: string, fromMs: number, toMs: number): Promise<WaterLog[]> {
+  return db.all<WaterLog>(
+    'SELECT * FROM water_logs WHERE user_id = ? AND deleted_at IS NULL AND logged_at >= ? AND logged_at < ? ORDER BY logged_at ASC',
+    [userId, new Date(fromMs).toISOString(), new Date(toMs).toISOString()],
+  );
+}
