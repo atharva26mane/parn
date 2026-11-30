@@ -27,6 +27,16 @@ const config: ExpoConfig = {
     '@react-native-community/datetimepicker',
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],
     ['@react-native-google-signin/google-signin'],
+    [
+      'react-native-android-widget',
+      {
+        widgets: [
+      { name: 'ParnWaterSmall', label: 'Parn water (rsmall)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterMedium', label: 'Parn water (rmedium)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterLarge', label: 'Parn water (rlarge)', description: "Today's water, the next sip and a one-tap add button.", minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 3, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+        ],
+      },
+    ],
   ],
   extra: {
     supabaseUrl: process.env.SUPABASE_URL ?? '',

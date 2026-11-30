@@ -12,6 +12,7 @@ import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
 import { SignInScreen } from './src/screens/SignInScreen';
+import { clearWidget } from './src/widget/refresh';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
@@ -67,6 +68,7 @@ export default function App() {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       // A session that disappears without the user signing out means it expired.
+      if (event === 'SIGNED_OUT') void clearWidget().catch(() => undefined);
       if (event === 'SIGNED_OUT' && !manualSignOut.current) setExpired(true);
       if (event === 'SIGNED_IN') {
         setExpired(false);

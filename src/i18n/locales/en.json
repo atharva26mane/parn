@@ -381,5 +381,21 @@
       "nothingPlanned": "No more sips are planned for now."
     },
     "close": "Close"
+  },
+  "widget": {
+    "description": "Today's water, the next sip and a one-tap add button.",
+    "progress": "{{total}} of {{goal}} ml",
+    "nextSip": "Next sip: {{ml}} ml at {{time}}",
+    "logNext": "Log next sip",
+    "logNextA11y": "Log next sip: {{ml}} ml",
+    "open": "Open Parn",
+    "openA11y": "Open Parn",
+    "recent": "Today's logs",
+    "logRow": "{{time}} · {{ml}} ml",
+    "goalReached": "Goal reached today",
+    "noMore": "No more sips tonight. Drink if you are thirsty.",
+    "beforeWake": "First sip at {{time}}",
+    "start": "Open Parn to get started",
+    "stale": "Open Parn to refresh"
   }
 }

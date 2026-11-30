@@ -12,6 +12,7 @@ import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
 import { useReminders } from '../reminders';
+import { useWidgetRefresh } from '../widget/useWidgetRefresh';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
 const Tab = createBottomTabNavigator();
@@ -25,6 +26,7 @@ export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name
   const theme = useTheme();
   const { language } = usePreferences();
   useReminders(userId, language, openHome);
+  useWidgetRefresh(userId, language);
   const gate = useCheckInGate(userId);
   const [undo, setUndo] = useState<Undo | null>(null);
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
