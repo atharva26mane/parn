@@ -4,6 +4,8 @@ const config: ExpoConfig = {
   name: 'Parn',
   slug: 'parn',
   version: '1.0.0',
+  // Lets the home screen widget's "Log next sip" button open the app (parn://widget/log-next).
+  scheme: 'parn',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',

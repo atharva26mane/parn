@@ -30,8 +30,14 @@ export async function handleDone(data: ReminderData, notificationId: string, dep
   try {
     if (await getSetting(deps.db, doneKey(data.slot))) return false;
     await setSetting(deps.db, doneKey(data.slot), String(deps.now().getTime()));
-    await deps.logWater(data.userId, data.ml);
-    await deps.resync(data.userId);
+    try {
+      await deps.logWater(data.userId, data.ml);
+    } catch (e) {
+      // Nothing was saved: free this sip so the next tap can try again instead of being blocked for good.
+      await setSetting(deps.db, doneKey(data.slot), '').catch(() => undefined);
+      throw e;
+    }
+    await deps.resync(data.userId).catch(() => undefined);
     return true;
   } finally {
     inFlight.delete(data.slot);

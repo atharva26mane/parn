@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGUAGES } from '../i18n';
+import type { TFunction } from 'i18next';
+import { readLastTap, type LastTap } from '../widget/diagnostics';
 import { SettingRow } from '../components/SettingRow';
 import { SearchBar } from '../components/SearchBar';
 import { GoalSheet } from '../components/GoalSheet';
@@ -33,6 +35,13 @@ function toDate(hhmm: string): Date {
   return d;
 }
 
+function lastTapLine(tap: LastTap | null, t: TFunction): string {
+  if (!tap) return t('widget.tap.none');
+  const d = new Date(tap.at);
+  const time = `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return t('widget.tap.line', { time, result: t(`widget.tap.result.${tap.result}`), reason: t(`widget.tap.reason.${tap.reason}`) });
+}
+
 export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -44,6 +53,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const [goalOpen, setGoalOpen] = useState(false);
   const [picker, setPicker] = useState<Picker>(null);
   const [remindersOn, setRemindersOn] = useState(true);
+  const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [checkInOn, setCheckInOn] = useState(true);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -54,6 +64,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     void getDb().then(async (db) => {
       setUnits(await getWaterUnits(db, userId));
       setRemindersOn(await getRemindersEnabled(db, userId));
+      setLastTap(await readLastTap());
       setCheckInOn(await getCheckInEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
@@ -114,6 +125,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     } },
     { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) },
     { section: 'reminders', title: t('reminders.switch.title'), description: t('reminders.switch.help'), switchValue: remindersOn, onSwitch: (next) => void toggleReminders(next), action: () => undefined },
+    { section: 'reminders', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), action: () => undefined },
     { section: 'reminders', title: t('reminders.test.title'), description: t('reminders.test.help'), action: () => void sendTestReminder(userId).then(() => Alert.alert(t('reminders.test.title'), t('reminders.test.sent'))) },
     { section: 'reminders', title: t('scheduled.title'), description: t('scheduled.help'), action: () => setListOpen(true) },
     { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },

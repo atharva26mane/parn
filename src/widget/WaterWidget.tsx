@@ -1,11 +1,11 @@
 import type { TFunction } from 'i18next';
 import { FlexWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import { darkPalette, lightPalette, type Palette } from '../theme/palettes';
+import { buildLogNextUrl } from './link';
 import type { WidgetView } from './state';
 
 export type WidgetSize = 'small' | 'medium' | 'large';
 export const WIDGET_NAMES: Record<WidgetSize, string> = { small: 'ParnWaterSmall', medium: 'ParnWaterMedium', large: 'ParnWaterLarge' };
-export const ACTION_LOG_NEXT = 'LOG_NEXT_SIP';
 
 type Colors = Record<keyof Palette, ColorProp>;
 const MIN_TAP = 44; // dp
@@ -27,7 +27,9 @@ function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: 
   const line = stateLine(view, t);
   const snap = 'snapshot' in view ? view.snapshot : null;
   const pct = snap ? Math.max(0, Math.min(100, Math.round((snap.t / Math.max(1, snap.g)) * 100))) : 0;
-  const canLog = view.kind === 'normal';
+  const canLog = view.kind === 'normal' && !!snap?.n;
+  // The button opens the app, which logs the sip and shows the 5-second undo (see link.ts).
+  const logUri = canLog && snap?.n ? buildLogNextUrl({ slot: snap.n.slot, ml: snap.n.ml, at: snap.at }) : '';
   const top: unknown[] = [];
   if (snap) {
     top.push(<TextWidget key="progress" text={t('widget.progress', { total: snap.t, goal: snap.g })} style={{ fontSize: 16, fontWeight: '700', color: c.text }} maxLines={2} />);
@@ -56,7 +58,8 @@ function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: 
     <FlexWidget clickAction="OPEN_APP" accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>{top}</FlexWidget>
       <FlexWidget
-        clickAction={canLog ? ACTION_LOG_NEXT : 'OPEN_APP'}
+        clickAction={canLog ? 'OPEN_URI' : 'OPEN_APP'}
+        clickActionData={canLog ? { uri: logUri } : undefined}
         accessibilityLabel={canLog ? t('widget.logNextA11y', { ml: snap?.n?.ml ?? 0 }) : t('widget.openA11y')}
         style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: c.primary, borderRadius: 22, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}
       >

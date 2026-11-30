@@ -1,9 +1,6 @@
-import { createTestDb } from '../db/testDb';
-import type { ActionDeps } from '../reminders/actions';
 import { buildPlan, type PlanSettings } from '../plan/engine';
 import en from '../i18n/locales/en.json';
-import { logNextSip } from './logNext';
-import { buildSnapshot, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_BYTES, type WidgetSnapshot } from './snapshot';
+import { buildSnapshot, decodeSnapshot, encodeSnapshot, MAX_SNAPSHOT_BYTES } from './snapshot';
 import { resolveView, STALE_MS } from './state';
 
 const settings: PlanSettings = { wake: '07:00', sleep: '23:00', goalMl: 2500, slotMinutes: 60, stopHours: 2 };
@@ -45,34 +42,8 @@ describe('widget states', () => {
   });
 });
 
-async function deps(now: Date) {
-  const db = await createTestDb();
-  const logged: [string, number][] = [];
-  const d: ActionDeps = { db, api: { listScheduled: async () => [], schedule: async () => undefined, cancel: async () => undefined }, logWater: async (u, ml) => { logged.push([u, ml]); }, resync: async () => undefined, dismiss: async () => undefined, content: () => ({ title: '', body: '' }), now: () => now };
-  return { d, logged };
-}
-
-describe('Log next sip', () => {
-  it('logs the planned amount once for the saved user, even when tapped twice', async () => {
-    const now = at(10, 5);
-    const s = snap(now);
-    const { d, logged } = await deps(now);
-    await Promise.all([logNextSip(s, d), logNextSip(s, d)]);
-    await logNextSip(s, d);
-    expect(logged).toEqual([['u1', s.n!.ml]]);
-  });
-  it('does nothing without a user, with old data, or when no sip is planned', async () => {
-    const now = at(10, 5);
-    const { d, logged } = await deps(now);
-    expect(await logNextSip(null, d)).toBe(false);
-    expect(await logNextSip({ ...snap(now), at: now.getTime() - STALE_MS - 1 } as WidgetSnapshot, d)).toBe(false);
-    expect(await logNextSip(snap(at(22)), d)).toBe(false);
-    expect(logged).toEqual([]);
-  });
-});
-
 describe('widget text', () => {
   it('has every state line in the app text', () => {
-    for (const k of ['goalReached', 'noMore', 'beforeWake', 'start', 'stale', 'logNext', 'nextSip', 'progress']) expect((en.widget as Record<string, string>)[k]).toBeTruthy();
+    for (const k of ['goalReached', 'noMore', 'beforeWake', 'start', 'stale', 'logNext', 'nextSip', 'progress']) expect((en.widget as unknown as Record<string, string>)[k]).toBeTruthy();
   });
 });
