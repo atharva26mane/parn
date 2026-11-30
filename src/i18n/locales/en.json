@@ -65,7 +65,8 @@
       "account": "Account",
       "about": "About",
       "water": "Water",
-      "reminders": "Reminders"
+      "reminders": "Reminders",
+      "checkin": "Check-in"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -300,5 +301,85 @@
       "body": "Android is not allowing notifications for Parn. Turn them on in Android settings to get reminders.",
       "button": "Open notification settings"
     }
+  },
+  "checkin": {
+    "greet": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "progress": "Question {{n}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "close": "Close",
+    "scale": "{{n}} out of 10",
+    "sleep": {
+      "title": "How well did you sleep?",
+      "low": "Very badly",
+      "high": "Very well"
+    },
+    "wakeups": {
+      "title": "How many times did you wake up at night?",
+      "four": "4 or more"
+    },
+    "breakfast": {
+      "title": "Have you had breakfast?",
+      "yes": "Yes",
+      "not_yet": "Not yet",
+      "skipping": "Skipping today"
+    },
+    "energy": {
+      "title": "How is your energy right now?",
+      "low": "Very low",
+      "high": "Very high"
+    },
+    "done": {
+      "withName": "Thank you, {{name}}. Have a lovely day.",
+      "noName": "Thank you. Have a lovely day.",
+      "home": "Go to Home"
+    },
+    "switch": {
+      "title": "Daily check-in",
+      "help": "Four short questions each morning."
+    },
+    "open": {
+      "title": "Open today's check-in",
+      "help": "Answer, or change today's answers."
+    },
+    "summary": {
+      "skipped": "Check-in skipped",
+      "line": "Sleep {{sleep}} of 10, {{woke}}, breakfast {{breakfast}}, energy {{energy}} of 10",
+      "wokeNone": "did not wake",
+      "wokeOne": "woke 1 time",
+      "wokeMany": "woke {{count}} times",
+      "wokeFour": "woke 4 or more times",
+      "breakfast": {
+        "yes": "yes",
+        "not_yet": "not yet",
+        "skipping": "skipping"
+      }
+    }
+  },
+  "scheduled": {
+    "title": "Scheduled reminders",
+    "help": "See which reminders are lined up.",
+    "match": "Reminders match your plan",
+    "mismatch": "Reminders do not match your plan",
+    "fix": "Fix now",
+    "fixing": "Fixing…",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "none": "No reminders",
+    "item": "{{time}}, {{ml}} ml",
+    "snoozed": "Snoozed",
+    "itemSnoozed": "{{time}}, {{ml}} ml, snoozed",
+    "empty": {
+      "off": "Water reminders are switched off.",
+      "blocked": "Notifications are blocked on this phone.",
+      "goalReached": "You have reached today's goal, so no more reminders are planned.",
+      "nothingPlanned": "No more sips are planned for now."
+    },
+    "close": "Close"
   }
 }

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -27,6 +27,20 @@ CREATE TABLE IF NOT EXISTS water_logs (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_water_logs_user_logged ON water_logs (user_id, logged_at);
+
+CREATE TABLE IF NOT EXISTS check_ins (
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  sleep_quality INTEGER,
+  night_wakeups INTEGER,
+  breakfast TEXT,
+  energy INTEGER,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  PRIMARY KEY (user_id, day_key)
+);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,

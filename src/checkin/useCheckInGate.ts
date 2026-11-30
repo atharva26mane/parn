@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { getCheckIn, getDb, getProfile } from '../db';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { useTodayKey } from '../lib/useTodayKey';
+import { isCheckInDismissed, markCheckInDismissed, shouldOpenCheckIn, todayKey } from './logic';
+import { getCheckInEnabled } from './prefs';
+
+/**
+ * True when the check-in should be showing by itself: on app open and each time the app comes back,
+ * once wake time has passed and before sleep time, if today's check-in is not done or skipped.
+ * `close` (Android back) hides it until the next cold start; skipping or finishing writes a row, so it is not asked again that day.
+ */
+export function useCheckInGate(userId: string): { open: boolean; close: () => void } {
+  const [open, setOpen] = useState(false);
+  const dayKeyNow = useTodayKey();
+
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      try {
+        const db = await getDb();
+        const now = new Date();
+        const profile = await getProfile(db, userId);
+        const today = await getCheckIn(db, userId, todayKey(now));
+        const should = shouldOpenCheckIn({
+          now,
+          wake: profile?.wake_time ?? PLAN_DEFAULT_WAKE,
+          sleep: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP,
+          enabled: await getCheckInEnabled(db, userId),
+          today,
+          dismissedThisSession: isCheckInDismissed(),
+        });
+        if (active && should) setOpen(true);
+      } catch {
+        // Never block the app because of the check-in.
+      }
+    };
+    void check();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void check();
+    });
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, [userId, dayKeyNow]);
+
+  return { open, close: () => {
+    markCheckInDismissed(); // back button: stay closed until the next cold start (skip and finish also write a row)
+    setOpen(false);
+  } };
+}
