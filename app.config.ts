@@ -16,6 +16,8 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Reminders use inexact alarms. The exact-alarm permission is deliberately not used.
+    blockedPermissions: ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM'],
   },
   plugins: [
     'expo-localization',
@@ -23,6 +25,7 @@ const config: ExpoConfig = {
     'expo-secure-store',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
     '@react-native-community/datetimepicker',
+    ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],
     ['@react-native-google-signin/google-signin'],
   ],
   extra: {

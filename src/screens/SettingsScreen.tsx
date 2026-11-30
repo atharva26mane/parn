@@ -8,16 +8,19 @@ import { SettingRow } from '../components/SettingRow';
 import { SearchBar } from '../components/SearchBar';
 import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
+import { SwitchRow } from '../components/SwitchRow';
+import { PermissionCard } from '../components/PermissionCard';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, savePlanPrefs, saveProfile } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { cancelWaterReminders, emitRemindersChanged, getRemindersEnabled, sendTestReminder, setRemindersEnabled, useNotificationPermission } from '../reminders';
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
 
 type Props = { userId: string; onBeforeSignOut: () => void };
-type Item = { section: string; title: string; description: string; value?: string; icon?: 'language' | 'look' | 'account'; action: () => void };
+type Item = { section: string; title: string; description: string; value?: string; switchValue?: boolean; onSwitch?: (next: boolean) => void; icon?: 'language' | 'look' | 'account'; action: () => void };
 type Picker = 'wake' | 'sleep' | null;
 
 function toDate(hhmm: string): Date {
@@ -37,11 +40,14 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [picker, setPicker] = useState<Picker>(null);
+  const [remindersOn, setRemindersOn] = useState(true);
+  const notifications = useNotificationPermission();
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
 
   useEffect(() => {
     void getDb().then(async (db) => {
       setUnits(await getWaterUnits(db, userId));
+      setRemindersOn(await getRemindersEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -66,7 +72,16 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     await savePlanPrefs(db, userId, { slotMinutes: next.slotMinutes, stopHours: next.stopHours });
     setSchedule(next);
     emitWaterChanged();
+    emitRemindersChanged();
     return true;
+  }
+
+  async function toggleReminders(next: boolean) {
+    setRemindersOn(next);
+    const db = await getDb();
+    await setRemindersEnabled(db, userId, next);
+    if (!next) await cancelWaterReminders();
+    emitRemindersChanged();
   }
 
   const items = useMemo<Item[]>(() => [
@@ -86,9 +101,11 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
       void savePlan({ ...schedule, stopHours: next });
     } },
     { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) },
+    { section: 'reminders', title: t('reminders.switch.title'), description: t('reminders.switch.help'), switchValue: remindersOn, onSwitch: (next) => void toggleReminders(next), action: () => undefined },
+    { section: 'reminders', title: t('reminders.test.title'), description: t('reminders.test.help'), action: () => void sendTestReminder(userId).then(() => Alert.alert(t('reminders.test.title'), t('reminders.test.sent'))) },
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
@@ -96,13 +113,14 @@ export function SettingsScreen({ userId, onBeforeSignOut }: Props) {
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
       <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
       <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
-      {['language', 'look', 'water', 'account', 'about'].map((section) => {
+      {['language', 'look', 'water', 'reminders', 'account', 'about'].map((section) => {
         const rows = filtered.filter((item) => item.section === section);
         return rows.length ? (
           <View key={section} style={styles.section}>
             <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(`settings.sections.${section}`)}</Text>
+            {section === 'reminders' && notifications.allowed === false ? <PermissionCard onOpenSettings={notifications.openSettings} /> : null}
             <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
-              {rows.map((item) => <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}
+              {rows.map((item) => item.onSwitch ? <SwitchRow key={item.title} title={item.title} description={item.description} value={item.switchValue ?? false} onValueChange={item.onSwitch} /> : <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}
             </View>
           </View>
         ) : null;
