@@ -6,7 +6,7 @@ import { getDb, getSetting, setSetting } from '../db';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type TextScale = 'normal' | 'large' | 'extraLarge';
 type Palette = { background: string; surface: string; text: string; muted: string; border: string; primary: string; onPrimary: string; success: string; warning: string; offline: string };
-export type Theme = { colors: Palette; spacing: typeof spacing; radius: typeof radius; font: (size: keyof typeof textSizes) => number };
+export type Theme = { colors: Palette; spacing: typeof spacing; radius: typeof radius; touchTarget: number; font: (size: keyof typeof textSizes) => number };
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 export const radius = { sm: 10, md: 16, pill: 999 };
@@ -35,7 +35,7 @@ export function PreferencesProvider({ userId, children }: { userId: string; chil
   const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
   const colors = highContrast ? (isDark ? contrastDark : contrastLight) : (isDark ? dark : light);
   const multiplier = textScale === 'large' ? 1.15 : textScale === 'extraLarge' ? 1.3 : 1;
-  const theme = useMemo<Theme>(() => ({ colors, spacing, radius, font: (size) => Math.round(textSizes[size] * multiplier) }), [colors, multiplier]);
+  const theme = useMemo<Theme>(() => ({ colors, spacing, radius, touchTarget: 48, font: (size) => Math.round(textSizes[size] * multiplier) }), [colors, multiplier]);
   return <PreferencesContext.Provider value={preferences}><ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider></PreferencesContext.Provider>;
 }
 export function useTheme() { const value = useContext(ThemeContext); if (!value) throw new Error('Theme provider missing'); return value; }

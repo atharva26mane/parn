@@ -23,7 +23,9 @@
     "never": "never",
     "syncNow": "Sync now",
     "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
-    "restoreFailed": "Could not load your saved data. Check your internet and sync again."
+    "restoreFailed": "Could not load your saved data. Check your internet and sync again.",
+    "savedItems": "Logs on this phone: {{count}}",
+    "pending": "Waiting to sync: {{count}}"
   },
   "tabs": {
     "home": "Home",
@@ -43,7 +45,8 @@
     "noLogs": "No water logged.",
     "goalNotReached": "Goal not reached",
     "dayRowLabel": "{{day}}: {{total}} of {{goal}} ml. {{status}}",
-    "dayTitle": "{{day}}"
+    "dayTitle": "{{day}}",
+    "empty": "Your history will appear here."
   },
   "sync": {
     "synced": "Synced",
@@ -153,6 +156,67 @@
       "outsideToday": "Pick a time from 4 AM today up to now.",
       "tooOld": "Logs older than 30 days cannot be changed.",
       "units": "Each size must be a whole number from 50 to 1000 ml."
+    }
+  },
+  "onboarding": {
+    "continue": "Continue",
+    "back": "Back",
+    "selected": "Selected",
+    "progress": "Step {{step}} of {{total}}",
+    "progressLabel": "Onboarding progress: step {{step}} of {{total}}",
+    "language": {
+      "title": "Choose your language",
+      "description": "You can change this later in Settings."
+    },
+    "name": {
+      "title": "What should we call you?",
+      "description": "So Parn can greet you.",
+      "label": "Your name"
+    },
+    "age": {
+      "title": "How old are you?",
+      "description": "To suggest a daily water goal.",
+      "label": "Your age"
+    },
+    "schedule": {
+      "title": "When are you awake?",
+      "description": "So reminders only come while you are awake.",
+      "wake": "Wake time",
+      "sleep": "Sleep time"
+    },
+    "goal": {
+      "title": "Choose a daily water goal",
+      "description": "This is approximate and you can change it later in Settings.",
+      "label": "Daily goal in ml",
+      "glasses": "About {{count}} glasses (250 ml each)"
+    },
+    "privacy": {
+      "title": "Your privacy",
+      "description": "A few important things to know.",
+      "stored": "Parn stores your entries and settings.",
+      "synced": "They stay on this phone and sync to your own account.",
+      "delete": "You can delete health entries at any time.",
+      "medical": "Parn is not a medical advice app.",
+      "button": "I understand"
+    },
+    "notifications": {
+      "title": "Stay gently on track",
+      "description": "Allow notifications so Parn can send your water reminders.",
+      "allow": "Allow",
+      "notNow": "Not now"
+    },
+    "firstLog": {
+      "title": "Your first small step",
+      "description": "Let’s log a glass of water to get started.",
+      "button": "Log my first glass",
+      "done": "Done — your first glass is saved."
+    },
+    "errors": {
+      "name": "Please enter your name.",
+      "age": "Please enter an age from 5 to 110.",
+      "times": "Wake and sleep times need to be different.",
+      "goal": "Please choose a goal from 500 to 6000 ml.",
+      "save": "Your answer could not be saved. Please try again."
     }
   }
 }
