@@ -22,6 +22,7 @@ const config: ExpoConfig = {
     ['expo-sqlite', { useSQLCipher: true }],
     'expo-secure-store',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
+    '@react-native-community/datetimepicker',
     ['@react-native-google-signin/google-signin'],
   ],
   extra: {
