@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -8,8 +8,29 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AddSheet } from '../components/AddSheet';
+import { UndoToast } from '../components/UndoToast';
+import type { LoggedResult } from '../lib/waterActions';
 import { useTheme } from '../theme';
 const Tab = createBottomTabNavigator();
-function TabBar({ state, navigation }: any) { const { t } = useTranslation(); const theme = useTheme(); const insets = useSafeAreaInsets(); const [addOpen, setAddOpen] = useState(false); const labels = [t('tabs.home'), t('tabs.history'), t('tabs.settings')]; return <><View style={[styles.bar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: insets.bottom }]}>{state.routes.slice(0, 2).map((route: any, index: number) => <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} accessibilityRole="tab" accessibilityState={{ selected: state.index === index }} accessibilityLabel={labels[index]} style={styles.tab}><Text style={{ color: state.index === index ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[index]}</Text></Pressable>)}<Pressable onPress={() => setAddOpen(true)} accessibilityRole="button" accessibilityLabel={t('add.open')} style={[styles.add, { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface }]}><Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('heading') }}>+</Text></Pressable><Pressable onPress={() => navigation.navigate('Settings')} accessibilityRole="tab" accessibilityState={{ selected: state.index === 2 }} accessibilityLabel={labels[2]} style={styles.tab}><Text style={{ color: state.index === 2 ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[2]}</Text></Pressable></View><AddSheet visible={addOpen} onClose={() => setAddOpen(false)} /></>; }
-export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; onBeforeSignOut: () => void }) { const theme = useTheme(); return <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}><Tab.Navigator tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}><Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} />}</Tab.Screen><Tab.Screen name="History" component={HistoryScreen} /><Tab.Screen name="Settings">{() => <SettingsScreen onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen></Tab.Navigator></NavigationContainer>; }
+function TabBar({ state, navigation, userId, onLogged }: any) { const { t } = useTranslation(); const theme = useTheme(); const insets = useSafeAreaInsets(); const [addOpen, setAddOpen] = useState(false); const labels = [t('tabs.home'), t('tabs.history'), t('tabs.settings')]; return <><View style={[styles.bar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: insets.bottom }]}>{state.routes.slice(0, 2).map((route: any, index: number) => <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} accessibilityRole="tab" accessibilityState={{ selected: state.index === index }} accessibilityLabel={labels[index]} style={styles.tab}><Text style={{ color: state.index === index ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[index]}</Text></Pressable>)}<Pressable onPress={() => setAddOpen(true)} accessibilityRole="button" accessibilityLabel={t('add.open')} style={[styles.add, { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface }]}><Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('heading') }}>+</Text></Pressable><Pressable onPress={() => navigation.navigate('Settings')} accessibilityRole="tab" accessibilityState={{ selected: state.index === 2 }} accessibilityLabel={labels[2]} style={styles.tab}><Text style={{ color: state.index === 2 ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[2]}</Text></Pressable></View><AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={onLogged} /></>; }
+type Undo = LoggedResult & { key: number };
+
+export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; onBeforeSignOut: () => void }) {
+  const theme = useTheme();
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
+  const closeUndo = useCallback(() => setUndo(null), []);
+  return (
+    <>
+      <NavigationContainer theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
+        <Tab.Navigator tabBar={(props) => <TabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} />}</Tab.Screen>
+          <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
+          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
+        </Tab.Navigator>
+      </NavigationContainer>
+      {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
+    </>
+  );
+}
 const styles = StyleSheet.create({ bar: { minHeight: 68, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1 }, tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }, add: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 4, marginTop: -28 } });
