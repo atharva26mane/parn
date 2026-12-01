@@ -43,7 +43,27 @@ Updated 29 Nov 2026.
 - The widget's 'Log next sip' button opens Parn and logs the planned sip there, then shows the 5-second undo. It does not log in the background, because Android and Samsung limits made that unreliable when the app was closed. Settings > Reminders shows 'Last widget tap' for diagnosis.
 
 ## Home screen
-- Dynamic and configurable. Greeting with name, weather temperature, no date. One basic tree scene (changes with weather/time); static when battery saver is on. Progress ring, sync dot, notification bell with real inbox.
+- Full-screen nature scene behind everything (one image, static, so it costs no battery), with a soft wash for morning, afternoon, evening and night. Cards are soft translucent surfaces; text keeps WCAG AA contrast on every wash, in light and dark mode.
+- Order, top to bottom: greeting by time of day with the name; proverb of the day (changes at the 4 AM day change); today's to-dos (up to 3, tick on Home, "See all" opens Tasks); water card with "x of y ml", next sip and quick-add chips (Glass, Cup, Katori, Custom); water timeline ("Logged" and "Planned"); today's food, supplements and notes (tap to edit); weekly strip (last 7 days, ml and a tick or dash); streak ("Streak: 4 days · Best: 9"). The sync dot stays in the greeting card.
+- Every card has a friendly empty state with one action. Weather, notification bell and inbox are not built.
+- Streak counts days the water goal was met; it resets to 0 after a missed day and keeps the best.
+- Settings switch "Show Copy today" (off by default) adds a Home button that copies a plain text summary of the day.
+
+## Daily logs
+- **Tabs:** Home, History, Tasks, Profile, with the round + button in the middle. Settings lives inside Profile (name, Google photo, then all Settings sections).
+- **+ button:** opens a full-screen quick menu (not a bottom sheet) with five big tiles: Water, Food, Supplement, Note, To-do. Close with back or X.
+- **Water from the menu:** Glass, Cup, Katori, Custom. One tap logs at once with the 5-second undo; no extra confirm.
+- **Food:** pick the meal (Breakfast, Lunch, Dinner, Snack) with a "Late" option; type what you ate as plain text. Saved food becomes a preset: recent and saved foods show as one-tap chips for that meal. No calories, no food photos, no fixed list of Indian foods, no AI.
+- **Supplement:** name and optional dose as text (for example "Vitamin D, 1 tablet"). Saved as a preset; next time one tap logs it again.
+- Supplement logging is a plain log of a name and optional dose. It is not the medicine tracker (no schedule, no reminders, no interaction advice), which stays in Not in Version 1.
+- **Note:** free text with the time.
+- **To-do:** title and when (Today, Tomorrow, This week). Tick to complete; long-press to delete with a confirm and the 5-second undo. Unfinished tasks from past days move to Today with a small "from yesterday" (or "from last week") label.
+- **Presets:** up to 8 chips, most used first; long-press a chip to remove it (with confirm). A second tap on the same chip within 1 second is ignored.
+- **Limits:** food and note 500 characters, supplement name 80, dose 40, to-do 120. Text is trimmed; empty saves are blocked with a plain message.
+- **Feedback after any log:** a small animation, the Home card updates, and a short haptic. One Settings switch "Animations and haptics" (on by default) turns off the animation and the haptic. The animation is also static in battery saver.
+- **Deleting and editing:** soft delete only, like water logs, so sync works. Entries can be edited and deleted for 30 days.
+- **History:** each day shows water, food, supplements, notes, to-dos and check-in together, newest first, with filter chips and a calendar button to jump to any date. Charts, search and best/worst day are later.
+- **Sync:** the new tables sync like water (own pull cursor per table, last write wins). If a table is missing on the server, sync for it waits quietly and never blocks water.
 
 ## Data and privacy
 - Local data encrypted; PIN/fingerprint lock; separate private health section.
