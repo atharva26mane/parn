@@ -40,6 +40,7 @@ Updated 29 Nov 2026.
 
 ## Widgets
 - Show today's water, next planned sip (dynamic), one-tap add, drag-to-drink style, streak. Refresh on every log and about every 30 min within Android limits. No check-in status in V1. Show guidance if updates stop.
+- The widget's 'Log next sip' button opens Parn and logs the planned sip there, then shows the 5-second undo. It does not log in the background, because Android and Samsung limits made that unreliable when the app was closed. Settings > Reminders shows 'Last widget tap' for diagnosis.
 
 ## Home screen
 - Dynamic and configurable. Greeting with name, weather temperature, no date. One basic tree scene (changes with weather/time); static when battery saver is on. Progress ring, sync dot, notification bell with real inbox.
