@@ -12,6 +12,11 @@ import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
 import { SignInScreen } from './src/screens/SignInScreen';
+import { clearWidget } from './src/widget/refresh';
+import { writeLastTap } from './src/widget/diagnostics';
+import { isLogNextLink } from './src/widget/link';
+import { dropPendingLink, onWidgetLink, takePendingLink } from './src/widget/linkInbox';
+import { rejectPendingWidgetLink } from './src/widget/readiness';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
@@ -60,6 +65,27 @@ export default function App() {
     return () => { active = false; };
   }, [restored?.userId, userId]);
 
+  // A widget "Log next sip" tap that arrives before sign-in or setup is finished cannot log: say so in "Last widget tap".
+  const ready2 = useRef({ signedIn: false, onboarded: false });
+  const isOnboarded = !!userId && onboardingStep?.userId === userId && onboardingStep.step === null;
+  useEffect(() => {
+    ready2.current = { signedIn: !!userId, onboarded: isOnboarded };
+  }, [userId, isOnboarded]);
+  useEffect(() => {
+    // A cold widget launch arrives before auth and onboarding restore. Do not discard it
+    // until those asynchronous states are known; AppTabs will consume it once ready.
+    const authResolved = ready && (!userId || onboardingStep?.userId === userId);
+    if (!rejectPendingWidgetLink(authResolved, !!userId, isOnboarded)) return;
+    const rejectIfUnready = (url: string) => {
+      if (!isLogNextLink(url)) return;
+      dropPendingLink(); // signed out/onboarding: never log this old tap later, after sign-in
+      void writeLastTap({ at: Date.now(), result: 'opened', reason: ready2.current.signedIn ? 'onboarding' : 'signed_out' });
+    };
+    const waiting = takePendingLink();
+    if (waiting) rejectIfUnready(waiting);
+    return onWidgetLink(rejectIfUnready);
+  }, [isOnboarded, onboardingStep?.userId, ready, userId]);
+
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -67,6 +93,7 @@ export default function App() {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       // A session that disappears without the user signing out means it expired.
+      if (event === 'SIGNED_OUT') void clearWidget().catch(() => undefined);
       if (event === 'SIGNED_OUT' && !manualSignOut.current) setExpired(true);
       if (event === 'SIGNED_IN') {
         setExpired(false);

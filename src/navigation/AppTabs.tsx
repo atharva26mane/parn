@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,9 @@ import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
 import { useReminders } from '../reminders';
+import { useWidgetRefresh } from '../widget/useWidgetRefresh';
+import { useWidgetLink } from '../widget/useWidgetLink';
+import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
 const Tab = createBottomTabNavigator();
@@ -24,10 +27,18 @@ type Undo = LoggedResult & { key: number };
 export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; onBeforeSignOut: () => void }) {
   const theme = useTheme();
   const { language } = usePreferences();
+  const { t } = useTranslation();
   useReminders(userId, language, openHome);
+  useWidgetRefresh(userId, language);
   const gate = useCheckInGate(userId);
   const [undo, setUndo] = useState<Undo | null>(null);
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
+  // The widget's "Log next sip" button opens the app with a link; log here and show the normal 5-second undo.
+  const onLink = useCallback((o: LinkOutcome) => {
+    if (o.kind === 'logged') onLogged(o.result);
+    else Alert.alert(t('app.name'), t(`widget.notice.${o.reason}`));
+  }, [onLogged, t]);
+  useWidgetLink(userId, onLink);
   const closeUndo = useCallback(() => setUndo(null), []);
   return (
     <>

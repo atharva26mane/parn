@@ -381,5 +381,48 @@
       "nothingPlanned": "No more sips are planned for now."
     },
     "close": "Close"
+  },
+  "widget": {
+    "description": "Today's water, the next sip and a one-tap add button.",
+    "progress": "{{total}} of {{goal}} ml",
+    "nextSip": "Next sip: {{ml}} ml at {{time}}",
+    "logNext": "Log next sip",
+    "logNextA11y": "Log next sip: {{ml}} ml. Opens Parn.",
+    "open": "Open Parn",
+    "openA11y": "Open Parn",
+    "recent": "Today's logs",
+    "logRow": "{{time}} · {{ml}} ml",
+    "goalReached": "Goal reached today",
+    "noMore": "No more sips tonight. Drink if you are thirsty.",
+    "beforeWake": "First sip at {{time}}",
+    "start": "Open Parn to get started",
+    "stale": "Open Parn to refresh",
+    "tap": {
+      "title": "Last widget tap",
+      "none": "No widget tap yet",
+      "line": "{{time}}: {{result}}, {{reason}}",
+      "result": {
+        "logged": "logged",
+        "opened": "opened app",
+        "failed": "failed"
+      },
+      "reason": {
+        "saved": "sip saved",
+        "already_logged": "this sip was already logged",
+        "stale": "widget was out of date",
+        "bad_link": "unreadable tap",
+        "save_failed": "could not save",
+        "signed_out": "not signed in",
+        "onboarding": "setup not finished",
+        "received": "tap received, waiting to log",
+        "open_only": "opened Parn only"
+      }
+    },
+    "notice": {
+      "already_logged": "This sip is already logged.",
+      "stale": "The widget was out of date, so nothing was logged. Add water from Home if you like.",
+      "bad_link": "The widget tap could not be read, so nothing was logged.",
+      "save_failed": "The sip could not be saved. Please try again."
+    }
   }
 }

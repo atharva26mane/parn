@@ -4,6 +4,8 @@ const config: ExpoConfig = {
   name: 'Parn',
   slug: 'parn',
   version: '1.0.0',
+  // Lets the home screen widget's "Log next sip" button open the app (parn://widget/log-next).
+  scheme: 'parn',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -27,6 +29,16 @@ const config: ExpoConfig = {
     '@react-native-community/datetimepicker',
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],
     ['@react-native-google-signin/google-signin'],
+    [
+      'react-native-android-widget',
+      {
+        widgets: [
+      { name: 'ParnWaterSmall', label: 'Parn water', description: "Small, 2x2: today's water and a one-tap add button.", previewImage: './assets/widget-preview-small.png', minWidth: '110dp', minHeight: '110dp', targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterMedium', label: 'Parn water', description: "Medium, 4x2: today's water, the next sip and a one-tap add button.", previewImage: './assets/widget-preview-medium.png', minWidth: '250dp', minHeight: '110dp', targetCellWidth: 4, targetCellHeight: 2, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+      { name: 'ParnWaterLarge', label: 'Parn water', description: "Large, 4x3: today's water, the next sip, your last three logs and a one-tap add button.", previewImage: './assets/widget-preview-large.png', minWidth: '250dp', minHeight: '250dp', targetCellWidth: 4, targetCellHeight: 3, resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000 },
+        ],
+      },
+    ],
   ],
   extra: {
     supabaseUrl: process.env.SUPABASE_URL ?? '',
