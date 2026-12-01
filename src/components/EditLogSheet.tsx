@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canEdit, type WaterLog } from '../db';
 import { useTheme } from '../theme';
 import { changeWater, removeWater } from '../lib/waterActions';
+import { offerUndo } from '../lib/undoBus';
 import { formatDate, formatTime, parseCustomAmount, resolveLogTime, type InputError } from '../lib/water';
 import { inputErrorText } from './inputError';
 
@@ -57,6 +58,7 @@ function EditForm({ log, userId, onClose, onChanged }: Omit<Props, 'log'> & { lo
         onPress: () => {
           void removeWater(userId, id)
             .then(() => {
+              offerUndo({ kind: 'water', id, action: 'deleted' });
               onChanged();
               onClose();
             })

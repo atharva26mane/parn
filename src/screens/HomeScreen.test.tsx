@@ -3,7 +3,7 @@ import { HomeScreen } from './HomeScreen';
 
 const RAW = 'Error: fetch failed';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined }));
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: () => () => undefined }));
@@ -13,8 +13,15 @@ jest.mock('../theme', () => ({
     radius: { sm: 8, md: 12, pill: 999 },
     touchTarget: 48,
     font: () => 16,
+    scene: { glass: 'rgba(255,255,255,0.97)', overlay: { morning: 'rgba(0,0,0,0)', afternoon: 'rgba(0,0,0,0)', evening: 'rgba(0,0,0,0)', night: 'rgba(0,0,0,0)' } },
   }),
 }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: async () => undefined }));
+jest.mock('../lib/homeData', () => ({
+  loadHomeData: async () => ({ foods: [], supplements: [], notes: [], todosToday: [], todosDay: [], week: [], streak: { current: 0, best: 0 }, checkIn: null }),
+}));
+jest.mock('../lib/prefs', () => ({ getCopyTodayEnabled: async () => false }));
+jest.mock('../lib/dailyActions', () => ({ deleteEntry: async () => undefined, tickTodo: async () => undefined }));
 jest.mock('../sync/supabaseRemote', () => ({ supabaseRemote: {} }));
 jest.mock('../sync/engine', () => ({
   getSyncStatus: async () => ({ pending: 2, lastSyncAt: null }),

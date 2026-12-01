@@ -21,6 +21,8 @@ type Props = {
   onWaterLogged: (result: LoggedResult) => void;
   onSaved: (item: LoggedItem) => void;
   onCustomWater: () => void;
+  /** Open straight on one logging screen (used by the Tasks add button and Home's empty cards). */
+  start?: Exclude<Step, 'menu' | 'water'> | null;
 };
 
 // Plain symbols, written as escapes. Decorative: the text label carries the meaning.
@@ -34,7 +36,7 @@ const TILES: { step: Exclude<Step, 'menu'>; icon: string }[] = [
 const UNITS: UnitName[] = ['glass', 'cup', 'katori'];
 
 /** The full-screen menu behind the round + button. Back goes one step back; the X closes it. */
-export function QuickMenuScreen({ visible, userId, onClose, onWaterLogged, onSaved, onCustomWater }: Props) {
+export function QuickMenuScreen({ visible, userId, onClose, onWaterLogged, onSaved, onCustomWater, start = null }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [step, setStep] = useState<Step>('menu');
@@ -44,7 +46,7 @@ export function QuickMenuScreen({ visible, userId, onClose, onWaterLogged, onSav
 
   // Each time the menu opens: start at the menu and load the saved water sizes.
   function resetOnOpen() {
-    setStep('menu');
+    setStep(start ?? 'menu');
     setWaterError(false);
     void getDb().then((db) => getWaterUnits(db, userId)).then(setUnits).catch(() => undefined);
   }
@@ -62,7 +64,7 @@ export function QuickMenuScreen({ visible, userId, onClose, onWaterLogged, onSav
     }
   }
 
-  const back = () => setStep('menu');
+  const back = () => (start ? onClose() : setStep('menu'));
   const common = { userId, onBack: back, onClose, onSaved };
 
   return (

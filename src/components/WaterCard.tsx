@@ -11,7 +11,7 @@ export function WaterCard({ total, goal, glassMl }: Props) {
   const percent = progressPercent(total, goal);
   const reached = total >= goal;
   return (
-    <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
+    <View style={[styles.card, { backgroundColor: theme.scene.glass, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
       <Text accessibilityRole="header" style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>
         {t('water.cardTitle')}
       </Text>

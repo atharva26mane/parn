@@ -37,7 +37,7 @@ export function NextSipCard({ plan, reason, onLog }: Props) {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]} accessibilityLabel={t('plan.cardTitle')}>
+    <View style={[styles.card, { backgroundColor: theme.scene.glass, borderColor: theme.colors.border, borderRadius: theme.radius.md }]} accessibilityLabel={t('plan.cardTitle')}>
       <View style={styles.row}>
         <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700', flex: 1 }}>
           {headline}

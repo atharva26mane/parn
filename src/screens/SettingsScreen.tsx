@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -16,6 +16,7 @@ import { CheckInScreen } from './CheckInScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { getFeedbackEnabled, setFeedbackEnabled } from '../lib/feedback';
+import { getCopyTodayEnabled, setCopyTodayEnabled } from '../lib/prefs';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
@@ -25,7 +26,7 @@ import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { cancelWaterReminders, emitRemindersChanged, getRemindersEnabled, sendTestReminder, setRemindersEnabled, useNotificationPermission } from '../reminders';
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
 
-type Props = { userId: string; name: string; onBeforeSignOut: () => void };
+type Props = { userId: string; name: string; onBeforeSignOut: () => void; /** Shown above the sections (the Profile tab puts the name and photo here). */ header?: ReactNode };
 type Item = { section: string; title: string; description: string; value?: string; switchValue?: boolean; onSwitch?: (next: boolean) => void; icon?: 'language' | 'look' | 'account'; action: () => void };
 type Picker = 'wake' | 'sleep' | null;
 
@@ -50,7 +51,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time, result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
+export function SettingsScreen({ userId, name, onBeforeSignOut, header }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -71,6 +72,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   }, []);
   const [checkInOn, setCheckInOn] = useState(true);
   const [feedbackOn, setFeedbackOn] = useState(true);
+  const [copyOn, setCopyOn] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const notifications = useNotificationPermission();
@@ -84,6 +86,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
       setFeedbackOn(await getFeedbackEnabled(db, userId));
+      setCopyOn(await getCopyTodayEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -120,6 +123,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  async function toggleCopy(next: boolean) {
+    setCopyOn(next);
+    await setCopyTodayEnabled(await getDb(), userId, next);
+  }
+
   async function toggleFeedback(next: boolean) {
     setFeedbackOn(next);
     await setFeedbackEnabled(await getDb(), userId, next);
@@ -136,6 +144,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
     { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
     { section: 'look', title: t('settings.feedback'), description: t('settings.feedbackHelp'), switchValue: feedbackOn, onSwitch: (next) => void toggleFeedback(next), action: () => undefined },
+    { section: 'look', title: t('settings.copyToday'), description: t('settings.copyTodayHelp'), switchValue: copyOn, onSwitch: (next) => void toggleCopy(next), action: () => undefined },
     { section: 'water', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, action: () => setPicker('wake') },
     { section: 'water', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, action: () => setPicker('sleep') },
     { section: 'water', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), action: () => setGoalOpen(true) },
@@ -157,12 +166,13 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, feedbackOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, feedbackOn, copyOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
   return (
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
+      {header}
       <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
       <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
       {['language', 'look', 'water', 'reminders', 'checkin', 'account', 'about'].map((section) => {

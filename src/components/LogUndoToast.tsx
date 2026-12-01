@@ -27,11 +27,12 @@ export function LogUndoToast({ item, userId, onDone }: { item: LoggedItem; userI
     }
   }
 
-  const what = t(`log.toast.${item.kind}`);
+  const deleted = item.action === 'deleted';
+  const what = deleted ? t('log.deleted') : t(`log.toast.${item.kind}`);
   return (
     <View accessibilityLiveRegion="polite" style={[styles.wrap, { bottom: insets.bottom + 80, backgroundColor: theme.colors.text, borderRadius: theme.radius.md }]}>
       {status === 'undone' ? (
-        <Text style={[styles.text, { color: theme.colors.background, fontSize: theme.font('body') }]}>{t('log.undone')}</Text>
+        <Text style={[styles.text, { color: theme.colors.background, fontSize: theme.font('body') }]}>{t(deleted ? 'log.restored' : 'log.undone')}</Text>
       ) : (
         <>
           <Text style={[styles.text, { color: theme.colors.background, fontSize: theme.font('body'), flex: 1 }]}>{what}</Text>

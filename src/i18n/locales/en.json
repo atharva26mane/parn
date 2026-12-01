@@ -25,12 +25,51 @@
     "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
     "restoreFailed": "Could not load your saved data. Check your internet and sync again.",
     "savedItems": "Logs on this phone: {{count}}",
-    "pending": "Waiting to sync: {{count}}"
+    "pending": "Waiting to sync: {{count}}",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Good night, {{name}}"
+    },
+    "proverbLabel": "Proverb of the day",
+    "todosTitle": "Today's to-dos",
+    "seeAll": "See all",
+    "todosEmpty": "Nothing planned for today.",
+    "todosAdd": "Add a to-do",
+    "moreTodos": "+{{count}} more",
+    "quickAdd": "Add water",
+    "custom": "Custom",
+    "timelineTitle": "Water timeline",
+    "logged": "Logged",
+    "planned": "Planned",
+    "nothingPlanned": "Nothing planned.",
+    "plannedRow": "Planned: {{ml}} ml at {{time}}",
+    "plannedRowLabel": "Planned, {{ml}} ml at {{time}}",
+    "morePlanned": "+{{count}} more planned",
+    "foodTitle": "Today's food",
+    "foodEmpty": "No food logged today.",
+    "foodFirst": "Log your first meal",
+    "supplementsTitle": "Today's supplements",
+    "supplementsEmpty": "No supplements logged today.",
+    "supplementsFirst": "Log a supplement",
+    "notesTitle": "Today's notes",
+    "notesEmpty": "No notes today.",
+    "notesFirst": "Write a note",
+    "editEntry": "Edit: {{text}}",
+    "weekTitle": "Last 7 days",
+    "weekDayLabel": "{{day}}: {{ml}} ml, {{status}}",
+    "goalMet": "goal met",
+    "goalNotMet": "goal not met",
+    "streak_one": "Streak: {{count}} day · Best: {{best}}",
+    "streak_other": "Streak: {{count}} days · Best: {{best}}"
   },
   "tabs": {
     "home": "Home",
     "history": "History",
-    "settings": "Settings"
+    "settings": "Settings",
+    "tasks": "Tasks",
+    "profile": "Profile"
   },
   "add": {
     "open": "Add",
@@ -46,7 +85,31 @@
     "goalNotReached": "Goal not reached",
     "dayRowLabel": "{{day}}: {{total}} of {{goal}} ml. {{status}}",
     "dayTitle": "{{day}}",
-    "empty": "Your history will appear here."
+    "empty": "Your history will appear here.",
+    "sections": {
+      "water": "Water",
+      "food": "Food",
+      "supplements": "Supplements",
+      "notes": "Notes",
+      "todos": "To-dos",
+      "checkin": "Check-in"
+    },
+    "filters": {
+      "all": "All",
+      "water": "Water",
+      "food": "Food",
+      "supplements": "Supplements",
+      "notes": "Notes",
+      "todos": "To-dos",
+      "checkin": "Check-in"
+    },
+    "calendar": "Pick a date",
+    "jumped": "Showing one day.",
+    "back": "Back to the last 30 days",
+    "nothing": "Nothing logged.",
+    "noMatch": "Nothing to show for this filter.",
+    "todoDone": "done",
+    "todoOpen": "not done"
   },
   "sync": {
     "synced": "Synced",
@@ -93,7 +156,9 @@
     "waterUnits": "Water units",
     "waterUnitsHelp": "Size of the quick buttons (approx)",
     "feedback": "Animations and haptics",
-    "feedbackHelp": "A small animation and buzz after you log something."
+    "feedbackHelp": "A small animation and buzz after you log something.",
+    "copyToday": "Show Copy today",
+    "copyTodayHelp": "Adds a button on Home that copies a plain text summary of your day."
   },
   "common": {
     "loading": "Loading…",
@@ -482,7 +547,9 @@
       "supplement": "Supplement logged",
       "note": "Note saved",
       "todo": "To-do added"
-    }
+    },
+    "deleted": "Deleted",
+    "restored": "Brought back"
   },
   "food": {
     "title": "Food",
@@ -523,6 +590,110 @@
       "tomorrow": "Tomorrow",
       "week": "This week"
     },
-    "save": "Add to-do"
+    "save": "Add to-do",
+    "tick": "Mark done: {{title}}",
+    "untick": "Mark not done: {{title}}",
+    "rowHint": "Long-press to delete.",
+    "carried": {
+      "yesterday": "from yesterday",
+      "lastWeek": "from last week",
+      "earlier": "from earlier"
+    }
+  },
+  "copy": {
+    "button": "Copy today",
+    "done": "Copied. You can paste it anywhere.",
+    "failed": "Could not copy. Please try again.",
+    "water": "Water: {{total}} of {{goal}} ml",
+    "food": "Food:",
+    "supplements": "Supplements:",
+    "notes": "Notes:",
+    "todos": "To-dos:",
+    "checkin": "Check-in:"
+  },
+  "entry": {
+    "deleteTitle": "Delete this entry?",
+    "deleteBody": "You can undo for 5 seconds.",
+    "readOnly": "This entry is older than 30 days, so it can no longer be changed.",
+    "editTitle": {
+      "food": "Edit food",
+      "supplement": "Edit supplement",
+      "note": "Edit note",
+      "todo": "Edit to-do"
+    }
+  },
+  "tasks": {
+    "title": "Tasks",
+    "add": "Add to-do",
+    "done": "Done (last 7 days)",
+    "empty": "Nothing here."
+  },
+  "profile": {
+    "title": "Profile",
+    "photoLabel": "Your profile photo"
+  },
+  "proverbs": {
+    "list": [
+      "Small steps every day go a long way.",
+      "Drop by drop, the pot fills.",
+      "Steady feet reach far places.",
+      "A good start sets the tone for the day.",
+      "A calm mind sees the way.",
+      "Rest is part of the work.",
+      "Be kind to yourself today.",
+      "Health is the first wealth.",
+      "What you do daily shapes you.",
+      "Begin where you are.",
+      "One glass at a time.",
+      "Progress, not perfection.",
+      "Tomorrow is a fresh page.",
+      "Patience is a quiet strength.",
+      "A good habit is a good friend.",
+      "Water the plant and it grows.",
+      "Listen to your body, gently.",
+      "Even a long road starts with one step.",
+      "Take a breath. You are doing fine.",
+      "Consistency beats intensity.",
+      "Little by little, the work gets done.",
+      "A sip now is better than thirst later.",
+      "Today is enough.",
+      "Care for yourself as you would for a friend.",
+      "Good days are built from small things.",
+      "Sleep is a quiet helper.",
+      "Do your best and let the rest go.",
+      "Every day is a chance to begin again.",
+      "Simple food, simple joy.",
+      "Walk a little, think a little.",
+      "The best time is now.",
+      "Gentle days make a strong year.",
+      "Notice one good thing today.",
+      "A tidy morning makes an easy day.",
+      "Drinking water is a habit, not a chore.",
+      "You do not need to rush.",
+      "Keep going, gently.",
+      "What is watered, grows.",
+      "A short pause can reset the day.",
+      "Be proud of small wins.",
+      "Quiet effort adds up.",
+      "Eat slowly, enjoy fully.",
+      "A little care goes a long way.",
+      "Make room for rest.",
+      "The day is long; take it one hour at a time.",
+      "Kind words start with a kind thought.",
+      "Today's effort is tomorrow's ease.",
+      "Be patient with your own pace.",
+      "A cup of water, a clear mind.",
+      "Tend to the little things.",
+      "Let the day unfold.",
+      "Gratitude makes a light heart.",
+      "Each habit starts as a choice.",
+      "Keep it simple.",
+      "Showing up counts.",
+      "You are allowed to start over.",
+      "Steady hands carry the full pot.",
+      "A light meal, a light mind.",
+      "Care today, comfort tomorrow.",
+      "End the day with a thankful thought."
+    ]
   }
 }
