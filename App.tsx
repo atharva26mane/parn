@@ -25,6 +25,11 @@ import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
 
 configureGoogle();
 
+function photoOf(session: Session): string | null {
+  const meta = session.user.user_metadata as { avatar_url?: string; picture?: string };
+  return meta.avatar_url ?? meta.picture ?? null;
+}
+
 function displayName(session: Session): string {
   const meta = session.user.user_metadata as { full_name?: string; name?: string };
   return meta.full_name ?? meta.name ?? session.user.email ?? '';
@@ -159,6 +164,7 @@ export default function App() {
           onDone={() => setOnboardingStep({ userId: session.user.id, step: null })}
         /> : <AppTabs
             name={displayName(session)}
+            photoUrl={photoOf(session)}
             userId={session.user.id}
             restoreFailed={restored?.ok === false}
             recoveryWaiting={recoveryPending}
