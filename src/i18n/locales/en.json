@@ -382,6 +382,18 @@
     },
     "close": "Close"
   },
+  "recovery": {
+    "notice": "We restored your data from your account. Entries not yet synced may be missing.",
+    "waiting": "Connect to the internet to restore your data.",
+    "errorTitle": "Could not open your data",
+    "errorBody": "Please try again.",
+    "tryAgain": "Try again",
+    "last": "Last data recovery",
+    "none": "None",
+    "line": "{{time}}: {{result}}, {{reason}}",
+    "result": { "restored": "restored", "waiting": "waiting for internet", "failed": "failed" },
+    "reason": { "key_mismatch": "database key did not match" }
+  },
   "widget": {
     "description": "Today's water, the next sip and a one-tap add button.",
     "progress": "{{total}} of {{goal}} ml",

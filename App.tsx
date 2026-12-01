@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
+import NetInfo from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import './src/i18n';
 import { configureGoogle } from './src/lib/auth';
-import { getDb } from './src/db';
+import { getDb, lastDatabaseOpen, readRecoveryDiagnostic, retryDatabaseOpen, writeRecoveryDiagnostic } from './src/db';
 import { getOnboardingStep } from './src/db/onboarding';
 import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
@@ -28,24 +30,47 @@ function displayName(session: Session): string {
   return meta.full_name ?? meta.name ?? session.user.email ?? '';
 }
 
+function DatabaseError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return <View style={styles.error}><Text accessibilityRole="header" style={styles.errorTitle}>{t('recovery.errorTitle')}</Text><Text style={styles.errorCopy}>{t('recovery.errorBody')}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('recovery.tryAgain')} onPress={onRetry} style={styles.retry}><Text style={styles.retryText}>{t('recovery.tryAgain')}</Text></Pressable></View>;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [expired, setExpired] = useState(false);
+  const [dbState, setDbState] = useState<'opening' | 'ready' | 'error'>('opening');
+  const [recoveryPending, setRecoveryPending] = useState(false);
   const manualSignOut = useRef(false);
   // Which user's data has been loaded from Supabase (first sign-in on this phone).
   const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<{ userId: string; step: number | null } | null>(null);
   const userId = session?.user.id ?? null;
 
+  const openDatabase = () => {
+    void getDb().then(async () => {
+      const prior = await readRecoveryDiagnostic();
+      setRecoveryPending(lastDatabaseOpen().recovered || prior?.result === 'waiting');
+      setDbState('ready');
+    }).catch(() => setDbState('error'));
+  };
+
   useEffect(() => {
-    if (!userId) return;
+    openDatabase();
+  }, []);
+
+  useEffect(() => {
+    if (!userId || dbState !== 'ready') return;
     let active = true;
     void (async () => {
       let ok = false;
       try {
         const db = await getDb();
         ok = (await restoreIfNeeded(db, supabaseRemote, userId)).ok;
+        if (ok && recoveryPending) {
+          await writeRecoveryDiagnostic({ at: Date.now(), result: 'restored', reason: 'key_mismatch' });
+          setRecoveryPending(false);
+        }
       } catch {
         ok = false;
       }
@@ -54,7 +79,23 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [dbState, recoveryPending, userId]);
+
+  // A recovered empty database must pull before any screen can run its ordinary push-then-pull
+  // sync. On a normal start this listener does nothing; normal sync order is unchanged.
+  useEffect(() => {
+    if (!userId || !recoveryPending || (restored?.userId === userId && restored.ok)) return;
+    return NetInfo.addEventListener((state) => {
+      if (state.isConnected && state.isInternetReachable !== false) {
+        void getDb().then((db) => restoreIfNeeded(db, supabaseRemote, userId)).then(async (result) => {
+          if (!result.ok) return;
+          await writeRecoveryDiagnostic({ at: Date.now(), result: 'restored', reason: 'key_mismatch' });
+          setRecoveryPending(false);
+          setRestored({ userId, ok: true });
+        });
+      }
+    });
+  }, [recoveryPending, restored?.ok, restored?.userId, userId]);
 
   useEffect(() => {
     if (!userId || restored?.userId !== userId) return;
@@ -108,10 +149,10 @@ export default function App() {
     <SafeAreaProvider>
       <View style={styles.root}>
       <StatusBar style="auto" />
-      {!ready || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
+      {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : !ready || dbState !== 'ready' || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
-        <PreferencesProvider userId={session.user.id}>{onboardingStep?.step !== null ? <OnboardingScreen
+        <PreferencesProvider userId={session.user.id}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
           googleName={displayName(session)}
           initialStep={onboardingStep?.step ?? 0}
@@ -120,6 +161,8 @@ export default function App() {
             name={displayName(session)}
             userId={session.user.id}
             restoreFailed={restored?.ok === false}
+            recoveryWaiting={recoveryPending}
+            recoveryNotice={lastDatabaseOpen().recovered && restored?.ok === true}
             onBeforeSignOut={() => {
               manualSignOut.current = true;
             }}
@@ -135,4 +178,9 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1 },
+  error: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16 },
+  errorTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  errorCopy: { fontSize: 16, textAlign: 'center' },
+  retry: { minHeight: 44, paddingHorizontal: 20, justifyContent: 'center', borderRadius: 8, backgroundColor: '#155e75' },
+  retryText: { color: '#fff', fontWeight: '700' },
 });

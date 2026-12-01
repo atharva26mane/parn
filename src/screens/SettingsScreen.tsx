@@ -17,7 +17,7 @@ import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
-import { getDb, getPlanPrefs, getProfile, getWaterUnits, savePlanPrefs, saveProfile } from '../db';
+import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
@@ -42,6 +42,13 @@ function lastTapLine(tap: LastTap | null, t: TFunction): string {
   return t('widget.tap.line', { time, result: t(`widget.tap.result.${tap.result}`), reason: t(`widget.tap.reason.${tap.reason}`) });
 }
 
+function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string {
+  if (!recovery) return t('recovery.none');
+  const d = new Date(recovery.at);
+  const time = `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return t('recovery.line', { time, result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
+}
+
 export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -54,6 +61,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const [picker, setPicker] = useState<Picker>(null);
   const [remindersOn, setRemindersOn] = useState(true);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
   // The Settings tab stays mounted, so keep the line current whenever a widget tap is recorded.
   useEffect(() => {
     const load = () => void readLastTap().then(setLastTap);
@@ -71,6 +79,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setUnits(await getWaterUnits(db, userId));
       setRemindersOn(await getRemindersEnabled(db, userId));
       setLastTap(await readLastTap());
+      setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
@@ -137,8 +146,9 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
     { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
+    { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 

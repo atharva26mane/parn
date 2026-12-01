@@ -51,6 +51,18 @@ beforeEach(async () => {
 });
 
 describe('push', () => {
+  it('keeps the normal start sync order: queued writes push before the pull', async () => {
+    const order: string[] = [];
+    const ordered: Remote = {
+      upsert: async () => { order.push('push'); },
+      fetchSince: async () => { order.push('pull'); return []; },
+    };
+    await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
+    expect((await syncNow(db, ordered, U)).ok).toBe(true);
+    expect(order[0]).toBe('push');
+    expect(order).toContain('pull');
+  });
+
   it('offline: waiting count stays, nothing is lost; online: it drains to 0', async () => {
     await addLog(db, U, { drinkType: 'water', amountMl: 250 }, NOW);
     remote.failNext = 1;

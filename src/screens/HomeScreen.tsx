@@ -24,12 +24,14 @@ type Props = {
   name: string;
   userId: string;
   restoreFailed: boolean;
+  recoveryWaiting?: boolean;
+  recoveryNotice?: boolean;
   onLogged?: (result: LoggedResult) => void;
 };
 
 const EMPTY_PLAN: Plan = { state: 'beforeWake', dayKey: '', consumedMl: 0, goalMl: DEFAULT_GOAL_ML, wakeAt: null, cutoffAt: null, slots: [], nextSip: null };
 
-export function HomeScreen({ name, userId, restoreFailed, onLogged }: Props) {
+export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -99,6 +101,8 @@ export function HomeScreen({ name, userId, restoreFailed, onLogged }: Props) {
         <SyncDot status={status} />
       </View>
       {restoreFailed ? <Text style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('home.restoreFailed')}</Text> : null}
+      {recoveryWaiting ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('recovery.waiting')}</Text> : null}
+      {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
 
       <WaterCard total={total} goal={goal} glassMl={units.glass} />
 
