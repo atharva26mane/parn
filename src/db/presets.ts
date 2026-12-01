@@ -27,6 +27,25 @@ export async function touchPreset(
   return updateRow<Preset>(tx, 'presets', userId, existing.id, { deleted_at: null, use_count: revived ? 1 : existing.use_count + 1, last_used_at: stamp }, now, revived ? 'restore' : 'update');
 }
 
+/** The 5-second undo of a new log also takes back its preset use: one less use, and the chip goes if that was the only one. */
+export function undoPresetUse(
+  db: Db,
+  userId: string,
+  input: { kind: PresetKind; meal?: Meal | null; text: string; dose?: string | null },
+  now: Date = new Date(),
+): Promise<void> {
+  return db.transaction(async (tx) => {
+    const meal = input.kind === 'food' ? (input.meal ?? null) : null;
+    const existing = await tx.first<Preset>(
+      `SELECT * FROM presets WHERE user_id = ? AND kind = ? AND COALESCE(meal, '') = ? AND LOWER(text) = LOWER(?) AND COALESCE(dose, '') = ? AND deleted_at IS NULL`,
+      [userId, input.kind, meal ?? '', input.text, input.dose ?? ''],
+    );
+    if (!existing) return;
+    if (existing.use_count <= 1) await updateRow<Preset>(tx, 'presets', userId, existing.id, { deleted_at: now.toISOString() }, now, 'delete');
+    else await updateRow<Preset>(tx, 'presets', userId, existing.id, { use_count: existing.use_count - 1 }, now);
+  });
+}
+
 /** Up to 8 chips, most used first, then most recent. Food chips are per meal. */
 export function listPresets(db: Db, userId: string, kind: PresetKind, meal?: Meal): Promise<Preset[]> {
   if (kind === 'food' && !meal) throw new LogError('invalidMeal');

@@ -15,6 +15,7 @@ import { PermissionCard } from '../components/PermissionCard';
 import { CheckInScreen } from './CheckInScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
+import { getFeedbackEnabled, setFeedbackEnabled } from '../lib/feedback';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
@@ -69,6 +70,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     return onLastTapChanged(load);
   }, []);
   const [checkInOn, setCheckInOn] = useState(true);
+  const [feedbackOn, setFeedbackOn] = useState(true);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const notifications = useNotificationPermission();
@@ -81,6 +83,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setLastTap(await readLastTap());
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
+      setFeedbackOn(await getFeedbackEnabled(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -117,6 +120,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  async function toggleFeedback(next: boolean) {
+    setFeedbackOn(next);
+    await setFeedbackEnabled(await getDb(), userId, next);
+  }
+
   async function toggleCheckIn(next: boolean) {
     setCheckInOn(next);
     await setCheckInEnabled(await getDb(), userId, next);
@@ -127,6 +135,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
     { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
     { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
+    { section: 'look', title: t('settings.feedback'), description: t('settings.feedbackHelp'), switchValue: feedbackOn, onSwitch: (next) => void toggleFeedback(next), action: () => undefined },
     { section: 'water', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, action: () => setPicker('wake') },
     { section: 'water', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, action: () => setPicker('sleep') },
     { section: 'water', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), action: () => setGoalOpen(true) },
@@ -148,7 +157,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, feedbackOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 

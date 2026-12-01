@@ -91,7 +91,9 @@
       "extraLarge": "Extra large"
     },
     "waterUnits": "Water units",
-    "waterUnitsHelp": "Size of the quick buttons (approx)"
+    "waterUnitsHelp": "Size of the quick buttons (approx)",
+    "feedback": "Animations and haptics",
+    "feedbackHelp": "A small animation and buzz after you log something."
   },
   "common": {
     "loading": "Loading…",
@@ -391,8 +393,14 @@
     "last": "Last data recovery",
     "none": "None",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "restored", "waiting": "waiting for internet", "failed": "failed" },
-    "reason": { "key_mismatch": "database key did not match" }
+    "result": {
+      "restored": "restored",
+      "waiting": "waiting for internet",
+      "failed": "failed"
+    },
+    "reason": {
+      "key_mismatch": "database key did not match"
+    }
   },
   "widget": {
     "description": "Today's water, the next sip and a one-tap add button.",
@@ -436,5 +444,85 @@
       "bad_link": "The widget tap could not be read, so nothing was logged.",
       "save_failed": "The sip could not be saved. Please try again."
     }
+  },
+  "quick": {
+    "title": "Add to today",
+    "close": "Close",
+    "back": "Back",
+    "tileLabel": "Add {{name}}",
+    "tiles": {
+      "water": "Water",
+      "food": "Food",
+      "supplement": "Supplement",
+      "note": "Note",
+      "todo": "To-do"
+    },
+    "waterTitle": "Add water",
+    "waterHelp": "Tap a size to log it at once.",
+    "custom": "Custom amount"
+  },
+  "log": {
+    "presets": "Your saved items",
+    "presetsHelp": "Tap to log again. Long-press to remove.",
+    "presetLabel": "Log {{text}} again",
+    "presetHint": "Long-press to remove this saved item.",
+    "removeTitle": "Remove this saved item?",
+    "removeBody": "Past logs stay. Only the quick chip is removed.",
+    "remove": "Remove",
+    "counter": "{{n}} of {{max}} characters",
+    "undone": "Removed",
+    "undoLabel": "Undo: {{what}}",
+    "errors": {
+      "empty": "Please write something first.",
+      "tooLong": "That is too long. Please shorten it.",
+      "saveFailed": "Could not save. Please try again."
+    },
+    "toast": {
+      "food": "Food logged",
+      "supplement": "Supplement logged",
+      "note": "Note saved",
+      "todo": "To-do added"
+    }
+  },
+  "food": {
+    "title": "Food",
+    "mealLabel": "Which meal?",
+    "meals": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snack"
+    },
+    "late": "Late",
+    "lateLabel": "Late {{meal}}",
+    "textLabel": "What did you eat?",
+    "placeholder": "For example: 2 rotis and dal",
+    "save": "Save food"
+  },
+  "supplement": {
+    "title": "Supplement",
+    "nameLabel": "Name",
+    "namePlaceholder": "For example: Vitamin D",
+    "doseLabel": "Dose (optional)",
+    "dosePlaceholder": "For example: 1 tablet",
+    "save": "Save supplement"
+  },
+  "note": {
+    "title": "Note",
+    "label": "Your note",
+    "placeholder": "Write anything about your day",
+    "save": "Save note"
+  },
+  "todo": {
+    "title": "To-do",
+    "titleLabel": "What to do?",
+    "placeholder": "For example: Call the bank",
+    "whenLabel": "When?",
+    "due": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week"
+    },
+    "save": "Add to-do"
   }
 }
