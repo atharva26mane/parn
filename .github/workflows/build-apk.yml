@@ -49,16 +49,20 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.android/build-cache
-          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
+          # v2: a fresh cache. The old one could hold Gradle's cached "module not found" answers,
+          # which made the widget library fail to resolve kotlin-stdlib-jdk8 (run #22). No fallback to older caches.
+          key: gradle-v2-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       # Release variant = JS bundled into the APK (runs without Metro).
       # arm64-v8a only: covers the Galaxy S23 and other modern phones; skips native builds for the other ABIs.
       # The Expo template signs release with the standard debug keystore,
       # so the SHA-1 matches the Google Android OAuth client.
-      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache
+      # If a dependency cannot be fetched (a network blip), try once more and ignore cached answers.
+      # The build must still pass: there is no fallback to a skipped step.
+      - run: |
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache \
+            || ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --refresh-dependencies
         working-directory: android
       - name: Show signing SHA-1
         run: |
@@ -90,9 +94,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.android/build-cache
-          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
+          # v2: a fresh cache. The old one could hold Gradle's cached "module not found" answers,
+          # which made the widget library fail to resolve kotlin-stdlib-jdk8 (run #22). No fallback to older caches.
+          key: gradle-v2-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.config.ts') }}
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       # Debug APK needs Metro at runtime (manual use only).
