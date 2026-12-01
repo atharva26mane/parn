@@ -1,4 +1,5 @@
-export { getDb } from './expoDb';
+export { getDb, lastDatabaseOpen, retryDatabaseOpen, DatabaseRecoveryFailedError } from './expoDb';
+export * from './recovery';
 export * from './logs';
 export * from './profile';
 export * from './planPrefs';

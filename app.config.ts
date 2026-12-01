@@ -24,7 +24,9 @@ const config: ExpoConfig = {
   plugins: [
     'expo-localization',
     ['expo-sqlite', { useSQLCipher: true }],
-    'expo-secure-store',
+    // Parn owns the combined rules below, including SecureStore's required exclusion.
+    ['expo-secure-store', { configureAndroidBackup: false }],
+    './plugins/withParnBackup.js',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
     '@react-native-community/datetimepicker',
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],

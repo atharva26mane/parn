@@ -24,7 +24,7 @@ const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Ho
 function TabBar({ state, navigation, userId, onLogged }: any) { const { t } = useTranslation(); const theme = useTheme(); const insets = useSafeAreaInsets(); const [addOpen, setAddOpen] = useState(false); const labels = [t('tabs.home'), t('tabs.history'), t('tabs.settings')]; return <><View style={[styles.bar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border, paddingBottom: insets.bottom }]}>{state.routes.slice(0, 2).map((route: any, index: number) => <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} accessibilityRole="tab" accessibilityState={{ selected: state.index === index }} accessibilityLabel={labels[index]} style={styles.tab}><Text style={{ color: state.index === index ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[index]}</Text></Pressable>)}<Pressable onPress={() => setAddOpen(true)} accessibilityRole="button" accessibilityLabel={t('add.open')} style={[styles.add, { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface }]}><Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('heading') }}>+</Text></Pressable><Pressable onPress={() => navigation.navigate('Settings')} accessibilityRole="tab" accessibilityState={{ selected: state.index === 2 }} accessibilityLabel={labels[2]} style={styles.tab}><Text style={{ color: state.index === 2 ? theme.colors.primary : theme.colors.muted, fontSize: theme.font('caption') }}>{labels[2]}</Text></Pressable></View><AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={onLogged} /></>; }
 type Undo = LoggedResult & { key: number };
 
-export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; onBeforeSignOut: () => void }) {
+export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; recoveryWaiting: boolean; recoveryNotice: boolean; onBeforeSignOut: () => void }) {
   const theme = useTheme();
   const { language } = usePreferences();
   const { t } = useTranslation();
@@ -44,7 +44,7 @@ export function AppTabs({ name, userId, restoreFailed, onBeforeSignOut }: { name
     <>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <TabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} onLogged={onLogged} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
