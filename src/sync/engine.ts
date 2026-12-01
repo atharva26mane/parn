@@ -1,6 +1,7 @@
 import { getSetting, setSetting } from '../db/profile';
-import { nextQueueItem, pendingCount } from '../db/queue';
-import type { Db, SyncTable } from '../db/types';
+import { BOOLEAN_COLUMNS, DAILY_COLUMNS, DAILY_TABLES, TIME_COLUMNS, isDailyTable } from '../db/dailyTables';
+import { nextQueueItemExcluding, pendingCount } from '../db/queue';
+import type { DailyTable, Db, SyncTable } from '../db/types';
 
 export type RemoteRow = Record<string, unknown> & { updated_at: string };
 
@@ -14,10 +15,13 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins'];
+const CORE_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins'];
+const PULL_TABLES: SyncTable[] = [...CORE_TABLES, ...DAILY_TABLES];
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets' };
+// The daily-log tables may not exist on the server yet (migration 0003 not run). They never block water, profile or check-in sync.
+const isOptional = (table: string): boolean => isDailyTable(table);
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -35,17 +39,42 @@ function iso(value: unknown): string {
 
 /** Push queued changes in order. An item leaves the queue only after the server accepted it. */
 export async function pushPending(db: Db, remote: Remote, userId: string): Promise<SyncResult> {
+  // Tables whose push failed quietly this run. Their changes stay queued (in order) and are retried next sync.
+  const skipped: string[] = [];
   for (;;) {
-    const item = await nextQueueItem(db, userId);
+    const item = await nextQueueItemExcluding(db, userId, skipped);
     if (!item) return { ok: true };
     try {
       await remote.upsert(item.table_name, JSON.parse(item.payload) as Record<string, unknown>);
     } catch (e) {
       await db.run('UPDATE sync_queue SET attempts = attempts + 1 WHERE id = ?', [item.id]);
+      if (isOptional(item.table_name)) {
+        skipped.push(item.table_name);
+        continue; // quiet: no error shown, water and the rest keep syncing
+      }
       return { ok: false, error: message(e) }; // stop: later items must not overtake this one
     }
     await db.run('DELETE FROM sync_queue WHERE id = ?', [item.id]);
   }
+}
+
+async function applyDaily(tx: Db, table: DailyTable, userId: string, row: RemoteRow, remoteUpdated: string): Promise<void> {
+  const cols = DAILY_COLUMNS[table];
+  const value = (c: string): unknown => {
+    const v = row[c];
+    if (v === undefined || v === null) return null;
+    if (BOOLEAN_COLUMNS.has(c)) return v === true || v === 1 ? 1 : 0;
+    if (TIME_COLUMNS.has(c)) return iso(v);
+    return v;
+  };
+  const all = ['id', 'user_id', 'day_key', ...cols, 'created_at', 'updated_at', 'deleted_at'];
+  const params = [row.id, userId, row.day_key, ...cols.map(value), iso(row.created_at ?? row.updated_at), remoteUpdated, row.deleted_at ? iso(row.deleted_at) : null];
+  const update = [...cols, 'day_key', 'updated_at', 'deleted_at'].map((c) => `${c} = excluded.${c}`).join(', ');
+  await tx.run(
+    `INSERT INTO ${table} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')})
+     ON CONFLICT(id) DO UPDATE SET ${update} WHERE ${table}.user_id = excluded.user_id`,
+    params,
+  );
 }
 
 async function applyRemote(tx: Db, table: SyncTable, userId: string, row: RemoteRow): Promise<void> {
@@ -76,6 +105,8 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
         row.deleted_at ? iso(row.deleted_at) : null,
       ],
     );
+  } else if (isDailyTable(table)) {
+    await applyDaily(tx, table, userId, row, remoteUpdated);
   } else if (table === 'check_ins') {
     await tx.run(
       `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, status, created_at, updated_at, deleted_at)
@@ -123,22 +154,31 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
 export async function pull(db: Db, remote: Remote, userId: string): Promise<SyncResult> {
   try {
     for (const table of PULL_TABLES) {
-      const since = await getSetting(db, cursorKey(userId, table));
-      const rows = await remote.fetchSince(table, userId, since);
-      if (rows.length === 0) {
-        if (since === null) await setSetting(db, cursorKey(userId, table), new Date(0).toISOString());
-        continue;
+      try {
+        await pullTable(db, remote, userId, table);
+      } catch (e) {
+        if (!isOptional(table)) throw e;
+        // Daily-log table missing or unreachable: leave its cursor alone, try again next sync.
       }
-      await db.transaction(async (tx) => {
-        for (const row of rows) await applyRemote(tx, table, userId, row);
-      });
-      const newest = rows.map((r) => iso(r.updated_at)).sort().at(-1) as string;
-      await setSetting(db, cursorKey(userId, table), newest);
     }
     return { ok: true };
   } catch (e) {
     return { ok: false, error: message(e) };
   }
+}
+
+async function pullTable(db: Db, remote: Remote, userId: string, table: SyncTable): Promise<void> {
+  const since = await getSetting(db, cursorKey(userId, table));
+  const rows = await remote.fetchSince(table, userId, since);
+  if (rows.length === 0) {
+    if (since === null) await setSetting(db, cursorKey(userId, table), new Date(0).toISOString());
+    return;
+  }
+  await db.transaction(async (tx) => {
+    for (const row of rows) await applyRemote(tx, table, userId, row);
+  });
+  const newest = rows.map((r) => iso(r.updated_at)).sort().at(-1) as string;
+  await setSetting(db, cursorKey(userId, table), newest);
 }
 
 const inFlight = new Map<string, Promise<SyncResult>>();

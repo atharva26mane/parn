@@ -6,7 +6,7 @@ import { DRINK_TYPES, type Db, type DrinkType, type WaterLog } from './types';
 export const EDIT_WINDOW_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type LogErrorCode = 'invalidAmount' | 'invalidDrink' | 'invalidTime' | 'notFound' | 'tooOld' | 'notDeleted';
+export type LogErrorCode = 'invalidAmount' | 'invalidDrink' | 'invalidTime' | 'notFound' | 'tooOld' | 'notDeleted' | 'empty' | 'tooLong' | 'invalidMeal' | 'invalidDue';
 
 export class LogError extends Error {
   constructor(public readonly code: LogErrorCode) {

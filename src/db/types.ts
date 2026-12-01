@@ -61,7 +61,20 @@ export type CheckIn = {
   deleted_at: string | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins';
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type TodoDue = 'today' | 'tomorrow' | 'week';
+export type PresetKind = 'food' | 'supplement';
+
+/** Columns every new daily-log row has. Booleans are stored as 0/1 locally and sent as true/false. */
+type DailyBase = { id: string; user_id: string; day_key: string; created_at: string; updated_at: string; deleted_at: string | null };
+export type FoodLog = DailyBase & { meal: Meal; late: number; text: string; logged_at: string };
+export type SupplementLog = DailyBase & { name: string; dose: string | null; logged_at: string };
+export type Note = DailyBase & { text: string; logged_at: string };
+export type Todo = DailyBase & { title: string; due: TodoDue; due_day_key: string; done: number; done_at: string | null };
+export type Preset = DailyBase & { kind: PresetKind; meal: Meal | null; text: string; dose: string | null; use_count: number; last_used_at: string };
+
+export type DailyTable = 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | DailyTable;
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

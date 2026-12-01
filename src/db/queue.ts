@@ -28,3 +28,12 @@ export async function pendingCount(db: Db, userId: string): Promise<number> {
   const row = await db.first<{ c: number }>('SELECT COUNT(*) AS c FROM sync_queue WHERE user_id = ?', [userId]);
   return row?.c ?? 0;
 }
+
+/** Next queued change, skipping tables that already failed this run (so their later changes cannot overtake). */
+export function nextQueueItemExcluding(db: Db, userId: string, skipTables: readonly string[]): Promise<QueueItem | null> {
+  if (skipTables.length === 0) return nextQueueItem(db, userId);
+  return db.first<QueueItem>(
+    `SELECT * FROM sync_queue WHERE user_id = ? AND table_name NOT IN (${skipTables.map(() => '?').join(', ')}) ORDER BY id ASC LIMIT 1`,
+    [userId, ...skipTables],
+  );
+}
