@@ -50,7 +50,7 @@ jest.mock('../lib/planData', () => ({
 describe('Home sync errors', () => {
   it('never shows the raw sync error text; the amber Waiting dot is shown and the error goes to the log', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    render(<HomeScreen name="Asha" userId="u1" restoreFailed={false} />);
+    await render(<HomeScreen name="Asha" userId="u1" restoreFailed={false} />);
     await waitFor(() => expect(warn).toHaveBeenCalledWith(`[sync] ${RAW}`), { timeout: 4000 });
     expect(screen.getByText('sync.waiting')).toBeTruthy();
     expect(screen.queryByText(/fetch failed/)).toBeNull();
