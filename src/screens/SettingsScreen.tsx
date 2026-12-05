@@ -207,7 +207,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
         const rows = filtered.filter((item) => item.section === section);
         return rows.length ? (
           <View key={section} style={styles.section}>
-            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(SECTION_LABEL[section] ?? `settings.sections.${section}`)}</Text>
+            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1.5 }}>{t(SECTION_LABEL[section] ?? `settings.sections.${section}`)}</Text>
             {section === 'reminders' && notifications.allowed === false ? <PermissionCard onOpenSettings={notifications.openSettings} /> : null}
             <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
               {rows.map((item) => item.onSwitch ? <SwitchRow key={item.title} title={item.title} description={item.description} value={item.switchValue ?? false} onValueChange={item.onSwitch} /> : <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}

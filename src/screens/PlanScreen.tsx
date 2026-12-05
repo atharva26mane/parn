@@ -9,6 +9,7 @@ import { resyncCustomReminders } from '../reminders/customSync';
 import { AddTodoSheet } from '../components/AddTodoSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { Checkbox } from '../components/ui/Checkbox';
 import { Chip } from '../components/ui/Chip';
 import { showToast } from '../components/ui/toast';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
@@ -91,13 +92,13 @@ export function PlanScreen({ userId, language }: { userId: string; language: str
         {segment === 'todos' ? (
           groups.length === 0 ? <Text style={{ color: colors.muted, fontSize: font('body') }}>{t('planTab.emptyTodos')}</Text> : groups.map((g) => (
             <View key={g.day} style={styles.group}>
-              <Text accessibilityRole="header" style={{ color: colors.muted, fontSize: font('caption'), fontWeight: '700' }}>{dayLabel(g.day)}</Text>
+              <Text accessibilityRole="header" style={{ color: g.day === today ? colors.primary : colors.text, fontSize: font('heading'), fontWeight: '800' }}>{dayLabel(g.day)}</Text>
               <Card style={styles.card}>
                 {g.rows.map((r) => (
                   <Pressable key={r.id} accessibilityRole="checkbox" accessibilityState={{ checked: r.done === 1 }} accessibilityLabel={t(r.done === 1 ? 'todo.untick' : 'todo.tick', { title: r.title })} accessibilityHint={t('planTab.deleteHint')} onPress={() => void toggle(r)} onLongPress={() => askDelete(r)} style={styles.row}>
-                    <Text style={{ color: r.done === 1 ? colors.success : colors.muted, fontSize: font('title') }}>{r.done === 1 ? '✓' : '○'}</Text>
+                    <Checkbox checked={r.done === 1} />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: colors.text, fontSize: font('body'), textDecorationLine: r.done === 1 ? 'line-through' : 'none' }}>{r.title}</Text>
+                      <Text style={{ color: r.done === 1 ? colors.muted : colors.text, fontSize: font('body'), fontWeight: '600', textDecorationLine: r.done === 1 ? 'line-through' : 'none' }}>{r.title}</Text>
                       {r.carried ? <Text style={{ color: colors.muted, fontSize: font('caption') }}>{t('todo.carried')}</Text> : null}
                     </View>
                   </Pressable>
@@ -128,7 +129,7 @@ export function PlanScreen({ userId, language }: { userId: string; language: str
         ) : null}
         {segment === 'routines' ? <Text style={{ color: colors.muted, fontSize: font('body') }}>{t('planTab.routinesSoon')}</Text> : null}
       </ScrollView>
-      {segment === 'todos' ? <Button label={t('planTab.add')} onPress={() => setAddOpen(true)} style={[styles.add, { borderRadius: radius.pill }]} /> : null}
+      {segment === 'todos' ? <Button label={`+  ${t('planTab.add')}`} accessibilityLabel={t('planTab.add')} onPress={() => setAddOpen(true)} style={[styles.add, { borderRadius: radius.pill }]} /> : null}
       {segment === 'reminders' ? <Button label={t('customReminder.add')} onPress={() => setReminderAddOpen(true)} style={styles.add} /> : null}
       <AddReminderSheet visible={reminderAddOpen} userId={userId} onClose={() => setReminderAddOpen(false)} onSaved={() => void load()} />
       <AddTodoSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onSaved={() => void load()} />

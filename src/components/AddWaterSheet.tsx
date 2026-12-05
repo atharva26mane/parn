@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getDb, getWaterUnits } from '../db';
 import { logWater, type LoggedResult } from '../lib/waterActions';
@@ -64,19 +64,19 @@ export function AddWaterSheet({ visible, userId, onClose, onLogged }: Props) {
     <BottomSheet visible={visible} onClose={close} accessibilityLabel={t('water.sheet.title')}>
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font('title'), fontWeight: '700' }}>{t('water.sheet.title')}</Text>
       <View style={styles.center}>
-        <View accessible accessibilityRole="image" accessibilityLabel={t('water.sheet.glassLabel', { percent })} style={[styles.glass, { borderColor: colors.primary, borderRadius: radius.md }]}>
-          <View style={{ height: `${percent}%`, backgroundColor: colors.primarySoft, borderTopWidth: 3, borderTopColor: colors.primary }} />
-        </View>
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontSize: 36, fontWeight: '700', textAlign: 'center' }}>{t('water.sheet.amount', { ml })}</Text>
         <View style={styles.stepper}>
-          <Button variant="secondary" label="−" accessibilityLabel={t('water.sheet.less')} onPress={() => setMl((v) => Math.max(MIN, v - STEP))} disabled={ml <= MIN} style={styles.step} />
-          <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontSize: 40, fontWeight: '700', minWidth: 130, textAlign: 'center' }}>{t('water.sheet.amount', { ml })}</Text>
-          <Button variant="secondary" label="+" accessibilityLabel={t('water.sheet.more')} onPress={() => setMl((v) => Math.min(CUSTOM_MAX_ML, v + STEP))} disabled={ml >= CUSTOM_MAX_ML} style={styles.step} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('water.sheet.less')} accessibilityState={{ disabled: ml <= MIN }} disabled={ml <= MIN} onPress={() => setMl((v) => Math.max(MIN, v - STEP))} style={[styles.round, { backgroundColor: colors.surface, borderColor: colors.border, opacity: ml <= MIN ? 0.4 : 1 }]}><Text style={{ color: colors.text, fontSize: 24 }}>−</Text></Pressable>
+          <View accessible accessibilityRole="image" accessibilityLabel={t('water.sheet.glassLabel', { percent })} style={[styles.glass, { borderColor: colors.border, backgroundColor: colors.background }]}>
+            <View style={{ height: `${Math.max(percent, 8)}%`, backgroundColor: colors.primary, opacity: 0.85 }} />
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('water.sheet.more')} accessibilityState={{ disabled: ml >= CUSTOM_MAX_ML }} disabled={ml >= CUSTOM_MAX_ML} onPress={() => setMl((v) => Math.min(CUSTOM_MAX_ML, v + STEP))} style={[styles.round, { backgroundColor: colors.surface, borderColor: colors.border, opacity: ml >= CUSTOM_MAX_ML ? 0.4 : 1 }]}><Text style={{ color: colors.text, fontSize: 24 }}>+</Text></Pressable>
         </View>
       </View>
       <View style={styles.chips}>
         {UNIT_NAMES.map((name) => <Chip key={name} label={`${t(`water.units.${name}`)} ${units[name]}`} accessibilityLabel={t('water.quickLabel', { name: t(`water.units.${name}`), ml: units[name] })} selected={ml === units[name]} onPress={() => setMl(units[name])} />)}
       </View>
-      <View style={styles.timeRow}>
+      <View style={[styles.timeRow, { borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surface }]}>
         <Text style={{ color: colors.text, fontSize: font('body'), flex: 1 }}>{t('water.timeRow', { time: timeOpen && timeText.trim() ? timeText : t('water.timeNow') })}</Text>
         <Button variant="text" label={timeOpen ? t('water.timeUseNow') : t('water.timeChange')} onPress={() => { setTimeOpen((v) => !v); setTimeText(''); setTimeError(null); }} />
       </View>
@@ -87,18 +87,18 @@ export function AddWaterSheet({ visible, userId, onClose, onLogged }: Props) {
         </>
       ) : null}
       {saveError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.error, fontSize: font('body') }}>{t('water.saveFailed')}</Text> : null}
-      <Button label={t('water.sheet.add')} accessibilityLabel={`${t('water.sheet.add')}, ${ml} ml`} onPress={add} loading={busy} style={styles.add} />
+      <Button variant="dark" label={t('water.sheet.add')} accessibilityLabel={`${t('water.sheet.add')}, ${ml} ml`} onPress={add} loading={busy} style={styles.add} />
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: 16, marginVertical: 16 },
-  glass: { width: 96, height: 128, borderWidth: 3, justifyContent: 'flex-end', overflow: 'hidden' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  step: { minWidth: 64 },
+  glass: { width: 84, height: 120, borderWidth: 2, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, justifyContent: 'flex-end', overflow: 'hidden' },
+  round: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 28 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
-  timeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, minHeight: 56, borderWidth: 1, paddingLeft: 16 },
   input: { minHeight: 52, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16 },
   add: { marginTop: 12 },
 });

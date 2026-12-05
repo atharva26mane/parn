@@ -10,6 +10,7 @@ import { Chip } from '../components/ui/Chip';
 import { FacesRow, faceToScore, scoreToFace } from '../components/ui/FacesRow';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { useTheme } from '../theme';
+import { Icon } from '../icons';
 
 type Props = { visible: boolean; userId: string; name: string; onClose: () => void; onGoHome?: () => void };
 
@@ -90,10 +91,11 @@ export function CheckInScreen({ visible, userId, name, onClose, onGoHome }: Prop
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <View style={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.top}>
+          {!finished && step > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={t('checkin.back')} onPress={() => setStep((s) => Math.max(0, s - 1))} style={styles.iconBtn}><Icon name="back" size={24} color={theme.colors.text} /></Pressable> : <View style={styles.iconBtn} />}
           <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: QUESTIONS.length, now: finished ? QUESTIONS.length : step + 1 }} style={[styles.track, { backgroundColor: theme.colors.primarySoft }]}>
             <View style={{ width: `${progress}%`, height: '100%', backgroundColor: theme.colors.primary, borderRadius: 4 }} />
           </View>
-          {finished ? null : <Button variant="text" label={t('checkin.skip')} onPress={() => (row?.status === 'done' ? onClose() : void skip())} />}
+          {finished ? <View style={styles.iconBtn} /> : <Pressable accessibilityRole="button" accessibilityLabel={t('checkin.skip')} onPress={() => (row?.status === 'done' ? onClose() : void skip())} style={styles.iconBtn}><Icon name="close" size={24} color={theme.colors.text} /></Pressable>}
         </View>
 
         {finished ? (
@@ -120,7 +122,6 @@ export function CheckInScreen({ visible, userId, name, onClose, onGoHome }: Prop
                 {NIGHT_WATER.map((v) => <Chip key={v} label={t(`checkin.nightWater.${v}`)} selected={row?.night_water === v} onPress={() => void save({ night_water: v })} />)}
               </View>
             ) : null}
-            {step > 0 ? <Pressable accessibilityRole="button" accessibilityLabel={t('checkin.back')} onPress={() => setStep((s) => Math.max(0, s - 1))} style={styles.back}><Text style={{ color: theme.colors.primaryDark, fontSize: theme.font('body') }}>{t('checkin.back')}</Text></Pressable> : null}
           </View>
         )}
       </View>
@@ -136,5 +137,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   center: { flex: 1, justifyContent: 'center', gap: 16 },
   fullWidth: { alignSelf: 'stretch' },
-  back: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
