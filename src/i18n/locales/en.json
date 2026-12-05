@@ -490,5 +490,39 @@
       "bad_link": "The widget tap could not be read, so nothing was logged.",
       "save_failed": "The sip could not be saved. Please try again."
     }
+  },
+  "ai": {
+    "title": "Ask Parn",
+    "close": "Close",
+    "hello": "Hi! I can suggest a plan for your day or answer questions about Parn. I will always ask before changing anything.",
+    "suggest": {
+      "water": "Why this sip?",
+      "plan": "Move my next sip",
+      "tip": "A small tip for today"
+    },
+    "consentTitle": "Before we chat",
+    "consentBody": "Your messages are sent to an AI service to get an answer. Please do not type health details unless you are happy to share them. You can stop any time.",
+    "consentYes": "I agree",
+    "consentNo": "Not now",
+    "you": "You",
+    "assistant": "Assistant",
+    "yes": "Yes, do it",
+    "no": "No",
+    "done": "Done.",
+    "skipped": "Okay, nothing changed.",
+    "proposal": {
+      "moveSip": "Move your next sip to {{time}}?"
+    },
+    "error": "Sorry, something went wrong. Nothing was changed.",
+    "offline": "You are offline. Chat needs internet; everything else works.",
+    "note": "Not medical advice. Check with a doctor for health questions.",
+    "inputLabel": "Message",
+    "inputPlaceholder": "Type a message",
+    "send": "Send",
+    "mock": {
+      "sipReply": "This is a practice answer. Your next sip follows your plan. Want to move it?",
+      "generalReply": "This is a practice answer. The real assistant is coming soon."
+    },
+    "open": "Ask Parn"
   }
 }

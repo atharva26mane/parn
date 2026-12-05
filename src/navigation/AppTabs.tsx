@@ -18,6 +18,8 @@ import { useWidgetLink } from '../widget/useWidgetLink';
 import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
+import { AiChatScreen } from '../screens/AiChatScreen';
+import { AiFab } from '../components/ui/AiFab';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
@@ -33,6 +35,8 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   useWidgetRefresh(userId, language);
   const gate = useCheckInGate(userId);
   const [undo, setUndo] = useState<Undo | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
   // The widget's "Log next sip" button opens the app with a link; log here and show the normal 5-second undo.
   const onLink = useCallback((o: LinkOutcome) => {
@@ -50,6 +54,8 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
+      <AiFab bottom={insets.bottom + 68 + 16} accessibilityLabel={t('ai.open')} onPress={() => setAiOpen(true)} />
+      <AiChatScreen visible={aiOpen} userId={userId} language={language} onClose={() => setAiOpen(false)} />
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </>
