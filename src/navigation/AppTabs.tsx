@@ -15,6 +15,7 @@ import { PlanScreen } from '../screens/PlanScreen';
 import { WeeklyStoryScreen } from '../screens/WeeklyStoryScreen';
 import { LockScreen } from '../lock/LockScreen';
 import { useAppLock } from '../lock/useAppLock';
+import { clearPin } from '../lock/pin';
 import { cancelAccountDeletion } from '../lib/account';
 import { signOut } from '../lib/auth';
 import { AddTodoSheet } from '../components/AddTodoSheet';
@@ -87,7 +88,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
       <WeeklyStoryScreen userId={userId} blocked={gate.open || lock.locked} />
-      <LockScreen mode="unlock" visible={lock.locked} userId={userId} onDone={lock.unlock} onForgot={() => { onBeforeSignOut(); void signOut(); }} />
+      <LockScreen mode="unlock" visible={lock.locked} userId={userId} onDone={lock.unlock} onForgot={() => { onBeforeSignOut(); void clearPin(userId).finally(() => signOut()); }} />
     </>
   );
 }

@@ -2,8 +2,10 @@ import { supabase } from './supabase';
 import { getDb } from '../db';
 import { syncNow } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
+import { clearPin } from '../lock/pin';
+import { resyncCustomReminders } from '../reminders/customSync';
 
-const LOCAL_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'sync_queue', 'profile'];
+const LOCAL_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'reminders', 'sync_queue', 'profile'];
 
 /** Sends unsent changes first (so nothing is lost if the person changes their mind), then asks the server to delete in 7 days. */
 export async function requestAccountDeletion(userId: string): Promise<boolean> {
@@ -17,6 +19,9 @@ export async function requestAccountDeletion(userId: string): Promise<boolean> {
     for (const table of LOCAL_TABLES) await tx.run(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
     await tx.run("DELETE FROM settings WHERE key LIKE ?", [`%${userId}%`]);
   });
+  // No reminders keep ringing and no PIN is left behind for an account being deleted.
+  await resyncCustomReminders(userId).catch(() => undefined);
+  await clearPin(userId).catch(() => undefined);
   return true;
 }
 
