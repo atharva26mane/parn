@@ -801,5 +801,13 @@
     "done": "Done",
     "skip": "Skip",
     "card": "Card {{n}} of {{total}}"
+  },
+  "inbox": {
+    "title": "Notifications",
+    "open": "Open notifications",
+    "empty": "All caught up",
+    "emptyHelp": "Your reminders will show here until you clear them.",
+    "clear": "Clear all",
+    "close": "Close"
   }
 }
