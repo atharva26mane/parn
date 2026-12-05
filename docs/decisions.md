@@ -56,3 +56,15 @@ Snippets, leaderboard, friends, tappable forest history, calorie tracking, food 
 
 ## Testing
 - Version 1 is ready when the core loop (sign in → first log → plan → reminder → widget → history) has no crashes and no data loss. Small visual bugs are acceptable. Check Google Play closed-testing rules before planning dates.
+
+## Design v2 (5 Dec 2026) — overrides the lines above where they differ
+Source: docs/design/ (DESIGN.md, COMPONENTS.md, screens/, refs/). Owner approved the Home layout; other screens are first drafts.
+- **App display name: Daily Log** (assumed from owner's earlier decision; repo and package stay `parn`). Check this before store listing.
+- **Home:** greeting + weather, big water ring with NEXT SIP in the middle, one "Drank it" button, top 3 to-dos, tab bar, floating AI button. No tree scene and no date line. Themes and nature scenes move to Version 2.
+- **Tabs:** Home · Plan · (+) · History · You. The + opens a bottom sheet (not full screen).
+- **Moments** (wake-up, meal, mood, night) appear as sheets/full-screen cards and disappear; one question per screen, one-tap skip.
+- **Wake-up check-in:** sleep (5 faces, stored 0–10), times woken, water at night, then the plan animates into place. Mood is a separate optional moment.
+- **Body signals:** reachable from + only; off by default; separate consent.
+- **Custom UI:** shared components built once (task 12); no stock look.
+- **Platforms:** PENDING owner answer (Android first vs Android + iOS + web). Until answered, build Android only; keep code platform-neutral where free.
+- Task 11 (daily-log-parity) stage 1 (data) stays valid; its Home redesign and full-screen quick menu are replaced by tasks 13 and 17.
