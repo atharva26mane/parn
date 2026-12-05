@@ -1,4 +1,4 @@
-import { summarizeWeek, weekKeys } from './week';
+import { summarizeWeek, weekKeys, weeklyStoryDue } from './week';
 
 describe('week summary', () => {
   it('builds 7 keys ending on the given day', () => {
@@ -11,5 +11,15 @@ describe('week summary', () => {
   });
   it('has no best day for an empty week', () => {
     expect(summarizeWeek(weekKeys('2026-12-05'), {}, 2500, '2026-12-05').best).toBeNull();
+  });
+});
+
+describe('weeklyStoryDue', () => {
+  it('shows on Sunday evening only, once', () => {
+    const sunEve = new Date(2026, 11, 6, 19, 0);
+    expect(weeklyStoryDue(sunEve, null, '2026-12-06')).toBe(true);
+    expect(weeklyStoryDue(sunEve, '2026-12-06', '2026-12-06')).toBe(false);
+    expect(weeklyStoryDue(new Date(2026, 11, 6, 10, 0), null, '2026-12-06')).toBe(false);
+    expect(weeklyStoryDue(new Date(2026, 11, 5, 19, 0), null, '2026-12-05')).toBe(false);
   });
 });

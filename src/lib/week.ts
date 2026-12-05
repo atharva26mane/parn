@@ -24,3 +24,8 @@ export function summarizeWeek(keys: string[], totals: Record<string, number>, go
     best,
   };
 }
+
+/** The weekly story shows on Sunday from 6 pm, once per week (keyed by that Sunday). */
+export function weeklyStoryDue(now: Date, shownFor: string | null, todayKey: string): boolean {
+  return now.getDay() === 0 && now.getHours() >= 18 && shownFor !== todayKey;
+}

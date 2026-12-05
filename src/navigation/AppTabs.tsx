@@ -12,6 +12,7 @@ import { PlusMenu, type PlusTile } from '../components/PlusMenu';
 import { PlusButton } from '../components/ui/PlusButton';
 import { Icon } from '../icons';
 import { PlanScreen } from '../screens/PlanScreen';
+import { WeeklyStoryScreen } from '../screens/WeeklyStoryScreen';
 import { LockScreen } from '../lock/LockScreen';
 import { useAppLock } from '../lock/useAppLock';
 import { cancelAccountDeletion } from '../lib/account';
@@ -82,6 +83,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
       {gate.open ? null : <MealCheckInSheet meal={mealGate.meal} userId={userId} onClose={mealGate.close} onLogged={onLogged} />}
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
+      <WeeklyStoryScreen userId={userId} blocked={gate.open || lock.locked} />
       <LockScreen mode="unlock" visible={lock.locked} userId={userId} onDone={lock.unlock} onForgot={() => { onBeforeSignOut(); void signOut(); }} />
     </>
   );

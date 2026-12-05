@@ -786,5 +786,20 @@
     "deleteTitle": "Delete this reminder?",
     "deleted": "Reminder deleted",
     "blocked": "Notifications are off for Parn, so reminders cannot ring. Turn them on in phone settings."
+  },
+  "weekly": {
+    "title": "Your week",
+    "goal": "Water goal hit",
+    "goalBig": "{{met}} of {{days}} days",
+    "avg": "Daily average",
+    "avgBig": "{{ml}} ml",
+    "best": "Best day",
+    "bestBig": "{{day}}",
+    "bestSmall": "{{ml}} ml",
+    "none": "No water logged this week. A fresh start tomorrow.",
+    "next": "Next",
+    "done": "Done",
+    "skip": "Skip",
+    "card": "Card {{n}} of {{total}}"
   }
 }
