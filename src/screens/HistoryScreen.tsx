@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   canEdit, dayTotalsBetween, deleteEntry, getCheckIn, getDailyGoal, getDb, listActivityForDay, listBodySignalsForDay, listFoodForDay,
-  listLogsForDay, listTodosForDay, restoreEntry, type ActivityLog, type BodySignal, type CheckIn, type DailyLogTable, type FoodLog, type Todo, type WaterLog,
+  listLogsForDay, listNotesForDay, listSupplementsForDay, listTodosForDay, restoreEntry, type Note, type SupplementLog, type ActivityLog, type BodySignal, type CheckIn, type DailyLogTable, type FoodLog, type Todo, type WaterLog,
 } from '../db';
 import { summaryLine } from '../checkin/summaryText';
 import { LogRow } from '../components/LogRow';
@@ -19,18 +19,19 @@ import { DEFAULT_GOAL_ML, shiftKey } from '../lib/water';
 import { summarizeWeek, weekKeys } from '../lib/week';
 
 const MAX_WEEKS_BACK = 12;
-type Day = { water: WaterLog[]; food: FoodLog[]; activity: ActivityLog[]; body: BodySignal[]; todos: Todo[]; checkIn: CheckIn | null };
-const EMPTY: Day = { water: [], food: [], activity: [], body: [], todos: [], checkIn: null };
+type Day = { water: WaterLog[]; food: FoodLog[]; supplements: SupplementLog[]; notes: Note[]; activity: ActivityLog[]; body: BodySignal[]; todos: Todo[]; checkIn: CheckIn | null };
+const EMPTY: Day = { water: [], food: [], supplements: [], notes: [], activity: [], body: [], todos: [], checkIn: null };
 
 async function loadHistory(userId: string, end: string, selected: string): Promise<{ totals: Record<string, number>; goal: number; day: Day }> {
   const db = await getDb();
   const k = weekKeys(end);
-  const [totals, goal, water, food, activity, body, todos, checkIn] = await Promise.all([
+  const [totals, goal, water, food, activity, body, todos, checkIn, supplements, notes] = await Promise.all([
     dayTotalsBetween(db, userId, k[0], k[6]), getDailyGoal(db, userId),
     listLogsForDay(db, userId, selected), listFoodForDay(db, userId, selected), listActivityForDay(db, userId, selected),
     listBodySignalsForDay(db, userId, selected), listTodosForDay(db, userId, selected), getCheckIn(db, userId, selected),
+    listSupplementsForDay(db, userId, selected), listNotesForDay(db, userId, selected),
   ]);
-  return { totals, goal, day: { water, food, activity, body, todos, checkIn } };
+  return { totals, goal, day: { water, food, supplements, notes, activity, body, todos, checkIn } };
 }
 
 /** History: a week strip with goal marks, a week-at-a-glance card, and the chosen day's logs by section. */
@@ -122,6 +123,8 @@ export function HistoryScreen({ userId }: { userId: string }) {
           {day.water.length === 0 ? <Text style={{ color: colors.muted, fontSize: font('caption') }}>{t('history.none')}</Text> : [...day.water].reverse().map((log) => <LogRow key={log.id} log={log} editable={canEdit(log)} onPress={setEditing} />)}
         </Card>
         {section(t('history.meals'), day.food.map((f) => ({ key: f.id, text: `${t('history.mealRow', { meal: t(`food.${f.meal}`), text: f.text })}${f.late ? ` (${t('history.late')})` : ''}`, table: 'food_logs', id: f.id, at: f.logged_at })))}
+        {day.supplements.length > 0 ? section(t('history.supplements'), day.supplements.map((s) => ({ key: s.id, text: s.dose ? `${s.name} · ${s.dose}` : s.name, table: 'supplement_logs', id: s.id, at: s.logged_at }))) : null}
+        {day.notes.length > 0 ? section(t('history.notes'), day.notes.map((n) => ({ key: n.id, text: n.text, table: 'notes', id: n.id, at: n.logged_at }))) : null}
         {section(t('history.activity'), day.activity.map((a) => ({ key: a.id, text: t('history.activityRow', { kind: t(`activity.${a.kind}`), min: a.minutes }), table: 'activity_logs', id: a.id, at: a.logged_at })))}
         {day.body.length > 0 ? section(t('history.body'), day.body.map((b) => ({ key: b.id, text: `${t(`body.${b.signal}`)}: ${t(`body.${b.signal}${b.level}`)}`, table: 'body_signals', id: b.id, at: b.logged_at }))) : null}
         {section(t('history.todos'), day.todos.map((td) => ({ key: td.id, text: `${td.done === 1 ? '✓' : '○'} ${td.title}` })))}

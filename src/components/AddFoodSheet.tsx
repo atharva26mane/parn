@@ -11,11 +11,12 @@ import { TextField } from './ui/TextField';
 import { showToast } from './ui/toast';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { useTheme } from '../theme';
+import { FoodModeChips, type FoodMode } from './FoodModeChips';
 
-type Props = { visible: boolean; userId: string; onClose: () => void };
+type Props = { visible: boolean; userId: string; onClose: () => void; onSwitch?: (m: FoodMode) => void };
 
 /** Add food: pick the meal, tap one of your usual foods or type it, Save. Saved foods become one-tap chips. */
-export function AddFoodSheet({ visible, userId, onClose }: Props) {
+export function AddFoodSheet({ visible, userId, onClose, onSwitch }: Props) {
   const { t } = useTranslation();
   const { colors, font, radius } = useTheme();
   const [meal, setMeal] = useState<Meal>(() => mealForTime(new Date()));
@@ -59,6 +60,7 @@ export function AddFoodSheet({ visible, userId, onClose }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={close} accessibilityLabel={t('food.title')}>
+      {onSwitch ? <FoodModeChips value="food" onChange={(m) => { if (m !== 'food') { close(); onSwitch(m); } }} /> : null}
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font('title'), fontWeight: '700', marginBottom: 12 }}>{t('food.title')}</Text>
       <Text style={[styles.label, { color: colors.muted, fontSize: font('caption') }]}>{t('food.meal')}</Text>
       <View style={styles.chips}>

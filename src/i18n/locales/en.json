@@ -120,7 +120,9 @@
     "undo": "Undo",
     "mealRow": "{{meal}}: {{text}}",
     "activityRow": "{{kind}}, {{min}} min",
-    "late": "late"
+    "late": "late",
+    "supplements": "Supplements",
+    "notes": "Notes"
   },
   "sync": {
     "synced": "Synced",
@@ -827,5 +829,28 @@
     "checkin": "Check-in: {{line}}",
     "switchTitle": "Share today button",
     "switchHelp": "Show a button on Home that shares a plain summary of your day (water, meals, activity, to-dos, check-in). Body signals are never included."
+  },
+  "supplement": {
+    "title": "Add supplement",
+    "food": "Food",
+    "supplement": "Supplement",
+    "note": "Note",
+    "name": "Name",
+    "dose": "Dose (optional)",
+    "dosePlaceholder": "e.g. 1 tablet",
+    "saved": "Your usual",
+    "save": "Save",
+    "added": "Supplement added",
+    "empty": "Please type the name.",
+    "tooLong": "Name up to 80 letters, dose up to 40.",
+    "presetLabel": "Add {{text}}"
+  },
+  "note": {
+    "title": "Add note",
+    "what": "Note",
+    "save": "Save",
+    "added": "Note saved",
+    "empty": "Please write something.",
+    "tooLong": "Please keep it under 500 letters."
   }
 }
