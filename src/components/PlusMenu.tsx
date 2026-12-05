@@ -21,11 +21,11 @@ type Props = {
 /** The + menu: a bottom sheet with 2 rows of 3 big tiles. */
 export function PlusMenu({ visible, onClose, available, onPick }: Props) {
   const { t } = useTranslation();
-  const { colors, radius, font } = useTheme();
+  const { colors, font } = useTheme();
   return (
     <BottomSheet visible={visible} onClose={onClose} accessibilityLabel={t('add.menu.menuLabel')}>
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font('title'), fontWeight: '700', marginBottom: 16 }}>{t('add.menu.title')}</Text>
-      <View style={styles.grid}>
+      <View style={[styles.grid, { backgroundColor: colors.background }]}>
         {TILES.map(({ id, icon }) => {
           const ready = available.includes(id);
           const name = t(`add.menu.${id}`);
@@ -37,9 +37,9 @@ export function PlusMenu({ visible, onClose, available, onPick }: Props) {
               accessibilityState={{ disabled: !ready }}
               disabled={!ready}
               onPress={() => onPick(id)}
-              style={[styles.tile, { backgroundColor: colors.primarySoft, borderRadius: radius.lg, opacity: ready ? 1 : 0.55 }]}
+              style={[styles.tile, { opacity: ready ? 1 : 0.5 }]}
             >
-              <Icon name={icon} size={32} color={colors.primaryDark} />
+              <View style={[styles.circle, { backgroundColor: colors.surface, borderColor: colors.border }]}><Icon name={icon} size={30} color={colors.text} /></View>
               <Text style={{ color: colors.text, fontSize: font('body'), fontWeight: '600', textAlign: 'center' }}>{name}</Text>
               {ready ? null : <Text style={{ color: colors.muted, fontSize: font('caption'), textAlign: 'center' }}>{t('add.menu.soon')}</Text>}
             </Pressable>
@@ -49,4 +49,4 @@ export function PlusMenu({ visible, onClose, available, onPick }: Props) {
     </BottomSheet>
   );
 }
-const styles = StyleSheet.create({ grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, tile: { width: '31%', flexGrow: 1, minHeight: 104, minWidth: 96, padding: 12, alignItems: 'center', justifyContent: 'center', gap: 6 } });
+const styles = StyleSheet.create({ grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 20, padding: 16, borderRadius: 28 }, tile: { width: '33.33%', minHeight: 104, alignItems: 'center', gap: 8 }, circle: { width: 64, height: 64, borderRadius: 32, borderWidth: 1, alignItems: 'center', justifyContent: 'center', elevation: 2 } });

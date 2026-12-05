@@ -11,7 +11,7 @@ type Props = { plan: Plan; totalMl: number; goalMl: number; now: Date; onDrank: 
 /** The big water ring with the next sip in the middle, one "Drank it" button and a small link. */
 export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther, onOpenTimeline }: Props) {
   const { t } = useTranslation();
-  const { colors, font } = useTheme();
+  const { colors, font, radius } = useTheme();
   const sip = plan.nextSip;
   const canLog = !!sip && (plan.state === 'active' || plan.state === 'beforeWake');
   const progress = goalMl > 0 ? totalMl / goalMl : 0;
@@ -25,7 +25,7 @@ export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther, onOp
   else if (!canLog) message = t('plan.nothingPlanned');
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, { backgroundColor: colors.surface, borderRadius: radius.sheet, borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('water.timeline.openRing')} onPress={onOpenTimeline} disabled={!onOpenTimeline}>
       <HeroRing progress={progress} accessibilityLabel={t('home.ringLabel', { done: totalMl, goal: goalMl })}>
         <View style={styles.center}>
@@ -49,4 +49,4 @@ export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther, onOp
     </View>
   );
 }
-const styles = StyleSheet.create({ wrap: { alignItems: 'center', gap: 20 }, center: { alignItems: 'center', paddingHorizontal: 36, gap: 4 }, actions: { alignItems: 'center', gap: 4, alignSelf: 'stretch' }, button: { alignSelf: 'stretch' } });
+const styles = StyleSheet.create({ wrap: { alignItems: 'center', gap: 20, borderWidth: 1, paddingVertical: 28, paddingHorizontal: 20 }, center: { alignItems: 'center', paddingHorizontal: 36, gap: 4 }, actions: { alignItems: 'center', gap: 4 }, button: { minWidth: 200 } });
