@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
   return { __esModule: true, default: { View, createAnimatedComponent: (c: unknown) => c }, useSharedValue: (v: number) => ({ value: v, set(n: number) { this.value = n; } }), useAnimatedStyle: () => ({}), useAnimatedProps: () => ({}), withTiming: (v: number) => v, Easing: { bezier: () => undefined }, useReducedMotion: () => false };
 });
-jest.mock('../components/AddSheet', () => ({ AddSheet: () => null }));
+jest.mock('../components/AddWaterSheet', () => ({ AddWaterSheet: () => null }));
 jest.mock('../sync/supabaseRemote', () => ({ supabaseRemote: {} }));
 jest.mock('../sync/engine', () => ({
   getSyncStatus: async () => ({ pending: 2, lastSyncAt: null }),

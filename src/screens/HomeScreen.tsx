@@ -7,7 +7,7 @@ import { dayTotal, getDailyGoal, getDb, listTodosForToday, setTodoDone, type Tod
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
-import { AddSheet } from '../components/AddSheet';
+import { AddWaterSheet } from '../components/AddWaterSheet';
 import { HomeHero } from '../components/HomeHero';
 import { TodayList } from '../components/TodayList';
 import { useTheme } from '../theme';
@@ -105,7 +105,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} />
       <TodayList todos={todos.map((r) => ({ id: r.id, title: r.title, done: r.done === 1, carried: r.carried }))} onSeeAll={onSeeAllTodos ?? (() => undefined)} onToggle={(id, done) => void getDb().then((db) => setTodoDone(db, userId, id, done)).then(() => load())} />
 
-      <AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={(r) => onLogged?.(r)} />
+      <AddWaterSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={(r) => onLogged?.(r)} />
     </ScrollView>
   );
 }

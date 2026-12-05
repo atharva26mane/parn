@@ -185,6 +185,16 @@
       "outsideToday": "Pick a time from 4 AM today up to now.",
       "tooOld": "Logs older than 30 days cannot be changed.",
       "units": "Each size must be a whole number from 50 to 1000 ml."
+    },
+    "sheet": {
+      "title": "Add water",
+      "amount": "{{ml}} ml",
+      "less": "Less water, 50 ml",
+      "more": "More water, 50 ml",
+      "glassLabel": "Water glass, {{percent}} percent full",
+      "add": "Add",
+      "minHelp": "Smallest amount is 50 ml",
+      "maxHelp": "Largest amount is 1500 ml"
     }
   },
   "onboarding": {
