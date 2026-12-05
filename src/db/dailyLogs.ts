@@ -182,6 +182,22 @@ export async function listTodosForToday(db: Db, userId: string, today: string): 
   return rows.map((r) => ({ ...r, carried: r.due_day_key < today && r.done === 0 }));
 }
 
+/** All open to-dos plus those done today. Overdue open ones count as today (marked carried). */
+export async function listPlanTodos(db: Db, userId: string, today: string): Promise<TodoRow[]> {
+  const rows = await db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND deleted_at IS NULL AND (done = 0 OR (done = 1 AND due_day_key >= ?)) ORDER BY due_day_key, done, created_at', [userId, today]);
+  return rows.map((r) => ({ ...r, carried: r.due_day_key < today && r.done === 0 }));
+}
+
+/** Groups to-dos by day for the Plan tab; overdue ones go under today. */
+export function groupTodosByDay(rows: TodoRow[], today: string): { day: string; rows: TodoRow[] }[] {
+  const map = new Map<string, TodoRow[]>();
+  for (const r of rows) {
+    const day = r.due_day_key < today ? today : r.due_day_key;
+    map.set(day, [...(map.get(day) ?? []), r]);
+  }
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, rows: list }));
+}
+
 /** Most used first, then most recent. Up to 8 chips. */
 export function listPresets(db: Db, userId: string, kind: PresetKind, meal: Meal | null = null): Promise<Preset[]> {
   return db.all<Preset>('SELECT * FROM presets WHERE user_id = ? AND kind = ? AND deleted_at IS NULL AND (? IS NULL OR meal = ?) ORDER BY use_count DESC, last_used_at DESC LIMIT 8', [userId, kind, meal, meal]);

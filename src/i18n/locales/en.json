@@ -44,7 +44,8 @@
   "tabs": {
     "home": "Home",
     "history": "History",
-    "settings": "Settings"
+    "settings": "Settings",
+    "plan": "Plan"
   },
   "add": {
     "open": "Add",
@@ -638,5 +639,25 @@
     "needFood": "Type what you ate, or tap Skip.",
     "switchTitle": "Meal check-ins",
     "switchHelp": "A short question at breakfast, lunch and dinner. Off unless you turn it on."
+  },
+  "planTab": {
+    "tab": "Plan",
+    "todos": "To-do",
+    "reminders": "Reminders",
+    "routines": "Routines",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "add": "Add a to-do",
+    "emptyTodos": "No to-dos. Tap Add to plan something.",
+    "doneToast": "Marked done",
+    "undo": "Undo",
+    "deleteTitle": "Delete this to-do?",
+    "delete": "Delete",
+    "keep": "Keep",
+    "deleted": "To-do deleted",
+    "deleteHint": "Long-press to delete",
+    "remindersHelp": "Your water reminders for today and tomorrow.",
+    "remindersOpen": "See water reminders",
+    "routinesSoon": "Routines are coming soon."
   }
 }

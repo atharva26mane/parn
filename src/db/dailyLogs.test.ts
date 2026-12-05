@@ -1,4 +1,4 @@
-import { addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
+import { listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
@@ -94,5 +94,20 @@ describe('body signals', () => {
     expect((await listBodySignalsForDay(db, U, rows[0].day_key)).map((r) => [r.signal, r.level])).toEqual([['energy', 1], ['headache', 2]]);
     await expect(addBodySignals(db, U, {}, at(10, 9))).rejects.toMatchObject({ code: 'empty' });
     await expect(addBodySignals(db, U, { stomach: 5 }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+  });
+});
+
+describe('plan to-dos', () => {
+  it('groups by day with overdue under today and hides old done ones', async () => {
+    const list = listPlanTodos;
+    const group = groupTodosByDay;
+    const old = await addTodo(db, U, { title: 'Old', due: 'today' }, at(9, 9));
+    await addTodo(db, U, { title: 'Tomorrow', due: 'tomorrow' }, at(10, 9));
+    const doneOld = await addTodo(db, U, { title: 'Done long ago', due: 'today' }, at(8, 9));
+    await setTodoDone(db, U, doneOld.id, true, at(8, 10));
+    const groups = group(await list(db, U, '2026-11-10'), '2026-11-10');
+    expect(groups.map((g) => [g.day, g.rows.map((r) => r.title)])).toEqual([['2026-11-10', ['Old']], ['2026-11-11', ['Tomorrow']]]);
+    expect(groups[0].rows[0].id).toBe(old.id);
+    expect(groups[0].rows[0].carried).toBe(true);
   });
 });
