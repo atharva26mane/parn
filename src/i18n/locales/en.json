@@ -5,14 +5,18 @@
   },
   "signIn": {
     "title": "Welcome to Parn",
-    "button": "Sign in with Google",
+    "button": "Continue with Google",
     "language": "Language",
     "cancelled": "Sign-in was cancelled. You can try again.",
     "denied": "Google sign-in was not allowed. Please try again.",
     "offline": "No internet. Please connect to sign in.",
     "failed": "Something went wrong while signing in. Please try again.",
     "sessionExpired": "Your session expired. Please sign in again.",
-    "notConfigured": "App is not configured. Missing sign-in settings."
+    "notConfigured": "App is not configured. Missing sign-in settings.",
+    "intro1": "A water plan that adapts to your day",
+    "intro2": "Gentle reminders, never nagging",
+    "intro3": "A helper that asks before it changes anything",
+    "terms": "By continuing you agree to the terms and privacy policy."
   },
   "home": {
     "hello": "Hello, {{name}}",
@@ -294,6 +298,12 @@
       "times": "Wake and sleep times need to be different.",
       "goal": "Please choose a goal from 500 to 6000 ml.",
       "save": "Your answer could not be saved. Please try again."
+    },
+    "plan": {
+      "goal": "Daily water goal",
+      "wake": "Wake up",
+      "sleep": "Sleep",
+      "note": "You can change these any time in You. Not medical advice."
     }
   },
   "plan": {
