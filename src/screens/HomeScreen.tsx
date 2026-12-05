@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dayTotal, getDailyGoal, getDb } from '../db';
+import { dayTotal, getDailyGoal, getDb, listTodosForToday, setTodoDone, type TodoRow as DbTodo } from '../db';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
@@ -40,6 +40,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
   const [status, setStatus] = useState<SyncStatus>({ pending: 0, lastSyncAt: null });
   const [addOpen, setAddOpen] = useState(false);
+  const [todos, setTodos] = useState<DbTodo[]>([]);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
   // Recomputes the plan as time passes (no database read).
   const [now, setNow] = useState(() => new Date());
@@ -47,12 +48,14 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   const load = useCallback(async () => {
     const db = await getDb();
     const current = new Date();
-    const [sum, g, st, bundle] = await Promise.all([
+    const [sum, g, st, bundle, openTodos] = await Promise.all([
       dayTotal(db, userId, todayKey),
       getDailyGoal(db, userId),
       getSyncStatus(db, userId),
       loadPlan(db, userId, current, todayKey),
+      listTodosForToday(db, userId, todayKey),
     ]);
+    setTodos(openTodos);
     setTotal(sum);
     setGoal(g);
     setStatus(st);
@@ -100,7 +103,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
 
       <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} />
-      <TodayList todos={[]} onSeeAll={onSeeAllTodos ?? (() => undefined)} />
+      <TodayList todos={todos.map((r) => ({ id: r.id, title: r.title, done: r.done === 1, carried: r.carried }))} onSeeAll={onSeeAllTodos ?? (() => undefined)} onToggle={(id, done) => void getDb().then((db) => setTodoDone(db, userId, id, done)).then(() => load())} />
 
       <AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={(r) => onLogged?.(r)} />
     </ScrollView>

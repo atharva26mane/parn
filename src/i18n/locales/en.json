@@ -524,5 +524,20 @@
       "generalReply": "This is a practice answer. The real assistant is coming soon."
     },
     "open": "Ask Parn"
+  },
+  "todo": {
+    "title": "New to-do",
+    "what": "What needs doing?",
+    "when": "When",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "week": "This week",
+    "save": "Save",
+    "empty": "Please type what needs doing.",
+    "tooLong": "Please keep it under 120 letters.",
+    "saved": "To-do added",
+    "carried": "from earlier",
+    "tick": "Mark {{title}} as done",
+    "untick": "Mark {{title}} as not done"
   }
 }
