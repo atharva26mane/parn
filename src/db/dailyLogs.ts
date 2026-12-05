@@ -198,6 +198,10 @@ export function groupTodosByDay(rows: TodoRow[], today: string): { day: string; 
   return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, rows: list }));
 }
 
+export function listTodosForDay(db: Db, userId: string, key: string): Promise<Todo[]> {
+  return db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND due_day_key = ? AND deleted_at IS NULL ORDER BY done, created_at', [userId, key]);
+}
+
 /** Most used first, then most recent. Up to 8 chips. */
 export function listPresets(db: Db, userId: string, kind: PresetKind, meal: Meal | null = null): Promise<Preset[]> {
   return db.all<Preset>('SELECT * FROM presets WHERE user_id = ? AND kind = ? AND deleted_at IS NULL AND (? IS NULL OR meal = ?) ORDER BY use_count DESC, last_used_at DESC LIMIT 8', [userId, kind, meal, meal]);
