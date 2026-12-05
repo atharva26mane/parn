@@ -18,6 +18,15 @@ import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
+import { Card } from '../components/ui/Card';
+import { FeedbackSheet } from '../components/FeedbackSheet';
+import { DeleteAccountScreen } from './DeleteAccountScreen';
+import { LockScreen } from '../lock/LockScreen';
+import { clearPin, hasPin } from '../lock/pin';
+import { waterStreak, type Streak } from '../lib/streak';
+import { shiftKey } from '../lib/water';
+import { dayTotalsBetween } from '../db';
+import { dayKey } from '../lib/day';
 import { getDb, getSetting, setSetting, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
@@ -26,6 +35,7 @@ import { cancelWaterReminders, emitRemindersChanged, getRemindersEnabled, sendTe
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
 
 type Props = { userId: string; name: string; onBeforeSignOut: () => void };
+const SECTION_LABEL: Record<string, string> = { water: 'you.sections.water', reminders: 'you.sections.notifications', checkin: 'you.sections.moments', privacy: 'you.sections.privacy', help: 'you.sections.help', account: 'you.sections.account', about: 'you.sections.about' };
 type Item = { section: string; title: string; description: string; value?: string; switchValue?: boolean; onSwitch?: (next: boolean) => void; icon?: 'language' | 'look' | 'account'; action: () => void };
 type Picker = 'wake' | 'sleep' | null;
 
@@ -71,6 +81,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   }, []);
   const [checkInOn, setCheckInOn] = useState(true);
   const [mealsOn, setMealsOn] = useState(false);
+  const [lockOn, setLockOn] = useState(false);
+  const [settingPin, setSettingPin] = useState(false);
+  const [feedback, setFeedback] = useState<'feature' | 'bug' | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [streak, setStreak] = useState<Streak>({ current: 0, best: 0 });
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const notifications = useNotificationPermission();
@@ -84,6 +99,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
       setMealsOn((await getSetting(db, mealsEnabledKey(userId))) === 'yes');
+      setLockOn(await hasPin(userId));
+      const today = dayKey(new Date());
+      const from = shiftKey(today, -365);
+      const goalNow = (await getProfile(db, userId))?.daily_goal_ml ?? DEFAULT_GOAL_ML;
+      setStreak(waterStreak(await dayTotalsBetween(db, userId, from, today), goalNow, from, today));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -120,6 +140,12 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  async function toggleLock(next: boolean) {
+    if (next) { setSettingPin(true); return; }
+    await clearPin(userId);
+    setLockOn(false);
+  }
+
   async function toggleMeals(next: boolean) {
     setMealsOn(next);
     await setSetting(await getDb(), mealsEnabledKey(userId), next ? 'yes' : 'no');
@@ -154,22 +180,31 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
     { section: 'checkin', title: t('meal.switchTitle'), description: t('meal.switchHelp'), switchValue: mealsOn, onSwitch: (next) => void toggleMeals(next), action: () => undefined },
     { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
+    { section: 'privacy', title: t('lock.switchTitle'), description: t('lock.switchHelp'), switchValue: lockOn, onSwitch: (next) => void toggleLock(next), action: () => undefined },
+    { section: 'help', title: t('you.suggest'), description: '', action: () => setFeedback('feature') },
+    { section: 'help', title: t('you.bug'), description: '', action: () => setFeedback('bug') },
+    { section: 'account', title: t('you.deleteAccount'), description: t('you.deleteHelp'), action: () => setDeleteOpen(true) },
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, mealsOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, mealsOn, lockOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
   return (
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
-      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
+      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading'), fontWeight: '700' }}>{t('you.tab')}</Text>
+      <Card style={{ gap: 4 }}>
+        <Text style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>{name}</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('you.goal', { ml: schedule.goalMl })}</Text>
+        <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('you.streak', { n: streak.current, best: streak.best })}</Text>
+      </Card>
       <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
-      {['language', 'look', 'water', 'reminders', 'checkin', 'account', 'about'].map((section) => {
+      {['language', 'look', 'water', 'reminders', 'checkin', 'privacy', 'help', 'account', 'about'].map((section) => {
         const rows = filtered.filter((item) => item.section === section);
         return rows.length ? (
           <View key={section} style={styles.section}>
-            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(`settings.sections.${section}`)}</Text>
+            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(SECTION_LABEL[section] ?? `settings.sections.${section}`)}</Text>
             {section === 'reminders' && notifications.allowed === false ? <PermissionCard onOpenSettings={notifications.openSettings} /> : null}
             <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
               {rows.map((item) => item.onSwitch ? <SwitchRow key={item.title} title={item.title} description={item.description} value={item.switchValue ?? false} onValueChange={item.onSwitch} /> : <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}
@@ -194,6 +229,9 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
+      <LockScreen mode="set" visible={settingPin} userId={userId} onDone={() => { setSettingPin(false); setLockOn(true); }} onCancel={() => setSettingPin(false)} />
+      <FeedbackSheet kind={feedback} userId={userId} onClose={() => setFeedback(null)} />
+      <DeleteAccountScreen visible={deleteOpen} userId={userId} onClose={() => setDeleteOpen(false)} onDeleted={() => { setDeleteOpen(false); Alert.alert(t('deleteAccount.title'), t('deleteAccount.done')); onBeforeSignOut(); void signOut(); }} />
       <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
     </ScrollView>
   );

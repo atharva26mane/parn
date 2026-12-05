@@ -44,7 +44,7 @@
   "tabs": {
     "home": "Home",
     "history": "History",
-    "settings": "Settings",
+    "settings": "You",
     "plan": "Plan"
   },
   "add": {
@@ -685,5 +685,61 @@
     "remindersHelp": "Your water reminders for today and tomorrow.",
     "remindersOpen": "See water reminders",
     "routinesSoon": "Routines are coming soon."
+  },
+  "lock": {
+    "title": "Enter your PIN",
+    "setTitle": "Choose a 4-digit PIN",
+    "confirmTitle": "Enter the PIN again",
+    "wrong": "Wrong PIN. Try again.",
+    "mismatch": "The PINs did not match. Start again.",
+    "digit": "{{n}}",
+    "delete": "Delete last digit",
+    "dots": "{{n}} of 4 digits entered",
+    "forgot": "Forgot PIN? Sign out",
+    "cancel": "Cancel",
+    "switchTitle": "App lock",
+    "switchHelp": "Ask for a 4-digit PIN when Parn opens.",
+    "on": "App lock is on",
+    "off": "App lock is off"
+  },
+  "you": {
+    "tab": "You",
+    "goal": "Goal {{ml}} ml a day",
+    "streak": "Streak {{n}} days · Best {{best}}",
+    "sections": {
+      "account": "Account",
+      "preferences": "Preferences",
+      "water": "Water plan",
+      "notifications": "Notifications",
+      "moments": "Moments",
+      "privacy": "Privacy",
+      "help": "Help",
+      "about": "About"
+    },
+    "suggest": "Suggest a feature",
+    "bug": "Report a bug",
+    "deleteAccount": "Delete account",
+    "deleteHelp": "Your data is erased after 7 days."
+  },
+  "feedback": {
+    "feature": "Suggest a feature",
+    "bug": "Report a bug",
+    "label": "Tell us in a few words",
+    "send": "Send",
+    "sent": "Thank you! We got it.",
+    "empty": "Please write a few words.",
+    "offline": "Could not send. Check your internet and try again.",
+    "note": "Please do not include health details."
+  },
+  "deleteAccount": {
+    "title": "Delete your account?",
+    "body": "Your account and all your logs will be erased after 7 days. Sign in again before then to keep everything. This cannot be undone after 7 days.",
+    "code": "Type {{code}} to confirm",
+    "codeLabel": "Confirmation code",
+    "delete": "Delete my account",
+    "wrong": "The code does not match.",
+    "done": "Deletion requested. Your data will be erased in 7 days. Sign in before then to cancel.",
+    "failed": "Could not reach the server. Check your internet and try again.",
+    "cancel": "Keep my account"
   }
 }
