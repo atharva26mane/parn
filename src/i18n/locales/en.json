@@ -16,7 +16,17 @@
     "intro1": "A water plan that adapts to your day",
     "intro2": "Gentle reminders, never nagging",
     "intro3": "A helper that asks before it changes anything",
-    "terms": "By continuing you agree to the terms and privacy policy."
+    "terms": "By continuing you agree to the terms and privacy policy.",
+    "intro": {
+      "next": "Continue",
+      "slide": "Slide {{n}} of 3",
+      "t1": "A plan that adapts",
+      "d1": "Your sips move with your day, your sleep and what you already drank.",
+      "t2": "Gentle reminders",
+      "d2": "A nudge when it is time. Never nagging, and quiet before bed.",
+      "t3": "A helper on your side",
+      "d3": "Ask anything. It suggests, and always asks before it changes something."
+    }
   },
   "home": {
     "hello": "Hello, {{name}}",
@@ -43,7 +53,13 @@
     "today": "Today",
     "seeAll": "See all",
     "noTodos": "Nothing to do right now.",
-    "todoDone": "Done"
+    "todoDone": "Done",
+    "celebrate": {
+      "title": "Goal done!",
+      "body": "You drank {{ml}} ml today. Nice work.",
+      "ok": "Thanks",
+      "label": "Water goal reached today"
+    }
   },
   "tabs": {
     "home": "Home",
