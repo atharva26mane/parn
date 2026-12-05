@@ -35,7 +35,7 @@ Build in **three stages**, one commit each, tests passing at every stage: 1) dat
    - `notes`: text, logged_at
    - `todos`: title, due (today/tomorrow/week), due_day_key, done (bool), done_at
    - `presets`: kind (food/supplement), meal (for food, optional), text, dose (optional), use_count, last_used_at
-2. Supabase migration file `supabase/migrations/0003_daily_logs.sql` with RLS so each user reads and writes only their own rows, and the `keep_newest_row` trigger like the existing tables. I will run it in the Supabase SQL Editor myself; tell me when.
+2. Supabase migration file `supabase/migrations/0004_daily_logs.sql` with RLS so each user reads and writes only their own rows, and the `keep_newest_row` trigger like the existing tables. I will run it in the Supabase SQL Editor myself; tell me when.
 3. Sync: same rules as water (upsert by uuid, last write wins by updated_at, offline queue). Restore on sign-in and after the database recovery must include the new tables.
 4. Tests for: day_key at 3:59 and 4:00 AM, preset use_count and ordering, soft delete syncs, RLS (SQL comments explaining the policy are fine if a live test is not possible).
 
@@ -61,7 +61,7 @@ Build in **three stages**, one commit each, tests passing at every stage: 1) dat
 15. Update `docs/decisions.md` in a separate commit: add a "Daily logs" section with the Food, Supplement, Note, To-do, tabs, quick menu and feedback decisions above, and change the Home screen line to list the new Home order. Show me the diff first.
 
 ## Files to create or change
-`src/db/`, `src/sync/`, `supabase/migrations/0003_daily_logs.sql`, `src/screens/` (Home, History, Tasks, Profile, QuickMenu, Food, Supplement, Note, Todo), `src/navigation/`, `src/components/`, `src/theme/`, `assets/` (one scene image), `src/i18n/locales/*`, `docs/decisions.md`. New packages only if needed (for example haptics or clipboard from Expo); list every one and why.
+`src/db/`, `src/sync/`, `supabase/migrations/0004_daily_logs.sql`, `src/screens/` (Home, History, Tasks, Profile, QuickMenu, Food, Supplement, Note, Todo), `src/navigation/`, `src/components/`, `src/theme/`, `assets/` (one scene image), `src/i18n/locales/*`, `docs/decisions.md`. New packages only if needed (for example haptics or clipboard from Expo); list every one and why.
 
 ## Do NOT
 - Change the water plan engine, reminders, the widget, sign-in, encryption or the database recovery logic.
