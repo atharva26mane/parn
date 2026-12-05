@@ -25,7 +25,21 @@
     "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
     "restoreFailed": "Could not load your saved data. Check your internet and sync again.",
     "savedItems": "Logs on this phone: {{count}}",
-    "pending": "Waiting to sync: {{count}}"
+    "pending": "Waiting to sync: {{count}}",
+    "greetMorning": "Good morning, {{name}}",
+    "greetAfternoon": "Good afternoon, {{name}}",
+    "greetEvening": "Good evening, {{name}}",
+    "ringLabel": "Water today: {{done}} of {{goal}} ml",
+    "nextMl": "{{ml}} ml",
+    "nextAt": "at {{time}} · in {{mins}} min",
+    "nextNow": "at {{time}} · now",
+    "drankIt": "Drank it",
+    "drankItLabel": "Drank it, {{ml}} ml",
+    "addOther": "Add a different amount",
+    "today": "Today",
+    "seeAll": "See all",
+    "noTodos": "Nothing to do right now.",
+    "todoDone": "Done"
   },
   "tabs": {
     "home": "Home",
@@ -391,8 +405,14 @@
     "last": "Last data recovery",
     "none": "None",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "restored", "waiting": "waiting for internet", "failed": "failed" },
-    "reason": { "key_mismatch": "database key did not match" }
+    "result": {
+      "restored": "restored",
+      "waiting": "waiting for internet",
+      "failed": "failed"
+    },
+    "reason": {
+      "key_mismatch": "database key did not match"
+    }
   },
   "widget": {
     "description": "Today's water, the next sip and a one-tap add button.",

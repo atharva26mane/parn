@@ -25,7 +25,21 @@
     "syncError": "सिंक में समस्या: {{message}}। आपके लॉग इस फ़ोन पर सुरक्षित हैं।",
     "restoreFailed": "आपका सहेजा हुआ डेटा लोड नहीं हो सका। इंटरनेट जाँचें और फिर सिंक करें।",
     "savedItems": "इस फ़ोन पर लॉग: {{count}}",
-    "pending": "सिंक का इंतज़ार: {{count}}"
+    "pending": "सिंक का इंतज़ार: {{count}}",
+    "greetMorning": "सुप्रभात, {{name}}",
+    "greetAfternoon": "नमस्ते, {{name}}",
+    "greetEvening": "शुभ संध्या, {{name}}",
+    "ringLabel": "आज का पानी: {{goal}} मि.ली. में से {{done}}",
+    "nextMl": "{{ml}} मि.ली.",
+    "nextAt": "{{time}} बजे · {{mins}} मिनट में",
+    "nextNow": "{{time}} बजे · अभी",
+    "drankIt": "पी लिया",
+    "drankItLabel": "पी लिया, {{ml}} मि.ली.",
+    "addOther": "दूसरी मात्रा जोड़ें",
+    "today": "आज",
+    "seeAll": "सब देखें",
+    "noTodos": "अभी कुछ करने को नहीं है।",
+    "todoDone": "हो गया"
   },
   "tabs": {
     "home": "होम",
@@ -391,8 +405,14 @@
     "last": "आख़िरी डेटा रिकवरी",
     "none": "कोई नहीं",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "वापस लाया गया", "waiting": "इंटरनेट का इंतज़ार", "failed": "विफल" },
-    "reason": { "key_mismatch": "डेटाबेस कुंजी मेल नहीं खाई" }
+    "result": {
+      "restored": "वापस लाया गया",
+      "waiting": "इंटरनेट का इंतज़ार",
+      "failed": "विफल"
+    },
+    "reason": {
+      "key_mismatch": "डेटाबेस कुंजी मेल नहीं खाई"
+    }
   },
   "widget": {
     "description": "आज का पानी, अगला घूंट और एक टैप में जोड़ने का बटन।",

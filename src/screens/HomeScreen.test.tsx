@@ -8,13 +8,21 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined }));
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: () => () => undefined }));
 jest.mock('../theme', () => ({
+  useMotionEnabled: () => false,
+  motion: { fast: 120, base: 220, slow: 420, ring: 700 },
   useTheme: () => ({
-    colors: { background: '#fff', surface: '#fff', text: '#000', muted: '#666', border: '#ccc', primary: '#060', onPrimary: '#fff', success: '#060', warning: '#a50', offline: '#555' },
-    radius: { sm: 8, md: 12, pill: 999 },
+    colors: { background: '#fff', surface: '#fff', text: '#000', muted: '#666', border: '#ccc', primary: '#060', onPrimary: '#fff', primaryDark: '#040', primarySoft: '#dfd', error: '#a00', success: '#060', warning: '#a50', offline: '#555' },
+    spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
+    radius: { sm: 8, md: 12, lg: 20, sheet: 28, pill: 999 },
     touchTarget: 48,
     font: () => 16,
   }),
 }));
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  return { __esModule: true, default: { View, createAnimatedComponent: (c: unknown) => c }, useSharedValue: (v: number) => ({ value: v, set(n: number) { this.value = n; } }), useAnimatedStyle: () => ({}), useAnimatedProps: () => ({}), withTiming: (v: number) => v, Easing: { bezier: () => undefined }, useReducedMotion: () => false };
+});
+jest.mock('../components/AddSheet', () => ({ AddSheet: () => null }));
 jest.mock('../sync/supabaseRemote', () => ({ supabaseRemote: {} }));
 jest.mock('../sync/engine', () => ({
   getSyncStatus: async () => ({ pending: 2, lastSyncAt: null }),

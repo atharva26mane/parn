@@ -3,22 +3,21 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canEdit, dayTotal, getDailyGoal, getDb, getWaterUnits, listLogsForDay, type WaterLog } from '../db';
+import { dayTotal, getDailyGoal, getDb } from '../db';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
-import { WaterCard } from '../components/WaterCard';
-import { NextSipCard } from '../components/NextSipCard';
-import { LogRow } from '../components/LogRow';
-import { EditLogSheet } from '../components/EditLogSheet';
+import { AddSheet } from '../components/AddSheet';
+import { HomeHero } from '../components/HomeHero';
+import { TodayList } from '../components/TodayList';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
-import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
+import { DEFAULT_GOAL_ML } from '../lib/water';
 import { loadPlan } from '../lib/planData';
 import { logWater, type LoggedResult } from '../lib/waterActions';
 import { reportSyncError } from '../lib/syncReport';
-import { planAt, type Plan, type ReasonCode } from '../plan';
+import { planAt, type Plan } from '../plan';
 
 type Props = {
   name: string;
@@ -27,44 +26,37 @@ type Props = {
   recoveryWaiting?: boolean;
   recoveryNotice?: boolean;
   onLogged?: (result: LoggedResult) => void;
+  onSeeAllTodos?: () => void;
 };
 
 const EMPTY_PLAN: Plan = { state: 'beforeWake', dayKey: '', consumedMl: 0, goalMl: DEFAULT_GOAL_ML, wakeAt: null, cutoffAt: null, slots: [], nextSip: null };
 
-export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged }: Props) {
+export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onSeeAllTodos }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const todayKey = useTodayKey();
   const [total, setTotal] = useState(0);
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
-  const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
-  const [logs, setLogs] = useState<WaterLog[]>([]);
   const [status, setStatus] = useState<SyncStatus>({ pending: 0, lastSyncAt: null });
-  const [editing, setEditing] = useState<WaterLog | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
-  const [reason, setReason] = useState<ReasonCode>('onSchedule');
   // Recomputes the plan as time passes (no database read).
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(async () => {
     const db = await getDb();
     const current = new Date();
-    const [sum, g, u, rows, st, bundle] = await Promise.all([
+    const [sum, g, st, bundle] = await Promise.all([
       dayTotal(db, userId, todayKey),
       getDailyGoal(db, userId),
-      getWaterUnits(db, userId),
-      listLogsForDay(db, userId, todayKey),
       getSyncStatus(db, userId),
       loadPlan(db, userId, current, todayKey),
     ]);
     setTotal(sum);
     setGoal(g);
-    setUnits(u);
-    setLogs([...rows].reverse());
     setStatus(st);
     setPlan(bundle.plan);
-    setReason(bundle.reason);
     setNow(current);
   }, [userId, todayKey]);
 
@@ -92,11 +84,14 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   // The plan is built from the last load; planAt only moves the time forward.
   const shownPlan = plan.dayKey === todayKey ? planAt(plan, now) : plan;
 
+  const hour = now.getHours();
+  const greetKey = hour < 12 ? 'home.greetMorning' : hour < 17 ? 'home.greetAfternoon' : 'home.greetEvening';
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading'), flex: 1 }}>
-          {t('home.hello', { name })}
+        <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700', flex: 1 }}>
+          {t(greetKey, { name })}
         </Text>
         <SyncDot status={status} />
       </View>
@@ -104,30 +99,15 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       {recoveryWaiting ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('recovery.waiting')}</Text> : null}
       {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
 
-      <WaterCard total={total} goal={goal} glassMl={units.glass} />
+      <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} />
+      <TodayList todos={[]} onSeeAll={onSeeAllTodos ?? (() => undefined)} />
 
-      <NextSipCard plan={shownPlan} reason={reason} onLog={(ml) => void onLog(ml)} />
-
-      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>
-        {t('water.todayLogs')}
-      </Text>
-      {logs.length === 0 ? (
-        <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('water.noLogsToday')}</Text>
-      ) : (
-        <View style={styles.list}>
-          {logs.map((log) => (
-            <LogRow key={log.id} log={log} editable={canEdit(log)} onPress={setEditing} />
-          ))}
-        </View>
-      )}
-
-      <EditLogSheet log={editing} userId={userId} onClose={() => setEditing(null)} onChanged={() => void load()} />
+      <AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={(r) => onLogged?.(r)} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, gap: 16 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  list: { gap: 8 },
+  container: { flexGrow: 1, padding: 24, gap: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

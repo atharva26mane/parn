@@ -25,7 +25,21 @@
     "syncError": "सिंकमध्ये अडचण: {{message}}. तुमच्या नोंदी या फोनवर सुरक्षित आहेत.",
     "restoreFailed": "तुमचा जतन केलेला डेटा लोड होऊ शकला नाही. इंटरनेट तपासा आणि पुन्हा सिंक करा.",
     "savedItems": "या फोनवरील नोंदी: {{count}}",
-    "pending": "सिंकची प्रतीक्षा: {{count}}"
+    "pending": "सिंकची प्रतीक्षा: {{count}}",
+    "greetMorning": "सुप्रभात, {{name}}",
+    "greetAfternoon": "नमस्कार, {{name}}",
+    "greetEvening": "शुभ संध्या, {{name}}",
+    "ringLabel": "आजचे पाणी: {{goal}} मि.ली. पैकी {{done}}",
+    "nextMl": "{{ml}} मि.ली.",
+    "nextAt": "{{time}} वाजता · {{mins}} मिनिटांत",
+    "nextNow": "{{time}} वाजता · आत्ता",
+    "drankIt": "प्यायलो",
+    "drankItLabel": "प्यायलो, {{ml}} मि.ली.",
+    "addOther": "दुसरे प्रमाण जोडा",
+    "today": "आज",
+    "seeAll": "सर्व पहा",
+    "noTodos": "आत्ता काही करायचे नाही.",
+    "todoDone": "झाले"
   },
   "tabs": {
     "home": "मुख्यपृष्ठ",
@@ -391,8 +405,14 @@
     "last": "शेवटची डेटा रिकव्हरी",
     "none": "नाही",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "परत आणला", "waiting": "इंटरनेटची वाट पाहत", "failed": "अयशस्वी" },
-    "reason": { "key_mismatch": "डेटाबेस की जुळली नाही" }
+    "result": {
+      "restored": "परत आणला",
+      "waiting": "इंटरनेटची वाट पाहत",
+      "failed": "अयशस्वी"
+    },
+    "reason": {
+      "key_mismatch": "डेटाबेस की जुळली नाही"
+    }
   },
   "widget": {
     "description": "आजचे पाणी, पुढचा घोट आणि एका टॅपमध्ये नोंदवण्याचे बटण.",
