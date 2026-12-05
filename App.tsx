@@ -21,6 +21,7 @@ import { dropPendingLink, onWidgetLink, takePendingLink } from './src/widget/lin
 import { rejectPendingWidgetLink } from './src/widget/readiness';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
+import { UiProviders } from './src/components/ui/UiProviders';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
 
 configureGoogle();
@@ -152,7 +153,7 @@ export default function App() {
       {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : !ready || dbState !== 'ready' || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
-        <PreferencesProvider userId={session.user.id}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
+        <PreferencesProvider userId={session.user.id}><UiProviders>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
           googleName={displayName(session)}
           initialStep={onboardingStep?.step ?? 0}
@@ -166,7 +167,7 @@ export default function App() {
             onBeforeSignOut={() => {
               manualSignOut.current = true;
             }}
-          />}</PreferencesProvider>
+          />}</UiProviders></PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} />
       )}

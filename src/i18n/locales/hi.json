@@ -50,7 +50,20 @@
     "open": "जोड़ें",
     "title": "जोड़ें",
     "placeholder": "लॉगिंग जल्द ही यहाँ उपलब्ध होगी।",
-    "close": "बंद करें"
+    "close": "बंद करें",
+    "menu": {
+      "title": "जोड़ें",
+      "water": "पानी",
+      "food": "खाना",
+      "body": "शरीर के संकेत",
+      "activity": "गतिविधि",
+      "todo": "काम",
+      "reminder": "रिमाइंडर",
+      "soon": "जल्द आ रहा है",
+      "tileLabel": "{{name}}",
+      "tileSoonLabel": "{{name}}, जल्द आ रहा है",
+      "menuLabel": "जोड़ने का मेन्यू"
+    }
   },
   "history": {
     "title": "इतिहास",

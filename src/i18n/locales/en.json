@@ -50,7 +50,20 @@
     "open": "Add",
     "title": "Add",
     "placeholder": "Logging will be available here soon.",
-    "close": "Close"
+    "close": "Close",
+    "menu": {
+      "title": "Add",
+      "water": "Water",
+      "food": "Food",
+      "body": "Body signals",
+      "activity": "Activity",
+      "todo": "To-do",
+      "reminder": "Reminder",
+      "soon": "Coming soon",
+      "tileLabel": "{{name}}",
+      "tileSoonLabel": "{{name}}, coming soon",
+      "menuLabel": "Add menu"
+    }
   },
   "history": {
     "title": "History",

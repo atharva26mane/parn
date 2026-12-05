@@ -50,7 +50,20 @@
     "open": "जोडा",
     "title": "जोडा",
     "placeholder": "नोंदणी लवकरच येथे उपलब्ध होईल.",
-    "close": "बंद करा"
+    "close": "बंद करा",
+    "menu": {
+      "title": "जोडा",
+      "water": "पाणी",
+      "food": "जेवण",
+      "body": "शरीराचे संकेत",
+      "activity": "हालचाल",
+      "todo": "कामे",
+      "reminder": "रिमाइंडर",
+      "soon": "लवकरच येत आहे",
+      "tileLabel": "{{name}}",
+      "tileSoonLabel": "{{name}}, लवकरच येत आहे",
+      "menuLabel": "जोडण्याचा मेनू"
+    }
   },
   "history": {
     "title": "इतिहास",
