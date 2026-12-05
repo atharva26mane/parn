@@ -539,5 +539,25 @@
     "carried": "from earlier",
     "tick": "Mark {{title}} as done",
     "untick": "Mark {{title}} as not done"
+  },
+  "food": {
+    "title": "Add food",
+    "meal": "Meal",
+    "breakfast": "Breakfast",
+    "lunch": "Lunch",
+    "dinner": "Dinner",
+    "snack": "Snack",
+    "late": "Late",
+    "what": "What did you eat?",
+    "saved": "Your usual",
+    "save": "Save",
+    "empty": "Please type what you ate.",
+    "tooLong": "Please keep it under 500 letters.",
+    "added": "Food added",
+    "removeTitle": "Remove from your usual?",
+    "removeYes": "Remove",
+    "removeNo": "Keep",
+    "removeHelp": "Long-press to remove",
+    "presetLabel": "Add {{text}}"
   }
 }
