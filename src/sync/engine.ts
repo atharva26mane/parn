@@ -78,10 +78,10 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     );
   } else if (table === 'check_ins') {
     await tx.run(
-      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, status, created_at, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, night_water, status, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id, day_key) DO UPDATE SET sleep_quality = excluded.sleep_quality, night_wakeups = excluded.night_wakeups,
-         breakfast = excluded.breakfast, energy = excluded.energy, status = excluded.status,
+         breakfast = excluded.breakfast, energy = excluded.energy, night_water = excluded.night_water, status = excluded.status,
          updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
       [
         userId,
@@ -90,6 +90,7 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
         row.night_wakeups ?? null,
         row.breakfast ?? null,
         row.energy ?? null,
+        row.night_water ?? null,
         row.status,
         iso(row.created_at ?? row.updated_at),
         remoteUpdated,

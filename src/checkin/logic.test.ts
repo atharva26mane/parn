@@ -55,11 +55,11 @@ describe('helpers', () => {
   });
   it('resumes on the first unanswered question', () => {
     expect(firstUnanswered(null)).toBe(0);
-    expect(firstUnanswered({ sleep_quality: 7, night_wakeups: null, breakfast: null, energy: null })).toBe(1);
-    expect(firstUnanswered({ sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 3 })).toBe(3);
+    expect(firstUnanswered({ sleep_quality: 7, night_wakeups: null, night_water: null })).toBe(1);
+    expect(firstUnanswered({ sleep_quality: 7, night_wakeups: 1, night_water: 'none' })).toBe(2);
   });
   it('summary', () => {
-    const row: CheckIn = { user_id: 'u', day_key: 'd', sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 6, status: 'done', created_at: '', updated_at: '', deleted_at: null };
+    const row: CheckIn = { user_id: 'u', day_key: 'd', sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 6, night_water: null, status: 'done', created_at: '', updated_at: '', deleted_at: null };
     expect(summarize(row)).toMatchObject({ kind: 'done', sleep: 7 });
     expect(summarize({ ...row, status: 'skipped' })).toEqual({ kind: 'skipped' });
     expect(summarize({ ...row, status: 'in_progress' })).toBeNull();

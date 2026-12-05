@@ -45,6 +45,7 @@ export type Profile = {
 };
 
 export type Breakfast = 'yes' | 'not_yet' | 'skipping';
+export type NightWater = 'none' | 'sips' | 'glass' | 'more';
 export type CheckInStatus = 'in_progress' | 'done' | 'skipped';
 
 /** One row per user per day. day_key follows the 4 AM day rule. */
@@ -55,6 +56,7 @@ export type CheckIn = {
   night_wakeups: number | null; // 0-4, 4 means "4 or more"
   breakfast: Breakfast | null;
   energy: number | null; // 0-10
+  night_water: NightWater | null;
   status: CheckInStatus;
   created_at: string;
   updated_at: string;

@@ -331,11 +331,17 @@
     "sleep": {
       "title": "How well did you sleep?",
       "low": "Very badly",
-      "high": "Very well"
+      "high": "Very well",
+      "f0": "Very badly",
+      "f1": "Badly",
+      "f2": "Okay",
+      "f3": "Well",
+      "f4": "Very well"
     },
     "wakeups": {
-      "title": "How many times did you wake up at night?",
-      "four": "4 or more"
+      "title": "Did you wake up at night?",
+      "four": "4 or more",
+      "three": "3 or more"
     },
     "breakfast": {
       "title": "Have you had breakfast?",
@@ -355,7 +361,7 @@
     },
     "switch": {
       "title": "Daily check-in",
-      "help": "Four short questions each morning."
+      "help": "Three short questions each morning."
     },
     "open": {
       "title": "Open today's check-in",
@@ -372,7 +378,22 @@
         "yes": "yes",
         "not_yet": "not yet",
         "skipping": "skipping"
-      }
+      },
+      "lineNight": "Sleep {{sleep}} of 10, {{woke}}, water at night: {{water}}"
+    },
+    "nightWater": {
+      "title": "Did you drink water at night?",
+      "none": "None",
+      "sips": "A few sips",
+      "glass": "A glass",
+      "more": "More"
+    },
+    "building": "Building your day",
+    "buildingHelp": "Your sips are being placed.",
+    "reason": {
+      "good": "Good sleep, so your plan stays as it is.",
+      "poor": "Rough night, so sips start gently and spread through the day.",
+      "drankNight": "You drank at night, so a little less is planned for the morning."
     }
   },
   "scheduled": {

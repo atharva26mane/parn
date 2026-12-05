@@ -58,6 +58,8 @@ describe('ui components', () => {
     await fireEvent.press(getByLabelText('Good'));
     expect(fn).toHaveBeenCalledWith(3);
     expect(faceToScore(4)).toBe(10);
-    expect(scoreToFace(7.5)).toBe(3);
+    expect(faceToScore(1)).toBe(2);
+    expect(scoreToFace(8)).toBe(3);
+    expect(scoreToFace(2)).toBe(1);
   });
 });

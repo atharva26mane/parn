@@ -20,6 +20,7 @@ export function FacesRow({ value, onChange, labels }: Props) {
     </View>
   );
 }
-/** Sleep etc. are stored 0-10: faces map to 0, 2.5, 5, 7.5, 10. */
-export const faceToScore = (index: number): number => index * 2.5;
+/** Stored 0-10 as whole numbers (the database holds integers): faces map to 0, 2, 5, 8, 10. */
+const SCORES = [0, 2, 5, 8, 10] as const;
+export const faceToScore = (index: number): number => SCORES[Math.max(0, Math.min(4, index))];
 export const scoreToFace = (score: number): number => Math.max(0, Math.min(4, Math.round(score / 2.5)));
