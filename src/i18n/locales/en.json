@@ -852,5 +852,12 @@
     "added": "Note saved",
     "empty": "Please write something.",
     "tooLong": "Please keep it under 500 letters."
+  },
+  "editEntry": {
+    "title": "Edit entry",
+    "save": "Save",
+    "saved": "Saved",
+    "error": "Please check the text. Entries older than 30 days cannot be changed.",
+    "tapHint": "Tap to edit, long-press to delete"
   }
 }

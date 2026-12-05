@@ -10,6 +10,7 @@ import {
 import { summaryLine } from '../checkin/summaryText';
 import { LogRow } from '../components/LogRow';
 import { EditLogSheet } from '../components/EditLogSheet';
+import { EditEntrySheet, type EditTarget } from '../components/EditEntrySheet';
 import { Card } from '../components/ui/Card';
 import { showToast } from '../components/ui/toast';
 import { useTheme } from '../theme';
@@ -46,6 +47,7 @@ export function HistoryScreen({ userId }: { userId: string }) {
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
   const [day, setDay] = useState<Day>(EMPTY);
   const [editing, setEditing] = useState<WaterLog | null>(null);
+  const [editEntry, setEditEntry] = useState<EditTarget | null>(null);
 
   const end = useMemo(() => shiftKey(today, -7 * weeksBack), [today, weeksBack]);
   const keys = weekKeys(end);
@@ -80,11 +82,11 @@ export function HistoryScreen({ userId }: { userId: string }) {
     ]);
   }
 
-  const section = (title: string, rows: { key: string; text: string; table?: DailyLogTable; id?: string; at?: string }[]) => (
+  const section = (title: string, rows: { key: string; text: string; table?: DailyLogTable; id?: string; at?: string; edit?: EditTarget }[]) => (
     <Card style={styles.card}>
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font('body'), fontWeight: '700' }}>{title}</Text>
       {rows.length === 0 ? <Text style={{ color: colors.muted, fontSize: font('caption') }}>{t('history.none')}</Text> : rows.map((r) => (
-        <Pressable key={r.key} accessibilityRole={r.table ? 'button' : 'text'} accessibilityHint={r.table ? t('history.deleteHint') : undefined} disabled={!r.table} onLongPress={() => r.table && r.id && r.at && askDelete(r.table, r.id, r.at)} style={styles.line}>
+        <Pressable key={r.key} accessibilityRole={r.table ? 'button' : 'text'} accessibilityHint={r.table ? t(r.edit ? 'editEntry.tapHint' : 'history.deleteHint') : undefined} disabled={!r.table} onPress={() => r.edit && r.at && canEdit({ logged_at: r.at }) && setEditEntry(r.edit)} onLongPress={() => r.table && r.id && r.at && askDelete(r.table, r.id, r.at)} style={styles.line}>
           <Text style={{ color: colors.text, fontSize: font('body') }}>{r.text}</Text>
         </Pressable>
       ))}
@@ -122,14 +124,15 @@ export function HistoryScreen({ userId }: { userId: string }) {
           <Text accessibilityRole="header" style={{ color: colors.text, fontSize: font('body'), fontWeight: '700' }}>{t('history.water')} · {t('water.goal', { total: dayTotal, goal })}</Text>
           {day.water.length === 0 ? <Text style={{ color: colors.muted, fontSize: font('caption') }}>{t('history.none')}</Text> : [...day.water].reverse().map((log) => <LogRow key={log.id} log={log} editable={canEdit(log)} onPress={setEditing} />)}
         </Card>
-        {section(t('history.meals'), day.food.map((f) => ({ key: f.id, text: `${t('history.mealRow', { meal: t(`food.${f.meal}`), text: f.text })}${f.late ? ` (${t('history.late')})` : ''}`, table: 'food_logs', id: f.id, at: f.logged_at })))}
-        {day.supplements.length > 0 ? section(t('history.supplements'), day.supplements.map((s) => ({ key: s.id, text: s.dose ? `${s.name} · ${s.dose}` : s.name, table: 'supplement_logs', id: s.id, at: s.logged_at }))) : null}
-        {day.notes.length > 0 ? section(t('history.notes'), day.notes.map((n) => ({ key: n.id, text: n.text, table: 'notes', id: n.id, at: n.logged_at }))) : null}
-        {section(t('history.activity'), day.activity.map((a) => ({ key: a.id, text: t('history.activityRow', { kind: t(`activity.${a.kind}`), min: a.minutes }), table: 'activity_logs', id: a.id, at: a.logged_at })))}
+        {section(t('history.meals'), day.food.map((f) => ({ key: f.id, text: `${t('history.mealRow', { meal: t(`food.${f.meal}`), text: f.text })}${f.late ? ` (${t('history.late')})` : ''}`, table: 'food_logs', id: f.id, at: f.logged_at, edit: { id: f.id, start: { table: 'food_logs', text: f.text, meal: f.meal } } })))}
+        {day.supplements.length > 0 ? section(t('history.supplements'), day.supplements.map((s) => ({ key: s.id, text: s.dose ? `${s.name} · ${s.dose}` : s.name, table: 'supplement_logs', id: s.id, at: s.logged_at, edit: { id: s.id, start: { table: 'supplement_logs', name: s.name, dose: s.dose ?? '' } } }))) : null}
+        {day.notes.length > 0 ? section(t('history.notes'), day.notes.map((n) => ({ key: n.id, text: n.text, table: 'notes', id: n.id, at: n.logged_at, edit: { id: n.id, start: { table: 'notes', text: n.text } } }))) : null}
+        {section(t('history.activity'), day.activity.map((a) => ({ key: a.id, text: t('history.activityRow', { kind: t(`activity.${a.kind}`), min: a.minutes }), table: 'activity_logs', id: a.id, at: a.logged_at, edit: { id: a.id, start: { table: 'activity_logs', kind: a.kind, minutes: a.minutes } } })))}
         {day.body.length > 0 ? section(t('history.body'), day.body.map((b) => ({ key: b.id, text: `${t(`body.${b.signal}`)}: ${t(`body.${b.signal}${b.level}`)}`, table: 'body_signals', id: b.id, at: b.logged_at }))) : null}
         {section(t('history.todos'), day.todos.map((td) => ({ key: td.id, text: `${td.done === 1 ? '✓' : '○'} ${td.title}` })))}
         {summaryLine(t, day.checkIn) ? section(t('history.checkin'), [{ key: 'c', text: summaryLine(t, day.checkIn) as string }]) : null}
       </ScrollView>
+      <EditEntrySheet target={editEntry} userId={userId} onClose={() => setEditEntry(null)} />
       <EditLogSheet log={editing} userId={userId} onClose={() => setEditing(null)} onChanged={() => void load()} />
     </View>
   );

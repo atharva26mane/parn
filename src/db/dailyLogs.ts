@@ -182,6 +182,38 @@ export async function setEntryDeleted(db: Db, userId: string, table: DailyLogTab
   });
 }
 
+export type EntryChanges =
+  | { table: 'food_logs'; text: string; meal: Meal }
+  | { table: 'supplement_logs'; name: string; dose: string }
+  | { table: 'notes'; text: string }
+  | { table: 'activity_logs'; kind: ActivityKind; minutes: number };
+
+/** Edits a food, supplement, note or activity entry. Same 30-day window as water logs. */
+export async function editEntry(db: Db, userId: string, id: string, changes: EntryChanges, now: Date = new Date()): Promise<void> {
+  let set: Record<string, string | number | null>;
+  if (changes.table === 'food_logs') {
+    if (!MEALS.includes(changes.meal)) throw new DailyLogError('invalid');
+    set = { text: cleanText(changes.text, LIMITS.food), meal: changes.meal };
+  } else if (changes.table === 'supplement_logs') {
+    set = { name: cleanText(changes.name, LIMITS.supplementName), dose: cleanText(changes.dose, LIMITS.dose, true) };
+  } else if (changes.table === 'notes') {
+    set = { text: cleanText(changes.text, LIMITS.note) };
+  } else {
+    if (!ACTIVITY_KINDS.includes(changes.kind) || !Number.isInteger(changes.minutes) || changes.minutes < 1 || changes.minutes > 600) throw new DailyLogError('invalid');
+    set = { kind: changes.kind, minutes: changes.minutes };
+  }
+  const table = changes.table;
+  await db.transaction(async (tx) => {
+    const cur = await tx.first<Record<string, unknown> & { logged_at: string }>(`SELECT * FROM ${table} WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    if (now.getTime() - new Date(cur.logged_at).getTime() > 30 * 24 * 60 * 60 * 1000) throw new DailyLogError('invalid');
+    const stamp = now.toISOString();
+    const cols = Object.keys(set);
+    await tx.run(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ? AND user_id = ?`, [...cols.map((c) => set[c]), stamp, id, userId]);
+    await enqueue(tx, userId, 'update', table, id, toRemote({ ...cur, ...set, updated_at: stamp }), now);
+  });
+}
+
 export const deleteEntry = (db: Db, userId: string, table: DailyLogTable, id: string, now?: Date) => setEntryDeleted(db, userId, table, id, true, now);
 export const restoreEntry = (db: Db, userId: string, table: DailyLogTable, id: string, now?: Date) => setEntryDeleted(db, userId, table, id, false, now);
 

@@ -1,4 +1,4 @@
-import { addReminder, listReminders, listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
+import { editEntry, addReminder, listReminders, listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
@@ -120,5 +120,18 @@ describe('custom reminders', () => {
     expect(r2.once_day_key).toBe('2026-11-10');
     await expect(addReminder(db, U, { title: 'x', time: '25:00', repeat: 'daily' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
     expect((await listReminders(db, U)).map((x) => x.time)).toEqual(['08:00', '21:00']);
+  });
+});
+
+describe('editing entries', () => {
+  it('edits food text and meal, queues an update, and blocks entries older than 30 days', async () => {
+    const f = await addFood(db, U, { meal: 'lunch', text: 'Roti' }, at(10, 13));
+    await editEntry(db, U, f.id, { table: 'food_logs', text: 'Roti sabzi', meal: 'dinner' }, at(10, 14));
+    const [row] = await listFoodForDay(db, U, f.day_key);
+    expect([row.text, row.meal]).toEqual(['Roti sabzi', 'dinner']);
+    expect((await listQueue(db, U)).filter((q) => q.table_name === 'food_logs').map((q) => q.operation)).toEqual(['insert', 'update']);
+    await expect(editEntry(db, U, f.id, { table: 'food_logs', text: ' ', meal: 'dinner' }, at(10, 15))).rejects.toMatchObject({ code: 'empty' });
+    const old = await addNote(db, U, { text: 'old' }, new Date(2026, 8, 1, 9));
+    await expect(editEntry(db, U, old.id, { table: 'notes', text: 'new' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
   });
 });
