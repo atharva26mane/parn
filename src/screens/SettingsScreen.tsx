@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { mealsEnabledKey } from '../checkin/useMealGate';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -17,7 +18,7 @@ import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { signOut } from '../lib/auth';
-import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
+import { getDb, getSetting, setSetting, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
@@ -69,6 +70,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     return onLastTapChanged(load);
   }, []);
   const [checkInOn, setCheckInOn] = useState(true);
+  const [mealsOn, setMealsOn] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const notifications = useNotificationPermission();
@@ -81,6 +83,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setLastTap(await readLastTap());
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
+      setMealsOn((await getSetting(db, mealsEnabledKey(userId))) === 'yes');
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -117,6 +120,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  async function toggleMeals(next: boolean) {
+    setMealsOn(next);
+    await setSetting(await getDb(), mealsEnabledKey(userId), next ? 'yes' : 'no');
+  }
+
   async function toggleCheckIn(next: boolean) {
     setCheckInOn(next);
     await setCheckInEnabled(await getDb(), userId, next);
@@ -144,11 +152,12 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'reminders', title: t('reminders.test.title'), description: t('reminders.test.help'), action: () => void sendTestReminder(userId).then(() => Alert.alert(t('reminders.test.title'), t('reminders.test.sent'))) },
     { section: 'reminders', title: t('scheduled.title'), description: t('scheduled.help'), action: () => setListOpen(true) },
     { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
+    { section: 'checkin', title: t('meal.switchTitle'), description: t('meal.switchHelp'), switchValue: mealsOn, onSwitch: (next) => void toggleMeals(next), action: () => undefined },
     { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, mealsOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 

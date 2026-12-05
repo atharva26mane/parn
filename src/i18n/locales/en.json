@@ -615,5 +615,28 @@
     "stomach0": "Fine",
     "stomach1": "Upset",
     "stomach2": "Very upset"
+  },
+  "meal": {
+    "title": {
+      "breakfast": "Time for breakfast",
+      "lunch": "Time for lunch",
+      "dinner": "Time for dinner"
+    },
+    "what": "What did you eat?",
+    "full": "How full are you?",
+    "f0": "Still hungry",
+    "f1": "A bit hungry",
+    "f2": "Just right",
+    "f3": "Full",
+    "f4": "Too full",
+    "water": "Water with the meal?",
+    "none": "None",
+    "half": "Half glass",
+    "glass": "Glass",
+    "done": "Done",
+    "skip": "Skip",
+    "needFood": "Type what you ate, or tap Skip.",
+    "switchTitle": "Meal check-ins",
+    "switchHelp": "A short question at breakfast, lunch and dinner. Off unless you turn it on."
   }
 }

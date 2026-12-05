@@ -21,7 +21,7 @@ const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENE
 const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[] }> = {
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
-  food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'logged_at'], bools: ['late'] },
+  food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
   supplement_logs: { cols: ['id', 'day_key', 'name', 'dose', 'logged_at'], bools: [] },
   notes: { cols: ['id', 'day_key', 'text', 'logged_at'], bools: [] },
   todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at'], bools: ['done'] },

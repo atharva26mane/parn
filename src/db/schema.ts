@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS food_logs (
   meal TEXT NOT NULL,
   late INTEGER NOT NULL DEFAULT 0,
   text TEXT NOT NULL,
+  fullness INTEGER,
   logged_at TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
@@ -164,6 +165,9 @@ export async function migrate(db: Db): Promise<void> {
     // Version 3 added night_water. Older phones already have the table, so add the column once.
     const cols = await tx.all<{ name: string }>('PRAGMA table_info(check_ins)');
     if (!cols.some((c) => c.name === 'night_water')) await tx.exec('ALTER TABLE check_ins ADD COLUMN night_water TEXT');
+    // Version 7 added fullness to food_logs.
+    const foodCols = await tx.all<{ name: string }>('PRAGMA table_info(food_logs)');
+    if (!foodCols.some((c) => c.name === 'fullness')) await tx.exec('ALTER TABLE food_logs ADD COLUMN fullness INTEGER');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

@@ -64,12 +64,14 @@ async function bump(db: Db, userId: string, kind: PresetKind, meal: Meal | null,
   });
 }
 
-export async function addFood(db: Db, userId: string, input: { meal: Meal; late?: boolean; text: string; loggedAt?: Date }, now: Date = new Date()): Promise<FoodLog> {
+export async function addFood(db: Db, userId: string, input: { meal: Meal; late?: boolean; text: string; fullness?: number | null; loggedAt?: Date }, now: Date = new Date()): Promise<FoodLog> {
   if (!MEALS.includes(input.meal)) throw new DailyLogError('invalid');
+  const fullness = input.fullness ?? null;
+  if (fullness !== null && (!Number.isInteger(fullness) || fullness < 0 || fullness > 10)) throw new DailyLogError('invalid');
   const text = cleanText(input.text, LIMITS.food) as string;
   const at = input.loggedAt ?? now;
   const stamp = now.toISOString();
-  const row = await insert<FoodLog>(db, userId, 'food_logs', { id: newId(), user_id: userId, day_key: dayKey(at), meal: input.meal, late: input.late ? 1 : 0, text, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  const row = await insert<FoodLog>(db, userId, 'food_logs', { id: newId(), user_id: userId, day_key: dayKey(at), meal: input.meal, late: input.late ? 1 : 0, text, fullness, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
   await bump(db, userId, 'food', input.meal, text, null, now);
   return row;
 }

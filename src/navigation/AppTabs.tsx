@@ -23,6 +23,8 @@ import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
 import { AiChatScreen } from '../screens/AiChatScreen';
+import { MealCheckInSheet } from '../components/MealCheckInSheet';
+import { useMealGate } from '../checkin/useMealGate';
 import { AiFab } from '../components/ui/AiFab';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
@@ -38,6 +40,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language);
   const gate = useCheckInGate(userId);
+  const mealGate = useMealGate(userId);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const insets = useSafeAreaInsets();
@@ -60,6 +63,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
       </NavigationContainer>
       <AiFab bottom={insets.bottom + 68 + 16} accessibilityLabel={t('ai.open')} onPress={() => setAiOpen(true)} />
       <AiChatScreen visible={aiOpen} userId={userId} language={language} onClose={() => setAiOpen(false)} />
+      {gate.open ? null : <MealCheckInSheet meal={mealGate.meal} userId={userId} onClose={mealGate.close} onLogged={onLogged} />}
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </>
