@@ -5,13 +5,14 @@ import { getDb, getSetting, setSetting } from '../db';
 import { darkPalette, lightPalette, type Palette } from './palettes';
 
 export { darkPalette, lightPalette, type Palette };
+export { motion, MotionProvider, useMotionEnabled } from './motion';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type TextScale = 'normal' | 'large' | 'extraLarge';
 export type Theme = { colors: Palette; spacing: typeof spacing; radius: typeof radius; touchTarget: number; font: (size: keyof typeof textSizes) => number };
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-export const radius = { sm: 10, md: 16, pill: 999 };
+export const radius = { sm: 10, md: 16, lg: 20, sheet: 28, pill: 999 };
 export const textSizes = { caption: 13, body: 16, title: 22, heading: 28 };
 
 const contrastLight: Palette = { ...lightPalette, background: '#FFFFFF', text: '#000000', muted: '#222222', border: '#000000', primary: '#005B2A', onPrimary: '#FFFFFF' };

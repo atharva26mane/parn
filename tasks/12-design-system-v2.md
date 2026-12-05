@@ -13,9 +13,9 @@ Build the shared look once: colour/type/spacing tokens, icon set, and base compo
 ## Build exactly this
 Tokens in src/theme from DESIGN.md (light mode only). Components in src/components/ui/, each with a tiny test.
 Motion tokens (120/220/420/700 ms, ease, spring) in one file. Respect Reduce Motion and battery saver (rule
-9). Icon set: Phosphor via phosphor-react-native (PENDING owner approval; if not approved, copy icons from
-docs/design/COMPONENTS.md list). Toasts: sonner-native; bottom sheet: @gorhom/bottom-sheet (PENDING owner
-approval; say why for each new dependency).
+9). Icon set: Phosphor via phosphor-react-native (approved by owner 5 Dec 2026; copy icons from
+docs/design/COMPONENTS.md list). Toasts: sonner-native; bottom sheet: @gorhom/bottom-sheet (both approved by
+owner 5 Dec 2026).
 
 ## Files to create or change
 - src/theme/, src/components/ui/, src/icons/
