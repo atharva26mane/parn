@@ -1,4 +1,4 @@
-import { listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
+import { addReminder, listReminders, listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
@@ -109,5 +109,16 @@ describe('plan to-dos', () => {
     expect(groups.map((g) => [g.day, g.rows.map((r) => r.title)])).toEqual([['2026-11-10', ['Old']], ['2026-11-11', ['Tomorrow']]]);
     expect(groups[0].rows[0].id).toBe(old.id);
     expect(groups[0].rows[0].carried).toBe(true);
+  });
+});
+
+describe('custom reminders', () => {
+  it('a one-off time already passed today goes to tomorrow; bad times are rejected', async () => {
+    const r = await addReminder(db, U, { title: 'Call mom', time: '08:00', repeat: 'once' }, at(10, 9));
+    expect(r.once_day_key).toBe('2026-11-11');
+    const r2 = await addReminder(db, U, { title: 'Pills', time: '21:00', repeat: 'once' }, at(10, 9));
+    expect(r2.once_day_key).toBe('2026-11-10');
+    await expect(addReminder(db, U, { title: 'x', time: '25:00', repeat: 'daily' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+    expect((await listReminders(db, U)).map((x) => x.time)).toEqual(['08:00', '21:00']);
   });
 });

@@ -3,7 +3,9 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteEntry, getDb, groupTodosByDay, listPlanTodos, restoreEntry, setTodoDone, type TodoRow } from '../db';
+import { deleteEntry, getDb, groupTodosByDay, listPlanTodos, listReminders, restoreEntry, setTodoDone, type CustomReminder, type TodoRow } from '../db';
+import { AddReminderSheet } from '../components/AddReminderSheet';
+import { resyncCustomReminders } from '../reminders/customSync';
 import { AddTodoSheet } from '../components/AddTodoSheet';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -27,8 +29,14 @@ export function PlanScreen({ userId, language }: { userId: string; language: str
   const [rows, setRows] = useState<TodoRow[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
+  const [reminders, setReminders] = useState<CustomReminder[]>([]);
+  const [reminderAddOpen, setReminderAddOpen] = useState(false);
 
-  const load = useCallback(async () => setRows(await listPlanTodos(await getDb(), userId, today)), [userId, today]);
+  const load = useCallback(async () => {
+    const db = await getDb();
+    setRows(await listPlanTodos(db, userId, today));
+    setReminders(await listReminders(db, userId));
+  }, [userId, today]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   useEffect(() => onWaterChanged(() => void load()), [load]);
 
@@ -55,6 +63,19 @@ export function PlanScreen({ userId, language }: { userId: string; language: str
         await deleteEntry(db, userId, 'todos', r.id);
         await load();
         showToast('info', t('planTab.deleted'), { label: t('planTab.undo'), onPress: () => void restoreEntry(db, userId, 'todos', r.id).then(load) });
+      })() },
+    ]);
+  }
+
+  function askDeleteReminder(r: CustomReminder) {
+    Alert.alert(t('customReminder.deleteTitle'), r.title, [
+      { text: t('planTab.keep'), style: 'cancel' },
+      { text: t('planTab.delete'), style: 'destructive', onPress: () => void (async () => {
+        const db = await getDb();
+        await deleteEntry(db, userId, 'reminders', r.id);
+        await resyncCustomReminders(userId).catch(() => undefined);
+        await load();
+        showToast('info', t('customReminder.deleted'), { label: t('planTab.undo'), onPress: () => void restoreEntry(db, userId, 'reminders', r.id).then(() => resyncCustomReminders(userId)).then(load) });
       })() },
     ]);
   }
@@ -86,14 +107,30 @@ export function PlanScreen({ userId, language }: { userId: string; language: str
           ))
         ) : null}
         {segment === 'reminders' ? (
+          <>
+          <Text accessibilityRole="header" style={{ color: colors.muted, fontSize: font('caption'), fontWeight: '700' }}>{t('customReminder.list')}</Text>
+          <Card style={styles.card}>
+            {reminders.length === 0 ? <Text style={{ color: colors.muted, fontSize: font('body') }}>{t('customReminder.none')}</Text> : reminders.map((r) => (
+              <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={t('customReminder.row', { title: r.title, time: r.time, repeat: t(`customReminder.${r.repeat}`) })} accessibilityHint={t('planTab.deleteHint')} onLongPress={() => askDeleteReminder(r)} style={styles.row}>
+                <Text style={{ color: colors.text, fontSize: font('title'), fontWeight: '700', minWidth: 64 }}>{r.time}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.text, fontSize: font('body') }}>{r.title}</Text>
+                  <Text style={{ color: colors.muted, fontSize: font('caption') }}>{t(`customReminder.${r.repeat}`)}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </Card>
           <Card style={styles.card}>
             <Text style={{ color: colors.text, fontSize: font('body') }}>{t('planTab.remindersHelp')}</Text>
             <Button variant="secondary" label={t('planTab.remindersOpen')} onPress={() => setRemindersOpen(true)} />
           </Card>
+          </>
         ) : null}
         {segment === 'routines' ? <Text style={{ color: colors.muted, fontSize: font('body') }}>{t('planTab.routinesSoon')}</Text> : null}
       </ScrollView>
       {segment === 'todos' ? <Button label={t('planTab.add')} onPress={() => setAddOpen(true)} style={[styles.add, { borderRadius: radius.pill }]} /> : null}
+      {segment === 'reminders' ? <Button label={t('customReminder.add')} onPress={() => setReminderAddOpen(true)} style={styles.add} /> : null}
+      <AddReminderSheet visible={reminderAddOpen} userId={userId} onClose={() => setReminderAddOpen(false)} onSaved={() => void load()} />
       <AddTodoSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onSaved={() => void load()} />
       <ScheduledRemindersScreen visible={remindersOpen} userId={userId} onClose={() => setRemindersOpen(false)} />
     </View>

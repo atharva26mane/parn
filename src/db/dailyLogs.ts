@@ -2,7 +2,7 @@ import { dayKey } from '../lib/day';
 import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
 import { enqueue } from './queue';
-import type { BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -10,7 +10,7 @@ export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 's
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
 export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
 export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
-export type DailyLogTable = 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type DailyLogTable = 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 
 export class DailyLogError extends Error {
   constructor(public readonly code: 'empty' | 'tooLong' | 'invalid' | 'notFound') {
@@ -112,6 +112,26 @@ export function listBodySignalsForDay(db: Db, userId: string, key: string): Prom
 
 export function listActivityForDay(db: Db, userId: string, key: string): Promise<ActivityLog[]> {
   return db.all<ActivityLog>('SELECT * FROM activity_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+
+export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat }, now: Date = new Date()): Promise<CustomReminder> {
+  const title = cleanText(input.title, LIMITS.todo) as string;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) || !['once', 'daily'].includes(input.repeat)) throw new DailyLogError('invalid');
+  const stamp = now.toISOString();
+  let onceDay: string | null = null;
+  if (input.repeat === 'once') {
+    // Today if the time is still ahead, otherwise tomorrow (calendar days, not the 4 AM rule).
+    const [h, m] = input.time.split(':').map(Number);
+    const at = new Date(now);
+    at.setHours(h, m, 0, 0);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+    onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  }
+  return insert<CustomReminder>(db, userId, 'reminders', { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+export function listReminders(db: Db, userId: string): Promise<CustomReminder[]> {
+  return db.all<CustomReminder>('SELECT * FROM reminders WHERE user_id = ? AND deleted_at IS NULL ORDER BY time', [userId]);
 }
 
 export async function addNote(db: Db, userId: string, input: { text: string; loggedAt?: Date }, now: Date = new Date()): Promise<Note> {

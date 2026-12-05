@@ -751,5 +751,24 @@
     "done": "Deletion requested. Your data will be erased in 7 days. Sign in before then to cancel.",
     "failed": "Could not reach the server. Check your internet and try again.",
     "cancel": "Keep my account"
+  },
+  "customReminder": {
+    "title": "New reminder",
+    "what": "Remind me to…",
+    "time": "Time",
+    "pickTime": "Change time",
+    "repeat": "Repeat",
+    "once": "Once",
+    "daily": "Every day",
+    "save": "Save",
+    "saved": "Reminder set for {{time}}",
+    "empty": "Please type what to remind you about.",
+    "list": "Your reminders",
+    "none": "No reminders yet.",
+    "add": "Add a reminder",
+    "row": "{{title}}, {{time}}, {{repeat}}",
+    "deleteTitle": "Delete this reminder?",
+    "deleted": "Reminder deleted",
+    "blocked": "Notifications are off for Parn, so reminders cannot ring. Turn them on in phone settings."
   }
 }

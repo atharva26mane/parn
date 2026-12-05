@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -138,6 +138,19 @@ CREATE TABLE IF NOT EXISTS body_signals (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_body_signals_user_day ON body_signals (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  time TEXT NOT NULL,
+  repeat TEXT NOT NULL,
+  once_day_key TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
