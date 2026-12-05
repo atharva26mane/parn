@@ -563,6 +563,12 @@
       "stale": "The widget was out of date, so nothing was logged. Add water from Home if you like.",
       "bad_link": "The widget tap could not be read, so nothing was logged.",
       "save_failed": "The sip could not be saved. Please try again."
+    },
+    "today": {
+      "title": "Today",
+      "empty": "Nothing to do. Enjoy your day.",
+      "more": "+{{n}} more",
+      "openA11y": "Today's to-dos. Opens Parn."
     }
   },
   "ai": {

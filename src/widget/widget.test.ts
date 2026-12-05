@@ -8,10 +8,10 @@ const at = (h: number, m = 0) => new Date(2026, 2, 10, h, m);
 const snap = (now: Date, logs: { loggedAt: Date; ml: number }[] = []) => buildSnapshot({ userId: 'u1', plan: buildPlan({ now, settings, logs }), logs, lang: 'hi', now });
 
 describe('snapshot', () => {
-  it('holds only water fields, stays small, and keeps three logs', () => {
+  it('holds only water and to-do fields, stays small, and keeps three logs', () => {
     const logs = [9, 10, 11, 12].map((h) => ({ loggedAt: at(h), ml: 250 }));
     const s = snap(at(13), logs);
-    expect(Object.keys(s).sort()).toEqual(['at', 'd', 'g', 'k', 'l', 'n', 's', 't', 'u', 'v', 'w']);
+    expect(Object.keys(s).sort()).toEqual(['at', 'd', 'g', 'k', 'l', 'm', 'n', 'o', 's', 't', 'u', 'v', 'w']);
     expect(s.l.map(([time]) => time)).toEqual(['12:00', '11:00', '10:00']);
     expect(s.t).toBe(1000);
     expect(s.k).toBe('hi');
