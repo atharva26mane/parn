@@ -76,7 +76,10 @@ export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: stri
 export type ActivityKind = 'walk' | 'run' | 'gym' | 'other';
 export type ActivityLog = Stamped & { day_key: string; kind: ActivityKind; minutes: number; logged_at: string };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type BodySignalName = 'energy' | 'headache' | 'stomach';
+export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; level: number; logged_at: string };
+
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

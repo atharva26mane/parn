@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -124,6 +124,19 @@ CREATE TABLE IF NOT EXISTS activity_logs (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_activity_logs_user_day ON activity_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS body_signals (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  signal TEXT NOT NULL,
+  level INTEGER NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_body_signals_user_day ON body_signals (user_id, day_key);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,

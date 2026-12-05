@@ -571,5 +571,28 @@
     "min": "{{n}} min",
     "save": "Save",
     "added": "Activity added"
+  },
+  "body": {
+    "title": "Body signals",
+    "consentTitle": "Track how your body feels?",
+    "consentBody": "This is optional and off until you turn it on. These notes stay on your phone and sync to your own account. They are never sent to the AI.",
+    "consentYes": "Turn on",
+    "consentNo": "Not now",
+    "pick": "Tap what you want to note. Skip the rest.",
+    "save": "Save",
+    "saved": "Saved",
+    "note": "Not medical advice. Talk to a doctor about health worries.",
+    "energy": "Energy",
+    "headache": "Headache",
+    "stomach": "Stomach",
+    "energy0": "Low",
+    "energy1": "Okay",
+    "energy2": "High",
+    "headache0": "None",
+    "headache1": "Mild",
+    "headache2": "Strong",
+    "stomach0": "Fine",
+    "stomach1": "Upset",
+    "stomach2": "Very upset"
   }
 }

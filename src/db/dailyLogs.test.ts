@@ -1,4 +1,4 @@
-import { addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
+import { addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
@@ -83,5 +83,16 @@ describe('activity logs', () => {
     await expect(addActivity(db, U, { kind: 'run', minutes: 0 }, at(10, 7))).rejects.toMatchObject({ code: 'invalid' });
     await deleteEntry(db, U, 'activity_logs', a.id, at(10, 8));
     expect(await listActivityForDay(db, U, a.day_key)).toHaveLength(0);
+  });
+});
+
+describe('body signals', () => {
+  it('saves only the chosen signals and rejects bad levels or an empty save', async () => {
+    const { addBodySignals, listBodySignalsForDay } = { addBodySignals: bodyAdd, listBodySignalsForDay: bodyList };
+    const rows = await addBodySignals(db, U, { energy: 1, headache: 2 }, at(10, 9));
+    expect(rows).toHaveLength(2);
+    expect((await listBodySignalsForDay(db, U, rows[0].day_key)).map((r) => [r.signal, r.level])).toEqual([['energy', 1], ['headache', 2]]);
+    await expect(addBodySignals(db, U, {}, at(10, 9))).rejects.toMatchObject({ code: 'empty' });
+    await expect(addBodySignals(db, U, { stomach: 5 }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
   });
 });

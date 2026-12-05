@@ -2,14 +2,15 @@ import { dayKey } from '../lib/day';
 import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
 import { enqueue } from './queue';
-import type { ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+import type { BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 'stomach'];
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
 export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
 export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
-export type DailyLogTable = 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type DailyLogTable = 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 
 export class DailyLogError extends Error {
   constructor(public readonly code: 'empty' | 'tooLong' | 'invalid' | 'notFound') {
@@ -88,6 +89,23 @@ export async function addActivity(db: Db, userId: string, input: { kind: Activit
   const at = input.loggedAt ?? now;
   const stamp = now.toISOString();
   return insert<ActivityLog>(db, userId, 'activity_logs', { id: newId(), user_id: userId, day_key: dayKey(at), kind: input.kind, minutes: input.minutes, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+/** Saves each chosen signal (level 0, 1 or 2) as its own entry. Health data: the caller must have the person's consent first. */
+export async function addBodySignals(db: Db, userId: string, input: Partial<Record<BodySignalName, number>>, now: Date = new Date()): Promise<BodySignal[]> {
+  const entries = Object.entries(input).filter(([, v]) => v !== undefined) as [BodySignalName, number][];
+  if (entries.length === 0) throw new DailyLogError('empty');
+  for (const [name, level] of entries) if (!BODY_SIGNALS.includes(name) || ![0, 1, 2].includes(level)) throw new DailyLogError('invalid');
+  const stamp = now.toISOString();
+  const out: BodySignal[] = [];
+  for (const [signal, level] of entries) {
+    out.push(await insert<BodySignal>(db, userId, 'body_signals', { id: newId(), user_id: userId, day_key: dayKey(now), signal, level, logged_at: stamp, created_at: stamp, updated_at: stamp, deleted_at: null }, now));
+  }
+  return out;
+}
+
+export function listBodySignalsForDay(db: Db, userId: string, key: string): Promise<BodySignal[]> {
+  return db.all<BodySignal>('SELECT * FROM body_signals WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
 }
 
 export function listActivityForDay(db: Db, userId: string, key: string): Promise<ActivityLog[]> {
