@@ -195,6 +195,17 @@
       "add": "Add",
       "minHelp": "Smallest amount is 50 ml",
       "maxHelp": "Largest amount is 1500 ml"
+    },
+    "timeline": {
+      "title": "Today's water",
+      "summary": "{{done}} of {{goal}} ml",
+      "done": "Done",
+      "next": "Next",
+      "upcoming": "Later",
+      "row": "{{ml}} ml at {{time}}",
+      "close": "Close",
+      "openRing": "Open today's water timeline",
+      "empty": "Nothing yet today."
     }
   },
   "onboarding": {

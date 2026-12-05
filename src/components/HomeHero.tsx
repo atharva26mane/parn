@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/Button';
 import { HeroRing } from './ui/HeroRing';
@@ -6,10 +6,10 @@ import { useTheme } from '../theme';
 import { formatTime } from '../lib/water';
 import type { Plan } from '../plan';
 
-type Props = { plan: Plan; totalMl: number; goalMl: number; now: Date; onDrank: (ml: number) => void; onAddOther: () => void };
+type Props = { plan: Plan; totalMl: number; goalMl: number; now: Date; onDrank: (ml: number) => void; onAddOther: () => void; onOpenTimeline?: () => void };
 
 /** The big water ring with the next sip in the middle, one "Drank it" button and a small link. */
-export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther }: Props) {
+export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther, onOpenTimeline }: Props) {
   const { t } = useTranslation();
   const { colors, font } = useTheme();
   const sip = plan.nextSip;
@@ -26,6 +26,7 @@ export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther }: Pr
 
   return (
     <View style={styles.wrap}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('water.timeline.openRing')} onPress={onOpenTimeline} disabled={!onOpenTimeline}>
       <HeroRing progress={progress} accessibilityLabel={t('home.ringLabel', { done: totalMl, goal: goalMl })}>
         <View style={styles.center}>
           {canLog && sip ? (
@@ -38,6 +39,7 @@ export function HomeHero({ plan, totalMl, goalMl, now, onDrank, onAddOther }: Pr
           )}
         </View>
       </HeroRing>
+      </Pressable>
       {canLog && sip ? (
         <View style={styles.actions}>
           <Button label={t('home.drankIt')} accessibilityLabel={t('home.drankItLabel', { ml: sip.ml })} onPress={() => onDrank(sip.ml)} style={styles.button} />

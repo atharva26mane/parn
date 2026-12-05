@@ -3,12 +3,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dayTotal, getDailyGoal, getDb, listTodosForToday, setTodoDone, type TodoRow as DbTodo } from '../db';
+import { dayTotal, getDailyGoal, getDb, listLogsForDay, listTodosForToday, type WaterLog, setTodoDone, type TodoRow as DbTodo } from '../db';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
 import { AddWaterSheet } from '../components/AddWaterSheet';
 import { HomeHero } from '../components/HomeHero';
+import { WaterTimelineScreen } from './WaterTimelineScreen';
 import { TodayList } from '../components/TodayList';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -17,7 +18,7 @@ import { DEFAULT_GOAL_ML } from '../lib/water';
 import { loadPlan } from '../lib/planData';
 import { logWater, type LoggedResult } from '../lib/waterActions';
 import { reportSyncError } from '../lib/syncReport';
-import { planAt, type Plan } from '../plan';
+import { planAt, type Plan, type ReasonCode } from '../plan';
 
 type Props = {
   name: string;
@@ -41,6 +42,9 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   const [status, setStatus] = useState<SyncStatus>({ pending: 0, lastSyncAt: null });
   const [addOpen, setAddOpen] = useState(false);
   const [todos, setTodos] = useState<DbTodo[]>([]);
+  const [logs, setLogs] = useState<WaterLog[]>([]);
+  const [reason, setReason] = useState<ReasonCode>('onSchedule');
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
   // Recomputes the plan as time passes (no database read).
   const [now, setNow] = useState(() => new Date());
@@ -48,14 +52,17 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   const load = useCallback(async () => {
     const db = await getDb();
     const current = new Date();
-    const [sum, g, st, bundle, openTodos] = await Promise.all([
+    const [sum, g, st, bundle, openTodos, rows] = await Promise.all([
       dayTotal(db, userId, todayKey),
       getDailyGoal(db, userId),
       getSyncStatus(db, userId),
       loadPlan(db, userId, current, todayKey),
       listTodosForToday(db, userId, todayKey),
+      listLogsForDay(db, userId, todayKey),
     ]);
     setTodos(openTodos);
+    setLogs(rows);
+    setReason(bundle.reason);
     setTotal(sum);
     setGoal(g);
     setStatus(st);
@@ -102,7 +109,8 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       {recoveryWaiting ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('recovery.waiting')}</Text> : null}
       {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
 
-      <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} />
+      <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} onOpenTimeline={() => setTimelineOpen(true)} />
+      <WaterTimelineScreen visible={timelineOpen} onClose={() => setTimelineOpen(false)} logs={logs} plan={shownPlan} reason={reason} totalMl={total} goalMl={goal} />
       <TodayList todos={todos.map((r) => ({ id: r.id, title: r.title, done: r.done === 1, carried: r.carried }))} onSeeAll={onSeeAllTodos ?? (() => undefined)} onToggle={(id, done) => void getDb().then((db) => setTodoDone(db, userId, id, done)).then(() => load())} />
 
       <AddWaterSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={(r) => onLogged?.(r)} />
