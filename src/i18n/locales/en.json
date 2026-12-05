@@ -815,5 +815,17 @@
     "emptyHelp": "Your reminders will show here until you clear them.",
     "clear": "Clear all",
     "close": "Close"
+  },
+  "share": {
+    "button": "Share today",
+    "header": "My day, {{day}}",
+    "water": "Water: {{total}} of {{goal}} ml",
+    "waterLogs": "Sips: {{list}}",
+    "meals": "Meals:",
+    "activity": "Activity:",
+    "todos": "To-dos:",
+    "checkin": "Check-in: {{line}}",
+    "switchTitle": "Share today button",
+    "switchHelp": "Show a button on Home that shares a plain summary of your day (water, meals, activity, to-dos, check-in). Body signals are never included."
   }
 }

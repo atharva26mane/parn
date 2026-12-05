@@ -82,6 +82,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const [checkInOn, setCheckInOn] = useState(true);
   const [mealsOn, setMealsOn] = useState(false);
   const [lockOn, setLockOn] = useState(false);
+  const [shareOn, setShareOn] = useState(false);
   const [settingPin, setSettingPin] = useState(false);
   const [feedback, setFeedback] = useState<'feature' | 'bug' | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -100,6 +101,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setCheckInOn(await getCheckInEnabled(db, userId));
       setMealsOn((await getSetting(db, mealsEnabledKey(userId))) === 'yes');
       setLockOn(await hasPin(userId));
+      setShareOn((await getSetting(db, `shareToday:${userId}`)) === 'yes');
       const today = dayKey(new Date());
       const from = shiftKey(today, -365);
       const goalNow = (await getProfile(db, userId))?.daily_goal_ml ?? DEFAULT_GOAL_ML;
@@ -180,6 +182,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
     { section: 'checkin', title: t('meal.switchTitle'), description: t('meal.switchHelp'), switchValue: mealsOn, onSwitch: (next) => void toggleMeals(next), action: () => undefined },
     { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
+    { section: 'look', title: t('share.switchTitle'), description: t('share.switchHelp'), switchValue: shareOn, onSwitch: (next) => { setShareOn(next); void getDb().then((db) => setSetting(db, `shareToday:${userId}`, next ? 'yes' : 'no')); }, action: () => undefined },
     { section: 'privacy', title: t('lock.switchTitle'), description: t('lock.switchHelp'), switchValue: lockOn, onSwitch: (next) => void toggleLock(next), action: () => undefined },
     { section: 'help', title: t('you.suggest'), description: '', action: () => setFeedback('feature') },
     { section: 'help', title: t('you.bug'), description: '', action: () => setFeedback('bug') },
@@ -187,7 +190,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, mealsOn, lockOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, mealsOn, lockOn, shareOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 

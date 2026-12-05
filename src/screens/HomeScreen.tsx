@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { daySummaryText } from '../lib/daySummary';
+import { Button } from '../components/ui/Button';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dayTotal, getDailyGoal, getDb, getSetting, setSetting, listLogsForDay, listTodosForToday, type WaterLog, setTodoDone, type TodoRow as DbTodo } from '../db';
+import { dayTotal, getCheckIn, getDailyGoal, getDb, getSetting, listActivityForDay, listFoodForDay, listTodosForDay, setSetting, listLogsForDay, listTodosForToday, type WaterLog, setTodoDone, type TodoRow as DbTodo } from '../db';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { SyncDot } from '../components/SyncDot';
@@ -50,6 +52,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [shareOn, setShareOn] = useState(false);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
   // Recomputes the plan as time passes (no database read).
   const [now, setNow] = useState(() => new Date());
@@ -65,6 +68,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       listTodosForToday(db, userId, todayKey),
       listLogsForDay(db, userId, todayKey),
     ]);
+    setShareOn((await getSetting(db, `shareToday:${userId}`)) === 'yes');
     setTodos(openTodos);
     setLogs(rows);
     setReason(bundle.reason);
@@ -105,6 +109,15 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
   // The plan is built from the last load; planAt only moves the time forward.
   const shownPlan = plan.dayKey === todayKey ? planAt(plan, now) : plan;
 
+  async function shareToday() {
+    const db = await getDb();
+    const [food, activity, dayTodos, checkIn] = await Promise.all([listFoodForDay(db, userId, todayKey), listActivityForDay(db, userId, todayKey), listTodosForDay(db, userId, todayKey), getCheckIn(db, userId, todayKey)]);
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const dayLabel = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const message = daySummaryText(t, { dayLabel, goalMl: goal, water: logs, food, activity, todos: dayTodos, checkIn });
+    await Share.share({ message }).catch(() => undefined);
+  }
+
   const hour = now.getHours();
   const greetKey = hour < 12 ? 'home.greetMorning' : hour < 17 ? 'home.greetAfternoon' : 'home.greetEvening';
 
@@ -122,6 +135,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
       {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
 
       <HomeHero plan={shownPlan} totalMl={total} goalMl={goal} now={now} onDrank={(ml) => void onLog(ml)} onAddOther={() => setAddOpen(true)} onOpenTimeline={() => setTimelineOpen(true)} />
+      {shareOn ? <Button variant="secondary" label={t('share.button')} onPress={() => void shareToday()} /> : null}
       <InboxScreen visible={inboxOpen} onClose={() => setInboxOpen(false)} />
       <GoalCelebration visible={celebrate} ml={total} onClose={() => setCelebrate(false)} />
       <WaterTimelineScreen visible={timelineOpen} onClose={() => setTimelineOpen(false)} logs={logs} plan={shownPlan} reason={reason} totalMl={total} goalMl={goal} />
