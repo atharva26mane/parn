@@ -559,5 +559,17 @@
     "removeNo": "Keep",
     "removeHelp": "Long-press to remove",
     "presetLabel": "Add {{text}}"
+  },
+  "activity": {
+    "title": "Log activity",
+    "kind": "What did you do?",
+    "walk": "Walk",
+    "run": "Run",
+    "gym": "Gym",
+    "other": "Other",
+    "minutes": "How long?",
+    "min": "{{n}} min",
+    "save": "Save",
+    "added": "Activity added"
   }
 }

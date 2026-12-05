@@ -73,7 +73,10 @@ export type Note = Stamped & { day_key: string; text: string; logged_at: string 
 export type Todo = Stamped & { day_key: string; title: string; due: TodoDue; due_day_key: string; done: number; done_at: string | null };
 export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: string; dose: string | null; use_count: number; last_used_at: string };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type ActivityKind = 'walk' | 'run' | 'gym' | 'other';
+export type ActivityLog = Stamped & { day_key: string; kind: ActivityKind; minutes: number; logged_at: string };
+
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

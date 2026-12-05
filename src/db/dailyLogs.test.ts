@@ -1,4 +1,4 @@
-import { addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
+import { addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
@@ -72,5 +72,16 @@ describe('daily logs', () => {
     expect(today[0].carried).toBe(true);
     await setTodoDone(db, U, t.id, true, at(11, 9));
     expect(await listTodosForToday(db, U, '2026-11-11')).toHaveLength(0);
+  });
+});
+
+describe('activity logs', () => {
+  it('adds, lists, validates and soft deletes', async () => {
+    const a = await addActivity(db, U, { kind: 'walk', minutes: 30 }, at(10, 7));
+    expect(await listActivityForDay(db, U, a.day_key)).toHaveLength(1);
+    await expect(addActivity(db, U, { kind: 'swim' as never, minutes: 30 }, at(10, 7))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(addActivity(db, U, { kind: 'run', minutes: 0 }, at(10, 7))).rejects.toMatchObject({ code: 'invalid' });
+    await deleteEntry(db, U, 'activity_logs', a.id, at(10, 8));
+    expect(await listActivityForDay(db, U, a.day_key)).toHaveLength(0);
   });
 });

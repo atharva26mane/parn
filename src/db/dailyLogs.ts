@@ -2,12 +2,14 @@ import { dayKey } from '../lib/day';
 import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
 import { enqueue } from './queue';
-import type { Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+import type { ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
+export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
 export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
-export type DailyLogTable = 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type DailyLogTable = 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 
 export class DailyLogError extends Error {
   constructor(public readonly code: 'empty' | 'tooLong' | 'invalid' | 'notFound') {
@@ -79,6 +81,17 @@ export async function addSupplement(db: Db, userId: string, input: { name: strin
   const row = await insert<SupplementLog>(db, userId, 'supplement_logs', { id: newId(), user_id: userId, day_key: dayKey(at), name, dose, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
   await bump(db, userId, 'supplement', null, name, dose, now);
   return row;
+}
+
+export async function addActivity(db: Db, userId: string, input: { kind: ActivityKind; minutes: number; loggedAt?: Date }, now: Date = new Date()): Promise<ActivityLog> {
+  if (!ACTIVITY_KINDS.includes(input.kind) || !Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 600) throw new DailyLogError('invalid');
+  const at = input.loggedAt ?? now;
+  const stamp = now.toISOString();
+  return insert<ActivityLog>(db, userId, 'activity_logs', { id: newId(), user_id: userId, day_key: dayKey(at), kind: input.kind, minutes: input.minutes, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+export function listActivityForDay(db: Db, userId: string, key: string): Promise<ActivityLog[]> {
+  return db.all<ActivityLog>('SELECT * FROM activity_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
 }
 
 export async function addNote(db: Db, userId: string, input: { text: string; loggedAt?: Date }, now: Date = new Date()): Promise<Note> {
