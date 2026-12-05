@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -42,6 +42,75 @@ CREATE TABLE IF NOT EXISTS check_ins (
   deleted_at TEXT,
   PRIMARY KEY (user_id, day_key)
 );
+
+CREATE TABLE IF NOT EXISTS food_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  meal TEXT NOT NULL,
+  late INTEGER NOT NULL DEFAULT 0,
+  text TEXT NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_food_logs_user_day ON food_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS supplement_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  dose TEXT,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_supplement_logs_user_day ON supplement_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS notes (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  text TEXT NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_notes_user_day ON notes (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS todos (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  title TEXT NOT NULL,
+  due TEXT NOT NULL,
+  due_day_key TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  done_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_todos_user_due ON todos (user_id, due_day_key);
+
+CREATE TABLE IF NOT EXISTS presets (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  meal TEXT,
+  text TEXT NOT NULL,
+  dose TEXT,
+  use_count INTEGER NOT NULL DEFAULT 0,
+  last_used_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_presets_user_kind ON presets (user_id, kind);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,

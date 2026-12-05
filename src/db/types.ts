@@ -63,7 +63,17 @@ export type CheckIn = {
   deleted_at: string | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins';
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type TodoDue = 'today' | 'tomorrow' | 'week';
+export type PresetKind = 'food' | 'supplement';
+type Stamped = { id: string; user_id: string; created_at: string; updated_at: string; deleted_at: string | null };
+export type FoodLog = Stamped & { day_key: string; meal: Meal; late: number; text: string; logged_at: string };
+export type SupplementLog = Stamped & { day_key: string; name: string; dose: string | null; logged_at: string };
+export type Note = Stamped & { day_key: string; text: string; logged_at: string };
+export type Todo = Stamped & { day_key: string; title: string; due: TodoDue; due_day_key: string; done: number; done_at: string | null };
+export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: string; dose: string | null; use_count: number; last_used_at: string };
+
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {
