@@ -66,5 +66,5 @@ Source: docs/design/ (DESIGN.md, COMPONENTS.md, screens/, refs/). Owner approved
 - **Wake-up check-in:** sleep (5 faces, stored 0–10), times woken, water at night, then the plan animates into place. Mood is a separate optional moment.
 - **Body signals:** reachable from + only; off by default; separate consent.
 - **Custom UI:** shared components built once (task 12); no stock look.
-- **Platforms:** PENDING owner answer (Android first vs Android + iOS + web). Until answered, build Android only; keep code platform-neutral where free.
+- **Platforms:** Android only for Version 1 (owner confirmed 5 Dec 2026). iPhone, tablet and web later; no work on them now.
 - Task 11 (daily-log-parity) stage 1 (data) stays valid; its Home redesign and full-screen quick menu are replaced by tasks 13 and 17.
