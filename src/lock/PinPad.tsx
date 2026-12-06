@@ -16,7 +16,7 @@ export function PinPad({ value, onChange }: Props) {
         {Array.from({ length: PIN_LENGTH }, (_, i) => <View key={i} style={[styles.dot, { borderColor: colors.text, backgroundColor: i < value.length ? colors.text : 'transparent' }]} />)}
       </View>
       <View style={styles.pad}>
-        {KEYS.map((k, i) => k === '' ? <View key={i} style={styles.key} /> : (
+        {KEYS.map((k, i) => k === '' ? <View key={`spacer-${i}`} style={styles.key} /> : (
           <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === 'del' ? t('lock.delete') : t('lock.digit', { n: k })} onPress={() => onChange(k === 'del' ? value.slice(0, -1) : (value + k).slice(0, PIN_LENGTH))} style={({ pressed }) => [styles.key, { backgroundColor: pressed ? colors.primarySoft : colors.surface, borderColor: colors.border }]}>
             <Text style={{ color: colors.text, fontSize: font('title'), fontWeight: '600' }}>{k === 'del' ? '⌫' : k}</Text>
           </Pressable>

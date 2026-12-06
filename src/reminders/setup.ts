@@ -23,7 +23,6 @@ export async function setupChannelAndActions(t: TFunction): Promise<void> {
     importance: AndroidImportance.DEFAULT,
     enableVibrate: true,
     vibrationPattern: [0, 250, 250, 250],
-    sound: 'default',
   });
   await Notifications.setNotificationCategoryAsync(CATEGORY_ID, [
     { identifier: ACTION_DONE, buttonTitle: t('reminders.actions.done'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
