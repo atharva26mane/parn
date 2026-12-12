@@ -189,7 +189,10 @@
       "reminder": {
         "once": "Today at {{time}}",
         "daily": "Every day at {{time}}"
-      }
+      },
+      "slept": "Slept {{h}} h {{m}} min",
+      "sleepTimes": "{{bed}} to {{wake}}",
+      "sleepSkipped": "Sleep skipped"
     },
     "saved": {
       "one": "Added: {{what}}",
@@ -840,7 +843,8 @@
     "steps": "Steps",
     "stepsLeft": "3,580 to go",
     "heroPct": "50%",
-    "meds": "Medicine"
+    "meds": "Medicine",
+    "mood": "Mood shape"
   },
   "welcome": {
     "lines": [
@@ -908,6 +912,29 @@
       "Keep going. You're on the right track.",
       "A little effort today, a better tomorrow.",
       "Good morning. You've got this."
-    ]
+    ],
+    "bed": "Bedtime",
+    "wake": "Woke up",
+    "slept": "You slept {{h}} h {{m}} min.",
+    "sleptUnknown": "Type both times as HH:MM to see how long you slept.",
+    "timeError": "Type a time like 07:30.",
+    "saveSleep": "Save sleep",
+    "skipSleep": "Skip sleep",
+    "skipToday": "Skip for today",
+    "finish": "Finish",
+    "energy": "Energy",
+    "sleepSaved": "Sleep saved.",
+    "sleepSkipped": "Sleep skipped for today.",
+    "summary": "You slept {{h}} h {{m}} min and woke up at {{wake}}."
+  },
+  "mood": {
+    "labels": [
+      "Very bad",
+      "Bad",
+      "Okay",
+      "Good",
+      "Great"
+    ],
+    "sleepAsk": "How did you sleep?"
   }
 }
