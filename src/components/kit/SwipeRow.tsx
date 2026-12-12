@@ -29,17 +29,17 @@ export function SwipeRow({ label, onEdit, onDelete, children, testID }: { label:
     .failOffsetY([-10, 10])
     .onUpdate((e) => {
       const dx = (e.translationX > 0 && !onEdit) || (e.translationX < 0 && !onDelete) ? e.translationX / 4 : e.translationX;
-      x.value = dx;
+      x.set(dx);
       const over = Math.abs(dx) >= SWIPE_PX ? 1 : 0;
-      if (over !== crossed.value) { crossed.value = over; runOnJS(tick)(); }
+      if (over !== crossed.get()) { crossed.set(over); runOnJS(tick)(); }
     })
     .onEnd(() => {
-      const dx = x.value;
-      crossed.value = 0;
-      x.value = withSpring(0, motion.spring);
+      const dx = x.get();
+      crossed.set(0);
+      x.set(withSpring(0, motion.spring));
       runOnJS(finish)(dx);
     });
-  const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const actions = [
     ...(onEdit ? [{ name: 'edit', label: t('kit.edit') }] : []),
     ...(onDelete ? [{ name: 'delete', label: t('kit.delete') }] : []),

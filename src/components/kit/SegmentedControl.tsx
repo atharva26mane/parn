@@ -14,8 +14,8 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const segment = width / options.length;
   const x = useSharedValue(0);
-  useEffect(() => { const to = index * segment; x.value = animate ? withSpring(to, motion.spring) : to; }, [animate, index, segment, x]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  useEffect(() => { const to = index * segment; x.set(animate ? withSpring(to, motion.spring) : to); }, [animate, index, segment, x]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
     <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 8)} style={[styles.wrap, { backgroundColor: colors.surfaceAlt, borderRadius: radius.pill }]}>
       {width > 0 ? <Animated.View style={[styles.pill, { width: segment, backgroundColor: colors.surface, borderRadius: radius.pill }, pill]} /> : null}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -20,16 +20,16 @@ export function snapValue(x: number, width: number, min: number, max: number, st
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, testID }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; format?: (v: number) => string; testID?: string }) {
   const { colors, radius } = useTheme();
   const [width, setWidth] = useState(0);
-  const last = useRef(value);
   const x = useSharedValue(0);
-  useEffect(() => { last.current = value; x.value = width ? ((value - min) / (max - min)) * width : 0; }, [max, min, value, width, x]);
+  const last = useSharedValue(value);
+  useEffect(() => { last.set(value); x.set(width ? ((value - min) / (max - min)) * width : 0); }, [last, max, min, value, width, x]);
   const update = (px: number) => {
     const v = snapValue(px, width, min, max, step);
-    if (v !== last.current) { last.current = v; haptic.tick(); onChange(v); }
+    if (v !== last.get()) { last.set(v); haptic.tick(); onChange(v); }
   };
   const pan = Gesture.Pan().minDistance(0).onBegin((e) => { runOnJS(update)(e.x); }).onUpdate((e) => { runOnJS(update)(e.x); });
-  const fill = useAnimatedStyle(() => ({ width: x.value }));
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - THUMB / 2 }] }));
+  const fill = useAnimatedStyle(() => ({ width: x.get() }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - THUMB / 2 }] }));
   const set = (v: number) => { const n = Math.max(min, Math.min(max, v)); if (n !== value) { haptic.tick(); onChange(n); } };
   return (
     <View style={styles.wrap}>

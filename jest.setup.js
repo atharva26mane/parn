@@ -1,4 +1,4 @@
-/* eslint-env jest */
+/* global jest */
 // Test stand-ins for native parts. Reanimated 4's own mock needs native worklets, so tests use
 // this small stand-in: values change at once and animations finish straight away.
 require('react-native-gesture-handler/jestSetup');
@@ -6,12 +6,13 @@ require('react-native-gesture-handler/jestSetup');
 jest.mock('react-native-reanimated', () => {
   const { View, Text, ScrollView } = require('react-native');
   const done = (v, _cfg, cb) => { if (cb) cb(true); return v; };
+  const shared = (v) => { const s = { value: v, get: () => s.value, set: (n) => { s.value = typeof n === 'function' ? n(s.value) : n; } }; return s; };
   const layout = { duration: () => layout, delay: () => layout, springify: () => layout };
   return {
     __esModule: true,
     default: { View, Text, ScrollView, createAnimatedComponent: (c) => c },
     createAnimatedComponent: (c) => c,
-    useSharedValue: (v) => ({ value: v }),
+    useSharedValue: shared,
     useAnimatedStyle: () => ({}),
     useAnimatedProps: () => ({}),
     useDerivedValue: (fn) => ({ value: fn() }),
@@ -31,7 +32,7 @@ jest.mock('react-native-reanimated', () => {
     useHandler: () => ({ context: {}, doDependenciesDiffer: false, useWeb: false }),
     useAnimatedReaction: () => undefined,
     useAnimatedRef: () => ({ current: null }),
-    makeMutable: (v) => ({ value: v }),
+    makeMutable: shared,
     measure: () => null,
     isWorkletFunction: () => false,
     FadeIn: layout, FadeOut: layout, FadeInDown: layout, FadeOutDown: layout, FadeInUp: layout, FadeOutUp: layout,

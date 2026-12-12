@@ -15,8 +15,8 @@ export function Ring({ pct, size = 120, stroke = 12, color = 'accent', track = '
   const c = 2 * Math.PI * r;
   const target = Math.max(0, Math.min(1, pct));
   const progress = useSharedValue(animate ? 0 : target);
-  useEffect(() => { progress.value = animate ? withTiming(target, { duration: motion.ring, easing: motion.ease }) : target; }, [animate, progress, target]);
-  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: c * (1 - progress.value) }));
+  useEffect(() => { progress.set(animate ? withTiming(target, { duration: motion.ring, easing: motion.ease }) : target); }, [animate, progress, target]);
+  const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: c * (1 - progress.get()) }));
   return (
     <View accessible={!!label} accessibilityRole={label ? 'progressbar' : undefined} accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>

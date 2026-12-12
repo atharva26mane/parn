@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import { contrastPalette, makePalette, type Palette, type ThemeName } from './palettes';
+import { fontFor, radius as kitRadius, SYSTEM_WEIGHT, textSizes, TOUCH, type FontRole, type Space } from './tokens';
 
 export type { Palette, ThemeName };
-import { fontFor, radius as kitRadius, SYSTEM_WEIGHT, textSizes, TOUCH, type FontRole, type Space } from './tokens';
 
 // The theme itself, with no database: components and tests import from here.
 export type TextScale = 'normal' | 'large' | 'extraLarge';

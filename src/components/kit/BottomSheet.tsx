@@ -18,33 +18,39 @@ export function BottomSheet({ visible, onClose, title, children, testID }: { vis
   const animate = useMotionEnabled();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const [shown, setShown] = useState(visible);
+  // Stay on screen while the closing slide plays. Updated during render (React's "previous value" pattern).
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [closing, setClosing] = useState(false);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    setClosing(!visible);
+  }
+  const shown = visible || closing;
   const y = useSharedValue(height);
   const scrim = useSharedValue(0);
 
   useEffect(() => {
+    const ms = animate ? motion.base : 0;
     if (visible) {
-      setShown(true);
       haptic.tap();
-      y.value = animate ? withSpring(0, motion.spring) : 0;
-      scrim.value = animate ? withTiming(1, { duration: motion.base }) : 1;
-    } else if (shown) {
-      const done = () => setShown(false);
-      if (!animate) { y.value = height; scrim.value = 0; done(); return; }
-      scrim.value = withTiming(0, { duration: motion.base });
-      y.value = withTiming(height, { duration: motion.base, easing: motion.ease }, (finished) => { if (finished) runOnJS(done)(); });
+      y.set(animate ? withSpring(0, motion.spring) : 0);
+      scrim.set(withTiming(1, { duration: ms }));
+    } else {
+      const done = () => setClosing(false);
+      scrim.set(withTiming(0, { duration: ms }));
+      y.set(withTiming(height, { duration: ms, easing: motion.ease }, (finished) => { if (finished) runOnJS(done)(); }));
     }
-  }, [animate, height, scrim, shown, visible, y]);
+  }, [animate, height, scrim, visible, y]);
 
   const drag = Gesture.Pan()
-    .onUpdate((e) => { y.value = Math.max(0, e.translationY); })
+    .onUpdate((e) => { y.set(Math.max(0, e.translationY)); })
     .onEnd((e) => {
       if (e.translationY > CLOSE_DRAG || e.velocityY > 900) runOnJS(onClose)();
-      else y.value = withSpring(0, motion.spring);
+      else y.set(withSpring(0, motion.spring));
     });
 
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const back = useAnimatedStyle(() => ({ opacity: scrim.value }));
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  const back = useAnimatedStyle(() => ({ opacity: scrim.get() }));
 
   return (
     <Modal visible={shown} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>

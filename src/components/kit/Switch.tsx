@@ -15,11 +15,11 @@ export function Switch({ value, onChange, label, disabled, testID }: { value: bo
   const { colors, radius } = useTheme();
   const animate = useMotionEnabled();
   const on = useSharedValue(value ? 1 : 0);
-  useEffect(() => { on.value = animate ? withSpring(value ? 1 : 0, motion.spring) : value ? 1 : 0; }, [animate, on, value]);
+  useEffect(() => { on.set(animate ? withSpring(value ? 1 : 0, motion.spring) : value ? 1 : 0); }, [animate, on, value]);
   const off = colors.border;
   const onColor = colors.accent;
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [off, onColor]) }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 4 + on.value * (W - KNOB - 8) }] }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.get(), [0, 1], [off, onColor]) }));
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: 4 + on.get() * (W - KNOB - 8) }] }));
   return (
     <Tappable testID={testID} label={label} role="switch" state={{ checked: value }} disabled={disabled} onPress={() => onChange(!value)} hapticKind="tick" pressScale={1} style={styles.hit}>
       <Animated.View style={[styles.track, { borderRadius: radius.pill }, track]}>

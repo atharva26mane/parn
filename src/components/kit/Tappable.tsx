@@ -29,7 +29,7 @@ export type TappableProps = {
 export function Tappable({ onPress, onLongPress, disabled, label, hint, role = 'button', state, hapticKind = 'tap', pressScale = motion.pressScale, style, testID, children, ...rest }: TappableProps) {
   const animate = useMotionEnabled();
   const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
     <AnimatedPressable
       testID={testID}
@@ -38,8 +38,8 @@ export function Tappable({ onPress, onLongPress, disabled, label, hint, role = '
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!disabled, ...state }}
       disabled={disabled}
-      onPressIn={() => { if (animate) scale.value = withTiming(pressScale, { duration: motion.fast, easing: motion.ease }); }}
-      onPressOut={() => { if (animate) scale.value = withSpring(1, motion.spring); }}
+      onPressIn={() => { if (animate) scale.set(withTiming(pressScale, { duration: motion.fast, easing: motion.ease })); }}
+      onPressOut={() => { if (animate) scale.set(withSpring(1, motion.spring)); }}
       onPress={() => { if (hapticKind !== 'none') haptic[hapticKind](); onPress?.(); }}
       onLongPress={onLongPress ? () => { haptic.press(); onLongPress(); } : undefined}
       style={[{ minHeight: TOUCH_MIN, minWidth: TOUCH_MIN }, style, animatedStyle, disabled ? { opacity: 0.45 } : null]}

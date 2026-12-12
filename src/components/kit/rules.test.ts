@@ -1,11 +1,14 @@
 // Checks the kit's own design rules by reading its source: no raw colours, spacing only from the scale.
-import { readdirSync, readFileSync } from 'fs';
-import { join } from 'path';
 import { SPACE } from '../../theme/tokens';
 
+// This project has no Node types, so the two Node calls used here are typed by hand.
+declare const require: (name: string) => unknown;
+declare const __dirname: string;
+const fs = require('fs') as { readdirSync: (d: string) => string[]; readFileSync: (p: string, enc: 'utf8') => string };
+
 const dir = __dirname;
-const files = readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'));
-const read = (f: string) => readFileSync(join(dir, f), 'utf8');
+const files: string[] = fs.readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'));
+const read = (f: string) => fs.readFileSync(`${dir}/${f}`, 'utf8');
 
 describe('kit rules', () => {
   test.each(files)('%s has no raw colours', (f) => {
