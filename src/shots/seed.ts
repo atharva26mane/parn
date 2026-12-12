@@ -32,7 +32,8 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
   await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
   await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
-  await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
+  // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
+  if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
   // The last two weeks, so History has a month to show
   for (let d = 1; d <= 14; d++) {
