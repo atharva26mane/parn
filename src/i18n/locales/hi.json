@@ -496,7 +496,8 @@
       "4": "गुरुवार",
       "5": "शुक्रवार",
       "6": "शनिवार"
-    }
+    },
+    "speak": "टाइप करने के बजाय बोलें"
   },
   "gallery": {
     "title": "डिज़ाइन गैलरी",
@@ -552,6 +553,29 @@
     "toastText": "250 ml जोड़ा",
     "undo": "वापस लें",
     "tabs": "टैब बार",
-    "count": "गिनती"
+    "count": "गिनती",
+    "icons": "आइकन",
+    "alerts": "सूचना कार्ड",
+    "alertWaterTitle": "आप पानी में पीछे हैं",
+    "alertWaterText": "आपकी आम रफ़्तार से लगभग 500 ml कम।",
+    "alertLog": "250 ml लिखें",
+    "alertGoodTitle": "लक्ष्य पूरा हुआ",
+    "alertGoodText": "लगातार तीन दिन।",
+    "alertWarnTitle": "बैकअप 9 दिन पुराना है",
+    "alertWarnText": "फिर से साइन इन करें ताकि कुछ न खोए।",
+    "alertBadTitle": "सेव नहीं हो सका",
+    "alertBadText": "कनेक्शन देखें और फिर से कोशिश करें।",
+    "rowCards": "सूची की पंक्तियाँ",
+    "rowWater": "पानी",
+    "rowWaterSub": "9:40 पर 250 ml",
+    "rowMeds": "विटामिन D",
+    "rowMedsSub": "नाश्ते के बाद",
+    "outline": "लक्ष्य बदलें",
+    "suggest": "मेरी नींद कैसी रही?",
+    "groupTitle": "सामान्य",
+    "steps": "कदम",
+    "stepsLeft": "3,580 बाकी",
+    "heroPct": "50%",
+    "meds": "दवा"
   }
 }

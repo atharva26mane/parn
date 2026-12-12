@@ -496,7 +496,8 @@
       "4": "Thursday",
       "5": "Friday",
       "6": "Saturday"
-    }
+    },
+    "speak": "Speak instead of typing"
   },
   "gallery": {
     "title": "Design gallery",
@@ -552,6 +553,29 @@
     "toastText": "Added 250 ml",
     "undo": "Undo",
     "tabs": "Tab bar",
-    "count": "Count dot"
+    "count": "Count dot",
+    "icons": "Icons",
+    "alerts": "Alert cards",
+    "alertWaterTitle": "You are behind on water",
+    "alertWaterText": "About 500 ml under your usual pace.",
+    "alertLog": "Log 250 ml",
+    "alertGoodTitle": "Goal reached",
+    "alertGoodText": "Three days in a row.",
+    "alertWarnTitle": "Backup is 9 days old",
+    "alertWarnText": "Sign in again so nothing is lost.",
+    "alertBadTitle": "Could not save",
+    "alertBadText": "Check the connection and try again.",
+    "rowCards": "List rows",
+    "rowWater": "Water",
+    "rowWaterSub": "250 ml at 9:40",
+    "rowMeds": "Vitamin D",
+    "rowMedsSub": "After breakfast",
+    "outline": "Edit goal",
+    "suggest": "How did I sleep?",
+    "groupTitle": "General",
+    "steps": "Steps",
+    "stepsLeft": "3,580 to go",
+    "heroPct": "50%",
+    "meds": "Medicine"
   }
 }
