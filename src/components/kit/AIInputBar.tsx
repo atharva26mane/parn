@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useTheme } from '../../theme/core';
+import { size } from '../../theme/tokens';
+import { Microphone, PaperPlaneRight } from './icons';
+import { Tappable } from './Tappable';
+
+/**
+ * Daily Log's .ds-ai-bar: a pill with the text box, an optional microphone and a round send button.
+ * Type what you did ("2 glasses at lunch") and send. Works without AI too (the rule-based reader).
+ */
+export function AIInputBar({ onSend, onMic, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onMic?: () => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
+  const send = () => { const v = text.trim(); if (!v || busy) return; onSend(v); setText(''); };
+  const canSend = !!text.trim() && !busy;
+  return (
+    <View style={[styles.bar, { backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.line, borderRadius: radius.pill }, theme.shadow(1)]}>
+      <TextInput
+        testID={testID}
+        accessibilityLabel={t('kit.askAi')}
+        value={text}
+        onChangeText={setText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        placeholder={placeholder ?? t('kit.askAiPlaceholder')}
+        placeholderTextColor={colors.text3}
+        maxLength={maxLength}
+        returnKeyType="send"
+        onSubmitEditing={send}
+        style={[theme.text('body'), styles.input, { color: colors.text }]}
+      />
+      {onMic ? (
+        <Tappable label={t('kit.speak')} state={{ selected: !!listening }} onPress={onMic} style={[styles.round, { borderRadius: radius.pill, backgroundColor: listening ? colors.badSoft : 'transparent' }]}>
+          <Microphone size={size.iconMd} color={listening ? colors.bad : colors.text2} />
+        </Tappable>
+      ) : null}
+      <Tappable label={t('kit.send')} onPress={send} disabled={!canSend} dimWhenDisabled={false} pressedStyle={{ backgroundColor: colors.accentPress }} style={[styles.round, { backgroundColor: canSend ? colors.accent : colors.surface2, borderRadius: radius.pill }]}>
+        {busy ? <ActivityIndicator color={colors.text3} /> : <PaperPlaneRight size={size.iconMd} color={canSend ? colors.onAccent : colors.text3} weight="fill" />}
+      </Tappable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, borderWidth: 1 },
+  input: { flex: 1, minHeight: size.tap, paddingVertical: 8 },
+  round: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center' },
+});

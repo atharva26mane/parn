@@ -1,11 +1,14 @@
 # Keeping Parn in step with Daily Log
 
-Daily Log's main branch has no shared `design/` folder, so Parn builds its own theme and components. When Daily Log changes, check these places and copy the change by hand.
+Daily Log's look comes from its `design/` folder (on the `ui/design-system` branch until PR #12 merges). Parn copies it. When Daily Log changes, check these places and copy the change.
 
 | Daily Log (index.html section) | Parn |
 |---|---|
-| Colours: page `#ecedee`, cards `#fff` with 28 radius, ink `#111111`, sub text `#5b5c60`, warm `#8e3d1c`; themes forest, volcano, himalaya | `src/theme/` |
-| Fonts: Bricolage Grotesque (headings), Instrument Sans (body) | `src/theme/` |
+| `design/tokens.css`: colours, spacing, type, radius, sizes, motion | Copy it over `docs/design/daily-log-tokens.css`, run `npx jest src/theme/dailyLog.test.ts`, then fix `src/theme/palettes.ts`, `tokens.ts`, `motion.ts` until it passes |
+| `design/icons.js` | `node scripts/sync-icons.mjs <path to icons.js>` |
+| `design/components.css` and `components.js`: how each part looks and moves | `src/components/kit/` (each file names the Daily Log class it copies) |
+| `design/RULES.md` | `docs/design/RULES.md` |
+| Font: Plus Jakarta Sans | `@expo-google-fonts/plus-jakarta-sans`, loaded in `App.tsx` |
 | Time words, the 4 AM day, due days | `src/logic/time.ts`, `dates.ts`, `todoDue.ts` |
 | Categories and keywords | `src/logic/categories.ts` |
 | Local parser (`__nlpFix`) and water amounts | `src/logic/localParse.ts`, `waterParse.ts` |

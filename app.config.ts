@@ -8,7 +8,8 @@ const config: ExpoConfig = {
   scheme: 'parn',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'light',
+  // Follows the phone's light or dark setting; the user can override it in Settings.
+  userInterfaceStyle: 'automatic',
   android: {
     package: 'com.daily.parn',
     adaptiveIcon: {

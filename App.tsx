@@ -4,6 +4,9 @@ import type { Session } from '@supabase/supabase-js';
 import NetInfo from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useFonts } from 'expo-font';
+import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { useTranslation } from 'react-i18next';
 
 import './src/i18n';
@@ -46,6 +49,8 @@ export default function App() {
   const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<{ userId: string; step: number | null } | null>(null);
   const userId = session?.user.id ?? null;
+  // Fonts load in the background; until then (or if they fail) the phone's own font is used.
+  const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
 
   const openDatabase = () => {
     void getDb().then(async () => {
@@ -146,13 +151,14 @@ export default function App() {
   }, []);
 
   return (
+    <GestureHandlerRootView style={styles.root}>
     <SafeAreaProvider>
       <View style={styles.root}>
       <StatusBar style="auto" />
       {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : !ready || dbState !== 'ready' || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
         <ActivityIndicator style={styles.center} />
       ) : session ? (
-        <PreferencesProvider userId={session.user.id}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
+        <PreferencesProvider userId={session.user.id} fontsLoaded={fontsLoaded}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
           googleName={displayName(session)}
           initialStep={onboardingStep?.step ?? 0}
@@ -172,6 +178,7 @@ export default function App() {
       )}
       </View>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

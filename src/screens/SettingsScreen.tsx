@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Constants from 'expo-constants';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -14,8 +15,10 @@ import { SwitchRow } from '../components/SwitchRow';
 import { PermissionCard } from '../components/PermissionCard';
 import { CheckInScreen } from './CheckInScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
+import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
-import { usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
+import { THEME_NAMES, usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
+import { useToast } from '../components/kit';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
@@ -55,6 +58,17 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const prefs = usePreferences();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const toast = useToast();
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [versionTaps, setVersionTaps] = useState(0);
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+  // Tap the version 5 times to open the design gallery.
+  const tapVersion = () => {
+    const left = 5 - (versionTaps + 1);
+    if (left <= 0) { setVersionTaps(0); setGalleryOpen(true); return; }
+    setVersionTaps(versionTaps + 1);
+    if (left <= 3) toast({ message: t('settings.galleryLeft', { count: left }) });
+  };
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
@@ -125,6 +139,8 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const items = useMemo<Item[]>(() => [
     { section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') },
     { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
+    { section: 'look', title: t('settings.palette'), description: t('settings.paletteHelp'), value: t(`settings.paletteValues.${prefs.themeName}`), action: () => prefs.setThemeName(THEME_NAMES[(THEME_NAMES.indexOf(prefs.themeName) + 1) % THEME_NAMES.length]) },
+    { section: 'look', title: t('settings.haptics'), description: t('settings.hapticsHelp'), switchValue: prefs.haptics, onSwitch: (next) => prefs.setHaptics(next), action: () => undefined },
     { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
     { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
     { section: 'water', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, action: () => setPicker('wake') },
@@ -148,7 +164,8 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+    { section: 'about', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), action: tapVersion },
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 
@@ -185,6 +202,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
+      <GalleryScreen visible={galleryOpen} onClose={() => setGalleryOpen(false)} />
       <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
     </ScrollView>
   );
