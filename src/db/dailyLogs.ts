@@ -32,13 +32,9 @@ export function cleanText(value: string, max: number, optional = false): string 
   return v;
 }
 
-/** Local rows keep 0/1; the server column is a real boolean. */
-/** Columns that live only on the phone and are never sent to the server. */
-export const LOCAL_ONLY_COLUMNS = ['time', 'daily_id'] as const;
-
+/** Local rows keep 0/1; the server column is a real boolean. To-do time and daily repeat sync too (migration 0011). */
 function toRemote<T extends object>(row: T): object {
   const out = { ...row } as Record<string, unknown>;
-  if ('due_day_key' in out) for (const c of LOCAL_ONLY_COLUMNS) delete out[c];
   if ('late' in out) out.late = out.late === 1 || out.late === true;
   if ('done' in out) out.done = out.done === 1 || out.done === true;
   return out;

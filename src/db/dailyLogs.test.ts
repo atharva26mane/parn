@@ -136,15 +136,14 @@ describe('editing entries', () => {
   });
 });
 
-describe('phone-only to-do columns', () => {
-  it('never sends the to-do time or daily repeat to the server', async () => {
+describe('to-do time and daily repeat', () => {
+  it('are sent to the server with the to-do (migration 0011)', async () => {
     const t = await addTodo(db, U, { title: 'Walk', due: 'today' }, at(11, 8));
     await db.run("UPDATE todos SET time = '18:00', daily_id = 'd1' WHERE id = ?", [t.id]);
     await setTodoDone(db, U, t.id, true, at(11, 9));
     const queue = await listQueue(db, U);
     const last = JSON.parse(queue[queue.length - 1].payload) as Record<string, unknown>;
     expect(last.done).toBe(true);
-    expect(last).not.toHaveProperty('time');
-    expect(last).not.toHaveProperty('daily_id');
+    expect(last).toMatchObject({ time: '18:00', daily_id: 'd1' });
   });
 });

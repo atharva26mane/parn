@@ -1,7 +1,7 @@
 // The morning welcome's sleep record and "How I feel" answers, as real rows (not notes).
-// Sleep records sync to the server's sleep_logs table (migration 0010). "How I feel" rows stay on this phone,
-// but the water signals in them (thirst, lips, urine colour, sweat, tiredness, headache) are copied into
-// body_signals in the same transaction, so they sync and a new phone's water plan still hears them.
+// Sleep records sync to the server's sleep_logs table (migration 0010) and "How I feel" rows to feel_logs (0011).
+// The water signals in a "How I feel" answer (thirst, lips, urine colour, sweat, tiredness, headache) are also
+// copied into body_signals in the same transaction, like Daily Log's signals, and the water plan reads both.
 // A sleep record belongs to the 4 AM day you woke up on, like Daily Log. The newest row for a day wins,
 // so undo simply removes the new row and the earlier answer shows again.
 import { dayKey } from '../lib/day';
@@ -47,6 +47,17 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** What the server stores: skipped is a real boolean there. */
 function sleepRemote(r: SleepRow): object {
   return { ...r, skipped: r.skipped === 1 };
+}
+
+/** What the server stores: the answers as a JSON object, not text. */
+function feelRemote(r: FeelRow): object {
+  let answers: unknown = {};
+  try {
+    answers = JSON.parse(r.answers);
+  } catch {
+    /* a broken row is sent as no answers */
+  }
+  return { ...r, answers };
 }
 
 /** The plan's water signal kinds, as stored in body_signals. */
@@ -149,6 +160,7 @@ export async function addFeel(db: Db, userId: string, answers: SignalAnswers, at
   const cols = Object.keys(row) as (keyof FeelRow)[];
   await db.transaction(async (tx) => {
     await tx.run(`INSERT INTO feel_logs (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+    await enqueue(tx, userId, 'insert', 'feel_logs', row.id, feelRemote(row), now);
     await mirrorSignals(tx, userId, row, clean, now);
   });
   return { id: row.id, dayKey: row.day_key, answers: clean, at: when };
@@ -182,9 +194,10 @@ async function setWellbeingDeleted(db: Db, userId: string, table: 'sleep_logs' |
       if (row) await enqueue(tx, userId, op, 'sleep_logs', id, sleepRemote(row), now);
       return;
     }
-    // "How I feel" stays on this phone; its copied water signals follow it.
+    // A "How I feel" answer, and its copied water signals with it.
     const feel = await tx.first<FeelRow>('SELECT * FROM feel_logs WHERE id = ? AND user_id = ?', [id, userId]);
     if (!feel) return;
+    await enqueue(tx, userId, op, 'feel_logs', id, feelRemote(feel), now);
     for (const sig of await mirroredOf(tx, userId, feel)) {
       await tx.run('UPDATE body_signals SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [deletedAt, stamp, sig.id, userId]);
       await enqueue(tx, userId, op, 'body_signals', sig.id, { ...sig, deleted_at: deletedAt, updated_at: stamp }, now);
@@ -203,12 +216,22 @@ export function removeWellbeing(db: Db, userId: string, table: 'sleep_logs' | 'f
 }
 
 const backfillKey = (userId: string) => `wellbeing_sync_backfill:${userId}`;
+const feelBackfillKey = (userId: string) => `feel_sync_backfill:${userId}`;
 
 /**
- * Once per user on this phone: queue the sleep records and copy the water signals of "How I feel" answers
- * that were saved before they synced. Safe to repeat: the server upserts by id, and copies are made only once.
+ * Once per user on this phone: queue the sleep records and "How I feel" answers saved before they synced,
+ * and copy the water signals of those answers. Safe to repeat: the server upserts by id, and copies are made only once.
  */
 export async function backfillWellbeingSync(db: Db, userId: string, now: Date = new Date()): Promise<void> {
+  if ((await getSetting(db, feelBackfillKey(userId))) === null) {
+    // feel_logs reached the server later (0011), so it has its own once-only step.
+    await db.transaction(async (tx) => {
+      for (const feel of await tx.all<FeelRow>('SELECT * FROM feel_logs WHERE user_id = ? ORDER BY logged_at, rowid', [userId])) {
+        await enqueue(tx, userId, 'insert', 'feel_logs', feel.id, feelRemote(feel), now);
+      }
+      await setSetting(tx, feelBackfillKey(userId), now.toISOString());
+    });
+  }
   if ((await getSetting(db, backfillKey(userId))) !== null) return;
   await db.transaction(async (tx) => {
     for (const row of await tx.all<SleepRow>('SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY created_at, rowid', [userId])) {
