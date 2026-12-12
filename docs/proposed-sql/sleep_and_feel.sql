@@ -1,5 +1,5 @@
--- Update 12 Dec 2026: the sleep_logs part is done as supabase/migrations/0010_body_signals_and_sleep.sql.
--- Only the feel_logs part below is still a proposal.
+-- Update 12 Dec 2026: both parts are done, as supabase/migrations/0010_body_signals_and_sleep.sql (sleep_logs)
+-- and 0011_todo_time_and_feel_logs.sql (feel_logs). Kept only as a record of the proposal.
 --
 -- PROPOSAL ONLY. Not a migration: nothing in this folder is run by the app or by CI.
 -- Needs the owner's OK before it goes into supabase/migrations and is run on the "parn" project.

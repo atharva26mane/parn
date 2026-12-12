@@ -15,24 +15,26 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs'] as const;
+const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs', 'feel_logs'] as const;
 type GenericTable = (typeof GENERIC)[number];
 const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENERIC];
-// Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally.
-const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[] }> = {
+// Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
+// and JSON columns as text.
+const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; json?: string[] }> = {
   reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key'], bools: [] },
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
   supplement_logs: { cols: ['id', 'day_key', 'name', 'dose', 'logged_at'], bools: [] },
   notes: { cols: ['id', 'day_key', 'text', 'logged_at'], bools: [] },
-  todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at'], bools: ['done'] },
+  todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at', 'time', 'daily_id'], bools: ['done'] },
   presets: { cols: ['id', 'kind', 'meal', 'text', 'dose', 'use_count', 'last_used_at'], bools: [] },
   sleep_logs: { cols: ['id', 'day_key', 'bed', 'wake', 'minutes', 'quality', 'skipped', 'src'], bools: ['skipped'] },
+  feel_logs: { cols: ['id', 'day_key', 'answers', 'logged_at'], bools: [], json: ['answers'] },
 };
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs' };
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -74,10 +76,15 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
   if (local && iso(local.updated_at) >= remoteUpdated) return; // local is newer or equal: last change wins
 
   if ((GENERIC as readonly string[]).includes(table)) {
-    const { cols, bools } = GENERIC_COLUMNS[table as GenericTable];
+    const { cols, bools, json = [] } = GENERIC_COLUMNS[table as GenericTable];
     const all = [...cols, 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+    const local = (c: string) => {
+      if (bools.includes(c)) return row[c] === true || row[c] === 1 ? 1 : 0;
+      if (json.includes(c) && row[c] != null && typeof row[c] !== 'string') return JSON.stringify(row[c]);
+      return row[c] ?? null;
+    };
     const values = [
-      ...cols.map((c) => (bools.includes(c) ? (row[c] === true || row[c] === 1 ? 1 : 0) : (row[c] ?? null))),
+      ...cols.map(local),
       userId,
       iso(row.created_at ?? row.updated_at),
       remoteUpdated,

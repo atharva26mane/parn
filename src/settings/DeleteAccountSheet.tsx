@@ -38,7 +38,6 @@ export function DeleteAccountSheet({ visible, code, onClose, onDelete }: Props) 
     <BottomSheet visible={visible} onClose={close} title={t('deleteAccount.title')} testID="delete-account-sheet">
       <View style={styles.body}>
         <KitText>{t('deleteAccount.body')}</KitText>
-        <KitText role="bodySemi">{t('deleteAccount.phoneOnly')}</KitText>
         <TextField label={t('deleteAccount.codeLabel', { code })} value={typed} onChangeText={(v) => { setTyped(v); setError(undefined); }} keyboardType="number-pad" maxLength={4} error={error} testID="delete-account-code" />
         <Button variant="danger" full label={t('deleteAccount.confirm')} loading={busy} onPress={() => void confirm()} testID="delete-account-confirm" />
         <Button variant="secondary" full label={t('common.cancel')} disabled={busy} onPress={close} />

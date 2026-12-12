@@ -83,7 +83,7 @@ export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; le
 export type ReminderRepeat = 'once' | 'daily';
 export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

@@ -38,7 +38,8 @@ Design v2 (branch `fix/ui-match-refs`) stays untouched as a backup. Its logic, t
 
 Logic returns codes and numbers, never English. All words go through `src/i18n` so Hindi and Marathi can follow.
 
-## Needs the owner's yes (not done)
+## Server changes (owner's OK, 12 Dec 2026)
 
-- Deploy Parn's AI function and set its two secrets (`GROQ_API_KEY`, `GEMINI_API_KEY`) in the Parn Supabase project. See `docs/AI-SETUP.md`.
-- Database change, suggested only: add `time` and `repeat` columns to `public.todos` (and allow 140 characters) so to-do times and daily repeats sync between phones. Until then they stay on the phone.
+- Done: Parn's AI function `ai` is deployed in the Parn Supabase project. Its two secrets (`GROQ_API_KEY`, `GEMINI_API_KEY`) are the owner's to add; see `docs/AI-SETUP.md`.
+- Done: migration 0010 (Daily Log's body signals, sleep records) and 0011 (to-do time and daily repeat, How I feel answers). To-do text stays at 120 characters.
+- Done: the 7-day account delete job (end of 0008) is on.

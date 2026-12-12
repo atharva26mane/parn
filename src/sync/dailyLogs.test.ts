@@ -49,4 +49,18 @@ describe('daily log sync', () => {
     expect((await listPresets(b, U, 'food')).map((p) => p.text).sort()).toEqual(['Chips', 'Dal']);
     expect(await pendingCount(b, U)).toBe(0);
   });
+
+  it('carries a to-do time and daily repeat to a fresh phone', async () => {
+    const a = await createTestDb();
+    const remote = new FakeRemote();
+    const todo = await addTodo(a, U, { title: 'Stretch', due: 'today' }, at(0));
+    await a.run("UPDATE todos SET time = '18:30', daily_id = 'daily-1' WHERE id = ?", [todo.id]);
+    await setTodoDone(a, U, todo.id, true, at(1));
+    expect((await syncNow(a, remote, U)).ok).toBe(true);
+    expect(remote.rows.get(`todos:${todo.id}`)).toMatchObject({ time: '18:30', daily_id: 'daily-1', done: true });
+
+    const b = await createTestDb();
+    expect((await pull(b, remote, U)).ok).toBe(true);
+    expect(await b.first('SELECT time, daily_id, done FROM todos WHERE id = ?', [todo.id])).toEqual({ time: '18:30', daily_id: 'daily-1', done: 1 });
+  });
 });
