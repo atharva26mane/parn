@@ -358,7 +358,15 @@
         "yes": "हो",
         "not_yet": "अजून नाही",
         "skipping": "आज नाही"
-      }
+      },
+      "lineNight": "झोप {{sleep}}/10, {{woke}}, रात्री पाणी: {{water}}"
+    },
+    "nightWater": {
+      "title": "रात्री पाणी प्यायलात का?",
+      "none": "नाही",
+      "sips": "थोडे घोट",
+      "glass": "एक ग्लास",
+      "more": "जास्त"
     }
   },
   "scheduled": {
@@ -391,8 +399,14 @@
     "last": "शेवटची डेटा रिकव्हरी",
     "none": "नाही",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "परत आणला", "waiting": "इंटरनेटची वाट पाहत", "failed": "अयशस्वी" },
-    "reason": { "key_mismatch": "डेटाबेस की जुळली नाही" }
+    "result": {
+      "restored": "परत आणला",
+      "waiting": "इंटरनेटची वाट पाहत",
+      "failed": "अयशस्वी"
+    },
+    "reason": {
+      "key_mismatch": "डेटाबेस की जुळली नाही"
+    }
   },
   "widget": {
     "description": "आजचे पाणी, पुढचा घोट आणि एका टॅपमध्ये नोंदवण्याचे बटण.",

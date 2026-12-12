@@ -1,0 +1,89 @@
+import { migrate, SCHEMA_VERSION } from './schema';
+import { createTestDb } from './testDb';
+
+// The schema that phones on Parn 1 (schema version 2) have. Kept here so the upgrade is tested against it.
+const V2_SCHEMA = `
+CREATE TABLE IF NOT EXISTS profile (
+  user_id TEXT PRIMARY KEY NOT NULL,
+  name TEXT,
+  age INTEGER,
+  language TEXT NOT NULL DEFAULT 'en',
+  wake_time TEXT,
+  sleep_time TEXT,
+  daily_goal_ml INTEGER NOT NULL DEFAULT 2500,
+  preferred_unit TEXT NOT NULL DEFAULT 'ml',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS water_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  drink_type TEXT NOT NULL,
+  amount_ml INTEGER NOT NULL CHECK (amount_ml > 0),
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_water_logs_user_logged ON water_logs (user_id, logged_at);
+
+CREATE TABLE IF NOT EXISTS check_ins (
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  sleep_quality INTEGER,
+  night_wakeups INTEGER,
+  breakfast TEXT,
+  energy INTEGER,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT,
+  PRIMARY KEY (user_id, day_key)
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS sync_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_queue_user ON sync_queue (user_id, id);
+`;
+
+describe('migrate from schema version 2', () => {
+  it('keeps every water log, check-in, profile and setting, and adds the new tables', async () => {
+    const db = await createTestDb(false);
+    await db.exec(V2_SCHEMA);
+    await db.exec('PRAGMA user_version = 2');
+    await db.run("INSERT INTO profile (user_id, name, language, daily_goal_ml, preferred_unit, created_at, updated_at) VALUES ('u', 'Asha', 'en', 2500, 'ml', 't', 't')");
+    await db.run("INSERT INTO water_logs (id, user_id, drink_type, amount_ml, logged_at, created_at, updated_at) VALUES ('w1', 'u', 'water', 250, '2026-12-12T03:00:00Z', 't', 't')");
+    await db.run("INSERT INTO check_ins (user_id, day_key, sleep_quality, status, created_at, updated_at) VALUES ('u', '2026-12-12', 7, 'done', 't', 't')");
+    await db.run("INSERT INTO settings (key, value) VALUES ('theme', 'dark')");
+    await db.run("INSERT INTO sync_queue (user_id, operation, table_name, row_id, payload, created_at) VALUES ('u', 'insert', 'water_logs', 'w1', '{}', 't')");
+
+    await migrate(db);
+    await migrate(db); // running twice changes nothing
+
+    expect(await db.first<{ user_version: number }>('PRAGMA user_version')).toEqual({ user_version: SCHEMA_VERSION });
+    expect(await db.all('SELECT id, amount_ml FROM water_logs')).toEqual([{ id: 'w1', amount_ml: 250 }]);
+    expect(await db.first<{ sleep_quality: number; night_water: string | null }>('SELECT sleep_quality, night_water FROM check_ins')).toEqual({ sleep_quality: 7, night_water: null });
+    expect(await db.first<{ name: string }>('SELECT name FROM profile')).toEqual({ name: 'Asha' });
+    expect(await db.first<{ value: string }>("SELECT value FROM settings WHERE key = 'theme'")).toEqual({ value: 'dark' });
+    expect((await db.all('SELECT id FROM sync_queue')).length).toBe(1);
+    const todoCols = (await db.all<{ name: string }>('PRAGMA table_info(todos)')).map((c) => c.name);
+    expect(todoCols).toEqual(expect.arrayContaining(['title', 'due_day_key', 'time', 'daily_id']));
+    for (const t of ['food_logs', 'supplement_logs', 'notes', 'presets', 'activity_logs', 'body_signals', 'reminders']) {
+      expect(await db.first(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [t])).toEqual({ name: t });
+    }
+  });
+});

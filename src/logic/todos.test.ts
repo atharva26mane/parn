@@ -36,8 +36,8 @@ describe('addTodo', () => {
     expect(addTodo(empty, { text: 'a', due: '2026-12-20' }, TODAY, id, 1).todo?.when).toBe('2weeks');
     expect(addTodo(empty, { text: 'a', due: '2026-12-01' }, TODAY, id, 1).todo?.when).toBe('today');
   });
-  it('caps text at 140 characters', () => {
-    expect(addTodo(empty, { text: 'a'.repeat(200) }, TODAY, id, 1).todo?.text).toHaveLength(140);
+  it('caps text at 120 characters (the server limit)', () => {
+    expect(addTodo(empty, { text: 'a'.repeat(200) }, TODAY, id, 1).todo?.text).toHaveLength(120);
   });
 });
 

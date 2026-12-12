@@ -19,7 +19,8 @@ export type DailyPattern = { id: string; text: string; time: string };
 
 export type TodoState = { items: Todo[]; daily: DailyPattern[] };
 
-export const TODO_MAX_LEN = 140;
+// Daily Log allows 140; Parn's server table allows 120, so Parn uses 120.
+export const TODO_MAX_LEN = 120;
 export const DONE_KEEP_MS = 14 * 864e5;
 export const SWIPE_PX = 88;
 

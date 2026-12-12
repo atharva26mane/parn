@@ -358,7 +358,15 @@
         "yes": "yes",
         "not_yet": "not yet",
         "skipping": "skipping"
-      }
+      },
+      "lineNight": "Sleep {{sleep}} of 10, {{woke}}, water at night: {{water}}"
+    },
+    "nightWater": {
+      "title": "Did you drink water at night?",
+      "none": "None",
+      "sips": "A few sips",
+      "glass": "A glass",
+      "more": "More"
     }
   },
   "scheduled": {
@@ -391,8 +399,14 @@
     "last": "Last data recovery",
     "none": "None",
     "line": "{{time}}: {{result}}, {{reason}}",
-    "result": { "restored": "restored", "waiting": "waiting for internet", "failed": "failed" },
-    "reason": { "key_mismatch": "database key did not match" }
+    "result": {
+      "restored": "restored",
+      "waiting": "waiting for internet",
+      "failed": "failed"
+    },
+    "reason": {
+      "key_mismatch": "database key did not match"
+    }
   },
   "widget": {
     "description": "Today's water, the next sip and a one-tap add button.",

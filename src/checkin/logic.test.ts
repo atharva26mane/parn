@@ -59,7 +59,7 @@ describe('helpers', () => {
     expect(firstUnanswered({ sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 3 })).toBe(3);
   });
   it('summary', () => {
-    const row: CheckIn = { user_id: 'u', day_key: 'd', sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 6, status: 'done', created_at: '', updated_at: '', deleted_at: null };
+    const row: CheckIn = { user_id: 'u', day_key: 'd', sleep_quality: 7, night_wakeups: 1, breakfast: 'yes', energy: 6, status: 'done', created_at: '', updated_at: '', deleted_at: null, night_water: null };
     expect(summarize(row)).toMatchObject({ kind: 'done', sleep: 7 });
     expect(summarize({ ...row, status: 'skipped' })).toEqual({ kind: 'skipped' });
     expect(summarize({ ...row, status: 'in_progress' })).toBeNull();
