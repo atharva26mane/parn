@@ -4,12 +4,12 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme/core';
-import { TOUCH } from '../../theme/tokens';
+import { size } from '../../theme/tokens';
 import { KitText } from './KitText';
 
-const THUMB = 28;
+const THUMB = size.thumb;
 
-/** Steps a value from min to max; each step gives a small vibration tick. */
+/** Turns a finger position into a value on the step grid. */
 export function snapValue(x: number, width: number, min: number, max: number, step: number): number {
   if (width <= 0) return min;
   const ratio = Math.max(0, Math.min(1, x / width));
@@ -17,8 +17,10 @@ export function snapValue(x: number, width: number, min: number, max: number, st
   return Math.max(min, Math.min(max, Math.round((raw - min) / step) * step + min));
 }
 
+/** Daily Log's .ds-slider: label and value on top, an 8 px track filled in the theme colour, a round knob with a theme ring. Each step gives a tick. */
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, testID }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; format?: (v: number) => string; testID?: string }) {
-  const { colors, radius } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0);
   const last = useSharedValue(value);
@@ -34,15 +36,15 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <KitText size="label" role="bodySemi" style={styles.grow}>{label}</KitText>
-        <KitText size="label" role="bodySemi" tone="accent">{format(value)}</KitText>
+        <KitText size="label" role="bodySemi" tone="text2" style={styles.grow}>{label}</KitText>
+        <KitText role="bodyBold" tabular>{format(value)}</KitText>
       </View>
       <GestureDetector gesture={pan}>
         <View testID={testID} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min, max, now: value, text: format(value) }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={styles.hit}>
-          <View style={[styles.track, { backgroundColor: colors.surfaceAlt, borderRadius: radius.pill }]}>
+          <View style={[styles.track, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
             <Animated.View style={[styles.fill, { backgroundColor: colors.accent, borderRadius: radius.pill }, fill]} />
           </View>
-          <Animated.View style={[styles.thumb, { backgroundColor: colors.surface, borderColor: colors.accent, borderRadius: radius.pill }, thumb]} />
+          <Animated.View style={[styles.thumb, { backgroundColor: colors.knob, borderColor: colors.accent, borderRadius: radius.pill }, theme.shadow(2), thumb]} />
         </View>
       </GestureDetector>
     </View>
@@ -51,10 +53,10 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  head: { flexDirection: 'row', gap: 8 },
+  head: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
   grow: { flex: 1 },
-  hit: { height: TOUCH, justifyContent: 'center' },
-  track: { height: 8, overflow: 'hidden' },
-  fill: { height: 8 },
-  thumb: { position: 'absolute', left: 0, width: THUMB, height: THUMB, borderWidth: 3 },
+  hit: { height: size.tap, justifyContent: 'center' },
+  track: { height: size.track, overflow: 'hidden' },
+  fill: { height: size.track },
+  thumb: { position: 'absolute', left: 0, width: THUMB, height: THUMB, borderWidth: 2 },
 });

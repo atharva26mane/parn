@@ -27,7 +27,7 @@ function AppTabBar({ state, navigation, userId, onLogged }: BottomTabBarProps & 
   const current = state.routes[state.index]?.name as TabKey;
   return (
     <>
-      <TabBar current={current} onTab={(key) => navigation.navigate(key)} onPlus={() => setAddOpen(true)} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
+      <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={addOpen} onPlus={() => setAddOpen(true)} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
       <AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={onLogged} />
     </>
   );

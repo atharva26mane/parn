@@ -2,20 +2,22 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { KitText } from './KitText';
 
-/** The big title at the top of a tab, with an optional line above it and something on the right. */
-export function PageHeader({ title, eyebrow, right }: { title: string; eyebrow?: string; right?: ReactNode }) {
+/** Daily Log's .ds-header: the page title (heavy 30), an optional line under it, and buttons on the right. */
+export function PageHeader({ title, subtitle, eyebrow, right }: { title: string; subtitle?: string; eyebrow?: string; right?: ReactNode }) {
   return (
     <View style={styles.row}>
       <View style={styles.text}>
-        {eyebrow ? <KitText size="label" role="bodySemi" tone="muted">{eyebrow}</KitText> : null}
+        {eyebrow ? <KitText size="label" role="bodySemi" tone="text2">{eyebrow}</KitText> : null}
         <KitText size="heading" role="display" header>{title}</KitText>
+        {subtitle ? <KitText size="label" tone="text2">{subtitle}</KitText> : null}
       </View>
-      {right}
+      {right ? <View style={styles.actions}>{right}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 16, paddingBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 16, paddingBottom: 12 },
   text: { flex: 1, gap: 4 },
+  actions: { flexDirection: 'row', gap: 8 },
 });

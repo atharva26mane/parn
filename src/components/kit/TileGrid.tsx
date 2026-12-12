@@ -1,21 +1,26 @@
 import { StyleSheet, View } from 'react-native';
-import { useTheme } from '../../theme/core';
+import { useTheme, type Palette } from '../../theme/core';
+import { size } from '../../theme/tokens';
 import type { Icon } from './icons';
 import { KitText } from './KitText';
 import { Tappable } from './Tappable';
 
-export type Tile = { key: string; label: string; icon: Icon; hint?: string; onPress: () => void };
+export type Tile = { key: string; label: string; icon: Icon; color?: keyof Palette; sub?: string; hint?: string; onPress: () => void };
 
-/** Quick tiles (for example in the + sheet): an icon over a short label, three or four to a row. */
-export function TileGrid({ tiles, columns = 3 }: { tiles: Tile[]; columns?: 3 | 4 }) {
-  const { colors, radius } = useTheme();
+/** Daily Log's .ds-tiles: four (or three) to a row, each an icon in a rounded box over a short label. */
+export function TileGrid({ tiles, columns = 4 }: { tiles: Tile[]; columns?: 3 | 4 }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
   return (
     <View style={styles.grid}>
       {tiles.map((tile) => (
-        <View key={tile.key} style={{ width: `${100 / columns}%`, padding: 4 }}>
-          <Tappable testID={`tile-${tile.key}`} label={tile.label} hint={tile.hint} onPress={tile.onPress} style={[styles.tile, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
-            <tile.icon size={28} color={colors.accent} weight="duotone" />
+        <View key={tile.key} style={[styles.cell, { width: `${100 / columns}%` }]}>
+          <Tappable testID={`tile-${tile.key}`} label={tile.sub ? `${tile.label}, ${tile.sub}` : tile.label} hint={tile.hint} onPress={tile.onPress} pressedStyle={{ backgroundColor: colors.surface2 }} style={[styles.tile, { backgroundColor: colors.surface, borderRadius: radius.tile }, theme.shadow(1)]}>
+            <View style={[styles.icon, { backgroundColor: colors.surface2, borderRadius: radius.sm }]}>
+              <tile.icon size={size.iconMd} color={colors[tile.color ?? 'accent']} />
+            </View>
             <KitText size="caption" role="bodySemi" align="center">{tile.label}</KitText>
+            {tile.sub ? <KitText size="caption" role="bodyMedium" tone="text3" align="center">{tile.sub}</KitText> : null}
           </Tappable>
         </View>
       ))}
@@ -25,5 +30,7 @@ export function TileGrid({ tiles, columns = 3 }: { tiles: Tile[]; columns?: 3 | 
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  tile: { minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 },
+  cell: { padding: 4 },
+  tile: { minHeight: size.tileMin, alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 4 },
+  icon: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center' },
 });

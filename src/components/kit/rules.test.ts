@@ -1,4 +1,5 @@
-// Checks the kit's own design rules by reading its source: no raw colours, spacing only from the scale.
+// Checks Daily Log's design rules (docs/design/RULES.md) on the kit's own source:
+// no raw colours, spacing only from the scale, radius and type sizes only from tokens, no cut-off labels, no emojis.
 import { SPACE } from '../../theme/tokens';
 
 // This project has no Node types, so the two Node calls used here are typed by hand.
@@ -21,5 +22,19 @@ describe('kit rules', () => {
       .map((m) => Math.abs(Number(m[2])))
       .filter((n) => !allowed.has(n));
     expect(bad).toEqual([]);
+  });
+
+  test.each(files)('%s takes radius only from tokens', (f) => {
+    expect(read(f)).not.toMatch(/border\w*Radius:\s*\d/);
+  });
+
+  test.each(files)('%s takes type sizes only from tokens', (f) => {
+    expect(read(f)).not.toMatch(/fontSize:\s*\d/);
+  });
+
+  test.each(files)('%s never cuts a label off and has no emojis', (f) => {
+    const src = read(f);
+    expect(src).not.toMatch(/ellipsizeMode|\u2026/);
+    expect(src).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
   });
 });

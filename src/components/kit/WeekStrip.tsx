@@ -2,13 +2,18 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { StripDay } from '../../logic/weekStrip';
 import { useTheme } from '../../theme/core';
+import { size } from '../../theme/tokens';
 import { Check } from './icons';
 import { KitText } from './KitText';
 import { Ring } from './Ring';
 import { Tappable } from './Tappable';
 
-/** Seven days with a small goal ring each. Today has a filled background; a met day has a check. */
-export function WeekStrip({ days, onPick }: { days: StripDay[]; onPick?: (key: string) => void }) {
+/**
+ * Daily Log's .ds-week: seven days, each a short name over a small ring with the date.
+ * Today is in the theme colour with a dot under it; the picked day has a soft fill; a met day has a green ring and a check;
+ * future days are faded.
+ */
+export function WeekStrip({ days, selected, onPick }: { days: StripDay[]; selected?: string; onPick?: (key: string) => void }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (
@@ -16,12 +21,14 @@ export function WeekStrip({ days, onPick }: { days: StripDay[]; onPick?: (key: s
       {days.map((d) => {
         const name = t(`kit.weekday.${d.weekday}`);
         const status = d.future ? t('kit.dayFuture') : d.met ? t('kit.dayMet') : t('kit.dayPct', { pct: Math.round(d.pct * 100) });
+        const picked = selected === d.key;
         return (
-          <Tappable key={d.key} label={`${t(`kit.weekdayLong.${d.weekday}`)} ${d.date}, ${status}`} state={{ selected: d.today }} disabled={d.future || !onPick} onPress={() => onPick?.(d.key)} hapticKind="tick" style={[styles.day, { borderRadius: radius.md, backgroundColor: d.today ? colors.accentSoft : 'transparent' }]}>
-            <KitText size="caption" role={d.today ? 'bodyBold' : 'bodyMedium'} tone={d.today ? 'text' : 'muted'} align="center">{name}</KitText>
-            <Ring pct={d.future ? 0 : d.pct} size={34} stroke={4}>
-              {d.met ? <Check size={14} weight="bold" color={colors.accent} /> : <KitText size="caption" role="bodySemi" align="center">{String(d.date)}</KitText>}
+          <Tappable key={d.key} label={`${t(`kit.weekdayLong.${d.weekday}`)} ${d.date}, ${status}`} state={{ selected: picked }} disabled={d.future || !onPick} onPress={() => onPick?.(d.key)} hapticKind="tick" style={[styles.day, { borderRadius: radius.md, backgroundColor: picked ? colors.accentSoft : 'transparent' }, d.future ? styles.future : null]}>
+            <KitText size="caption" role={d.today ? 'display' : 'bodySemi'} tone={d.today ? 'accent' : picked ? 'text' : 'text3'} align="center">{name}</KitText>
+            <Ring pct={d.future ? 0 : d.pct} size={size.dayRing} stroke={4} color={d.met ? 'good' : 'accent'}>
+              {d.met ? <Check size={14} color={colors.good} /> : <KitText size="label" role={d.today ? 'display' : 'bodyBold'} tone={d.today ? 'accent' : 'text'} align="center" tabular>{String(d.date)}</KitText>}
             </Ring>
+            {d.today ? <View style={[styles.todayDot, { backgroundColor: colors.accent, borderRadius: radius.pill }]} /> : <View style={styles.todayDot} />}
           </Tappable>
         );
       })}
@@ -30,6 +37,8 @@ export function WeekStrip({ days, onPick }: { days: StripDay[]; onPick?: (key: s
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  day: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8 },
+  row: { flexDirection: 'row' },
+  day: { flex: 1, minHeight: size.dayMin, alignItems: 'center', gap: 4, paddingVertical: 8 },
+  future: { opacity: 0.5 },
+  todayDot: { width: 4, height: 4 },
 });

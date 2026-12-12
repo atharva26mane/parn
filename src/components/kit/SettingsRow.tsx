@@ -1,30 +1,38 @@
-import type { ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useTheme } from '../../theme/core';
-import { TOUCH } from '../../theme/tokens';
+import { useTheme, type Palette } from '../../theme/core';
+import { size } from '../../theme/tokens';
 import { CaretRight, type Icon } from './icons';
 import { KitText } from './KitText';
 import { Switch } from './Switch';
 import { Tappable } from './Tappable';
 
-type Props = { title: string; description?: string; value?: string; icon?: Icon; danger?: boolean; testID?: string } & (
+type Props = { title: string; description?: string; value?: string; icon?: Icon; iconColor?: keyof Palette; danger?: boolean; testID?: string } & (
   | { kind?: 'link'; onPress: () => void }
   | { kind: 'switch'; checked: boolean; onChange: (v: boolean) => void }
   | { kind: 'custom'; right: ReactNode; onPress?: () => void }
 );
 
-/** One row in Settings: a title, an optional line under it, and a value, a switch or an arrow on the right. */
+/**
+ * Daily Log's .ds-set-row: a round coloured icon (32), the title (semibold 16) with an optional small line,
+ * and a value with an arrow, a switch, or anything on the right. At least 56 tall.
+ * Put rows in a <SettingsGroup>, which draws the card and the thin lines between rows.
+ */
 export function SettingsRow(props: Props) {
-  const { colors } = useTheme();
-  const { title, description, value, icon: IconC, danger, testID } = props;
+  const { colors, radius } = useTheme();
+  const { title, description, value, icon: IconC, iconColor = 'accent', danger, testID } = props;
   const left = (
-    <View style={styles.left}>
-      {IconC ? <IconC size={22} color={danger ? colors.danger : colors.muted} /> : null}
+    <>
+      {IconC ? (
+        <View style={[styles.icon, { backgroundColor: danger ? colors.bad : colors[iconColor], borderRadius: radius.pill }]}>
+          <IconC size={size.iconSm} color={colors.surface} weight="fill" />
+        </View>
+      ) : null}
       <View style={styles.text}>
-        <KitText role="bodyMedium" tone={danger ? 'danger' : 'text'}>{title}</KitText>
-        {description ? <KitText size="caption" tone="muted">{description}</KitText> : null}
+        <KitText role="bodySemi" tone={danger ? 'bad' : 'text'}>{title}</KitText>
+        {description ? <KitText size="caption" role="bodyMedium" tone="text3">{description}</KitText> : null}
       </View>
-    </View>
+    </>
   );
   if (props.kind === 'switch') {
     return (
@@ -36,23 +44,47 @@ export function SettingsRow(props: Props) {
   }
   const right = props.kind === 'custom' ? props.right : (
     <View style={styles.right}>
-      {value ? <KitText size="label" tone="muted">{value}</KitText> : null}
-      <CaretRight size={18} color={colors.muted} />
+      {value ? <KitText size="label" tone="text2">{value}</KitText> : null}
+      <CaretRight size={size.iconSm} color={colors.text3} />
     </View>
   );
-  const onPress = props.kind === 'custom' ? props.onPress : props.onPress;
+  const onPress = props.onPress;
   if (!onPress) return <View testID={testID} style={styles.row}>{left}{right}</View>;
   return (
-    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={description} onPress={onPress} pressScale={0.99} style={styles.row}>
+    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={description} onPress={onPress} hapticKind={danger ? 'warn' : 'tap'} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.row}>
       {left}
       {right}
     </Tappable>
   );
 }
 
+/** Daily Log's .ds-group: a small title over one card holding rows, with a thin line between rows (not under the icon). */
+export function SettingsGroup({ title, children, testID }: { title?: string; children: ReactNode; testID?: string }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  const rows = Children.toArray(children).filter(isValidElement);
+  return (
+    <View testID={testID} style={styles.group}>
+      {title ? <KitText size="label" role="bodyBold" tone="text2" header style={styles.groupTitle}>{title}</KitText> : null}
+      <View style={[styles.groupBody, { backgroundColor: colors.surface, borderRadius: radius.card }, theme.shadow(1)]}>
+        {rows.map((row, i) => (
+          <Fragment key={row.key ?? i}>
+            {i > 0 ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
+            {row}
+          </Fragment>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { minHeight: TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  left: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  text: { flex: 1, gap: 4 },
+  row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  icon: { width: size.setIcon, height: size.setIcon, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, gap: 0 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '45%' },
+  group: { marginBottom: 24 },
+  groupTitle: { marginHorizontal: 16, marginBottom: 8 },
+  groupBody: { overflow: 'hidden' },
+  line: { height: size.line, marginLeft: 16 + size.setIcon + 12 },
 });

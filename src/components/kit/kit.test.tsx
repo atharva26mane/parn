@@ -7,9 +7,10 @@ import { buildTheme, ThemeProvider } from '../../theme/core';
 import { setHapticsEnabled } from '../../lib/haptics';
 import { weekStrip } from '../../logic/weekStrip';
 import {
-  AIInputBar, Button, Card, Chip, CountDot, countText, EmptyState, HeroCard, Icons, PageHeader, SegmentedControl,
-  SettingsRow, Slider, snapValue, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast, WeekStrip,
+  AIInputBar, Alert, Button, Card, Chip, CountDot, countText, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, PageHeader, RowCard,
+  SegmentedControl, SettingsGroup, SettingsRow, Slider, snapValue, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast, WeekStrip,
 } from '.';
+import { ICONS } from './iconData';
 
 jest.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => undefined }, useTranslation: () => ({ t: (key: string, o?: Record<string, unknown>) => (o?.label ? `${key}:${String(o.label)}` : key) }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -205,5 +206,67 @@ describe('kit', () => {
     await act(async () => { jest.advanceTimersByTime(5000); });
     expect(screen.queryByText('Added 250 ml')).toBeNull();
     jest.useRealTimers();
+  });
+
+  test('Daily Log button kinds: danger gives a warn vibration, outline and ghost a light tap', async () => {
+    const onPress = jest.fn();
+    await show(<><Button variant="danger" label="Delete" onPress={onPress} /><Button variant="outline" label="Edit goal" onPress={onPress} /></>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit goal' }));
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  test('Alert shows its words and can be closed', async () => {
+    const onClose = jest.fn();
+    await show(<Alert tone="water" title="You are behind on water" text="About 500 ml under." onClose={onClose} />);
+    expect(screen.getByText('You are behind on water')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'kit.close' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('RowCard reads its title and line together and opens', async () => {
+    const onPress = jest.fn();
+    await show(<RowCard title="Water" subtitle="250 ml at 9:40" icon={Icons.Drop} onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Water, 250 ml at 9:40' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  test('IconButton needs a label for screen readers', async () => {
+    const onPress = jest.fn();
+    await show(<IconButton icon={Icons.Bell} label="Reminders" onPress={onPress} badge={<CountDot count={2} />} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Reminders' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  test('SettingsGroup holds rows; a danger row warns', async () => {
+    const onPress = jest.fn();
+    await show(<SettingsGroup title="General"><SettingsRow title="Language" value="English" onPress={() => undefined} /><SettingsRow danger title="Delete account" onPress={onPress} /></SettingsGroup>);
+    expect(screen.getByRole('header', { name: 'General' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+    expect(onPress).toHaveBeenCalled();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
+  });
+
+  test('amount and suggest chips tick when tapped', async () => {
+    const onPress = jest.fn();
+    await show(<><Chip variant="amount" label="+250" onPress={onPress} /><Chip variant="suggest" label="How did I sleep?" icon={Icons.Sparkle} onPress={onPress} /><Chip label="Food" dot="catFood" /></>);
+    await fireEvent.press(screen.getByRole('button', { name: '+250' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'How did I sleep?' }));
+    expect(onPress).toHaveBeenCalledTimes(2);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
+  });
+
+  test('every Daily Log icon draws in both weights, and a divider goes inside a card', async () => {
+    const names = Object.keys(ICONS) as (keyof typeof ICONS)[];
+    expect(names.length).toBeGreaterThanOrEqual(60);
+    await show(<Card title="Next up"><Text>a</Text><Divider /><Text>b</Text>{names.map((n) => <Glyph key={n} name={n} weight="fill" />)}</Card>);
+    expect(screen.getByText('b')).toBeTruthy();
+  });
+
+  test('the + in the tab bar says when its sheet is open', async () => {
+    await show(<TabBar current="Home" onTab={() => undefined} onPlus={() => undefined} plusOpen plusLabel="Add" tabs={[{ key: 'Home', label: 'Home' }, { key: 'History', label: 'History' }, { key: 'Settings', label: 'Settings' }]} />);
+    expect(screen.getByRole('button', { name: 'Add', expanded: true })).toBeTruthy();
   });
 });

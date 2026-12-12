@@ -8,7 +8,7 @@ import { motion, useMotionEnabled } from '../../theme/motion';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** A goal ring that fills from 0 to pct (0 to 1). A met goal is shown by a full ring and a check, never by colour alone. */
-export function Ring({ pct, size = 120, stroke = 12, color = 'accent', track = 'surfaceAlt', label, children }: { pct: number; size?: number; stroke?: number; color?: keyof Palette; track?: keyof Palette; label?: string; children?: ReactNode }) {
+export function Ring({ pct, size = 120, stroke = 12, color = 'accent', track = 'surface2', label, children }: { pct: number; size?: number; stroke?: number; color?: keyof Palette; track?: keyof Palette; label?: string; children?: ReactNode }) {
   const { colors } = useTheme();
   const animate = useMotionEnabled();
   const r = (size - stroke) / 2;
