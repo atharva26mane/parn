@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Alert } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TabBar, ToastProvider, type TabKey } from '../components/kit';
@@ -20,6 +20,11 @@ import { CheckInScreen } from '../screens/CheckInScreen';
 import { WaterScreen } from '../water/WaterScreen';
 import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
 import { supabaseInvoke } from '../ai/invoke';
+import { LockScreen } from '../lock/LockScreen';
+import { useAppLock } from '../lock/useAppLock';
+import { clearPin } from '../lock/pinStore';
+import { cancelAccountDeletion, everythingSaved } from '../lib/accountRemote';
+import { signOut } from '../lib/auth';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
@@ -40,6 +45,17 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language);
   const gate = useCheckInGate(userId);
+  const lock = useAppLock(userId);
+  // Signing in again within 7 days cancels a requested account deletion.
+  useEffect(() => { void cancelAccountDeletion(); }, [userId]);
+  // Forgot PIN: only when every change is saved to the account, remove the lock and sign out.
+  const forgotPin = useCallback(async () => {
+    if (!(await everythingSaved(userId))) return false;
+    await clearPin(userId);
+    onBeforeSignOut();
+    await signOut();
+    return true;
+  }, [onBeforeSignOut, userId]);
   const [undo, setUndo] = useState<Undo | null>(null);
   const onLogged = useCallback((result: LoggedResult) => setUndo({ ...result, key: Date.now() }), []);
   // The widget's "Log next sip" button opens the app with a link; log here and show the normal 5-second undo.
@@ -82,8 +98,10 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} />
       <WaterScreen visible={water} userId={userId} onClose={closeWater} onTrackSignal={trackFromWater} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWater(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
-      <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
+      <CheckInScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
+      {lock.state === 'checking' ? <View testID="lock-cover" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.bg }} /> : null}
+      {lock.state === 'locked' ? <LockScreen mode="unlock" userId={userId} onDone={lock.unlock} onForgot={forgotPin} /> : null}
     </ToastProvider>
   );
 }
