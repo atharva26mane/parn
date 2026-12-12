@@ -33,9 +33,11 @@ type Props = {
   /** Opens the + sheet, on a panel when given (for example Food for lunch). */
   onAdd?: (target?: AddTarget | { panel: 'water' }) => void;
   onStartMorning?: () => void;
+  /** Opens the Water screen: the tank, the day's plan, the bottle and body signals. */
+  onOpenWater?: () => void;
 };
 
-export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning }: Props) {
+export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -91,7 +93,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
 
       <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} />
       <LateTodos model={model} now={now} onDone={(id) => void done(id)} />
-      <NextUpCard model={model} now={now} onLog={(ml) => void log(ml)} onDone={(id) => void done(id)} onOpenWater={() => onAdd?.({ panel: 'water' })} />
+      <NextUpCard model={model} now={now} onLog={(ml) => void log(ml)} onDone={(id) => void done(id)} onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))} />
 
       <HeroCard
         label={t('home.waterToday')}
@@ -106,6 +108,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
         {amounts.map((ml) => (
           <Chip key={ml} variant="amount" icon={Icons.Plus} label={String(ml)} onPress={() => void log(ml)} testID={`home-add-${ml}`} />
         ))}
+        {onOpenWater ? <Chip icon={Icons.Drop} label={t('home.openWater')} onPress={onOpenWater} testID="home-open-water" /> : null}
       </HeroCard>
 
       {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onStartMorning={() => onStartMorning?.()} onAdd={(target) => onAdd?.(target)} /> : null}

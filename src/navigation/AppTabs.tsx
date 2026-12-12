@@ -17,6 +17,7 @@ import { useWidgetLink } from '../widget/useWidgetLink';
 import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
+import { WaterScreen } from '../water/WaterScreen';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
@@ -48,16 +49,22 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   const [add, setAdd] = useState<{ open: boolean; target: AddTarget | null }>({ open: false, target: null });
   const openAdd = useCallback((target?: AddTarget) => setAdd({ open: true, target: target ?? null }), []);
   const closeAdd = useCallback(() => setAdd((a) => ({ ...a, open: false })), []);
+  // The Water screen opens over the tabs from Home; "How I feel" there closes it and opens the + sheet on that panel.
+  const [water, setWater] = useState(false);
+  const openWater = useCallback(() => setWater(true), []);
+  const closeWater = useCallback(() => setWater(false), []);
+  const trackFromWater = useCallback(() => { setWater(false); openAdd({ panel: 'signal' }); }, [openAdd]);
   return (
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onStartMorning={gate.show} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWater} onStartMorning={gate.show} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} />
+      <WaterScreen visible={water} userId={userId} onClose={closeWater} onTrackSignal={trackFromWater} />
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </ToastProvider>
