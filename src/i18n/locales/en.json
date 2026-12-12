@@ -308,13 +308,132 @@
   },
   "history": {
     "title": "History",
-    "subtitle": "Last 30 days. Tap a day to see its logs.",
+    "subtitle": "Your days, search, streaks and badges.",
     "today": "Today",
     "noLogs": "No water logged.",
     "goalNotReached": "Goal not reached",
     "dayRowLabel": "{{day}}: {{total}} of {{goal}} ml. {{status}}",
     "dayTitle": "{{day}}",
-    "empty": "Your history will appear here."
+    "empty": "Your history will appear here.",
+    "yesterday": "Yesterday",
+    "todoDone": "Done: {{title}}",
+    "editRowLabel": "{{title}} at {{time}}. Tap to change.",
+    "day": {
+      "summary_one": "{{ml}} ml · {{count}} entry",
+      "summary_other": "{{ml}} ml · {{count}} entries",
+      "readOnly": "view only after 30 days",
+      "empty": "Nothing logged this day."
+    },
+    "edit": {
+      "title": "Change entry",
+      "time": "Time",
+      "timeError": "Type a time like 08:30. It can't be later than now.",
+      "failed": "This can't be changed. Entries older than 30 days stay as they are, and times can't be later than now.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Entry changed"
+    },
+    "calendar": {
+      "prev": "Previous month",
+      "next": "Next month",
+      "dayLabel_one": "{{day}}: {{ml}} ml, {{count}} entry",
+      "dayLabel_other": "{{day}}: {{ml}} ml, {{count}} entries",
+      "goalMet": "Water goal met",
+      "hasEntries": "Has entries"
+    },
+    "cats": {
+      "all": "All",
+      "water": "Water",
+      "food": "Food",
+      "meds": "Medicine",
+      "move": "Activity",
+      "note": "Notes",
+      "sleep": "Sleep",
+      "feel": "How I feel",
+      "todo": "To-dos"
+    },
+    "search": {
+      "title": "Search",
+      "label": "Find in your logs",
+      "placeholder": "For example: dal, headache",
+      "range": {
+        "any": "Any time",
+        "week": "This week",
+        "month": "This month",
+        "last30": "Last 30 days"
+      },
+      "count_one": "{{count}} result",
+      "count_other": "{{count}} results",
+      "clear": "Clear search",
+      "hitLabel": "{{text}}, {{day}}. Open the day.",
+      "more": "Show more",
+      "hint": "Type words or pick a kind to find past logs."
+    },
+    "bestWorst": {
+      "title": "Best and worst day",
+      "range": {
+        "week": "This week",
+        "lastweek": "Last week",
+        "month": "This month",
+        "lastmonth": "Last month"
+      },
+      "best": "Best day",
+      "worst": "Hardest day",
+      "facts_one": "{{ml}} ml · {{count}} entry · to-dos done: {{done}}",
+      "facts_other": "{{ml}} ml · {{count}} entries · to-dos done: {{done}}",
+      "notEnough": "Log on at least 2 days in this range to compare them. Today is left out until it's over.",
+      "note": "Days are scored on the water goal, logs and to-dos done."
+    },
+    "badges": {
+      "title": "Streak and badges",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "current": "Water goal streak",
+      "best": "Best streak",
+      "earned": "Earned {{date}}",
+      "times_one": "{{count}} time",
+      "times_other": "{{count}} times",
+      "first": {
+        "name": "First log",
+        "how": "Log anything to earn this."
+      },
+      "streak7": {
+        "name": "7-day streak",
+        "how": "Meet your water goal 7 days in a row."
+      },
+      "comeback": {
+        "name": "Comeback",
+        "how": "Log again after 3 or more quiet days."
+      }
+    },
+    "week": {
+      "title": "Your week",
+      "range": "{{from}} to {{to}}",
+      "ml": "{{ml}} ml",
+      "average": "Water a day",
+      "ofSeven": "{{n}} of 7",
+      "goalDays": "Goal days",
+      "logged": "Days with a log",
+      "todos": "To-dos done",
+      "best": "Best day: {{day}}",
+      "badges": "Badges this week: {{names}}",
+      "share": "Share",
+      "hide": "Hide this week",
+      "goalNote": "Your water goal is {{goal}} ml a day.",
+      "shareTitle": "My week, {{from}} to {{to}}",
+      "shareAverage": "Water: {{ml}} ml a day (goal {{goal}} ml)",
+      "shareGoalDays_one": "Water goal met on {{count}} day",
+      "shareGoalDays_other": "Water goal met on {{count}} days",
+      "shareLogged_one": "Logged on {{count}} day",
+      "shareLogged_other": "Logged on {{count}} days",
+      "shareTodos_one": "{{count}} to-do done",
+      "shareTodos_other": "{{count}} to-dos done"
+    },
+    "allDays": {
+      "title": "Last 30 days",
+      "facts_one": "{{ml}} ml · {{count}} entry",
+      "facts_other": "{{ml}} ml · {{count}} entries"
+    }
   },
   "sync": {
     "synced": "Synced",

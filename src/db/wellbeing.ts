@@ -129,3 +129,15 @@ export async function removeWellbeing(db: Db, userId: string, table: 'sleep_logs
   const stamp = now.toISOString();
   await db.run(`UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`, [stamp, stamp, id, userId]);
 }
+
+/** The newest sleep record of each day in a range (for History). */
+export async function listSleepBetween(db: Db, userId: string, fromKey: string, toKey: string): Promise<SleepRecord[]> {
+  const rows = await db.all<SleepRow>('SELECT * FROM sleep_logs WHERE user_id = ? AND day_key >= ? AND day_key <= ? AND deleted_at IS NULL ORDER BY day_key, created_at, rowid', [userId, fromKey, toKey]);
+  const byDay = new Map<string, SleepRow>();
+  for (const r of rows) byDay.set(r.day_key, r);
+  return [...byDay.values()].map(toRecord);
+}
+
+export function listFeelBetween(db: Db, userId: string, fromKey: string, toKey: string): Promise<FeelRow[]> {
+  return db.all<FeelRow>('SELECT * FROM feel_logs WHERE user_id = ? AND day_key >= ? AND day_key <= ? AND deleted_at IS NULL ORDER BY logged_at', [userId, fromKey, toKey]);
+}

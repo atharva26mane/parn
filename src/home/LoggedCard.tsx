@@ -2,7 +2,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type WaterLog } from '../db';
+import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type Todo, type WaterLog } from '../db';
 import { Card, Divider, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
 import type { Icon } from '../components/kit/icons';
 import { removeWellbeing, restoreWellbeing, type FeelRow, type SleepRecord } from '../db/wellbeing';
@@ -15,18 +15,29 @@ import { removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
 
-export type LoggedRow = { key: string; at: string; title: string; icon: Icon; color: keyof Palette; table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs'; id: string; water?: WaterLog };
+/** What kind of entry a row is, for History's search filter and calendar dots. */
+export type EntryCat = 'water' | 'food' | 'meds' | 'move' | 'note' | 'sleep' | 'feel' | 'todo';
+export const ENTRY_CATS: readonly EntryCat[] = ['water', 'food', 'meds', 'move', 'note', 'sleep', 'feel', 'todo'];
 
-export function loggedRows(t: TFunction, d: { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep?: SleepRecord | null; feel?: FeelRow[] }): LoggedRow[] {
+export type LoggedRow = {
+  key: string; at: string; title: string; icon: Icon; color: keyof Palette; cat: EntryCat;
+  table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs'; id: string;
+  water?: WaterLog; food?: FoodLog; med?: SupplementLog; activity?: ActivityLog; note?: Note; sleep?: SleepRecord;
+};
+
+export type LoggedInput = { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep?: SleepRecord | null; feel?: FeelRow[]; todosDone?: Todo[] };
+
+export function loggedRows(t: TFunction, d: LoggedInput): LoggedRow[] {
   const rows: LoggedRow[] = [
-    ...d.water.map((w): LoggedRow => ({ key: `w${w.id}`, at: w.logged_at, title: t('home.logged.water', { ml: w.amount_ml }), icon: Icons.Drop, color: 'catWater', table: 'water_logs', id: w.id, water: w })),
-    ...d.food.map((f): LoggedRow => ({ key: `f${f.id}`, at: f.logged_at, title: t('home.logged.food', { meal: t(`home.meal.${f.meal}`), text: f.text }), icon: Icons.ForkKnife, color: 'catFood', table: 'food_logs', id: f.id })),
-    ...d.meds.map((m): LoggedRow => ({ key: `m${m.id}`, at: m.logged_at, title: m.dose ? t('home.logged.medDose', { name: m.name, dose: m.dose }) : m.name, icon: Icons.Pill, color: 'catMeds', table: 'supplement_logs', id: m.id })),
-    ...d.activity.map((a): LoggedRow => ({ key: `a${a.id}`, at: a.logged_at, title: t('home.logged.activity', { kind: t(`home.activity.${a.kind}`), minutes: a.minutes }), icon: Icons.Walk, color: 'catMove', table: 'activity_logs', id: a.id })),
-    ...d.notes.map((n): LoggedRow => ({ key: `n${n.id}`, at: n.logged_at, title: n.text, icon: Icons.NoteIcon, color: 'catMood', table: 'notes', id: n.id })),
-    ...(d.feel ?? []).map((f): LoggedRow => ({ key: `h${f.id}`, at: f.logged_at, title: signalNote(t, parseAnswers(f.answers)), icon: Icons.Heartbeat, color: 'catMood', table: 'feel_logs', id: f.id })),
+    ...d.water.map((w): LoggedRow => ({ key: `w${w.id}`, at: w.logged_at, title: t('home.logged.water', { ml: w.amount_ml }), icon: Icons.Drop, color: 'catWater', cat: 'water', table: 'water_logs', id: w.id, water: w })),
+    ...d.food.map((f): LoggedRow => ({ key: `f${f.id}`, at: f.logged_at, title: t('home.logged.food', { meal: t(`home.meal.${f.meal}`), text: f.text }), icon: Icons.ForkKnife, color: 'catFood', cat: 'food', table: 'food_logs', id: f.id, food: f })),
+    ...d.meds.map((m): LoggedRow => ({ key: `m${m.id}`, at: m.logged_at, title: m.dose ? t('home.logged.medDose', { name: m.name, dose: m.dose }) : m.name, icon: Icons.Pill, color: 'catMeds', cat: 'meds', table: 'supplement_logs', id: m.id, med: m })),
+    ...d.activity.map((a): LoggedRow => ({ key: `a${a.id}`, at: a.logged_at, title: t('home.logged.activity', { kind: t(`home.activity.${a.kind}`), minutes: a.minutes }), icon: Icons.Walk, color: 'catMove', cat: 'move', table: 'activity_logs', id: a.id, activity: a })),
+    ...d.notes.map((n): LoggedRow => ({ key: `n${n.id}`, at: n.logged_at, title: n.text, icon: Icons.NoteIcon, color: 'catMood', cat: 'note', table: 'notes', id: n.id, note: n })),
+    ...(d.feel ?? []).map((f): LoggedRow => ({ key: `h${f.id}`, at: f.logged_at, title: signalNote(t, parseAnswers(f.answers)), icon: Icons.Heartbeat, color: 'catMood', cat: 'feel', table: 'feel_logs', id: f.id })),
+    ...(d.todosDone ?? []).map((x): LoggedRow => ({ key: `t${x.id}`, at: x.done_at ?? x.updated_at, title: t('history.todoDone', { title: x.title }), icon: Icons.ListChecks, color: 'good', cat: 'todo', table: 'todos', id: x.id })),
   ];
-  if (d.sleep) rows.push({ key: `s${d.sleep.id}`, at: d.sleep.savedAt, title: sleepTitle(t, d.sleep), icon: Icons.Moon, color: 'catSleep', table: 'sleep_logs', id: d.sleep.id });
+  if (d.sleep) rows.push({ key: `s${d.sleep.id}`, at: d.sleep.savedAt, title: sleepTitle(t, d.sleep), icon: Icons.Moon, color: 'catSleep', cat: 'sleep', table: 'sleep_logs', id: d.sleep.id, sleep: d.sleep });
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
 
@@ -38,7 +49,24 @@ function parseAnswers(raw: string): SignalAnswers {
   }
 }
 
-export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows: LoggedRow[]; onEditWater: (log: WaterLog) => void }) {
+/** Rows that open an edit sheet when tapped (water opens its own sheet). */
+export const EDITABLE_TABLES: readonly LoggedRow['table'][] = ['food_logs', 'supplement_logs', 'activity_logs', 'notes', 'sleep_logs'];
+
+type CardProps = {
+  userId: string;
+  rows: LoggedRow[];
+  onEditWater: (log: WaterLog) => void;
+  /** Tap a food, medicine, activity, note or sleep row to change it. */
+  onEditRow?: (row: LoggedRow) => void;
+  title?: string;
+  subtitle?: string;
+  emptyText?: string;
+  /** Older than 30 days: rows can be read, not changed. */
+  readOnly?: boolean;
+  testID?: string;
+};
+
+export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtitle, emptyText, readOnly, testID = 'home-logged' }: CardProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const { colors, radius } = useTheme();
@@ -64,11 +92,13 @@ export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows
   }
 
   return (
-    <Card title={t('home.logged.title')} testID="home-logged">
-      {rows.length === 0 ? <KitText tone="text2">{t('home.logged.empty')}</KitText> : null}
+    <Card title={title ?? t('home.logged.title')} testID={testID}>
+      {subtitle ? <KitText size="label" tone="text2" tabular>{subtitle}</KitText> : null}
+      {rows.length === 0 ? <KitText tone="text2">{emptyText ?? t('home.logged.empty')}</KitText> : null}
       {rows.map((row, i) => {
         const time = formatTime(new Date(row.at));
-        const editable = row.water ? canEdit(row.water) : false;
+        const waterEdit = !readOnly && row.water ? canEdit(row.water) : false;
+        const rowEdit = !readOnly && !row.water && !!onEditRow && EDITABLE_TABLES.includes(row.table);
         const content = (
           <View style={styles.row}>
             <View style={[styles.icon, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
@@ -81,13 +111,19 @@ export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows
         return (
           <View key={row.key}>
             {i ? <Divider /> : null}
-            <SwipeRow label={row.title} onDelete={() => void remove(row)}>
-              {row.water && editable ? (
-                <Tappable label={t('water.rowEditLabel', { ml: row.water.amount_ml, time })} onPress={() => row.water && onEditWater(row.water)} pressedStyle={{ backgroundColor: colors.surface2 }} style={{ borderRadius: radius.md }}>
-                  {content}
-                </Tappable>
-              ) : content}
-            </SwipeRow>
+            {readOnly ? content : (
+              <SwipeRow label={row.title} onDelete={() => void remove(row)}>
+                {row.water && waterEdit ? (
+                  <Tappable label={t('water.rowEditLabel', { ml: row.water.amount_ml, time })} onPress={() => row.water && onEditWater(row.water)} pressedStyle={{ backgroundColor: colors.surface2 }} style={{ borderRadius: radius.md }}>
+                    {content}
+                  </Tappable>
+                ) : rowEdit ? (
+                  <Tappable label={t('history.editRowLabel', { title: row.title, time })} onPress={() => onEditRow?.(row)} pressedStyle={{ backgroundColor: colors.surface2 }} style={{ borderRadius: radius.md }} testID={`row-edit-${row.key}`}>
+                    {content}
+                  </Tappable>
+                ) : content}
+              </SwipeRow>
+            )}
           </View>
         );
       })}
