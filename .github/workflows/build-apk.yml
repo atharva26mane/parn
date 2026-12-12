@@ -4,10 +4,14 @@ name: Build APKs
 # - Every push to feat/*  -> runs `checks` only (typecheck, lint, test).
 # - Push whose HEAD commit message contains "[apk]" -> also builds the release APK.
 # - Manual "Run workflow" (workflow_dispatch) -> builds release AND debug APKs.
+# - Every pull request into main -> checks plus an installable APK, uploaded as parn-debug-<branch>
+#   (the JS is bundled in, so it installs and runs on its own, like parn-standalone-apk).
 
 on:
   push:
     branches: ['feat/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 env:
@@ -31,7 +35,7 @@ jobs:
 
   release-apk:
     needs: checks
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apk]')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +69,18 @@ jobs:
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
           $APKSIGNER verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee certs.txt
           grep -q "5e8f16062ea3cd2c4a0d547876baa6f38cabf625" certs.txt || { echo "Unexpected signing key"; exit 1; }
+      - name: Name the APK after the branch
+        id: name
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: echo "step=$(printf '%s' "$BRANCH" | sed 's#^[a-z]*/##; s#[^A-Za-z0-9._-]#-#g')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: parn-debug-${{ steps.name.outputs.step }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: parn-standalone-apk
           path: android/app/build/outputs/apk/release/app-release.apk

@@ -6,7 +6,8 @@ import type { Db } from './types';
 
 type Bind = string | number | null;
 
-export async function createTestDb(): Promise<Db> {
+/** A fresh in-memory database. Pass migrateNow false to set up an older schema first (for migration tests). */
+export async function createTestDb(migrateNow = true): Promise<Db> {
   const native = new DatabaseSync(':memory:');
   let chain: Promise<unknown> = Promise.resolve();
   const db: Db = {
@@ -36,6 +37,6 @@ export async function createTestDb(): Promise<Db> {
       return next as ReturnType<typeof fn>;
     },
   };
-  await migrate(db);
+  if (migrateNow) await migrate(db);
   return db;
 }

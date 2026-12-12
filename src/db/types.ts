@@ -45,6 +45,7 @@ export type Profile = {
 };
 
 export type Breakfast = 'yes' | 'not_yet' | 'skipping';
+export type NightWater = 'none' | 'sips' | 'glass' | 'more';
 export type CheckInStatus = 'in_progress' | 'done' | 'skipped';
 
 /** One row per user per day. day_key follows the 4 AM day rule. */
@@ -55,13 +56,33 @@ export type CheckIn = {
   night_wakeups: number | null; // 0-4, 4 means "4 or more"
   breakfast: Breakfast | null;
   energy: number | null; // 0-10
+  night_water: NightWater | null;
   status: CheckInStatus;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins';
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type TodoDue = 'today' | 'tomorrow' | 'week';
+export type PresetKind = 'food' | 'supplement';
+type Stamped = { id: string; user_id: string; created_at: string; updated_at: string; deleted_at: string | null };
+export type FoodLog = Stamped & { day_key: string; meal: Meal; late: number; text: string; fullness: number | null; logged_at: string };
+export type SupplementLog = Stamped & { day_key: string; name: string; dose: string | null; logged_at: string };
+export type Note = Stamped & { day_key: string; text: string; logged_at: string };
+export type Todo = Stamped & { day_key: string; title: string; due: TodoDue; due_day_key: string; done: number; done_at: string | null; time?: string | null; daily_id?: string | null };
+export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: string; dose: string | null; use_count: number; last_used_at: string };
+
+export type ActivityKind = 'walk' | 'run' | 'gym' | 'other';
+export type ActivityLog = Stamped & { day_key: string; kind: ActivityKind; minutes: number; logged_at: string };
+
+export type BodySignalName = 'energy' | 'headache' | 'stomach';
+export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; level: number; logged_at: string };
+
+export type ReminderRepeat = 'once' | 'daily';
+export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null };
+
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 9;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -35,12 +35,122 @@ CREATE TABLE IF NOT EXISTS check_ins (
   night_wakeups INTEGER,
   breakfast TEXT,
   energy INTEGER,
+  night_water TEXT,
   status TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT,
   PRIMARY KEY (user_id, day_key)
 );
+
+CREATE TABLE IF NOT EXISTS food_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  meal TEXT NOT NULL,
+  late INTEGER NOT NULL DEFAULT 0,
+  text TEXT NOT NULL,
+  fullness INTEGER,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_food_logs_user_day ON food_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS supplement_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  dose TEXT,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_supplement_logs_user_day ON supplement_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS notes (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  text TEXT NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_notes_user_day ON notes (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS todos (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  title TEXT NOT NULL,
+  due TEXT NOT NULL,
+  due_day_key TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  done_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_todos_user_due ON todos (user_id, due_day_key);
+
+CREATE TABLE IF NOT EXISTS presets (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  meal TEXT,
+  text TEXT NOT NULL,
+  dose TEXT,
+  use_count INTEGER NOT NULL DEFAULT 0,
+  last_used_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_presets_user_kind ON presets (user_id, kind);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  minutes INTEGER NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_user_day ON activity_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS body_signals (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  signal TEXT NOT NULL,
+  level INTEGER NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_body_signals_user_day ON body_signals (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  time TEXT NOT NULL,
+  repeat TEXT NOT NULL,
+  once_day_key TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
@@ -65,6 +175,16 @@ export async function migrate(db: Db): Promise<void> {
   if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
   await db.transaction(async (tx) => {
     await tx.exec(SCHEMA);
+    // Version 3 added night_water. Older phones already have the table, so add the column once.
+    const cols = await tx.all<{ name: string }>('PRAGMA table_info(check_ins)');
+    if (!cols.some((c) => c.name === 'night_water')) await tx.exec('ALTER TABLE check_ins ADD COLUMN night_water TEXT');
+    // Version 7 added fullness to food_logs.
+    const foodCols = await tx.all<{ name: string }>('PRAGMA table_info(food_logs)');
+    if (!foodCols.some((c) => c.name === 'fullness')) await tx.exec('ALTER TABLE food_logs ADD COLUMN fullness INTEGER');
+    // Version 9 added to-do times and daily repeats. These stay on the phone for now (the server table has no such columns).
+    const todoCols = await tx.all<{ name: string }>('PRAGMA table_info(todos)');
+    if (!todoCols.some((c) => c.name === 'time')) await tx.exec('ALTER TABLE todos ADD COLUMN time TEXT');
+    if (!todoCols.some((c) => c.name === 'daily_id')) await tx.exec('ALTER TABLE todos ADD COLUMN daily_id TEXT');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

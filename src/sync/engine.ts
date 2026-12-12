@@ -14,10 +14,23 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins'];
+const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets'] as const;
+type GenericTable = (typeof GENERIC)[number];
+const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENERIC];
+// Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally.
+const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[] }> = {
+  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key'], bools: [] },
+  body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
+  activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
+  food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
+  supplement_logs: { cols: ['id', 'day_key', 'name', 'dose', 'logged_at'], bools: [] },
+  notes: { cols: ['id', 'day_key', 'text', 'logged_at'], bools: [] },
+  todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at'], bools: ['done'] },
+  presets: { cols: ['id', 'kind', 'meal', 'text', 'dose', 'use_count', 'last_used_at'], bools: [] },
+};
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets' };
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -58,7 +71,19 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
   ]);
   if (local && iso(local.updated_at) >= remoteUpdated) return; // local is newer or equal: last change wins
 
-  if (table === 'water_logs') {
+  if ((GENERIC as readonly string[]).includes(table)) {
+    const { cols, bools } = GENERIC_COLUMNS[table as GenericTable];
+    const all = [...cols, 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+    const values = [
+      ...cols.map((c) => (bools.includes(c) ? (row[c] === true || row[c] === 1 ? 1 : 0) : (row[c] ?? null))),
+      userId,
+      iso(row.created_at ?? row.updated_at),
+      remoteUpdated,
+      row.deleted_at ? iso(row.deleted_at) : null,
+    ];
+    const update = all.filter((c) => c !== 'id' && c !== 'user_id' && c !== 'created_at').map((c) => `${c} = excluded.${c}`).join(', ');
+    await tx.run(`INSERT INTO ${localTable} (${all.join(', ')}) VALUES (${all.map(() => '?').join(', ')}) ON CONFLICT(id) DO UPDATE SET ${update} WHERE ${localTable}.user_id = excluded.user_id`, values as never[]);
+  } else if (table === 'water_logs') {
     await tx.run(
       `INSERT INTO water_logs (id, user_id, drink_type, amount_ml, logged_at, created_at, updated_at, deleted_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -78,10 +103,10 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     );
   } else if (table === 'check_ins') {
     await tx.run(
-      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, status, created_at, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, night_water, status, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id, day_key) DO UPDATE SET sleep_quality = excluded.sleep_quality, night_wakeups = excluded.night_wakeups,
-         breakfast = excluded.breakfast, energy = excluded.energy, status = excluded.status,
+         breakfast = excluded.breakfast, energy = excluded.energy, night_water = excluded.night_water, status = excluded.status,
          updated_at = excluded.updated_at, deleted_at = excluded.deleted_at`,
       [
         userId,
@@ -90,6 +115,7 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
         row.night_wakeups ?? null,
         row.breakfast ?? null,
         row.energy ?? null,
+        row.night_water ?? null,
         row.status,
         iso(row.created_at ?? row.updated_at),
         remoteUpdated,

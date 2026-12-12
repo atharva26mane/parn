@@ -1,0 +1,266 @@
+import { dayKey } from '../lib/day';
+import { shiftKey as shiftKeyBy } from '../lib/water';
+import { newId } from '../lib/id';
+import { enqueue } from './queue';
+import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+
+export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
+export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 'stomach'];
+export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
+export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
+export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
+export type DailyLogTable = 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+
+export class DailyLogError extends Error {
+  constructor(public readonly code: 'empty' | 'tooLong' | 'invalid' | 'notFound') {
+    super(code);
+    this.name = 'DailyLogError';
+  }
+}
+
+/** Trim, block empty text and cap the length. */
+export function cleanText(value: string, max: number, optional = false): string | null {
+  const v = value.trim();
+  if (!v) {
+    if (optional) return null;
+    throw new DailyLogError('empty');
+  }
+  if (v.length > max) throw new DailyLogError('tooLong');
+  return v;
+}
+
+/** Local rows keep 0/1; the server column is a real boolean. */
+/** Columns that live only on the phone and are never sent to the server. */
+export const LOCAL_ONLY_COLUMNS = ['time', 'daily_id'] as const;
+
+function toRemote<T extends object>(row: T): object {
+  const out = { ...row } as Record<string, unknown>;
+  if ('due_day_key' in out) for (const c of LOCAL_ONLY_COLUMNS) delete out[c];
+  if ('late' in out) out.late = out.late === 1 || out.late === true;
+  if ('done' in out) out.done = out.done === 1 || out.done === true;
+  return out;
+}
+
+async function insert<T extends { id: string; user_id: string }>(db: Db, userId: string, table: DailyLogTable, row: T, now: Date): Promise<T> {
+  const cols = Object.keys(row);
+  await db.transaction(async (tx) => {
+    await tx.run(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => (row as Record<string, never>)[c] ?? null));
+    await enqueue(tx, userId, 'insert', table, row.id, toRemote(row), now);
+  });
+  return row;
+}
+
+async function bump(db: Db, userId: string, kind: PresetKind, meal: Meal | null, text: string, dose: string | null, now: Date): Promise<void> {
+  const stamp = now.toISOString();
+  await db.transaction(async (tx) => {
+    const found = await tx.first<Preset>('SELECT * FROM presets WHERE user_id = ? AND kind = ? AND COALESCE(meal, \'\') = ? AND text = ? AND COALESCE(dose, \'\') = ?', [userId, kind, meal ?? '', text, dose ?? '']);
+    if (found) {
+      const next = { ...found, use_count: found.use_count + 1, last_used_at: stamp, updated_at: stamp, deleted_at: null };
+      await tx.run('UPDATE presets SET use_count = ?, last_used_at = ?, updated_at = ?, deleted_at = NULL WHERE id = ? AND user_id = ?', [next.use_count, stamp, stamp, found.id, userId]);
+      await enqueue(tx, userId, 'update', 'presets', found.id, next, now);
+    } else {
+      const row: Preset = { id: newId(), user_id: userId, kind, meal, text, dose, use_count: 1, last_used_at: stamp, created_at: stamp, updated_at: stamp, deleted_at: null };
+      const cols = Object.keys(row);
+      await tx.run(`INSERT INTO presets (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => (row as unknown as Record<string, never>)[c] ?? null));
+      await enqueue(tx, userId, 'insert', 'presets', row.id, row, now);
+    }
+  });
+}
+
+export async function addFood(db: Db, userId: string, input: { meal: Meal; late?: boolean; text: string; fullness?: number | null; loggedAt?: Date }, now: Date = new Date()): Promise<FoodLog> {
+  if (!MEALS.includes(input.meal)) throw new DailyLogError('invalid');
+  const fullness = input.fullness ?? null;
+  if (fullness !== null && (!Number.isInteger(fullness) || fullness < 0 || fullness > 10)) throw new DailyLogError('invalid');
+  const text = cleanText(input.text, LIMITS.food) as string;
+  const at = input.loggedAt ?? now;
+  const stamp = now.toISOString();
+  const row = await insert<FoodLog>(db, userId, 'food_logs', { id: newId(), user_id: userId, day_key: dayKey(at), meal: input.meal, late: input.late ? 1 : 0, text, fullness, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  await bump(db, userId, 'food', input.meal, text, null, now);
+  return row;
+}
+
+export async function addSupplement(db: Db, userId: string, input: { name: string; dose?: string; loggedAt?: Date }, now: Date = new Date()): Promise<SupplementLog> {
+  const name = cleanText(input.name, LIMITS.supplementName) as string;
+  const dose = cleanText(input.dose ?? '', LIMITS.dose, true);
+  const at = input.loggedAt ?? now;
+  const stamp = now.toISOString();
+  const row = await insert<SupplementLog>(db, userId, 'supplement_logs', { id: newId(), user_id: userId, day_key: dayKey(at), name, dose, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  await bump(db, userId, 'supplement', null, name, dose, now);
+  return row;
+}
+
+export async function addActivity(db: Db, userId: string, input: { kind: ActivityKind; minutes: number; loggedAt?: Date }, now: Date = new Date()): Promise<ActivityLog> {
+  if (!ACTIVITY_KINDS.includes(input.kind) || !Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 600) throw new DailyLogError('invalid');
+  const at = input.loggedAt ?? now;
+  const stamp = now.toISOString();
+  return insert<ActivityLog>(db, userId, 'activity_logs', { id: newId(), user_id: userId, day_key: dayKey(at), kind: input.kind, minutes: input.minutes, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+/** Saves each chosen signal (level 0, 1 or 2) as its own entry. Health data: the caller must have the person's consent first. */
+export async function addBodySignals(db: Db, userId: string, input: Partial<Record<BodySignalName, number>>, now: Date = new Date()): Promise<BodySignal[]> {
+  const entries = Object.entries(input).filter(([, v]) => v !== undefined) as [BodySignalName, number][];
+  if (entries.length === 0) throw new DailyLogError('empty');
+  for (const [name, level] of entries) if (!BODY_SIGNALS.includes(name) || ![0, 1, 2].includes(level)) throw new DailyLogError('invalid');
+  const stamp = now.toISOString();
+  const out: BodySignal[] = [];
+  for (const [signal, level] of entries) {
+    out.push(await insert<BodySignal>(db, userId, 'body_signals', { id: newId(), user_id: userId, day_key: dayKey(now), signal, level, logged_at: stamp, created_at: stamp, updated_at: stamp, deleted_at: null }, now));
+  }
+  return out;
+}
+
+export function listBodySignalsForDay(db: Db, userId: string, key: string): Promise<BodySignal[]> {
+  return db.all<BodySignal>('SELECT * FROM body_signals WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+
+export function listActivityForDay(db: Db, userId: string, key: string): Promise<ActivityLog[]> {
+  return db.all<ActivityLog>('SELECT * FROM activity_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+
+export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat }, now: Date = new Date()): Promise<CustomReminder> {
+  const title = cleanText(input.title, LIMITS.todo) as string;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) || !['once', 'daily'].includes(input.repeat)) throw new DailyLogError('invalid');
+  const stamp = now.toISOString();
+  let onceDay: string | null = null;
+  if (input.repeat === 'once') {
+    // Today if the time is still ahead, otherwise tomorrow (calendar days, not the 4 AM rule).
+    const [h, m] = input.time.split(':').map(Number);
+    const at = new Date(now);
+    at.setHours(h, m, 0, 0);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+    onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+  }
+  return insert<CustomReminder>(db, userId, 'reminders', { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+export function listReminders(db: Db, userId: string): Promise<CustomReminder[]> {
+  return db.all<CustomReminder>('SELECT * FROM reminders WHERE user_id = ? AND deleted_at IS NULL ORDER BY time', [userId]);
+}
+
+export async function addNote(db: Db, userId: string, input: { text: string; loggedAt?: Date }, now: Date = new Date()): Promise<Note> {
+  const text = cleanText(input.text, LIMITS.note) as string;
+  const at = input.loggedAt ?? now;
+  const stamp = now.toISOString();
+  return insert<Note>(db, userId, 'notes', { id: newId(), user_id: userId, day_key: dayKey(at), text, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+/** "today" and "tomorrow" follow the 4 AM day rule. "week" is due the last day of the current Mon-Sun week. */
+export function dueDayKey(due: TodoDue, now: Date): string {
+  const today = dayKey(now);
+  if (due === 'today') return today;
+  if (due === 'tomorrow') return shiftKeyBy(today, 1);
+  const [y, m, d] = today.split('-').map(Number);
+  const weekday = new Date(y, m - 1, d).getDay(); // 0 = Sunday
+  return shiftKeyBy(today, weekday === 0 ? 0 : 7 - weekday);
+}
+
+export async function addTodo(db: Db, userId: string, input: { title: string; due: TodoDue }, now: Date = new Date()): Promise<Todo> {
+  if (!TODO_DUES.includes(input.due)) throw new DailyLogError('invalid');
+  const title = cleanText(input.title, LIMITS.todo) as string;
+  const stamp = now.toISOString();
+  return insert<Todo>(db, userId, 'todos', { id: newId(), user_id: userId, day_key: dayKey(now), title, due: input.due, due_day_key: dueDayKey(input.due, now), done: 0, done_at: null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+export async function setTodoDone(db: Db, userId: string, id: string, done: boolean, now: Date = new Date()): Promise<Todo> {
+  return db.transaction(async (tx) => {
+    const cur = await tx.first<Todo>('SELECT * FROM todos WHERE id = ? AND user_id = ?', [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const stamp = now.toISOString();
+    const next: Todo = { ...cur, done: done ? 1 : 0, done_at: done ? stamp : null, updated_at: stamp };
+    await tx.run('UPDATE todos SET done = ?, done_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.done, next.done_at, stamp, id, userId]);
+    await enqueue(tx, userId, 'update', 'todos', id, toRemote(next), now);
+    return next;
+  });
+}
+
+/** Soft delete (or undo with restore = true). Rows are never removed. */
+export async function setEntryDeleted(db: Db, userId: string, table: DailyLogTable, id: string, deleted: boolean, now: Date = new Date()): Promise<void> {
+  await db.transaction(async (tx) => {
+    const cur = await tx.first<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ? AND user_id = ?`, [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const stamp = now.toISOString();
+    const next = { ...cur, deleted_at: deleted ? stamp : null, updated_at: stamp };
+    await tx.run(`UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`, [next.deleted_at, stamp, id, userId]);
+    await enqueue(tx, userId, deleted ? 'delete' : 'restore', table, id, toRemote(next), now);
+  });
+}
+
+export type EntryChanges =
+  | { table: 'food_logs'; text: string; meal: Meal }
+  | { table: 'supplement_logs'; name: string; dose: string }
+  | { table: 'notes'; text: string }
+  | { table: 'activity_logs'; kind: ActivityKind; minutes: number };
+
+/** Edits a food, supplement, note or activity entry. Same 30-day window as water logs. */
+export async function editEntry(db: Db, userId: string, id: string, changes: EntryChanges, now: Date = new Date()): Promise<void> {
+  let set: Record<string, string | number | null>;
+  if (changes.table === 'food_logs') {
+    if (!MEALS.includes(changes.meal)) throw new DailyLogError('invalid');
+    set = { text: cleanText(changes.text, LIMITS.food), meal: changes.meal };
+  } else if (changes.table === 'supplement_logs') {
+    set = { name: cleanText(changes.name, LIMITS.supplementName), dose: cleanText(changes.dose, LIMITS.dose, true) };
+  } else if (changes.table === 'notes') {
+    set = { text: cleanText(changes.text, LIMITS.note) };
+  } else {
+    if (!ACTIVITY_KINDS.includes(changes.kind) || !Number.isInteger(changes.minutes) || changes.minutes < 1 || changes.minutes > 600) throw new DailyLogError('invalid');
+    set = { kind: changes.kind, minutes: changes.minutes };
+  }
+  const table = changes.table;
+  await db.transaction(async (tx) => {
+    const cur = await tx.first<Record<string, unknown> & { logged_at: string }>(`SELECT * FROM ${table} WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    if (now.getTime() - new Date(cur.logged_at).getTime() > 30 * 24 * 60 * 60 * 1000) throw new DailyLogError('invalid');
+    const stamp = now.toISOString();
+    const cols = Object.keys(set);
+    await tx.run(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ? AND user_id = ?`, [...cols.map((c) => set[c]), stamp, id, userId]);
+    await enqueue(tx, userId, 'update', table, id, toRemote({ ...cur, ...set, updated_at: stamp }), now);
+  });
+}
+
+export const deleteEntry = (db: Db, userId: string, table: DailyLogTable, id: string, now?: Date) => setEntryDeleted(db, userId, table, id, true, now);
+export const restoreEntry = (db: Db, userId: string, table: DailyLogTable, id: string, now?: Date) => setEntryDeleted(db, userId, table, id, false, now);
+
+export function listFoodForDay(db: Db, userId: string, key: string): Promise<FoodLog[]> {
+  return db.all<FoodLog>('SELECT * FROM food_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+export function listSupplementsForDay(db: Db, userId: string, key: string): Promise<SupplementLog[]> {
+  return db.all<SupplementLog>('SELECT * FROM supplement_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+export function listNotesForDay(db: Db, userId: string, key: string): Promise<Note[]> {
+  return db.all<Note>('SELECT * FROM notes WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
+}
+
+export type TodoRow = Todo & { carried: boolean };
+/** Open to-dos for today: due today or earlier (older ones are marked as carried over), plus to-dos done today. */
+export async function listTodosForToday(db: Db, userId: string, today: string): Promise<TodoRow[]> {
+  const rows = await db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND deleted_at IS NULL AND ((done = 0 AND due_day_key <= ?) OR (done = 1 AND due_day_key = ?)) ORDER BY done, due_day_key, created_at', [userId, today, today]);
+  return rows.map((r) => ({ ...r, carried: r.due_day_key < today && r.done === 0 }));
+}
+
+/** All open to-dos plus those done today. Overdue open ones count as today (marked carried). */
+export async function listPlanTodos(db: Db, userId: string, today: string): Promise<TodoRow[]> {
+  const rows = await db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND deleted_at IS NULL AND (done = 0 OR (done = 1 AND due_day_key >= ?)) ORDER BY due_day_key, done, created_at', [userId, today]);
+  return rows.map((r) => ({ ...r, carried: r.due_day_key < today && r.done === 0 }));
+}
+
+/** Groups to-dos by day for the Plan tab; overdue ones go under today. */
+export function groupTodosByDay(rows: TodoRow[], today: string): { day: string; rows: TodoRow[] }[] {
+  const map = new Map<string, TodoRow[]>();
+  for (const r of rows) {
+    const day = r.due_day_key < today ? today : r.due_day_key;
+    map.set(day, [...(map.get(day) ?? []), r]);
+  }
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, list]) => ({ day, rows: list }));
+}
+
+export function listTodosForDay(db: Db, userId: string, key: string): Promise<Todo[]> {
+  return db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND due_day_key = ? AND deleted_at IS NULL ORDER BY done, created_at', [userId, key]);
+}
+
+/** Most used first, then most recent. Up to 8 chips. */
+export function listPresets(db: Db, userId: string, kind: PresetKind, meal: Meal | null = null): Promise<Preset[]> {
+  return db.all<Preset>('SELECT * FROM presets WHERE user_id = ? AND kind = ? AND deleted_at IS NULL AND (? IS NULL OR meal = ?) ORDER BY use_count DESC, last_used_at DESC LIMIT 8', [userId, kind, meal, meal]);
+}
+
+export const removePreset = (db: Db, userId: string, id: string, now?: Date) => setEntryDeleted(db, userId, 'presets', id, true, now);

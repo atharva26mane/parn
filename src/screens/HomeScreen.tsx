@@ -29,7 +29,22 @@ type Props = {
   onLogged?: (result: LoggedResult) => void;
 };
 
-const EMPTY_PLAN: Plan = { state: 'beforeWake', dayKey: '', consumedMl: 0, goalMl: DEFAULT_GOAL_ML, wakeAt: null, cutoffAt: null, slots: [], nextSip: null };
+const EMPTY_PLAN: Plan = {
+  state: 'beforeWake',
+  dayKey: '',
+  consumedMl: 0,
+  goalMl: DEFAULT_GOAL_ML,
+  wakeAt: null,
+  cutoffAt: null,
+  slots: [],
+  nextSip: null,
+  baseGoalMl: DEFAULT_GOAL_ML,
+  goalPct: 0,
+  signalMl: 0,
+  signalKinds: [],
+  signalLimited: false,
+  slowUntil: null,
+};
 
 export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged }: Props) {
   const { t } = useTranslation();

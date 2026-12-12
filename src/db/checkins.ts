@@ -1,15 +1,17 @@
 import { enqueue } from './queue';
-import type { Breakfast, CheckIn, Db } from './types';
+import type { Breakfast, CheckIn, Db, NightWater } from './types';
 
-export type Answers = { sleep_quality: number | null; night_wakeups: number | null; breakfast: Breakfast | null; energy: number | null };
+export type Answers = { sleep_quality: number | null; night_wakeups: number | null; breakfast: Breakfast | null; energy: number | null; night_water: NightWater | null };
 export type AnswerChange = Partial<Answers>;
 
 export const BREAKFAST_VALUES: readonly Breakfast[] = ['yes', 'not_yet', 'skipping'];
+export const NIGHT_WATER_VALUES: readonly NightWater[] = ['none', 'sips', 'glass', 'more'];
 
 function validate(c: AnswerChange): void {
   const inRange = (v: number | null | undefined, max: number) => v == null || (Number.isInteger(v) && v >= 0 && v <= max);
   if (!inRange(c.sleep_quality, 10) || !inRange(c.energy, 10) || !inRange(c.night_wakeups, 4)) throw new RangeError('invalid answer');
   if (c.breakfast != null && !BREAKFAST_VALUES.includes(c.breakfast)) throw new RangeError('invalid answer');
+  if (c.night_water != null && !NIGHT_WATER_VALUES.includes(c.night_water)) throw new RangeError('invalid answer');
 }
 
 export function getCheckIn(db: Db, userId: string, dayKey: string): Promise<CheckIn | null> {
@@ -42,6 +44,7 @@ async function write(
       night_wakeups: current?.night_wakeups ?? null,
       breakfast: current?.breakfast ?? null,
       energy: current?.energy ?? null,
+      night_water: current?.night_water ?? null,
       ...change,
       status: nextStatus(current),
       created_at: current?.created_at ?? stamp,
@@ -49,12 +52,12 @@ async function write(
       deleted_at: null,
     };
     await tx.run(
-      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, status, created_at, updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+      `INSERT INTO check_ins (user_id, day_key, sleep_quality, night_wakeups, breakfast, energy, night_water, status, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
        ON CONFLICT(user_id, day_key) DO UPDATE SET sleep_quality = excluded.sleep_quality, night_wakeups = excluded.night_wakeups,
-         breakfast = excluded.breakfast, energy = excluded.energy, status = excluded.status,
+         breakfast = excluded.breakfast, energy = excluded.energy, night_water = excluded.night_water, status = excluded.status,
          updated_at = excluded.updated_at, deleted_at = NULL`,
-      [userId, dayKey, next.sleep_quality, next.night_wakeups, next.breakfast, next.energy, next.status, next.created_at, stamp],
+      [userId, dayKey, next.sleep_quality, next.night_wakeups, next.breakfast, next.energy, next.night_water, next.status, next.created_at, stamp],
     );
     await enqueue(tx, userId, current ? 'update' : 'insert', 'check_ins', dayKey, next, now);
     return next;

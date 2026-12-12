@@ -59,4 +59,10 @@ describe('check-in storage', () => {
     await saveAnswer(db, U, DAY, { energy: 4 }, T(0));
     expect(await getCheckIn(db, 'user-b', DAY)).toBeNull();
   });
+
+  it('stores water at night and rejects unknown values', async () => {
+    await saveAnswer(db, U, DAY, { night_water: 'sips' }, T(0));
+    expect((await getCheckIn(db, U, DAY))?.night_water).toBe('sips');
+    await expect(saveAnswer(db, U, DAY, { night_water: 'bucket' as never }, T(1))).rejects.toThrow(RangeError);
+  });
 });

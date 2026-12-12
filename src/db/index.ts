@@ -8,3 +8,4 @@ export * from './checkins';
 export * from './onboarding';
 export * from './queue';
 export * from './types';
+export * from './dailyLogs';
