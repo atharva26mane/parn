@@ -1,7 +1,7 @@
 // Where the PIN lock lives on the phone: the salted hash and the wrong-try count, in Android's
 // encrypted storage, one entry per account. Never synced. The rules are in src/logic/pinLock.ts.
 import * as Crypto from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './secureStore';
 import { afterRight, afterWrong, makeRecord, matchesRecord, readLockout, remainingMs, TRIES_PER_ROUND, type Digest } from '../logic/pinLock';
 
 const safe = (userId: string) => userId.replace(/[^A-Za-z0-9_.-]/g, '_');

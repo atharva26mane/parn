@@ -1,0 +1,46 @@
+// Screenshot data only (web build, scripts/screens.mjs). A believable day for a made-up person.
+import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
+import { addActivity, addFood, addNote, addReminder, addSupplement, addTodo } from '../db/dailyLogs';
+import { addFeel, saveSleepRecord } from '../db/wellbeing';
+import { dayKey } from '../lib/day';
+
+export const SHOT_USER = 'shots-user';
+
+const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
+
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean }): Promise<void> {
+  const db = await getDb();
+  const u = SHOT_USER;
+  const now = new Date();
+  await setSetting(db, `themeName:${u}`, opts.theme);
+  await setSetting(db, `theme:${u}`, opts.mode);
+  await setSetting(db, `language:${u}`, 'en');
+  if (!opts.onboarded) return;
+  await saveProfile(db, u, { name: 'Asha', wake_time: '07:00', sleep_time: '23:00', daily_goal_ml: 2500 }, at(now, 30, 9));
+  await completeOnboarding(db, u);
+  // Today
+  for (const [h, m, ml] of [[7, 20, 250], [9, 0, 200], [10, 30, 300], [12, 15, 250], [13, 0, 150]] as const) {
+    await addLog(db, u, { drinkType: 'water', amountMl: ml, loggedAt: at(now, 0, h, m) }, now);
+  }
+  await addLog(db, u, { drinkType: 'chai', amountMl: 120, loggedAt: at(now, 0, 8, 10) }, now);
+  await addFood(db, u, { meal: 'breakfast', text: 'Poha and a banana', fullness: 3, loggedAt: at(now, 0, 8, 30) }, now);
+  await addFood(db, u, { meal: 'lunch', text: 'Dal, rice and salad', fullness: 4, loggedAt: at(now, 0, 13, 10) }, now);
+  await addSupplement(db, u, { name: 'Vitamin D', dose: '1 tablet', loggedAt: at(now, 0, 9, 5) }, now);
+  await addActivity(db, u, { kind: 'walk', minutes: 25, loggedAt: at(now, 0, 7, 40) }, now);
+  await addNote(db, u, { text: 'Felt fresh after the walk.', loggedAt: at(now, 0, 8, 0) }, now);
+  await addTodo(db, u, { title: 'Refill the water bottle', due: 'today' }, now);
+  await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
+  await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
+  await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
+  // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
+  if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
+  await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
+  // The last two weeks, so History has a month to show
+  for (let d = 1; d <= 14; d++) {
+    const total = [2600, 2200, 1800, 2500, 2700, 1500, 2400, 2550, 2100, 2650, 1900, 2500, 2300, 2800][d - 1];
+    const parts = 6;
+    for (let i = 0; i < parts; i++) await addLog(db, u, { drinkType: 'water', amountMl: Math.round(total / parts / 10) * 10, loggedAt: at(now, d, 8 + i * 2, 15) }, now);
+    if (d % 2 === 0) await addFood(db, u, { meal: 'dinner', text: 'Roti and sabzi', fullness: 3, loggedAt: at(now, d, 20, 0) }, now);
+    if (d % 3 === 0) await addActivity(db, u, { kind: 'gym', minutes: 45, loggedAt: at(now, d, 18, 30) }, now);
+  }
+}
