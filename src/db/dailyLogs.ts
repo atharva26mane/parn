@@ -264,3 +264,61 @@ export function listPresets(db: Db, userId: string, kind: PresetKind, meal: Meal
 }
 
 export const removePreset = (db: Db, userId: string, id: string, now?: Date) => setEntryDeleted(db, userId, 'presets', id, true, now);
+
+type Timed = 'food_logs' | 'supplement_logs' | 'activity_logs' | 'notes';
+
+/** Moves a food, medicine, activity or note entry to another time (and so maybe another day). Same 30-day window. */
+export async function moveEntry(db: Db, userId: string, table: Timed, id: string, at: Date, now: Date = new Date()): Promise<void> {
+  if (Number.isNaN(at.getTime()) || at.getTime() > now.getTime() + 60_000) throw new DailyLogError('invalid');
+  if (now.getTime() - at.getTime() > 30 * 24 * 60 * 60 * 1000) throw new DailyLogError('invalid');
+  await db.transaction(async (tx) => {
+    const cur = await tx.first<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ? AND user_id = ? AND deleted_at IS NULL`, [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const stamp = now.toISOString();
+    const set = { logged_at: at.toISOString(), day_key: dayKey(at), updated_at: stamp };
+    await tx.run(`UPDATE ${table} SET logged_at = ?, day_key = ?, updated_at = ? WHERE id = ? AND user_id = ?`, [set.logged_at, set.day_key, stamp, id, userId]);
+    await enqueue(tx, userId, 'update', table, id, toRemote({ ...cur, ...set }), now);
+  });
+}
+
+/** Changes a to-do's words or when it is due. */
+export async function editTodo(db: Db, userId: string, id: string, changes: { title?: string; due?: TodoDue }, now: Date = new Date()): Promise<Todo> {
+  if (changes.due !== undefined && !TODO_DUES.includes(changes.due)) throw new DailyLogError('invalid');
+  const title = changes.title !== undefined ? (cleanText(changes.title, LIMITS.todo) as string) : undefined;
+  return db.transaction(async (tx) => {
+    const cur = await tx.first<Todo>('SELECT * FROM todos WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const stamp = now.toISOString();
+    const due = changes.due ?? cur.due;
+    const next: Todo = { ...cur, title: title ?? cur.title, due, due_day_key: changes.due ? dueDayKey(changes.due, now) : cur.due_day_key, updated_at: stamp };
+    await tx.run('UPDATE todos SET title = ?, due = ?, due_day_key = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, next.due, next.due_day_key, stamp, id, userId]);
+    await enqueue(tx, userId, 'update', 'todos', id, toRemote(next), now);
+    return next;
+  });
+}
+
+/** Changes a reminder's name, time or repeat. A one-time reminder gets its day worked out again. */
+export async function editReminder(db: Db, userId: string, id: string, changes: { title?: string; time?: string; repeat?: ReminderRepeat }, now: Date = new Date()): Promise<CustomReminder> {
+  if (changes.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(changes.time)) throw new DailyLogError('invalid');
+  if (changes.repeat !== undefined && !['once', 'daily'].includes(changes.repeat)) throw new DailyLogError('invalid');
+  const title = changes.title !== undefined ? (cleanText(changes.title, LIMITS.todo) as string) : undefined;
+  return db.transaction(async (tx) => {
+    const cur = await tx.first<CustomReminder>('SELECT * FROM reminders WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const stamp = now.toISOString();
+    const time = changes.time ?? cur.time;
+    const repeat = changes.repeat ?? cur.repeat;
+    let onceDay: string | null = null;
+    if (repeat === 'once') {
+      const [h, m] = time.split(':').map(Number);
+      const at = new Date(now);
+      at.setHours(h, m, 0, 0);
+      if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+      onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+    }
+    const next: CustomReminder = { ...cur, title: title ?? cur.title, time, repeat, once_day_key: onceDay, updated_at: stamp };
+    await tx.run('UPDATE reminders SET title = ?, time = ?, repeat = ?, once_day_key = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, time, repeat, onceDay, stamp, id, userId]);
+    await enqueue(tx, userId, 'update', 'reminders', id, toRemote(next), now);
+    return next;
+  });
+}
