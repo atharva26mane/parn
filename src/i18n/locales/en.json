@@ -25,7 +25,124 @@
     "syncError": "Sync problem: {{message}}. Your logs are safe on this phone.",
     "restoreFailed": "Could not load your saved data. Check your internet and sync again.",
     "savedItems": "Logs on this phone: {{count}}",
-    "pending": "Waiting to sync: {{count}}"
+    "pending": "Waiting to sync: {{count}}",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}",
+      "night": "Good night, {{name}}"
+    },
+    "lineLabel": "For today",
+    "nextUp": "Next up",
+    "laterToday": "Later today",
+    "allSet": "All set for now",
+    "allSetText": "Nothing is due right now. Tap + to log something.",
+    "dueNow": "Due now",
+    "anyTime": "Any time",
+    "until": {
+      "now": "now",
+      "min": "in {{m}} min",
+      "hours": "in {{h}} h",
+      "hoursMin": "in {{h}} h {{m}} min"
+    },
+    "kind": {
+      "water": "Water plan",
+      "todo": "To-do",
+      "reminder": "Reminder"
+    },
+    "kindShort": {
+      "water": "Water",
+      "todo": "To-do",
+      "reminder": "Reminder"
+    },
+    "drink": "Drink {{ml}} ml",
+    "logMl": "Log {{ml}} ml",
+    "waterPlan": "Water plan",
+    "markDone": "Mark done",
+    "markDoneHint": "Marks {{title}} as done",
+    "markOpenHint": "Marks {{title}} as not done",
+    "done": "Done",
+    "undo": "Undo",
+    "more_one": "See the whole day, 1 more",
+    "more_other": "See the whole day, {{count}} more",
+    "late": {
+      "earlierDay": "Still open from an earlier day",
+      "wasDue": "Was due at {{time}}"
+    },
+    "waterToday": "Water today",
+    "ml": "ml",
+    "toGo": "{{ml}} ml to go",
+    "goalMet": "Goal reached today. Well done.",
+    "ringLabel": "{{pct}} percent of today's goal",
+    "todos": "To-dos",
+    "todoAdd": "New to-do",
+    "todoAddButton": "Add",
+    "todoPlaceholder": "Like: call the plumber",
+    "todoEmpty": "Nothing on your list. Add one below.",
+    "todoEmptyError": "Type a to-do first.",
+    "todoDone": "Done: {{title}}",
+    "todoDeleted": "To-do deleted.",
+    "todoAddedFor": {
+      "today": "Added for today.",
+      "tomorrow": "Added for tomorrow.",
+      "week": "Added for this week."
+    },
+    "due": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week"
+    },
+    "checkin": {
+      "title": {
+        "wake": "Good morning",
+        "breakfast": "Breakfast time",
+        "lunch": "Lunch time",
+        "dinner": "Dinner time",
+        "sleep": "Winding down"
+      },
+      "text": {
+        "wake": "Start the day with a quick check of how you slept.",
+        "breakfast": "Had breakfast? Log it so your water plan fits.",
+        "lunch": "Had lunch? Log it so your water plan fits.",
+        "dinner": "Had dinner? Log it so your water plan fits.",
+        "sleep": "How did today feel?"
+      },
+      "start": "Start",
+      "notToday": "Not today",
+      "skip": "Skip",
+      "logMeal": "Log {{meal}}",
+      "feel": "How I feel",
+      "dayNote": "Today felt {{mood}}.",
+      "saved": "Saved for today."
+    },
+    "mood": {
+      "low": "Low",
+      "meh": "Meh",
+      "okay": "Okay",
+      "good": "Good",
+      "great": "Great"
+    },
+    "meal": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snack"
+    },
+    "activity": {
+      "walk": "Walk",
+      "run": "Run",
+      "gym": "Gym",
+      "other": "Other"
+    },
+    "logged": {
+      "title": "Logged today",
+      "empty": "Nothing logged yet today.",
+      "water": "Water, {{ml}} ml",
+      "food": "{{meal}}: {{text}}",
+      "medDose": "{{name}}, {{dose}}",
+      "activity": "{{kind}}, {{minutes}} min",
+      "deleted": "Deleted."
+    }
   },
   "tabs": {
     "home": "Home",
@@ -34,9 +151,156 @@
   },
   "add": {
     "open": "Add",
-    "title": "Add",
+    "title": "Add to today",
     "placeholder": "Logging will be available here soon.",
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "save": "Save",
+    "askPlaceholder": "Tell me what you had or did",
+    "notSureHint": "Try simpler words, or pick a tile below.",
+    "notSure": {
+      "empty": "Type something first.",
+      "long": "That's a lot at once. Try one or two things.",
+      "question": "That looks like a question. Questions come with the AI step; for now, log what you had or did.",
+      "feeling": "To log how you feel, use How I feel below.",
+      "command": "Changing settings from here comes later. For now, log what you had or did.",
+      "otherDay": "This logs today only. Older days can be edited in History.",
+      "timeUnclear": "I couldn't tell the time. Try like 'at 13:30'.",
+      "compound": "Try one thing at a time.",
+      "reminderNoTime": "When should I remind you? Add a time, like 'at 9 pm'.",
+      "reminderNoName": "What should the reminder say?",
+      "todoNoName": "What is the to-do?",
+      "negation": "That says you didn't, so there is nothing to log.",
+      "manyCategories": "That fits more than one kind. Pick a tile below.",
+      "noKeyword": "I'm not sure what to log. Pick a tile below.",
+      "water": "I couldn't tell how much water. Try '2 glasses' or '300 ml'.",
+      "weight": "Weight logging comes later. You can save it as a note."
+    },
+    "confirm": {
+      "title": "Add these?",
+      "addOne": "Add",
+      "addAll_one": "Add 1",
+      "addAll_other": "Add all {{count}}",
+      "cancel": "Cancel",
+      "at": "At {{time}}",
+      "now": "Now",
+      "water": "Water, {{ml}} ml",
+      "activity": "{{kind}}, {{minutes}} min",
+      "reminder": {
+        "once": "Today at {{time}}",
+        "daily": "Every day at {{time}}"
+      }
+    },
+    "saved": {
+      "one": "Added: {{what}}",
+      "many_one": "Added 1 item",
+      "many_other": "Added {{count}} items"
+    },
+    "suggest": {
+      "glass": "2 glasses of water",
+      "lunch": "Dal rice for lunch",
+      "walk": "Walked 20 min",
+      "remind": "Remind me at 9 pm to take my vitamins"
+    },
+    "byCategory": "Log by kind",
+    "tiles": {
+      "water": "Water",
+      "food": "Food",
+      "meds": "Medicine",
+      "activity": "Walk",
+      "sleep": "Sleep",
+      "signal": "How I feel",
+      "note": "Note",
+      "todo": "To-do"
+    },
+    "form": {
+      "required": "Please fill this in."
+    },
+    "water": {
+      "quick": "Quick add",
+      "quickChip": "{{name}}, {{ml}} ml"
+    },
+    "food": {
+      "meal": "Meal",
+      "what": "What did you have?",
+      "placeholder": "Like: 2 roti and dal"
+    },
+    "meds": {
+      "name": "Medicine or supplement",
+      "placeholder": "Like: vitamin D",
+      "dose": "Dose (optional)",
+      "dosePlaceholder": "Like: 1 tablet"
+    },
+    "activity": {
+      "kind": "Kind",
+      "minutes": "How long",
+      "minutesValue": "{{minutes}} min"
+    },
+    "sleep": {
+      "hours": "Hours slept",
+      "hoursValue": "{{hours}} h",
+      "note": "Slept {{hours}} h.",
+      "woke": "Woke up feeling {{mood}}."
+    },
+    "note": {
+      "label": "Note",
+      "placeholder": "Anything you want to remember about today"
+    },
+    "todo": {
+      "when": "When"
+    },
+    "signal": {
+      "body": "Body",
+      "mind": "Mind",
+      "urine": "Urine colour",
+      "urineHelp": "1 is clear, 8 is dark brown.",
+      "mood": "Mood",
+      "note": "Anything else (optional)",
+      "level": {
+        "no": "No",
+        "some": "A little",
+        "lot": "A lot",
+        "yes": "Yes"
+      },
+      "rows": {
+        "thirst": "Thirst",
+        "headache": "Headache",
+        "tired": "Tired",
+        "weak": "Weak",
+        "lips": "Dry lips",
+        "sweat": "Sweating",
+        "dizzy": "Dizzy",
+        "cramps": "Cramps",
+        "stress": "Stress",
+        "sweet": "Sweet craving",
+        "salty": "Salty craving",
+        "hunger": "Hunger"
+      },
+      "tipsTitle": "Quick tips",
+      "tips": {
+        "urineClear": "Clear urine means you are drinking enough. No need to drink extra right now.",
+        "urineBrown": "Very dark urine can mean something more than thirst. If it stays this way, talk to a doctor.",
+        "urineDark": "Dark urine usually means you need more water. Have a glass now.",
+        "drinkNow": "Sounds like you are thirsty. Have a glass of water now.",
+        "headache": "A glass of water and a short break can help a headache.",
+        "headacheStrong": "Rest and drink some water. If a strong headache does not ease, talk to a doctor.",
+        "dizzy": "Sit down for a moment and sip some water. If it keeps happening, talk to a doctor.",
+        "tired": "Feeling tired can come from too little water or sleep. Try a glass of water and a short walk.",
+        "sweat": "You are sweating a lot. Drink a little more than usual today.",
+        "cramps": "Cramps can come with too little water or salt. Sip water through the day.",
+        "sweet": "A sweet craving is sometimes thirst. Try a glass of water first.",
+        "salty": "A salty craving can come after sweating. Water with a pinch of salt or a lime drink can help.",
+        "hunger": "Very hungry? Have a proper meal rather than snacks.",
+        "stress": "Take three slow breaths. A short walk can help too.",
+        "lowMood": "Sorry you are feeling low. A short walk or a chat with someone close can help.",
+        "allFine": "All looks fine. Keep going as you are."
+      },
+      "notMedical": "These are simple tips, not medical advice.",
+      "save": "Save how I feel",
+      "notePrefix": "How I feel:",
+      "urineNote": "Urine shade {{shade}} of 8.",
+      "moodNote": "Mood {{mood}}."
+    }
   },
   "history": {
     "title": "History",
@@ -577,5 +841,73 @@
     "stepsLeft": "3,580 to go",
     "heroPct": "50%",
     "meds": "Medicine"
+  },
+  "welcome": {
+    "lines": [
+      "A new day. Start with one small thing.",
+      "Good morning. A glass of water is a good first step.",
+      "Today is yours. Take it one hour at a time.",
+      "Small steps count. They add up.",
+      "Be kind to yourself today.",
+      "You don't have to do it all. Just the next thing.",
+      "A fresh start, right here.",
+      "Drink some water, then decide what comes next.",
+      "Slow mornings are fine too.",
+      "One good meal, some water, a short walk. That's a good day.",
+      "You showed up. That matters.",
+      "Take a deep breath. Then begin.",
+      "Today, aim for steady, not perfect.",
+      "Your body works hard for you. Look after it today.",
+      "A little care now saves a lot later.",
+      "Start where you are. Use what you have.",
+      "Every sip counts.",
+      "Make today a little easier for tomorrow.",
+      "Rest is part of the plan, not a break from it.",
+      "It's okay to go slowly. Just keep going.",
+      "Good habits are built on ordinary days like this one.",
+      "Notice one thing you're grateful for this morning.",
+      "Let the day be simple.",
+      "Done is better than perfect.",
+      "Keep a glass of water close by today.",
+      "You've handled hard days before. You can handle this one.",
+      "Small wins still count as wins.",
+      "Fill your cup first, then help others.",
+      "Stretch for a minute. Your back will thank you.",
+      "A calm start makes a calmer day.",
+      "Today is a good day to look after yourself.",
+      "Eat something real. Your energy depends on it.",
+      "Nothing to prove today. Just do your best.",
+      "Light, water and a little movement. A good start.",
+      "One thing at a time. That's enough.",
+      "Your future self will be glad you started.",
+      "Keep it easy. Keep it steady.",
+      "Walk a little more than yesterday.",
+      "Tiny changes, done daily, make big ones.",
+      "The hardest part is starting. You're already here.",
+      "Let today be a little lighter.",
+      "You're doing better than you think.",
+      "Remember to pause and breathe today.",
+      "Water first, worries later.",
+      "Make space for something you enjoy today.",
+      "Progress, not pressure.",
+      "Look after the basics, and the rest gets easier.",
+      "A short walk can clear the head.",
+      "Good morning. Be gentle with the first hour.",
+      "Today counts, even the quiet parts.",
+      "Fuel up. You've got things to do.",
+      "Take care of your body. It's the only place you have to live.",
+      "Choose one thing to finish today.",
+      "Sleep, water, food, movement. Check in with each today.",
+      "Small and steady wins the day.",
+      "A smile costs nothing. Try one this morning.",
+      "Start light. Build up as the day goes.",
+      "It's a new page. Write something good on it.",
+      "Drink, breathe, begin.",
+      "Let go of yesterday. Today is new.",
+      "Every good day starts with looking after yourself.",
+      "Keep going. You're on the right track.",
+      "A little effort today, a better tomorrow.",
+      "Good morning. You've got this."
+    ]
   }
 }
