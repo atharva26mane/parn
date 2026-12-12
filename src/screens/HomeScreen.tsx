@@ -1,24 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canEdit, dayTotal, getDailyGoal, getDb, getWaterUnits, listLogsForDay, type WaterLog } from '../db';
-import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
-import { supabaseRemote } from '../sync/supabaseRemote';
+import { getDb, setTodoDone, type WaterLog } from '../db';
 import { SyncDot } from '../components/SyncDot';
-import { WaterCard } from '../components/WaterCard';
-import { NextSipCard } from '../components/NextSipCard';
-import { LogRow } from '../components/LogRow';
 import { EditLogSheet } from '../components/EditLogSheet';
+import { DayDetailSheet } from '../components/DayDetailSheet';
+import { Alert, Chip, HeroCard, Icons, KitText, PageHeader, WeekStrip, useToast } from '../components/kit';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
-import { onWaterChanged } from '../lib/waterEvents';
-import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
-import { loadPlan } from '../lib/planData';
+import { emitDayChanged } from '../lib/dayEvents';
 import { logWater, type LoggedResult } from '../lib/waterActions';
-import { reportSyncError } from '../lib/syncReport';
-import { planAt, type Plan, type ReasonCode } from '../plan';
+import { weekStrip } from '../logic/weekStrip';
+import { slotNow } from '../logic/checkinSlots';
+import { planAt } from '../plan';
+import { homeModel, greetingKey } from '../home/model';
+import { useHomeData } from '../home/useHomeData';
+import { LaterCard, LateTodos, NextUpCard } from '../home/NextUp';
+import { TodosCard } from '../home/TodosCard';
+import { CheckInCard, type AddTarget } from '../home/CheckInCard';
+import { LoggedCard, loggedRows } from '../home/LoggedCard';
+
+export type { AddTarget };
 
 type Props = {
   name: string;
@@ -27,122 +30,96 @@ type Props = {
   recoveryWaiting?: boolean;
   recoveryNotice?: boolean;
   onLogged?: (result: LoggedResult) => void;
+  /** Opens the + sheet, on a panel when given (for example Food for lunch). */
+  onAdd?: (target?: AddTarget | { panel: 'water' }) => void;
+  onStartMorning?: () => void;
 };
 
-const EMPTY_PLAN: Plan = {
-  state: 'beforeWake',
-  dayKey: '',
-  consumedMl: 0,
-  goalMl: DEFAULT_GOAL_ML,
-  wakeAt: null,
-  cutoffAt: null,
-  slots: [],
-  nextSip: null,
-  baseGoalMl: DEFAULT_GOAL_ML,
-  goalPct: 0,
-  signalMl: 0,
-  signalKinds: [],
-  signalLimited: false,
-  slowUntil: null,
-};
-
-export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged }: Props) {
-  const { t } = useTranslation();
+export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning }: Props) {
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const todayKey = useTodayKey();
-  const [total, setTotal] = useState(0);
-  const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
-  const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
-  const [logs, setLogs] = useState<WaterLog[]>([]);
-  const [status, setStatus] = useState<SyncStatus>({ pending: 0, lastSyncAt: null });
+  const toast = useToast();
+  const today = useTodayKey();
+  const lines = t('welcome.lines', { returnObjects: true }) as unknown;
+  const lineCount = Array.isArray(lines) ? lines.length : 0;
+  const { data, now } = useHomeData(userId, today, lineCount);
   const [editing, setEditing] = useState<WaterLog | null>(null);
-  const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
-  const [reason, setReason] = useState<ReasonCode>('onSchedule');
-  // Recomputes the plan as time passes (no database read).
-  const [now, setNow] = useState(() => new Date());
+  const [day, setDay] = useState<string | null>(null);
+  const [wholeDay, setWholeDay] = useState(false);
 
-  const load = useCallback(async () => {
-    const db = await getDb();
-    const current = new Date();
-    const [sum, g, u, rows, st, bundle] = await Promise.all([
-      dayTotal(db, userId, todayKey),
-      getDailyGoal(db, userId),
-      getWaterUnits(db, userId),
-      listLogsForDay(db, userId, todayKey),
-      getSyncStatus(db, userId),
-      loadPlan(db, userId, current, todayKey),
-    ]);
-    setTotal(sum);
-    setGoal(g);
-    setUnits(u);
-    setLogs([...rows].reverse());
-    setStatus(st);
-    setPlan(bundle.plan);
-    setReason(bundle.reason);
-    setNow(current);
-  }, [userId, todayKey]);
+  // The plan is built at the last load; planAt only moves the time forward.
+  const plan = data.plan && data.plan.dayKey === today ? planAt(data.plan, now) : data.plan;
+  const model = useMemo(() => homeModel({ now, today, plan, todos: data.todos, reminders: data.reminders, all: wholeDay }), [now, today, plan, data.todos, data.reminders, wholeDay]);
+  const week = useMemo(() => weekStrip(today, data.week, data.goal), [today, data.week, data.goal]);
+  const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, data.slots);
+  // A meal check-in is not needed once that meal is logged.
+  const showSlot = slot && !(slot !== 'wake' && slot !== 'sleep' && data.food.some((f) => f.meal === slot));
+  const rows = useMemo(() => loggedRows(t, data), [t, data]);
 
-  const sync = useCallback(async () => {
-    const db = await getDb();
-    const result = await syncNow(db, supabaseRemote, userId);
-    if (!result.ok) reportSyncError(result.error);
-    await load();
-  }, [load, userId]);
-
-  // Refresh when the day changes or Home comes back into view. Any water change also triggers a sync.
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
-  useEffect(() => onWaterChanged(() => void sync()), [sync]);
-  useEffect(() => { void Promise.resolve().then(sync); }, [sync]);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const onLog = useCallback(async (ml: number) => {
+  const log = useCallback(async (ml: number) => {
     const result = await logWater(userId, ml);
     onLogged?.(result);
   }, [onLogged, userId]);
 
-  // The plan is built from the last load; planAt only moves the time forward.
-  const shownPlan = plan.dayKey === todayKey ? planAt(plan, now) : plan;
+  const done = useCallback(async (id: string) => {
+    const db = await getDb();
+    const row = data.todos.find((x) => x.id === id);
+    await setTodoDone(db, userId, id, true);
+    emitDayChanged();
+    toast({ message: t('home.todoDone', { title: row?.title ?? '' }), kind: 'success', actionLabel: t('home.undo'), onAction: () => void setTodoDone(db, userId, id, false).then(emitDayChanged) });
+  }, [data.todos, toast, t, userId]);
+
+  const left = Math.max(0, data.goal - data.total);
+  const pct = data.goal > 0 ? Math.min(1, data.total / data.goal) : 0;
+  const amounts = [...new Set([data.units.cup, data.units.glass, 500])].sort((a, b) => a - b);
+  const line = Array.isArray(lines) ? String(lines[data.line] ?? '') : '';
+  const dateText = now.toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading'), flex: 1 }}>
-          {t('home.hello', { name })}
-        </Text>
-        <SyncDot status={status} />
-      </View>
-      {restoreFailed ? <Text style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('home.restoreFailed')}</Text> : null}
-      {recoveryWaiting ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('recovery.waiting')}</Text> : null}
-      {recoveryNotice ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('recovery.notice')}</Text> : null}
-
-      <WaterCard total={total} goal={goal} glassMl={units.glass} />
-
-      <NextSipCard plan={shownPlan} reason={reason} onLog={(ml) => void onLog(ml)} />
-
-      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>
-        {t('water.todayLogs')}
-      </Text>
-      {logs.length === 0 ? (
-        <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('water.noLogsToday')}</Text>
-      ) : (
-        <View style={styles.list}>
-          {logs.map((log) => (
-            <LogRow key={log.id} log={log} editable={canEdit(log)} onPress={setEditing} />
-          ))}
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]}>
+      <PageHeader title={t(`home.greeting.${greetingKey(now)}`, { name })} subtitle={dateText} right={<SyncDot status={data.status} />} />
+      {line ? (
+        <View style={styles.line}>
+          <KitText size="caption" role="bodyBold" tone="text2">{t('home.lineLabel')}</KitText>
+          <KitText size="subhead" role="bodyMedium">{line}</KitText>
         </View>
-      )}
+      ) : null}
+      {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
+      {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
+      {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
 
-      <EditLogSheet log={editing} userId={userId} onClose={() => setEditing(null)} onChanged={() => void load()} />
+      <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} />
+      <LateTodos model={model} now={now} onDone={(id) => void done(id)} />
+      <NextUpCard model={model} now={now} onLog={(ml) => void log(ml)} onDone={(id) => void done(id)} onOpenWater={() => onAdd?.({ panel: 'water' })} />
+
+      <HeroCard
+        label={t('home.waterToday')}
+        value={data.total.toLocaleString(i18n.language)}
+        unit={t('home.ml')}
+        caption={left > 0 ? t('home.toGo', { ml: left.toLocaleString(i18n.language) }) : t('home.goalMet')}
+        pct={pct}
+        ringColor="water"
+        ringLabel={t('home.ringLabel', { pct: Math.round(pct * 100) })}
+        ringText={`${Math.round(pct * 100)}%`}
+      >
+        {amounts.map((ml) => (
+          <Chip key={ml} variant="amount" icon={Icons.Plus} label={String(ml)} onPress={() => void log(ml)} testID={`home-add-${ml}`} />
+        ))}
+      </HeroCard>
+
+      {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onStartMorning={() => onStartMorning?.()} onAdd={(target) => onAdd?.(target)} /> : null}
+      <LaterCard model={model} now={now} onDone={(id) => void done(id)} onSeeDay={() => setWholeDay(true)} />
+      <TodosCard userId={userId} todos={data.todos} />
+      <LoggedCard userId={userId} rows={rows} onEditWater={setEditing} />
+
+      <EditLogSheet log={editing} userId={userId} onClose={() => setEditing(null)} onChanged={() => emitDayChanged()} />
+      <DayDetailSheet dayKey={day} userId={userId} goal={data.goal} total={day ? data.week[day] ?? 0 : 0} onClose={() => setDay(null)} onChanged={() => emitDayChanged()} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, gap: 16 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  list: { gap: 8 },
+  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 48, gap: 16 },
+  line: { gap: 4 },
 });

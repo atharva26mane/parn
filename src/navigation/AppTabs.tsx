@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { AddSheet } from '../components/AddSheet';
+import { AddSheet, type AddTarget } from '../add/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
@@ -21,16 +21,10 @@ const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
-function AppTabBar({ state, navigation, userId, onLogged }: BottomTabBarProps & { userId: string; onLogged: (r: LoggedResult) => void }) {
+function AppTabBar({ state, navigation, plusOpen, onPlus }: BottomTabBarProps & { plusOpen: boolean; onPlus: () => void }) {
   const { t } = useTranslation();
-  const [addOpen, setAddOpen] = useState(false);
   const current = state.routes[state.index]?.name as TabKey;
-  return (
-    <>
-      <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={addOpen} onPlus={() => setAddOpen(true)} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
-      <AddSheet visible={addOpen} userId={userId} onClose={() => setAddOpen(false)} onLogged={onLogged} />
-    </>
-  );
+  return <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={plusOpen} onPlus={onPlus} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />;
 }
 type Undo = LoggedResult & { key: number };
 
@@ -50,15 +44,20 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   }, [onLogged, t]);
   useWidgetLink(userId, onLink);
   const closeUndo = useCallback(() => setUndo(null), []);
+  // The + sheet lives here so Home's cards can open it on a panel (for example Food for lunch).
+  const [add, setAdd] = useState<{ open: boolean; target: AddTarget | null }>({ open: false, target: null });
+  const openAdd = useCallback((target?: AddTarget) => setAdd({ open: true, target: target ?? null }), []);
+  const closeAdd = useCallback(() => setAdd((a) => ({ ...a, open: false })), []);
   return (
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
-        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} userId={userId} onLogged={onLogged} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} />}</Tab.Screen>
+        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onStartMorning={gate.show} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} />
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </ToastProvider>
