@@ -15,6 +15,8 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await setSetting(db, `themeName:${u}`, opts.theme);
   await setSetting(db, `theme:${u}`, opts.mode);
   await setSetting(db, `language:${u}`, 'en');
+  // A normal day: the last sync was just now, so Home shows no Waiting label.
+  await setSetting(db, `last_sync_at:${u}`, new Date().toISOString());
   if (!opts.onboarded) return;
   await saveProfile(db, u, { name: 'Asha', wake_time: '07:00', sleep_time: '23:00', daily_goal_ml: 2500 }, at(now, 30, 9));
   await completeOnboarding(db, u);

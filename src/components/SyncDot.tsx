@@ -1,9 +1,38 @@
-import NetInfo from '@react-native-community/netinfo';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { syncNeedsAttention } from '../sync/attention';
 import { type SyncStatus } from '../sync/engine';
-import { useTheme } from '../theme';
-export function SyncDot({ status }: { status: SyncStatus }) { const { t } = useTranslation(); const theme = useTheme(); const [online, setOnline] = useState(true); const [shown, setShown] = useState(false); useEffect(() => NetInfo.addEventListener((s) => setOnline(Boolean(s.isConnected && s.isInternetReachable !== false))), []); // Offline is normal: the amber Waiting dot shows, and the plan keeps working from local data.
-const state = !online || status.pending > 0 ? 'waiting' : 'synced'; const color = state === 'waiting' ? theme.colors.warning : theme.colors.success; const label = t(`sync.${state}`); return <View><Pressable onPress={() => setShown((v) => !v)} accessibilityRole="button" accessibilityLabel={t('sync.status', { status: label })} style={styles.button}><View style={[styles.dot, { backgroundColor: color }]} /><Text style={{ color: theme.colors.text, fontSize: theme.font('caption') }}>{label}</Text></Pressable>{shown ? <Text accessibilityLiveRegion="polite" style={[styles.message, { backgroundColor: theme.colors.surface, color: theme.colors.text, borderColor: theme.colors.border, fontSize: theme.font('caption') }]}>{t('sync.detail', { status: label, count: status.pending, time: status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString() : t('home.never') })}</Text> : null}</View>; }
-const styles = StyleSheet.create({ button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8 }, dot: { width: 12, height: 12, borderRadius: 6 }, message: { position: 'absolute', right: 0, top: 44, width: 230, padding: 12, borderWidth: 1, borderRadius: 10, zIndex: 2 } });
+import { useTheme } from '../theme/core';
+
+/**
+ * Home's Waiting label. It shows only when logs saved on this phone have not reached the account for over 30 minutes
+ * (see syncNeedsAttention). Tapping it explains what is waiting. When everything is fine, nothing shows.
+ */
+export function SyncDot({ status, now }: { status: SyncStatus; now: number }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const [shown, setShown] = useState(false);
+  if (!syncNeedsAttention(status, now)) return null;
+  const label = t('sync.waiting');
+  const time = status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString() : t('home.never');
+  return (
+    <View>
+      <Pressable onPress={() => setShown((v) => !v)} accessibilityRole="button" accessibilityLabel={t('sync.status', { status: label })} style={styles.button} testID="sync-waiting">
+        <View style={[styles.dot, { backgroundColor: theme.colors.warning }]} />
+        <Text style={{ color: theme.colors.text, fontSize: theme.font('caption') }}>{label}</Text>
+      </Pressable>
+      {shown ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { backgroundColor: theme.colors.surface, color: theme.colors.text, borderColor: theme.colors.border, fontSize: theme.font('caption') }]}>
+          {t('sync.explain', { count: status.pending, time })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  message: { position: 'absolute', right: 0, top: 44, width: 240, padding: 12, borderWidth: 1, borderRadius: 12, zIndex: 2 },
+});

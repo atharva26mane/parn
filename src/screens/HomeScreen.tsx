@@ -80,7 +80,7 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]}>
-      <PageHeader title={t(`home.greeting.${greetingKey(now)}`, { name })} subtitle={dateText} right={<SyncDot status={data.status} />} />
+      <PageHeader title={t(`home.greeting.${greetingKey(now)}`, { name })} subtitle={dateText} right={<SyncDot status={data.status} now={now.getTime()} />} />
       {line ? (
         <View style={styles.line}>
           <KitText size="caption" role="bodyBold" tone="text2">{t('home.lineLabel')}</KitText>
