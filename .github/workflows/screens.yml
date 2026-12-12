@@ -1,0 +1,31 @@
+name: Screenshots
+
+# Screenshots of every screen in each theme, light and dark, from the web build (App.web.tsx, scripts/screens.mjs).
+# Uploaded as the artifact parn-screens. Runs on pull requests that change the screenshot setup, and by hand.
+# Free on this public repo's GitHub-hosted runners.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['App.web.tsx', 'src/shots/**', 'scripts/screens.mjs', '.github/workflows/screens.yml']
+  workflow_dispatch:
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export -p web --output-dir web-build
+      # Playwright is only needed here, so it is not a project dependency.
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node scripts/screens.mjs web-build screens-out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parn-screens
+          path: screens-out

@@ -1,0 +1,72 @@
+// Takes screenshots of every screen in each theme, light and dark, from the web build (App.web.tsx).
+// Run in CI by .github/workflows/screens.yml:  npx expo export -p web --output-dir web-build && node scripts/screens.mjs web-build docs/screens
+// Parn is an Android app; the web build exists only for these pictures, so small web-only differences are expected.
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const [root = 'web-build', out = 'docs/screens'] = process.argv.slice(2);
+const THEMES = ['forest', 'volcano', 'himalaya'];
+const MODES = ['light', 'dark'];
+const AFTERNOON = new Date('2026-12-12T13:30:00+05:30');
+const MORNING = new Date('2026-12-12T08:00:00+05:30');
+
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css' };
+const server = http.createServer((req, res) => {
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let f = path.join(root, p);
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'index.html');
+  res.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => server.listen(8765, r));
+
+const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
+// Each shot: a file name, the screen to open, the time of day and what to tap first.
+const SHOTS = [
+  { name: '01-sign-in', screen: 'signin' },
+  { name: '02-setup', screen: 'onboarding' },
+  { name: '03-home', screen: 'app' },
+  { name: '04-add', screen: 'app', tap: tab('plus') },
+  { name: '05-water', screen: 'app', tap: async (page) => page.getByText('Open water', { exact: true }).first().click() },
+  { name: '06-history', screen: 'app', tap: tab('History') },
+  { name: '07-settings', screen: 'app', tap: tab('Settings') },
+  { name: '08-lock', screen: 'lock' },
+  { name: '09-morning-check-in', screen: 'app', time: MORNING },
+];
+
+const browser = await chromium.launch();
+const problems = [];
+for (const theme of THEMES) {
+  for (const mode of MODES) {
+    const dir = path.join(out, `${theme}-${mode}`);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const shot of SHOTS) {
+      const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, timezoneId: 'Asia/Kolkata', locale: 'en-IN', colorScheme: mode, reducedMotion: 'reduce' });
+      const page = await ctx.newPage();
+      await page.clock.install({ time: shot.time ?? AFTERNOON });
+      await page.clock.resume();
+      page.on('pageerror', (e) => problems.push(`${theme}-${mode}/${shot.name}: ${e.message}`));
+      await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // offline: no sign-in, no sync
+      await page.goto(`http://localhost:8765/?screen=${shot.screen}&theme=${theme}&mode=${mode}`);
+      try {
+        await page.getByTestId('shots-ready').waitFor({ timeout: 20000 });
+        await page.waitForTimeout(1500);
+        if (shot.tap) {
+          await shot.tap(page);
+          await page.waitForTimeout(1200);
+        }
+        await page.screenshot({ path: path.join(dir, `${shot.name}.png`) });
+      } catch (e) {
+        problems.push(`${theme}-${mode}/${shot.name}: ${e.message.split('\n')[0]}`);
+        await page.screenshot({ path: path.join(dir, `${shot.name}.png`) }).catch(() => undefined);
+      }
+      await ctx.close();
+    }
+  }
+}
+await browser.close();
+server.close();
+fs.writeFileSync(path.join(out, 'problems.txt'), problems.join('\n') + '\n');
+console.log(problems.length ? problems.join('\n') : 'All screenshots taken.');
