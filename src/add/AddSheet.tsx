@@ -26,6 +26,8 @@ type Props = {
   userId: string;
   onClose: () => void;
   onLogged: (result: LoggedResult) => void;
+  /** Opens the chat, with the words the reader could not read when there are some. */
+  onOpenChat?: (text?: string) => void;
   /** Open straight on one panel, for example Food for lunch from a check-in card. */
   target?: AddTarget | null;
 };
@@ -50,7 +52,7 @@ const SUGGEST_TEXT: Record<(typeof SUGGEST)[number], string> = { glass: '2 glass
  * Daily Log's "Add to today" sheet: an Ask bar on top (read by simple rules now, no AI call), ready-made examples,
  * then a tile for each kind of log. Whatever it saves gets a 5-second undo.
  */
-export function AddSheet({ visible, userId, onClose, onLogged, target }: Props) {
+export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, target }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const { colors } = useTheme();
@@ -59,6 +61,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, target }: Props) 
   const [meal, setMeal] = useState<Meal | undefined>();
   const [ops, setOps] = useState<SaveOp[] | null>(null);
   const [notSure, setNotSure] = useState<string | null>(null);
+  const [asked, setAsked] = useState('');
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
@@ -83,6 +86,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, target }: Props) 
   }, [userId, visible]);
 
   const ask = (text: string) => {
+    setAsked(text);
     const r = localParse(text, { today, units: waterUnits(units) });
     setFailed(false);
     if (r.sure) {
@@ -154,7 +158,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, target }: Props) 
         ) : (
           <>
             <AIInputBar onSend={ask} busy={busy} placeholder={t('add.askPlaceholder')} testID="add-ask" />
-            {notSure ? <Alert tone="accent" title={notSure} text={t('add.notSureHint')} onClose={() => setNotSure(null)} testID="add-not-sure" /> : null}
+            {notSure ? <Alert tone="accent" title={notSure} text={t('add.notSureHint')} onClose={() => setNotSure(null)} actions={onOpenChat ? <Button small variant="secondary" label={t('ai.open')} onPress={() => { onClose(); onOpenChat(asked); }} testID="add-ask-chat" /> : undefined} testID="add-not-sure" /> : null}
             {ops ? (
               <Card title={t('add.confirm.title')} testID="add-confirm">
                 {ops.map((op, i) => {
@@ -182,6 +186,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, target }: Props) 
             {failed ? <Alert tone="warn" title={t('water.saveFailed')} /> : null}
             {!ops ? (
               <View style={styles.chips}>
+                {onOpenChat ? <Chip variant="suggest" icon={Icons.Sparkle} label={t('ai.open')} onPress={() => { onClose(); onOpenChat(); }} testID="add-open-chat" /> : null}
                 {SUGGEST.map((s) => <Chip key={s} variant="suggest" icon={Icons.Sparkle} label={t(`add.suggest.${s}`)} onPress={() => ask(SUGGEST_TEXT[s])} testID={`add-suggest-${s}`} />)}
               </View>
             ) : null}

@@ -18,8 +18,8 @@ jest.mock('../db', () => ({
 }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (onClose = jest.fn()) =>
-  render(<GestureHandlerRootView><MotionProvider enabled={false}><ThemeProvider theme={theme}><ToastProvider><AddSheet visible userId="u1" onClose={onClose} onLogged={jest.fn()} /></ToastProvider></ThemeProvider></MotionProvider></GestureHandlerRootView>);
+const show = (onClose = jest.fn(), onOpenChat?: (text?: string) => void) =>
+  render(<GestureHandlerRootView><MotionProvider enabled={false}><ThemeProvider theme={theme}><ToastProvider><AddSheet visible userId="u1" onClose={onClose} onLogged={jest.fn()} onOpenChat={onOpenChat} /></ToastProvider></ThemeProvider></MotionProvider></GestureHandlerRootView>);
 
 describe('Add to today sheet', () => {
   beforeEach(() => mockSave.mockClear());
@@ -42,6 +42,17 @@ describe('Add to today sheet', () => {
     await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
     expect(await screen.findByText(/looks like a question/)).toBeTruthy();
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it('offers to ask in the chat with the same words', async () => {
+    const onOpenChat = jest.fn();
+    const onClose = jest.fn();
+    await show(onClose, onOpenChat);
+    await fireEvent.changeText(screen.getByTestId('add-ask'), 'what should I eat?');
+    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
+    await fireEvent.press(await screen.findByTestId('add-ask-chat'));
+    expect(onClose).toHaveBeenCalled();
+    expect(onOpenChat).toHaveBeenCalledWith('what should I eat?');
   });
 
   it('opens a tile and saves its form, refusing an empty one', async () => {
