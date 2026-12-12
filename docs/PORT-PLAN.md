@@ -13,7 +13,7 @@ Design v2 (branch `fix/ui-match-refs`) stays untouched as a backup. Its logic, t
 | 4 | Morning welcome | Full screen once each morning, warm line, sleep faces, hours slept, bedtime and wake time; wake time moves today's water plan | **Done**: PR "Morning welcome and sleep records".
 | 5 | Water | Drag-to-pour, quick amounts, bottle with "finish in" steps, the day's plan and body signals | **Done**: PR "Water screen".
 | 6 | AI | Chat with confirm cards and undo, plain errors, rule-based mode when AI is off | **Done**: PR "AI chat".
-| 7 | History | Calendar, search and filters, 30-day edit, best and worst day, badges, weekly summary |
+| 7 | History | Calendar, search and filters, 30-day edit, best and worst day, badges, weekly summary | **Done**: PR "History".
 | 8 | Settings | Theme, PIN lock, reminders, account deletion, "not medical advice" note |
 | 9 | Widgets and notifications | Restyled home widget, reminders that vibrate in silent mode |
 | 10 | Polish | Screenshots of every screen in each theme, light and dark, in `docs/screens/`, and `docs/device-checklist.md` |

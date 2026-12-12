@@ -59,13 +59,14 @@ type CardProps = {
   /** Tap a food, medicine, activity, note or sleep row to change it. */
   onEditRow?: (row: LoggedRow) => void;
   title?: string;
+  subtitle?: string;
   emptyText?: string;
   /** Older than 30 days: rows can be read, not changed. */
   readOnly?: boolean;
   testID?: string;
 };
 
-export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, emptyText, readOnly, testID = 'home-logged' }: CardProps) {
+export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtitle, emptyText, readOnly, testID = 'home-logged' }: CardProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const { colors, radius } = useTheme();
@@ -92,6 +93,7 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, emptyT
 
   return (
     <Card title={title ?? t('home.logged.title')} testID={testID}>
+      {subtitle ? <KitText size="label" tone="text2" tabular>{subtitle}</KitText> : null}
       {rows.length === 0 ? <KitText tone="text2">{emptyText ?? t('home.logged.empty')}</KitText> : null}
       {rows.map((row, i) => {
         const time = formatTime(new Date(row.at));
