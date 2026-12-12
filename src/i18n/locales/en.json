@@ -440,7 +440,9 @@
     "waiting": "Waiting",
     "offline": "Offline",
     "status": "Sync status: {{status}}",
-    "detail": "{{status}}. Waiting to sync: {{count}}. Last sync: {{time}}"
+    "detail": "{{status}}. Waiting to sync: {{count}}. Last sync: {{time}}",
+    "explain_one": "{{count}} change is saved on this phone but has not reached your account yet. It is safe and will send when you are online. Last sync: {{time}}",
+    "explain_other": "{{count}} changes are saved on this phone but have not reached your account yet. They are safe and will send when you are online. Last sync: {{time}}"
   },
   "settings": {
     "title": "Settings",

@@ -38,7 +38,7 @@ export function PinPad({ value, onChange, disabled, shake, paper }: Props) {
         ))}
       </Animated.View>
       <View style={styles.pad}>
-        {KEYS.map((k, i) => k === '' ? <View key={`gap-${i}`} style={styles.key} /> : (
+        {KEYS.map((k, i) => k === '' ? <View key={`gap-${i}`} style={styles.gap} importantForAccessibility="no" /> : (
           <Tappable
             key={k}
             testID={`pin-key-${k}`}
@@ -64,5 +64,7 @@ const styles = StyleSheet.create({
   dot: { width: DOT, height: DOT, borderWidth: 2 },
   pad: { width: KEY * 3 + 16 * 2, flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
   key: { width: KEY, height: KEY, alignItems: 'center', justifyContent: 'center', borderWidth: 1, overflow: 'hidden' },
+  // The empty place left of 0 keeps the grid; it has no border, so it does not look like a key.
+  gap: { width: KEY, height: KEY },
   fill: { opacity: 0.12 },
 });

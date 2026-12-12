@@ -174,7 +174,7 @@ export default function App() {
             }}
           />}</PreferencesProvider>
       ) : (
-        <SignInScreen notice={expired ? 'sessionExpired' : null} />
+        <SignInScreen notice={expired ? 'sessionExpired' : null} fontsLoaded={fontsLoaded} />
       )}
       </View>
     </SafeAreaProvider>
