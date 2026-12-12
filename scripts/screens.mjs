@@ -69,5 +69,5 @@ for (const theme of THEMES) {
 }
 await browser.close();
 server.close();
-fs.writeFileSync(path.join(out, 'problems.txt'), problems.join('\n') + '\n');
+fs.writeFileSync(path.join(out, 'problems.txt'), problems.length ? problems.join('\n') + '\n' : '');
 console.log(problems.length ? problems.join('\n') : 'All screenshots taken.');

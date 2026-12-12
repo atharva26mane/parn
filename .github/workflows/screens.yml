@@ -1,7 +1,8 @@
 name: Screenshots
 
 # Screenshots of every screen in each theme, light and dark, from the web build (App.web.tsx, scripts/screens.mjs).
-# Uploaded as the artifact parn-screens. Runs on pull requests that change the screenshot setup, and by hand.
+# On a pull request from this repo they are committed to docs/screens/ on the PR's branch (and also uploaded as the
+# artifact parn-screens). Runs on pull requests that change the screenshot setup, and by hand.
 # Free on this public repo's GitHub-hosted runners.
 
 on:
@@ -10,12 +11,17 @@ on:
     paths: ['App.web.tsx', 'src/shots/**', 'scripts/screens.mjs', '.github/workflows/screens.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   screens:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -29,3 +35,17 @@ jobs:
         with:
           name: parn-screens
           path: screens-out
+      # Put the pictures in docs/screens/ on the PR branch. Pushes made with this token start no new workflow runs.
+      - name: Commit pictures to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          rm -rf docs/screens && mkdir -p docs/screens
+          rsync -a --exclude problems.txt screens-out/ docs/screens/
+          git add -A docs/screens
+          if git diff --cached --quiet; then echo "Pictures unchanged."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update screenshots in docs/screens"
+          git push
+      # Any page error while taking pictures fails the run (listed in the log and in problems.txt).
+      - name: Check for page errors
+        run: test ! -s screens-out/problems.txt || (cat screens-out/problems.txt && exit 1)
