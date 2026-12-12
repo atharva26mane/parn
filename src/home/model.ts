@@ -23,8 +23,9 @@ export const LATER_MAX = 8;
 const toDayMin = (d: Date) => nowDayMinutes(d);
 const kindOrder = (x: HomeItem) => (x.kind === 'water' ? 0 : x.kind === 'reminder' ? 1 : 2);
 
-export function homeModel(input: { now: Date; today: string; plan: Plan | null; todos: HomeTodo[]; reminders: HomeReminder[] }): HomeModel {
-  const { now, today, plan, todos, reminders } = input;
+/** `all` shows the whole day (See the whole day) instead of the short list. */
+export function homeModel(input: { now: Date; today: string; plan: Plan | null; todos: HomeTodo[]; reminders: HomeReminder[]; all?: boolean }): HomeModel {
+  const { now, today, plan, todos, reminders, all: whole } = input;
   const nowMin = nowDayMinutes(now);
   const items: HomeItem[] = [];
   const late: LateTodo[] = [];
@@ -60,7 +61,7 @@ export function homeModel(input: { now: Date; today: string; plan: Plan | null; 
   const next = all[0] ?? null;
   const rest = all.slice(1);
   let sips = 0;
-  const shown = rest.filter((x) => x.kind !== 'water' || ++sips <= LATER_SIPS).slice(0, LATER_MAX);
+  const shown = whole ? rest : rest.filter((x) => x.kind !== 'water' || ++sips <= LATER_SIPS).slice(0, LATER_MAX);
   return { next, later: shown, hidden: rest.length - shown.length, late };
 }
 

@@ -11,7 +11,7 @@ import { getCheckInEnabled } from './prefs';
  * once wake time has passed and before sleep time, if today's check-in is not done or skipped.
  * `close` (Android back) hides it until the next cold start; skipping or finishing writes a row, so it is not asked again that day.
  */
-export function useCheckInGate(userId: string): { open: boolean; close: () => void } {
+export function useCheckInGate(userId: string): { open: boolean; close: () => void; show: () => void } {
   const [open, setOpen] = useState(false);
   const dayKeyNow = useTodayKey();
 
@@ -46,7 +46,7 @@ export function useCheckInGate(userId: string): { open: boolean; close: () => vo
     };
   }, [userId, dayKeyNow]);
 
-  return { open, close: () => {
+  return { open, show: () => setOpen(true), close: () => {
     markCheckInDismissed(); // back button: stay closed until the next cold start (skip and finish also write a row)
     setOpen(false);
   } };

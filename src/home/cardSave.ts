@@ -9,7 +9,7 @@ import { minutesToDate } from './model';
 export type SaveOp =
   | { table: 'water'; ml: number; at: Date | null }
   | { table: 'food'; meal: Meal; text: string; at: Date | null }
-  | { table: 'supplement'; name: string; at: Date | null }
+  | { table: 'supplement'; name: string; dose?: string; at: Date | null }
   | { table: 'activity'; kind: ActivityKind; minutes: number; at: Date | null }
   | { table: 'note'; text: string; at: Date | null }
   | { table: 'todo'; title: string; due: TodoDue }

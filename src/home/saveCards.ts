@@ -16,7 +16,7 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
       const r = await logWater(userId, op.ml, loggedAt);
       out.push({ table: 'water_logs', id: r.log.id });
     } else if (op.table === 'food') out.push({ table: 'food_logs', id: (await addFood(db, userId, { meal: op.meal, text: op.text, loggedAt }, now)).id });
-    else if (op.table === 'supplement') out.push({ table: 'supplement_logs', id: (await addSupplement(db, userId, { name: op.name, loggedAt }, now)).id });
+    else if (op.table === 'supplement') out.push({ table: 'supplement_logs', id: (await addSupplement(db, userId, { name: op.name, dose: op.dose, loggedAt }, now)).id });
     else if (op.table === 'activity') out.push({ table: 'activity_logs', id: (await addActivity(db, userId, { kind: op.kind, minutes: op.minutes, loggedAt }, now)).id });
     else if (op.table === 'note') out.push({ table: 'notes', id: (await addNote(db, userId, { text: op.text, loggedAt }, now)).id });
     else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });

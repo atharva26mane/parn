@@ -1,0 +1,100 @@
+// Everything Home shows, read from the phone's database. Reloads when Home comes back into view,
+// when the day changes, when anything is logged, and every 30 seconds for the clock.
+import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import {
+  dayTotalsBetween, getDailyGoal, getDb, getProfile, getWaterUnits, listActivityForDay, listFoodForDay, listLogsForDay,
+  listNotesForDay, listReminders, listSupplementsForDay, listTodosForToday,
+  type ActivityLog, type CustomReminder, type FoodLog, type Note, type SupplementLog, type TodoRow, type WaterLog,
+} from '../db';
+import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
+import { supabaseRemote } from '../sync/supabaseRemote';
+import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
+import { loadPlan } from '../lib/planData';
+import { reportSyncError } from '../lib/syncReport';
+import { onWaterChanged } from '../lib/waterEvents';
+import { onDayChanged } from '../lib/dayEvents';
+import { weekKeys } from '../logic/history';
+import type { SlotState } from '../logic/checkinSlots';
+import type { Plan } from '../plan';
+import type { ReasonCode } from '../plan/reason';
+import { getSlots, lineOfDay } from './prefs';
+
+export type HomeData = {
+  ready: boolean;
+  total: number;
+  goal: number;
+  units: WaterUnits;
+  water: WaterLog[];
+  food: FoodLog[];
+  meds: SupplementLog[];
+  activity: ActivityLog[];
+  notes: Note[];
+  todos: TodoRow[];
+  reminders: CustomReminder[];
+  week: Record<string, number>;
+  plan: Plan | null;
+  reason: ReasonCode;
+  status: SyncStatus;
+  routine: { wake: string | null; bed: string | null };
+  slots: SlotState;
+  line: number;
+};
+
+const EMPTY: HomeData = {
+  ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
+  todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
+  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0,
+};
+
+export function useHomeData(userId: string, today: string, lineCount: number): { data: HomeData; now: Date; reload: () => Promise<void> } {
+  const [data, setData] = useState<HomeData>(EMPTY);
+  const [now, setNow] = useState(() => new Date());
+
+  const reload = useCallback(async () => {
+    const db = await getDb();
+    const current = new Date();
+    const keys = weekKeys(today);
+    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line] = await Promise.all([
+      dayTotalsBetween(db, userId, keys[0], keys[6]),
+      getDailyGoal(db, userId),
+      getWaterUnits(db, userId),
+      listLogsForDay(db, userId, today),
+      listFoodForDay(db, userId, today),
+      listSupplementsForDay(db, userId, today),
+      listActivityForDay(db, userId, today),
+      listNotesForDay(db, userId, today),
+      listTodosForToday(db, userId, today),
+      listReminders(db, userId),
+      getSyncStatus(db, userId),
+      loadPlan(db, userId, current, today),
+      getProfile(db, userId),
+      getSlots(db, userId, today),
+      lineOfDay(db, userId, today, lineCount),
+    ]);
+    setData({
+      ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders,
+      week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line,
+    });
+    setNow(current);
+  }, [userId, today, lineCount]);
+
+  const sync = useCallback(async () => {
+    const db = await getDb();
+    const result = await syncNow(db, supabaseRemote, userId);
+    if (!result.ok) reportSyncError(result.error);
+    await reload();
+  }, [reload, userId]);
+
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  useEffect(() => onWaterChanged(() => void sync()), [sync]);
+  useEffect(() => onDayChanged(() => void sync()), [sync]);
+  useEffect(() => { void Promise.resolve().then(sync); }, [sync]);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return { data, now, reload };
+}

@@ -17,6 +17,9 @@ describe('homeModel', () => {
     expect(m.next).toMatchObject({ kind: 'todo', id: 'call' });
     expect(m.later.map((x) => x.kind)).toEqual(['water', 'water', 'reminder']);
     expect(m.hidden).toBe(2);
+    const whole = homeModel({ now: at(10), today: day, plan: plan(at(11), [at(11), at(12), at(13), at(14)]), todos: [todo('call', { time: '10:30' })], reminders: [rem('meds', '12:30')], all: true });
+    expect(whole.later).toHaveLength(5);
+    expect(whole.hidden).toBe(0);
   });
   it('shows a sip that is due as due now', () => {
     const m = homeModel({ now: at(11, 5), today: day, plan: plan(at(11), []), todos: [], reminders: [] });

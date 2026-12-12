@@ -1,0 +1,82 @@
+// Everything logged today, newest first, in one list. Tap a drink to change it; swipe any row to delete it (5-second undo).
+import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type WaterLog } from '../db';
+import { Card, Divider, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
+import type { Icon } from '../components/kit/icons';
+import type { Palette } from '../theme/palettes';
+import { emitDayChanged } from '../lib/dayEvents';
+import { emitWaterChanged } from '../lib/waterEvents';
+import { removeWater } from '../lib/waterActions';
+import { formatTime } from '../lib/water';
+import { useTheme } from '../theme';
+
+export type LoggedRow = { key: string; at: string; title: string; icon: Icon; color: keyof Palette; table: DailyLogTable | 'water_logs'; id: string; water?: WaterLog };
+
+export function loggedRows(t: TFunction, d: { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[] }): LoggedRow[] {
+  const rows: LoggedRow[] = [
+    ...d.water.map((w): LoggedRow => ({ key: `w${w.id}`, at: w.logged_at, title: t('home.logged.water', { ml: w.amount_ml }), icon: Icons.Drop, color: 'catWater', table: 'water_logs', id: w.id, water: w })),
+    ...d.food.map((f): LoggedRow => ({ key: `f${f.id}`, at: f.logged_at, title: t('home.logged.food', { meal: t(`home.meal.${f.meal}`), text: f.text }), icon: Icons.ForkKnife, color: 'catFood', table: 'food_logs', id: f.id })),
+    ...d.meds.map((m): LoggedRow => ({ key: `m${m.id}`, at: m.logged_at, title: m.dose ? t('home.logged.medDose', { name: m.name, dose: m.dose }) : m.name, icon: Icons.Pill, color: 'catMeds', table: 'supplement_logs', id: m.id })),
+    ...d.activity.map((a): LoggedRow => ({ key: `a${a.id}`, at: a.logged_at, title: t('home.logged.activity', { kind: t(`home.activity.${a.kind}`), minutes: a.minutes }), icon: Icons.Walk, color: 'catMove', table: 'activity_logs', id: a.id })),
+    ...d.notes.map((n): LoggedRow => ({ key: `n${n.id}`, at: n.logged_at, title: n.text, icon: Icons.NoteIcon, color: 'catMood', table: 'notes', id: n.id })),
+  ];
+  return rows.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows: LoggedRow[]; onEditWater: (log: WaterLog) => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { colors, radius } = useTheme();
+
+  async function remove(row: LoggedRow) {
+    const db = await getDb();
+    if (row.table === 'water_logs') {
+      await removeWater(userId, row.id);
+      toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreLog(db, userId, row.id).then(emitWaterChanged) });
+      return;
+    }
+    const table = row.table;
+    await deleteEntry(db, userId, table, row.id);
+    emitDayChanged();
+    toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, table, row.id).then(emitDayChanged) });
+  }
+
+  return (
+    <Card title={t('home.logged.title')} testID="home-logged">
+      {rows.length === 0 ? <KitText tone="text2">{t('home.logged.empty')}</KitText> : null}
+      {rows.map((row, i) => {
+        const time = formatTime(new Date(row.at));
+        const editable = row.water ? canEdit(row.water) : false;
+        const content = (
+          <View style={styles.row}>
+            <View style={[styles.icon, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
+              <row.icon color={colors[row.color]} weight="fill" />
+            </View>
+            <KitText style={styles.grow}>{row.title}</KitText>
+            <KitText size="label" tone="text2" tabular>{time}</KitText>
+          </View>
+        );
+        return (
+          <View key={row.key}>
+            {i ? <Divider /> : null}
+            <SwipeRow label={row.title} onDelete={() => void remove(row)}>
+              {row.water && editable ? (
+                <Tappable label={t('water.rowEditLabel', { ml: row.water.amount_ml, time })} onPress={() => row.water && onEditWater(row.water)} pressedStyle={{ backgroundColor: colors.surface2 }} style={{ borderRadius: radius.md }}>
+                  {content}
+                </Tappable>
+              ) : content}
+            </SwipeRow>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  grow: { flex: 1 },
+});
