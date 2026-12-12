@@ -450,5 +450,39 @@
       "bad_link": "The widget tap could not be read, so nothing was logged.",
       "save_failed": "The sip could not be saved. Please try again."
     }
+  },
+  "kit": {
+    "askAi": "Ask AI",
+    "askAiPlaceholder": "Type what you did, like 2 glasses at lunch",
+    "send": "Send",
+    "close": "Close",
+    "dragToClose": "Drag down to close",
+    "decrease": "Less {{label}}",
+    "increase": "More {{label}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "dayFuture": "not yet",
+    "dayMet": "goal met",
+    "dayPct": "{{pct}} percent of goal",
+    "weekday": {
+      "0": "S",
+      "1": "M",
+      "2": "T",
+      "3": "W",
+      "4": "T",
+      "5": "F",
+      "6": "S"
+    },
+    "weekdayLong": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    }
   }
 }
