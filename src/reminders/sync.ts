@@ -48,8 +48,8 @@ async function doResync(userId: string, now: Date): Promise<void> {
   }
   const lang = await appLanguage(userId);
   await setupChannelAndActions(i18n.getFixedT(lang));
-  const { settings, logs } = await loadPlanInputs(db, userId, dayKey(now));
-  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, enabled });
+  const { settings, logs, extras } = await loadPlanInputs(db, userId, dayKey(now));
+  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled });
   await reconcile(expoApi, reminders, { userId, lang, keepSnoozes, content: (ml) => contentFor(lang, ml) });
 }
 

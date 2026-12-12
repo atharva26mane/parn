@@ -1,181 +1,248 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dayPart, firstUnanswered, QUESTIONS, todayKey } from '../checkin/logic';
+import { dayPart, todayKey, type DayPart } from '../checkin/logic';
 import { finishCheckIn, getCheckIn, getDb, getProfile, saveAnswer, skipCheckIn, type AnswerChange, type CheckIn } from '../db';
-import { ChoiceButton } from '../components/ChoiceButton';
+import { getLastAnsweredSleep, getSleepRecord, type SleepRecord } from '../db/wellbeing';
+import { Button, Chip, IconButton, Icons, KitText, MoodPicker, Slider, TextField, ToastProvider, useToast } from '../components/kit';
+import { saveOps, undoSaved } from '../home/saveCards';
+import { lineOfDay } from '../home/prefs';
+import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
-import { useTheme } from '../theme';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { sleepDefaults, sleptMinutes, sleptParts } from '../logic/welcome';
+import { useTheme } from '../theme/core';
+import { motion as motionTokens, useMotionEnabled } from '../theme/motion';
+import { startStep, tenFromQuality, WELCOME_STEPS } from '../welcome/flow';
+import { cleanTime } from '../welcome/sleep';
 
 type Props = { visible: boolean; userId: string; name: string; onClose: () => void; onGoHome?: () => void };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+const nowMinutes = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
-/** Full-screen daily check-in. One question at a time. Each answer is saved before moving on. */
-export function CheckInScreen({ visible, userId, name, onClose, onGoHome }: Props) {
+type Loaded = { key: string; part: DayPart; first: string; line: string; row: CheckIn | null; sleep: SleepRecord | null };
+
+/**
+ * The morning welcome (Daily Log's welcome, with Parn's check-in questions after it):
+ * a greeting and the day's line, the sleep face (1 to 5), bedtime and wake time, then wake-ups, breakfast and energy.
+ * Sleep is saved as a real record on the wake day, so the water plan starts from the wake time.
+ */
+export function CheckInScreen(props: Props) {
+  if (!props.visible) return null;
+  return (
+    <Modal visible animationType="slide" onRequestClose={props.onClose}>
+      <ToastProvider bottomOffset={24}>
+        <Welcome {...props} />
+      </ToastProvider>
+    </Modal>
+  );
+}
+
+function Welcome({ userId, name, onClose, onGoHome }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { colors, radius } = useTheme();
   const insets = useSafeAreaInsets();
-  const [row, setRow] = useState<CheckIn | null>(null);
+  const toast = useToast();
+  const moving = useMotionEnabled();
+  const [data, setData] = useState<Loaded | null>(null);
   const [step, setStep] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [greetPart, setGreetPart] = useState(dayPart(new Date()));
-  const [dayKeyValue, setDayKeyValue] = useState(todayKey(new Date()));
-  const [profileName, setProfileName] = useState('');
+  const [quality, setQuality] = useState(3);
+  const [bed, setBed] = useState('');
+  const [wake, setWake] = useState('');
+  const [errors, setErrors] = useState<{ bed?: string; wake?: string }>({});
+  const [energy, setEnergy] = useState(5);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!visible) return;
     let active = true;
     void (async () => {
       const now = new Date();
       const key = todayKey(now);
       const db = await getDb();
-      const current = await getCheckIn(db, userId, key);
-      const profile = await getProfile(db, userId);
+      const [row, profile, sleep, last] = await Promise.all([getCheckIn(db, userId, key), getProfile(db, userId), getSleepRecord(db, userId, key), getLastAnsweredSleep(db, userId, key)]);
+      const lines = t('welcome.lines', { returnObjects: true }) as string[];
+      const count = Array.isArray(lines) ? lines.length : 0;
+      const index = await lineOfDay(db, userId, key, count);
       if (!active) return;
-      setProfileName(profile?.name ?? '');
-      setDayKeyValue(key);
-      setGreetPart(dayPart(now));
-      setRow(current);
-      // Resume an unfinished check-in on its first open question; reopening a finished one starts from question 1.
-      setStep(current && current.status !== 'in_progress' ? 0 : firstUnanswered(current));
+      const routine = { bed: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP, wake: profile?.wake_time ?? PLAN_DEFAULT_WAKE };
+      const def = sleepDefaults(routine, last?.bed && last.wake ? { face: 'okay', bed: last.bed, wake: last.wake } : null, nowMinutes(now));
+      const answered = sleep && !sleep.skipped ? sleep : null;
+      setData({ key, part: dayPart(now), first: firstName(profile?.name || name), line: count ? (lines[index] ?? '') : '', row, sleep });
+      setQuality(answered?.quality ?? 3);
+      setBed(answered?.bed ?? def.bed);
+      setWake(answered?.wake ?? def.wake);
+      setEnergy(row?.energy ?? 5);
+      setStep(startStep(sleep, row));
       setFinished(false);
     })();
     return () => { active = false; };
-  }, [visible, userId]);
+  }, [userId, name, t]);
 
-  if (!visible) return null;
-  const first = firstName(profileName || name);
-  const greeting = first ? `${t(`checkin.greet.${greetPart}`)}, ${first}` : t(`checkin.greet.${greetPart}`);
-  const question = QUESTIONS[step];
+  if (!data) return <View style={[styles.root, { backgroundColor: colors.bg }]} />;
+  const key = data.key;
+  const total = WELCOME_STEPS.length;
+  const question = WELCOME_STEPS[step];
+  const isLast = step === total - 1;
+  const greeting = data.first ? `${t(`checkin.greet.${data.part}`)}, ${data.first}` : t(`checkin.greet.${data.part}`);
+  const labels = t('mood.labels', { returnObjects: true }) as string[];
+  const bedOk = cleanTime(bed);
+  const wakeOk = cleanTime(wake);
+  const slept = bedOk && wakeOk && bedOk !== wakeOk ? sleptParts(sleptMinutes(bedOk, wakeOk)) : null;
+  const enter = moving ? FadeInDown.duration(motionTokens.slow) : FadeIn.duration(motionTokens.base);
+  const progress = t('checkin.progress', { n: step + 1, total });
 
-  async function save(change: AnswerChange, last: boolean) {
-    const db = await getDb();
-    let next = await saveAnswer(db, userId, dayKeyValue, change);
-    if (last) {
-      next = await finishCheckIn(db, userId, dayKeyValue);
-      setFinished(true);
-    } else {
-      setStep((s) => s + 1);
+  const next = () => setStep((s) => Math.min(total - 1, s + 1));
+
+  async function answer(change: AnswerChange, last = isLast) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const db = await getDb();
+      let row = await saveAnswer(db, userId, key, change);
+      if (last) {
+        row = await finishCheckIn(db, userId, key);
+        haptic.success();
+        setFinished(true);
+      } else next();
+      setData((d) => (d ? { ...d, row } : d));
+      emitWaterChanged();
+    } finally {
+      setBusy(false);
     }
-    setRow(next);
-    emitWaterChanged(); // existing "data changed" signal: Home syncs and refreshes the waiting count
   }
 
-  async function skip() {
+  async function saveSleep(skipped: boolean) {
+    if (busy) return;
+    if (!skipped && (!bedOk || !wakeOk)) {
+      setErrors({ bed: bedOk ? undefined : t('welcome.timeError'), wake: wakeOk ? undefined : t('welcome.timeError') });
+      haptic.warn();
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    try {
+      const saved = await saveOps(userId, [{ table: 'sleep', dayKey: key, bed: skipped ? null : bedOk, wake: skipped ? null : wakeOk, quality: skipped ? null : quality, skipped, src: 'welcome' }]);
+      const db = await getDb();
+      // The synced check-in keeps the same answer as a 0 to 10 score.
+      const row = await saveAnswer(db, userId, key, { sleep_quality: skipped ? null : tenFromQuality(quality) });
+      const sleep = await getSleepRecord(db, userId, key);
+      setData((d) => (d ? { ...d, row, sleep } : d));
+      haptic.success();
+      toast({ message: t(skipped ? 'welcome.sleepSkipped' : 'welcome.sleepSaved'), kind: 'success', actionLabel: t('home.undo'), onAction: () => void undoSaved(userId, saved).then(() => setStep(0)) });
+      next();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function skipAll() {
     const db = await getDb();
-    await skipCheckIn(db, userId, dayKeyValue);
+    await skipCheckIn(db, userId, key);
+    // A skipped morning still leaves a sleep record, so History can show the day was skipped.
+    if (!data?.sleep) await saveOps(userId, [{ table: 'sleep', dayKey: key, bed: null, wake: null, quality: null, skipped: true, src: 'welcome' }]);
     emitWaterChanged();
     onClose();
   }
 
-  const isLast = step === QUESTIONS.length - 1;
-  const answers = [row?.sleep_quality ?? null, row?.night_wakeups ?? null, row?.breakfast ?? null, row?.energy ?? null];
-  const current = answers[step];
-
-  function scale(field: 'sleep_quality' | 'energy', lowKey: string, highKey: string) {
-    return (
-      <View style={styles.block}>
-        <View style={styles.wrap}>
-          {Array.from({ length: 11 }, (_, n) => (
-            <ChoiceButton key={n} compact label={String(n)} a11yLabel={t('checkin.scale', { n })} selected={current === n} onPress={() => void save({ [field]: n }, isLast)} />
-          ))}
-        </View>
-        <View style={styles.ends}>
-          <Text style={[styles.end, { color: theme.colors.muted, fontSize: theme.font('caption') }]}>0 · {t(lowKey)}</Text>
-          <Text style={[styles.end, { color: theme.colors.muted, fontSize: theme.font('caption'), textAlign: 'right' }]}>10 · {t(highKey)}</Text>
-        </View>
-      </View>
-    );
-  }
+  const done = data.sleep && !data.sleep.skipped && data.sleep.bed && data.sleep.wake ? data.sleep : null;
+  const doneParts = done?.bed && done.wake ? sleptParts(sleptMinutes(done.bed, done.wake)) : null;
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
-        {finished ? (
-          <View style={styles.center}>
-            <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading'), fontWeight: '700' }}>
-              {first ? t('checkin.done.withName', { name: first }) : t('checkin.done.noName')}
-            </Text>
-            <Pressable onPress={() => { onClose(); onGoHome?.(); }} accessibilityRole="button" accessibilityLabel={t('checkin.done.home')} style={[styles.primary, { backgroundColor: theme.colors.primary, minHeight: theme.touchTarget }]}>
-              <Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('body'), fontWeight: '700' }}>{t('checkin.done.home')}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>{greeting}</Text>
-            <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('checkin.progress', { n: step + 1, total: QUESTIONS.length })}</Text>
-            <View
-              accessible
-              accessibilityRole="progressbar"
-              accessibilityLabel={t('checkin.progress', { n: step + 1, total: QUESTIONS.length })}
-              accessibilityValue={{ min: 0, max: QUESTIONS.length, now: step + 1 }}
-              style={[styles.track, { backgroundColor: theme.colors.border }]}
-            >
-              <View style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%`, height: '100%', backgroundColor: theme.colors.primary, borderRadius: 4 }} />
-            </View>
-            <ScrollView contentContainerStyle={styles.body}>
-              <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>{t(`checkin.${question === 'sleep' ? 'sleep' : question}.title`)}</Text>
-              {question === 'sleep' ? scale('sleep_quality', 'checkin.sleep.low', 'checkin.sleep.high') : null}
-              {question === 'energy' ? scale('energy', 'checkin.energy.low', 'checkin.energy.high') : null}
+    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+      <View style={styles.top}>
+        <View style={styles.grow}>
+          {finished ? null : <KitText size="caption" role="bodySemi" tone="text3">{progress}</KitText>}
+        </View>
+        <IconButton icon={Icons.X} label={t('checkin.close')} onPress={onClose} />
+      </View>
+      {finished ? null : (
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={progress} accessibilityValue={{ min: 0, max: total, now: step + 1 }} style={[styles.track, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
+          <View style={[styles.fill, { width: `${((step + 1) / total) * 100}%`, backgroundColor: colors.accent, borderRadius: radius.pill }]} />
+        </View>
+      )}
+
+      {finished ? (
+        <Animated.View entering={enter} style={styles.center}>
+          <KitText size="heading" role="display" header align="center">{data.first ? t('checkin.done.withName', { name: data.first }) : t('checkin.done.noName')}</KitText>
+          {done && doneParts ? <KitText tone="text2" align="center">{t('welcome.summary', { h: doneParts.h, m: doneParts.m, wake: done.wake })}</KitText> : null}
+          <Button full label={t('checkin.done.home')} onPress={() => { onClose(); onGoHome?.(); }} testID="welcome-home" />
+        </Animated.View>
+      ) : (
+        <>
+          <ScrollView keyboardShouldPersistTaps="handled">
+            <Animated.View key={question} entering={enter} style={styles.body}>
+              {question === 'sleep' ? (
+                <>
+                  <KitText size="title" role="bodyBold" header>{greeting}</KitText>
+                  {data.line ? <KitText tone="text2">{data.line}</KitText> : null}
+                  <KitText size="subhead" role="bodySemi" header>{t('mood.sleepAsk')}</KitText>
+                  <MoodPicker value={quality} onChange={setQuality} labels={labels} label={t('mood.sleepAsk')} testID="welcome-sleep" />
+                  <View style={styles.times}>
+                    <View style={styles.grow}>
+                      <TextField label={t('welcome.bed')} value={bed} onChangeText={(v) => { setBed(v); setErrors((e) => ({ ...e, bed: undefined })); }} placeholder="23:00" keyboardType="numbers-and-punctuation" error={errors.bed} testID="welcome-bed" />
+                    </View>
+                    <View style={styles.grow}>
+                      <TextField label={t('welcome.wake')} value={wake} onChangeText={(v) => { setWake(v); setErrors((e) => ({ ...e, wake: undefined })); }} placeholder="07:00" keyboardType="numbers-and-punctuation" error={errors.wake} testID="welcome-wake" />
+                    </View>
+                  </View>
+                  <View accessibilityLiveRegion="polite">
+                    <KitText tone="text2">{slept ? t('welcome.slept', { h: slept.h, m: slept.m }) : t('welcome.sleptUnknown')}</KitText>
+                  </View>
+                </>
+              ) : null}
               {question === 'wakeups' ? (
-                <View style={styles.wrap}>
-                  {[0, 1, 2, 3, 4].map((n) => (
-                    <ChoiceButton key={n} compact={n < 4} label={n === 4 ? t('checkin.wakeups.four') : String(n)} selected={current === n} onPress={() => void save({ night_wakeups: n }, isLast)} />
-                  ))}
-                </View>
+                <>
+                  <KitText size="title" role="bodyBold" header>{t('checkin.wakeups.title')}</KitText>
+                  <View style={styles.chips}>
+                    {[0, 1, 2, 3, 4].map((n) => <Chip key={n} label={n === 4 ? t('checkin.wakeups.four') : String(n)} selected={data.row?.night_wakeups === n} onPress={() => void answer({ night_wakeups: n })} testID={`welcome-wakeups-${n}`} />)}
+                  </View>
+                </>
               ) : null}
               {question === 'breakfast' ? (
-                <View style={styles.block}>
-                  {(['yes', 'not_yet', 'skipping'] as const).map((b) => (
-                    <ChoiceButton key={b} label={t(`checkin.breakfast.${b}`)} selected={current === b} onPress={() => void save({ breakfast: b }, isLast)} />
-                  ))}
-                </View>
+                <>
+                  <KitText size="title" role="bodyBold" header>{t('checkin.breakfast.title')}</KitText>
+                  <View style={styles.chips}>
+                    {(['yes', 'not_yet', 'skipping'] as const).map((b) => <Chip key={b} label={t(`checkin.breakfast.${b}`)} selected={data.row?.breakfast === b} onPress={() => void answer({ breakfast: b })} testID={`welcome-breakfast-${b}`} />)}
+                  </View>
+                </>
               ) : null}
-            </ScrollView>
-            <View style={styles.footer}>
-              <Pressable
-                onPress={() => setStep((s) => Math.max(0, s - 1))}
-                disabled={step === 0}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: step === 0 }}
-                accessibilityLabel={t('checkin.back')}
-                style={[styles.secondary, { borderColor: theme.colors.border, minHeight: theme.touchTarget, opacity: step === 0 ? 0.5 : 1 }]}
-              >
-                <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('checkin.back')}</Text>
-              </Pressable>
-              {current !== null ? (
-                <Pressable
-                  onPress={() => (isLast ? void save({}, true) : setStep((s) => s + 1))}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('checkin.next')}
-                  style={[styles.secondary, { borderColor: theme.colors.primary, minHeight: theme.touchTarget }]}
-                >
-                  <Text style={{ color: theme.colors.text, fontSize: theme.font('body'), fontWeight: '700' }}>{t('checkin.next')}</Text>
-                </Pressable>
+              {question === 'energy' ? (
+                <>
+                  <KitText size="title" role="bodyBold" header>{t('checkin.energy.title')}</KitText>
+                  <Slider label={t('welcome.energy')} value={energy} min={0} max={10} step={1} onChange={setEnergy} format={(v) => t('checkin.scale', { n: v })} testID="welcome-energy" />
+                </>
               ) : null}
-              <Pressable onPress={() => (row?.status === 'done' ? onClose() : void skip())} accessibilityRole="button" accessibilityLabel={t('checkin.skip')} style={[styles.secondary, { borderColor: theme.colors.border, minHeight: theme.touchTarget }]}>
-                <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('checkin.skip')}</Text>
-              </Pressable>
+            </Animated.View>
+          </ScrollView>
+          <View style={styles.footer}>
+            {question === 'sleep' ? <Button full label={t('welcome.saveSleep')} onPress={() => void saveSleep(false)} loading={busy} testID="welcome-save" /> : null}
+            {question === 'energy' ? <Button full label={t('welcome.finish')} onPress={() => void answer({ energy }, true)} loading={busy} testID="welcome-finish" /> : null}
+            <View style={styles.row}>
+              {step > 0 ? <Button variant="ghost" label={t('checkin.back')} onPress={() => setStep((s) => Math.max(0, s - 1))} /> : null}
+              {question === 'sleep' ? <Button variant="ghost" label={t('welcome.skipSleep')} onPress={() => void saveSleep(true)} testID="welcome-skip-sleep" /> : null}
+              <Button variant="ghost" label={t('welcome.skipToday')} onPress={() => void skipAll()} testID="welcome-skip" />
             </View>
-          </>
-        )}
-      </View>
-    </Modal>
+          </View>
+        </>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, gap: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  track: { height: 8, overflow: 'hidden' },
+  fill: { height: 8 },
   center: { flex: 1, justifyContent: 'center', gap: 24 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  body: { gap: 20, paddingVertical: 16 },
-  block: { gap: 10 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  ends: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  end: { flex: 1 },
-  footer: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  secondary: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
-  primary: { borderRadius: 999, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
+  body: { gap: 16, paddingVertical: 16 },
+  times: { flexDirection: 'row', gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  footer: { gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

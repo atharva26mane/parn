@@ -41,6 +41,9 @@ export const size = {
   switchH: 32,
   knob: 24,
   thumb: 28,
+  moodArt: 240, // the mood shape, at most 64% of the screen width
+  moodTrack: 10,
+  moodThumb: 30,
   track: 8,
   dot: 10,
   badge: 18,

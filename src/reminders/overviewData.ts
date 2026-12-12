@@ -21,11 +21,11 @@ export async function loadRemindersOverview(userId: string, now: Date = new Date
   const enabled = await getRemindersEnabled(db, userId);
   const allowed = await notificationsAllowed();
   const scheduled = await expoApi.listScheduled();
-  const { settings, logs } = await loadPlanInputs(db, userId, dayKey(now));
+  const { settings, logs, extras } = await loadPlanInputs(db, userId, dayKey(now));
   const live = enabled && allowed;
-  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, enabled: live });
+  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled: live });
   const { today, tomorrow } = groupByDay(scheduled, now);
-  const planState = buildPlan({ now, settings, logs }).state;
+  const planState = buildPlan({ now, settings, logs, extras }).state;
   return {
     match: remindersMatchPlan(scheduled, reminders, keepSnoozes),
     today,

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
   AIInputBar, Alert, BottomSheet, Button, Card, Chip, CountDot, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, KitText, PageHeader,
-  RowCard, SegmentedControl, SettingsGroup, SettingsRow, Slider, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast,
+  MoodPicker, RowCard, SegmentedControl, SettingsGroup, SettingsRow, Slider, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast,
   WeekStrip, type IconName, type TabKey,
 } from '../components/kit';
 import { ICONS } from '../components/kit/iconData';
@@ -57,6 +57,7 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
   const [on, setOn] = useState(true);
   const [glasses, setGlasses] = useState(4);
   const [size, setSize] = useState(250);
+  const [mood, setMood] = useState(3);
   const [sheet, setSheet] = useState(false);
   const [day, setDay] = useState('2026-12-10');
   const [alerts, setAlerts] = useState(['water', 'good', 'warn', 'bad']);
@@ -151,6 +152,10 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
           <View style={styles.row}><Switch label={t('gallery.switchLabel')} value={on} onChange={setOn} /><Switch label={t('gallery.switchLabel')} value={!on} onChange={(v) => setOn(!v)} /></View>
           <Stepper label={t('gallery.stepperLabel')} value={glasses} min={0} max={12} onChange={setGlasses} />
           <Slider label={t('gallery.sliderLabel')} value={size} min={100} max={1000} step={50} onChange={setSize} format={(v) => `${v} ml`} />
+        </Section>
+
+        <Section title={t('gallery.mood')}>
+          <MoodPicker value={mood} onChange={setMood} labels={t('mood.labels', { returnObjects: true }) as string[]} label={t('mood.sleepAsk')} />
         </Section>
 
         <Section title={t('gallery.tiles')}>

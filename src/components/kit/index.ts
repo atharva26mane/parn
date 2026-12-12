@@ -27,3 +27,4 @@ export { ToastProvider, useToast, TOAST_MS, type ToastInput } from './Toast';
 export { WeekStrip } from './WeekStrip';
 export * as Icons from './icons';
 export { Glyph, type IconName } from './icons';
+export { MoodPicker, MoodShape } from './MoodShape';

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -151,6 +151,36 @@ CREATE TABLE IF NOT EXISTS reminders (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id);
+
+-- Version 10: the morning welcome's sleep record and "How I feel" answers. Phone-only for now:
+-- the server has no table for them yet (adding one needs the owner's OK).
+CREATE TABLE IF NOT EXISTS sleep_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  bed TEXT,
+  wake TEXT,
+  minutes INTEGER,
+  quality INTEGER CHECK (quality IS NULL OR quality BETWEEN 1 AND 5),
+  skipped INTEGER NOT NULL DEFAULT 0,
+  src TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sleep_logs_user_day ON sleep_logs (user_id, day_key);
+
+CREATE TABLE IF NOT EXISTS feel_logs (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  answers TEXT NOT NULL,
+  logged_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_feel_logs_user_day ON feel_logs (user_id, day_key);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,

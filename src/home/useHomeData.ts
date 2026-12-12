@@ -19,6 +19,7 @@ import type { SlotState } from '../logic/checkinSlots';
 import type { Plan } from '../plan';
 import type { ReasonCode } from '../plan/reason';
 import { getSlots, lineOfDay } from './prefs';
+import { getSleepRecord, listFeelForDay, type FeelRow, type SleepRecord } from '../db/wellbeing';
 
 export type HomeData = {
   ready: boolean;
@@ -39,12 +40,14 @@ export type HomeData = {
   routine: { wake: string | null; bed: string | null };
   slots: SlotState;
   line: number;
+  sleep: SleepRecord | null;
+  feel: FeelRow[];
 };
 
 const EMPTY: HomeData = {
   ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
   todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
-  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0,
+  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, feel: [],
 };
 
 export function useHomeData(userId: string, today: string, lineCount: number): { data: HomeData; now: Date; reload: () => Promise<void> } {
@@ -55,7 +58,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     const db = await getDb();
     const current = new Date();
     const keys = weekKeys(today);
-    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line] = await Promise.all([
+    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel] = await Promise.all([
       dayTotalsBetween(db, userId, keys[0], keys[6]),
       getDailyGoal(db, userId),
       getWaterUnits(db, userId),
@@ -71,11 +74,13 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       getProfile(db, userId),
       getSlots(db, userId, today),
       lineOfDay(db, userId, today, lineCount),
+      getSleepRecord(db, userId, today),
+      listFeelForDay(db, userId, today),
     ]);
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
-      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, feel,
     });
     setNow(current);
   }, [userId, today, lineCount]);

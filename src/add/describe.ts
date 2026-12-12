@@ -4,6 +4,7 @@ import type { SaveOp } from '../home/cardSave';
 import type { NotSureWhy } from '../logic/localParse';
 import { BODY_ROWS, MIND_ROWS, MOODS, signalWords, type SignalAnswers } from '../logic/trackSignal';
 import { formatTime } from '../lib/water';
+import { sleptMinutes, sleptParts } from '../logic/welcome';
 
 export type OpKind = SaveOp['table'];
 
@@ -21,6 +22,10 @@ export function describeOp(t: TFunction, op: SaveOp): { title: string; sub: stri
       return { title: t('add.confirm.activity', { kind: t(`home.activity.${op.kind}`), minutes: op.minutes }), sub: when };
     case 'note':
       return { title: op.text, sub: when };
+    case 'sleep':
+      return { title: sleepTitle(t, op), sub: op.skipped ? '' : op.bed && op.wake ? t('add.confirm.sleepTimes', { bed: op.bed, wake: op.wake }) : '' };
+    case 'feel':
+      return { title: signalNote(t, op.answers), sub: when };
     case 'todo':
       return { title: op.title, sub: t(`home.due.${op.due}`) };
     case 'reminder':
@@ -29,6 +34,18 @@ export function describeOp(t: TFunction, op: SaveOp): { title: string; sub: stri
 }
 
 const NOT_SURE: NotSureWhy[] = ['empty', 'long', 'question', 'feeling', 'command', 'otherDay', 'timeUnclear', 'compound', 'reminderNoTime', 'reminderNoName', 'todoNoName', 'negation', 'manyCategories', 'noKeyword', 'water', 'weight'];
+
+/** "Slept 7 h 30 min, good" or "Sleep skipped". */
+export function sleepTitle(t: TFunction, op: { bed: string | null; wake: string | null; quality: number | null; skipped?: boolean }): string {
+  if (op.skipped) return t('add.confirm.sleepSkipped');
+  const parts: string[] = [];
+  if (op.bed && op.wake && op.bed !== op.wake) {
+    const p = sleptParts(sleptMinutes(op.bed, op.wake));
+    parts.push(t('add.confirm.slept', { h: p.h, m: p.m }));
+  }
+  if (op.quality != null) parts.push(t(`mood.labels.${op.quality - 1}`));
+  return parts.join(', ') || t('add.confirm.sleepSkipped');
+}
 
 /** Why the rule-based reader could not turn the words into entries, in plain words. */
 export function notSureText(t: TFunction, why: NotSureWhy): string {

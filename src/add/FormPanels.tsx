@@ -2,13 +2,16 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button, Chip, SegmentedControl, Stepper, TextField } from '../components/kit';
+import { Button, KitText, MoodPicker, SegmentedControl, Stepper, TextField } from '../components/kit';
 import { LIMITS, type ActivityKind, type Meal, type TodoDue } from '../db';
 import { haptic } from '../lib/haptics';
 import type { SaveOp } from '../home/cardSave';
 import { mealFor } from '../home/cardSave';
-import { MOODS } from '../logic/trackSignal';
 import { useTimeRow } from './TimeRow';
+import { dayKey } from '../lib/day';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { sleptMinutes, sleptParts } from '../logic/welcome';
+import { cleanTime } from '../welcome/sleep';
 
 type Save = (ops: SaveOp[]) => void;
 
@@ -89,20 +92,28 @@ export function ActivityPanel({ onSave }: { onSave: Save }) {
   );
 }
 
+/** Sleep as a real record on today's wake day: the sleep face (1 to 5), bedtime and wake time, like the morning welcome. */
 export function SleepPanel({ onSave }: { onSave: Save }) {
   const { t } = useTranslation();
-  const [hours, setHours] = useState(7);
-  const [mood, setMood] = useState<number | null>(null);
+  const [quality, setQuality] = useState(3);
+  const [bed, setBed] = useState(PLAN_DEFAULT_SLEEP);
+  const [wake, setWake] = useState(PLAN_DEFAULT_WAKE);
+  const [error, setError] = useState<string | undefined>();
+  const b = cleanTime(bed);
+  const w = cleanTime(wake);
+  const slept = b && w && b !== w ? sleptParts(sleptMinutes(b, w)) : null;
   const save = () => {
-    const how = mood === null ? '' : ` ${t('add.sleep.woke', { mood: t(`home.mood.${MOODS[mood]}`).toLowerCase() })}`;
-    onSave([{ table: 'note', text: `${t('add.sleep.note', { hours })}${how}`, at: null }]);
+    if (!b || !w) { setError(t('welcome.timeError')); haptic.warn(); return; }
+    onSave([{ table: 'sleep', dayKey: dayKey(new Date()), bed: b, wake: w, quality, src: 'add' }]);
   };
   return (
     <View style={styles.wrap}>
-      <Stepper label={t('add.sleep.hours')} value={hours} onChange={setHours} step={0.5} min={0} max={16} format={(v) => t('add.sleep.hoursValue', { hours: v })} testID="sleep-hours" />
-      <View style={styles.chips}>
-        {MOODS.map((m, i) => <Chip key={m} label={t(`home.mood.${m}`)} selected={mood === i} onPress={() => setMood(mood === i ? null : i)} />)}
+      <MoodPicker value={quality} onChange={setQuality} labels={t('mood.labels', { returnObjects: true }) as string[]} label={t('mood.sleepAsk')} testID="sleep-quality" />
+      <View style={styles.times}>
+        <View style={styles.grow}><TextField label={t('welcome.bed')} value={bed} onChangeText={(v) => { setBed(v); setError(undefined); }} placeholder="23:00" keyboardType="numbers-and-punctuation" error={b ? undefined : error} testID="sleep-bed" /></View>
+        <View style={styles.grow}><TextField label={t('welcome.wake')} value={wake} onChangeText={(v) => { setWake(v); setError(undefined); }} placeholder="07:00" keyboardType="numbers-and-punctuation" error={w ? undefined : error} testID="sleep-wake" /></View>
       </View>
+      <View accessibilityLiveRegion="polite"><KitText tone="text2">{slept ? t('welcome.slept', { h: slept.h, m: slept.m }) : t('welcome.sleptUnknown')}</KitText></View>
       <Button full label={t('add.save')} onPress={save} testID="sleep-save" />
     </View>
   );
@@ -138,4 +149,4 @@ export function TodoPanel({ onSave }: { onSave: Save }) {
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: 16 }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });
+const styles = StyleSheet.create({ wrap: { gap: 16 }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, times: { flexDirection: 'row', gap: 12 }, grow: { flex: 1 } });
