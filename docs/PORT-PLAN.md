@@ -16,7 +16,7 @@ Design v2 (branch `fix/ui-match-refs`) stays untouched as a backup. Its logic, t
 | 7 | History | Calendar, search and filters, 30-day edit, best and worst day, badges, weekly summary | **Done**: PR "History".
 | 8 | Settings | Theme, PIN lock, reminders, account deletion, "not medical advice" note | **Done**: PR "Settings, PIN lock and account deletion".
 | 9 | Widgets and notifications | Restyled home widget, reminders that vibrate in silent mode | **Done**: PR "Widget look, vibrate on silent and bottle reminders".
-| 10 | Polish | Screenshots of every screen in each theme, light and dark, in `docs/screens/`, and `docs/device-checklist.md` |
+| 10 | Polish | Screenshots of every screen in each theme, light and dark, in `docs/screens/`, and `docs/device-checklist.md` | **Done**: PR "Screenshots and phone checklist".
 
 ## Where the logic lives
 
