@@ -39,7 +39,7 @@ jobs:
       - name: Commit pictures to the PR branch
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
-          rm -rf docs/screens && mkdir -p docs/screens
+          rm -rf docs/screens/*-light docs/screens/*-dark && mkdir -p docs/screens
           rsync -a --exclude problems.txt screens-out/ docs/screens/
           git add -A docs/screens
           if git diff --cached --quiet; then echo "Pictures unchanged."; exit 0; fi

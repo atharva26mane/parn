@@ -1,0 +1,17 @@
+# Screenshots
+
+Every screen in each theme (Forest, Volcano, Himalaya), light and dark, one folder each: `<theme>-<mode>/`.
+
+| File | Screen |
+| --- | --- |
+| 01-sign-in.png | Sign in with Google |
+| 02-setup.png | First-time setup |
+| 03-home.png | Home |
+| 04-add.png | Add (the round + button) |
+| 05-water.png | Water |
+| 06-history.png | History |
+| 07-settings.png | Settings |
+| 08-lock.png | PIN lock |
+| 09-morning-check-in.png | Morning check-in with the sleep face |
+
+They come from a web build with made-up data (`App.web.tsx`, `src/shots/seed.ts`), so fonts and shadows can differ a little from the phone. The Screenshots workflow updates them when the screenshot setup changes, or when run by hand. The phone itself is checked with `docs/device-checklist.md`.
