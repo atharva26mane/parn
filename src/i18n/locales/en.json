@@ -453,7 +453,8 @@
       "about": "About",
       "water": "Water",
       "reminders": "Reminders",
-      "checkin": "Check-in"
+      "checkin": "Check-in",
+      "app": "App"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -491,12 +492,22 @@
     "version": "Version",
     "versionValue": "{{version}}",
     "galleryLeft_one": "Tap {{count}} more time to open the design gallery.",
-    "galleryLeft_other": "Tap {{count}} more times to open the design gallery."
+    "galleryLeft_other": "Tap {{count}} more times to open the design gallery.",
+    "subtitle": "Your account, water plan, reminders and app.",
+    "searchHint": "For example: goal, lock, language",
+    "themeMode": "Light or dark",
+    "languageNote": "Some words may still show in English while Hindi and Marathi are being finished.",
+    "notMedical": "Parn gives simple tips, not medical advice. For health worries, talk to a doctor.",
+    "account": {
+      "signedIn": "Signed in",
+      "signedInHelp": "Signed in with Google. Your logs are saved to your account."
+    }
   },
   "common": {
     "loading": "Loading…",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "cancel": "Cancel"
   },
   "water": {
     "cardTitle": "Water today",
@@ -1325,5 +1336,54 @@
       "cup": "cup size",
       "katori": "katori size"
     }
+  },
+  "lock": {
+    "title": {
+      "enter": "Enter your PIN",
+      "old": "Enter your current PIN",
+      "again": "Type it again",
+      "choose": "Choose a 4-digit PIN",
+      "newPin": "Choose a new PIN"
+    },
+    "dots": "{{n}} of {{total}} digits typed",
+    "delete": "Delete last digit",
+    "wrong_one": "Wrong PIN. {{count}} try left before a wait.",
+    "wrong_other": "Wrong PIN. {{count}} tries left before a wait.",
+    "wait": "Too many tries. Try again in {{time}}.",
+    "canTry": "You can try again.",
+    "mismatch": "The two PINs did not match. Start again.",
+    "cancel": "Cancel",
+    "forgot": {
+      "link": "Forgot PIN?",
+      "title": "Forgot PIN?",
+      "text": "This removes the lock and signs you out of this phone. Your logs are safe in your account and come back when you sign in.",
+      "confirm": "Remove lock and sign out",
+      "offline": "Connect to the internet first so nothing is lost."
+    }
+  },
+  "lockSettings": {
+    "title": "Lock",
+    "rowHelp": "Ask for a PIN when Parn opens.",
+    "switch": "PIN lock",
+    "switchHelp": "Asks for your PIN when Parn opens and after 1 minute away.",
+    "change": "Change PIN",
+    "changeHelp": "You need your current PIN.",
+    "covers": "The lock only covers the screens. The home screen widget and reminders keep working.",
+    "forgot": "Forgot your PIN? On the lock screen, tap Forgot PIN. It removes the lock and signs you out. Your logs stay safe in your account.",
+    "onToast": "Lock is on",
+    "offToast": "Lock is off",
+    "changedToast": "PIN changed"
+  },
+  "deleteAccount": {
+    "row": "Delete account",
+    "rowHelp": "Delete your account and all your logs.",
+    "title": "Delete your account?",
+    "body": "Your Parn account and everything in it will be deleted from the server in 7 days. If you sign in again before then, nothing is deleted.",
+    "phoneOnly": "Your sleep and How I feel answers are only on this phone. They are removed now and cannot come back.",
+    "codeLabel": "Type {{code}} to confirm",
+    "confirm": "Delete my account",
+    "wrongCode": "That is not the code shown above.",
+    "offline": "Connect to the internet first so nothing is lost.",
+    "failed": "Could not delete your account right now. Please try again later."
   }
 }

@@ -1,0 +1,98 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import '../i18n';
+import { ToastProvider } from '../components/kit';
+import { createTestDb } from '../db/testDb';
+import type { Db } from '../db/types';
+import { buildTheme, ThemeProvider } from '../theme/core';
+import { MotionProvider } from '../theme/motion';
+import { SettingsScreen } from './SettingsScreen';
+
+let mockDb: Db;
+const mockStore = new Map<string, string>();
+const mockPrefs = { mode: 'system', themeName: 'forest', highContrast: false, textScale: 'normal', language: 'en', haptics: true, setMode: jest.fn(), setThemeName: jest.fn(), setHighContrast: jest.fn(), setTextScale: jest.fn(), setLanguage: jest.fn(), setHaptics: jest.fn() };
+jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
+jest.mock('../db/recovery', () => ({ readRecoveryDiagnostic: async () => null, writeRecoveryDiagnostic: async () => undefined }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-secure-store', () => ({
+  setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); },
+  getItemAsync: async (k: string) => mockStore.get(k) ?? null,
+  deleteItemAsync: async (k: string) => { mockStore.delete(k); },
+}));
+jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA256' }, randomUUID: () => 'salt', digestStringAsync: async (_a: string, s: string) => `h${s}` }));
+jest.mock('../lib/auth', () => ({ signOut: jest.fn(async () => undefined) }));
+jest.mock('../lib/accountRemote', () => ({ deleteMyAccount: jest.fn(), cancelAccountDeletion: jest.fn(), everythingSaved: jest.fn() }));
+jest.mock('../reminders', () => ({
+  cancelWaterReminders: jest.fn(async () => undefined),
+  emitRemindersChanged: jest.fn(),
+  getRemindersEnabled: async () => true,
+  setRemindersEnabled: async () => undefined,
+  sendTestReminder: async () => undefined,
+  useNotificationPermission: () => ({ allowed: false, openSettings: jest.fn() }),
+}));
+jest.mock('../widget/diagnostics', () => ({ readLastTap: async () => null, onLastTapChanged: () => () => undefined }));
+jest.mock('@react-native-community/datetimepicker', () => () => null);
+jest.mock('./CheckInScreen', () => ({ CheckInScreen: () => null }));
+jest.mock('./ScheduledRemindersScreen', () => ({ ScheduledRemindersScreen: () => null }));
+jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
+jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
+
+const theme = buildTheme({ name: 'forest', dark: false });
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn()) =>
+  render(
+    <GestureHandlerRootView>
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={theme}>
+          <ToastProvider>
+            <SettingsScreen userId="u1" name="Asha" onBeforeSignOut={onBeforeSignOut} deleteAccount={deleteAccount} />
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>
+    </GestureHandlerRootView>,
+  );
+
+beforeEach(async () => {
+  mockDb = await createTestDb();
+  mockStore.clear();
+});
+
+describe('Settings', () => {
+  it('shows every group, the notifications warning and the not-medical-advice note, and search filters rows', async () => {
+    await show(async () => 'ok');
+    for (const g of ['account', 'water', 'reminders', 'checkin', 'app', 'about']) expect(screen.getByTestId(`set-group-${g}`)).toBeTruthy();
+    expect(screen.getByText('Asha')).toBeTruthy();
+    expect(screen.getByText('Reminders are off on this phone')).toBeTruthy();
+    expect(screen.getByText(/not medical advice/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('settings-search'), 'pin');
+    expect(screen.getByTestId('set-lock')).toBeTruthy();
+    expect(screen.queryByTestId('set-goal')).toBeNull();
+    expect(screen.queryByTestId('set-group-water')).toBeNull();
+  });
+
+  it('deletes the account only with the right code and signs out when the server has the request', async () => {
+    const del = jest.fn<Promise<'ok' | 'offline' | 'failed'>, [string]>(async () => 'offline');
+    const before = jest.fn();
+    await show(del, before);
+    await fireEvent.press(screen.getByTestId('set-delete'));
+    await fireEvent.changeText(screen.getByTestId('delete-account-code'), '0');
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(screen.getByText('That is not the code shown above.')).toBeTruthy();
+    expect(del).not.toHaveBeenCalled();
+    const label = screen.getByText(/^Type \d{4} to confirm$/).props.children as string;
+    const code = /\d{4}/.exec(label)![0];
+    await fireEvent.changeText(screen.getByTestId('delete-account-code'), code);
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    expect(await screen.findByText('Connect to the internet first so nothing is lost.')).toBeTruthy();
+    expect(before).not.toHaveBeenCalled();
+    del.mockResolvedValueOnce('ok');
+    await fireEvent.press(screen.getByTestId('delete-account-confirm'));
+    await waitFor(() => expect(before).toHaveBeenCalled());
+  });
+
+  it('opens the lock settings and shows the lock as off', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-lock'));
+    expect(screen.getByTestId('lock-switch')).toBeTruthy();
+    expect(screen.queryByTestId('lock-change')).toBeNull();
+  });
+});
