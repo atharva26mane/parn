@@ -1,25 +1,25 @@
+// Settings in Daily Log's look: groups of rows with round icons. Account (sign out, delete account), Water, Reminders,
+// Check-in, App (theme, PIN lock, language, text size, contrast, vibration, AI helper) and About, with the
+// "not medical advice" note at the bottom. Search filters every row.
 import { useEffect, useMemo, useState } from 'react';
 import Constants from 'expo-constants';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert as RNAlert, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LANGUAGES } from '../i18n';
 import type { TFunction } from 'i18next';
+import { LANGUAGES, type LanguageCode } from '../i18n';
 import { onLastTapChanged, readLastTap, type LastTap } from '../widget/diagnostics';
-import { SettingRow } from '../components/SettingRow';
-import { SearchBar } from '../components/SearchBar';
+import { Alert, Button, Icons, KitText, PageHeader, SettingsGroup, SettingsRow, TextField, useToast } from '../components/kit';
+import type { Icon } from '../components/kit/icons';
 import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
-import { SwitchRow } from '../components/SwitchRow';
-import { PermissionCard } from '../components/PermissionCard';
 import { CheckInScreen } from './CheckInScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { getAiOn, setAiOn } from '../ai/aiPrefs';
-import { THEME_NAMES, usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
-import { useToast } from '../components/kit';
+import { THEME_NAMES, usePreferences, useTheme, type Palette, type TextScale, type ThemeMode, type ThemeName } from '../theme';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
@@ -27,10 +27,24 @@ import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits 
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { cancelWaterReminders, emitRemindersChanged, getRemindersEnabled, sendTestReminder, setRemindersEnabled, useNotificationPermission } from '../reminders';
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
+import { hasPin } from '../lock/pinStore';
+import { LockScreen, type LockMode } from '../lock/LockScreen';
+import { deleteMyAccount } from '../lib/accountRemote';
+import type { DeletionResult } from '../lib/account';
+import { ChoiceSheet } from '../settings/ChoiceSheet';
+import { LockSheet } from '../settings/LockSheet';
+import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; onBeforeSignOut: () => void };
-type Item = { section: string; title: string; description: string; value?: string; switchValue?: boolean; onSwitch?: (next: boolean) => void; icon?: 'language' | 'look' | 'account'; action: () => void };
+type Props = { userId: string; name: string; onBeforeSignOut: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Group = 'account' | 'water' | 'reminders' | 'checkin' | 'app' | 'about';
+const GROUPS: Group[] = ['account', 'water', 'reminders', 'checkin', 'app', 'about'];
+type Row = { group: Group; key: string; title: string; description?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
+  | { kind: 'link'; onPress: () => void }
+  | { kind: 'switch'; checked: boolean; onChange: (next: boolean) => void }
+  | { kind: 'info' }
+);
 type Picker = 'wake' | 'sleep' | null;
+type Sheet = 'theme' | 'language' | 'text' | 'lock' | null;
 
 function toDate(hhmm: string): Date {
   const { h, m } = parseHHMM(hhmm) ?? { h: 7, m: 0 };
@@ -39,50 +53,42 @@ function toDate(hhmm: string): Date {
   return d;
 }
 
+function shortTime(at: number): string {
+  const d = new Date(at);
+  return `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 function lastTapLine(tap: LastTap | null, t: TFunction): string {
   if (!tap) return t('widget.tap.none');
-  const d = new Date(tap.at);
-  const time = `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  return t('widget.tap.line', { time, result: t(`widget.tap.result.${tap.result}`), reason: t(`widget.tap.reason.${tap.reason}`) });
+  return t('widget.tap.line', { time: shortTime(tap.at), result: t(`widget.tap.result.${tap.result}`), reason: t(`widget.tap.reason.${tap.reason}`) });
 }
 
 function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string {
   if (!recovery) return t('recovery.none');
-  const d = new Date(recovery.at);
-  const time = `${d.getDate()}/${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  return t('recovery.line', { time, result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
+  return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
+export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
   const toast = useToast();
+  const [query, setQuery] = useState('');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [versionTaps, setVersionTaps] = useState(0);
   const version = Constants.expoConfig?.version ?? '1.0.0';
-  // Tap the version 5 times to open the design gallery.
-  const tapVersion = () => {
-    const left = 5 - (versionTaps + 1);
-    if (left <= 0) { setVersionTaps(0); setGalleryOpen(true); return; }
-    setVersionTaps(versionTaps + 1);
-    if (left <= 3) toast({ message: t('settings.galleryLeft', { count: left }) });
-  };
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [picker, setPicker] = useState<Picker>(null);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [lockOn, setLockOn] = useState(false);
+  const [lockMode, setLockMode] = useState<Exclude<LockMode, 'unlock'> | null>(null);
+  const [del, setDel] = useState({ open: false, code: '' });
   const [remindersOn, setRemindersOn] = useState(true);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
-  // The Settings tab stays mounted, so keep the line current whenever a widget tap is recorded.
-  useEffect(() => {
-    const load = () => void readLastTap().then(setLastTap);
-    load();
-    return onLastTapChanged(load);
-  }, []);
   const [checkInOn, setCheckInOn] = useState(true);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -90,11 +96,18 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const notifications = useNotificationPermission();
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
 
+  // The Settings tab stays mounted, so keep the line current whenever a widget tap is recorded.
   useEffect(() => {
+    const load = () => void readLastTap().then(setLastTap);
+    load();
+    return onLastTapChanged(load);
+  }, []);
+
+  useEffect(() => {
+    void hasPin(userId).then(setLockOn, () => setLockOn(false));
     void getDb().then(async (db) => {
       setUnits(await getWaterUnits(db, userId));
       setRemindersOn(await getRemindersEnabled(db, userId));
-      setLastTap(await readLastTap());
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
       setAiOnState(await getAiOn(db, userId));
@@ -110,11 +123,19 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     });
   }, [userId]);
 
-  // Validates the whole proposed schedule first. A blocked change is never saved.
+  // Tap the version 5 times to open the design gallery.
+  function tapVersion() {
+    const left = 5 - (versionTaps + 1);
+    if (left <= 0) { setVersionTaps(0); setGalleryOpen(true); return; }
+    setVersionTaps(versionTaps + 1);
+    if (left <= 3) toast({ message: t('settings.galleryLeft', { count: left }) });
+  }
+
+  // Checks the whole proposed schedule first. A blocked change is never saved.
   async function savePlan(next: PlanSettings) {
     const error: ScheduleError | null = validateSchedule(next);
     if (error) {
-      Alert.alert(t('plan.errors.title'), t(`plan.errors.${error}`));
+      RNAlert.alert(t('plan.errors.title'), t(`plan.errors.${error}`));
       return false;
     }
     const db = await getDb();
@@ -141,7 +162,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   }
   function toggleAi(next: boolean) {
     if (!next) { void saveAi(false); return; }
-    Alert.alert(t('ai.consent.title'), t('ai.consent.text'), [
+    RNAlert.alert(t('ai.consent.title'), t('ai.consent.text'), [
       { text: t('ai.consent.cancel'), style: 'cancel' },
       { text: t('ai.consent.agree'), onPress: () => void saveAi(true) },
     ]);
@@ -152,57 +173,94 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     await setCheckInEnabled(await getDb(), userId, next);
   }
 
-  const items = useMemo<Item[]>(() => [
-    { section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') },
-    { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
-    { section: 'look', title: t('settings.palette'), description: t('settings.paletteHelp'), value: t(`settings.paletteValues.${prefs.themeName}`), action: () => prefs.setThemeName(THEME_NAMES[(THEME_NAMES.indexOf(prefs.themeName) + 1) % THEME_NAMES.length]) },
-    { section: 'account', title: t('ai.settingRow'), description: t('ai.settingHelp'), switchValue: aiOn, onSwitch: toggleAi, action: () => undefined },
-    { section: 'look', title: t('settings.haptics'), description: t('settings.hapticsHelp'), switchValue: prefs.haptics, onSwitch: (next) => prefs.setHaptics(next), action: () => undefined },
-    { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
-    { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
-    { section: 'water', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, action: () => setPicker('wake') },
-    { section: 'water', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, action: () => setPicker('sleep') },
-    { section: 'water', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), action: () => setGoalOpen(true) },
-    { section: 'water', title: t('settingsWater.slot'), description: t('settingsWater.slotHelp'), value: t('settingsWater.slotValue', { minutes: schedule.slotMinutes }), action: () => {
+  function pickLock(mode: Exclude<LockMode, 'unlock'>) {
+    setSheet(null);
+    setLockMode(mode);
+  }
+  function lockDone() {
+    const mode = lockMode;
+    setLockMode(null);
+    setLockOn(mode !== 'off');
+    toast({ message: t(mode === 'off' ? 'lockSettings.offToast' : mode === 'change' ? 'lockSettings.changedToast' : 'lockSettings.onToast'), kind: 'success' });
+  }
+
+  async function confirmDelete(): Promise<DeletionResult> {
+    const result = await deleteAccount(userId);
+    if (result === 'ok') {
+      setDel({ open: false, code: '' });
+      onBeforeSignOut();
+      await signOut();
+    }
+    return result;
+  }
+
+  const languageLabel = LANGUAGES.find((l) => l.code === prefs.language)?.label ?? prefs.language;
+  const rows = useMemo<Row[]>(() => [
+    { group: 'account', key: 'who', kind: 'info', title: name || t('settings.account.signedIn'), description: t('settings.account.signedInHelp'), icon: Icons.User },
+    { group: 'account', key: 'signOut', kind: 'link', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: Icons.CaretLeft, onPress: () => { onBeforeSignOut(); void signOut(); } },
+    { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
+    { group: 'water', key: 'wake', kind: 'link', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, icon: Icons.Sun, iconColor: 'water', onPress: () => setPicker('wake') },
+    { group: 'water', key: 'sleep', kind: 'link', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, icon: Icons.Moon, iconColor: 'water', onPress: () => setPicker('sleep') },
+    { group: 'water', key: 'goal', kind: 'link', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Target, iconColor: 'water', onPress: () => setGoalOpen(true) },
+    { group: 'water', key: 'slot', kind: 'link', title: t('settingsWater.slot'), description: t('settingsWater.slotHelp'), value: t('settingsWater.slotValue', { minutes: schedule.slotMinutes }), icon: Icons.Timer, iconColor: 'water', onPress: () => {
       const i = SLOT_OPTIONS.indexOf(schedule.slotMinutes);
       void savePlan({ ...schedule, slotMinutes: SLOT_OPTIONS[(i + 1) % SLOT_OPTIONS.length] });
     } },
-    { section: 'water', title: t('settingsWater.stop'), description: t('settingsWater.stopHelp'), value: t('settingsWater.stopValue', { hours: schedule.stopHours }), action: () => {
-      const next = schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1;
-      void savePlan({ ...schedule, stopHours: next });
+    { group: 'water', key: 'stop', kind: 'link', title: t('settingsWater.stop'), description: t('settingsWater.stopHelp'), value: t('settingsWater.stopValue', { hours: schedule.stopHours }), icon: Icons.ClockIcon, iconColor: 'water', onPress: () => {
+      void savePlan({ ...schedule, stopHours: schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1 });
     } },
-    { section: 'water', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), action: () => setUnitsOpen(true) },
-    { section: 'reminders', title: t('reminders.switch.title'), description: t('reminders.switch.help'), switchValue: remindersOn, onSwitch: (next) => void toggleReminders(next), action: () => undefined },
-    { section: 'reminders', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), action: () => undefined },
-    { section: 'reminders', title: t('reminders.test.title'), description: t('reminders.test.help'), action: () => void sendTestReminder(userId).then(() => Alert.alert(t('reminders.test.title'), t('reminders.test.sent'))) },
-    { section: 'reminders', title: t('scheduled.title'), description: t('scheduled.help'), action: () => setListOpen(true) },
-    { section: 'checkin', title: t('checkin.switch.title'), description: t('checkin.switch.help'), switchValue: checkInOn, onSwitch: (next) => void toggleCheckIn(next), action: () => undefined },
-    { section: 'checkin', title: t('checkin.open.title'), description: t('checkin.open.help'), action: () => setCheckInOpen(true) },
-    { section: 'account', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: 'account', action: () => { onBeforeSignOut(); void signOut(); } },
-    { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
-    { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
-    { section: 'about', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), action: tapVersion },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, aiOn, recovery, userId, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+    { group: 'water', key: 'units', kind: 'link', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
+    { group: 'reminders', key: 'remOn', kind: 'switch', title: t('reminders.switch.title'), description: t('reminders.switch.help'), icon: Icons.Bell, checked: remindersOn, onChange: (next) => void toggleReminders(next) },
+    { group: 'reminders', key: 'remTest', kind: 'link', title: t('reminders.test.title'), description: t('reminders.test.help'), icon: Icons.Vibrate, onPress: () => void sendTestReminder(userId).then(() => toast({ message: t('reminders.test.sent'), kind: 'success' })) },
+    { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, onPress: () => setListOpen(true) },
+    { group: 'reminders', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), icon: Icons.Info },
+    { group: 'checkin', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
+    { group: 'checkin', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
+    { group: 'app', key: 'theme', kind: 'link', title: t('settings.theme'), description: t('settings.themeHelp'), value: `${t(`settings.themeValues.${prefs.mode}`)} · ${t(`settings.paletteValues.${prefs.themeName}`)}`, icon: Icons.PaletteIcon, onPress: () => setSheet('theme') },
+    { group: 'app', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
+    { group: 'app', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
+    { group: 'app', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, onPress: () => setSheet('text') },
+    { group: 'app', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
+    { group: 'app', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
+    { group: 'app', key: 'ai', kind: 'switch', title: t('ai.settingRow'), description: t('ai.settingHelp'), icon: Icons.Sparkle, checked: aiOn, onChange: toggleAi },
+    { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
+    { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), icon: Icons.Info },
+    { group: 'about', key: 'version', kind: 'link', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, onPress: tapVersion },
+  ], [name, t, onBeforeSignOut, schedule, units, remindersOn, userId, lastTap, checkInOn, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const q = query.trim().toLocaleLowerCase();
+  const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
+
+  const drawRow = (r: Row) => {
+    const common = { title: r.title, description: r.description, icon: r.icon, iconColor: r.iconColor, danger: r.danger, testID: `set-${r.key}` };
+    if (r.kind === 'switch') return <SettingsRow key={r.key} {...common} kind="switch" checked={r.checked} onChange={r.onChange} />;
+    if (r.kind === 'info') return <SettingsRow key={r.key} {...common} kind="custom" right={null} />;
+    return <SettingsRow key={r.key} {...common} value={r.value} onPress={r.onPress} />;
+  };
 
   return (
-    <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.background, paddingTop: insets.top + 24 }]}>
-      <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('heading') }}>{t('settings.title')}</Text>
-      <SearchBar value={query} onChangeText={setQuery} placeholder={t('settings.search')} />
-      {['language', 'look', 'water', 'reminders', 'checkin', 'account', 'about'].map((section) => {
-        const rows = filtered.filter((item) => item.section === section);
-        return rows.length ? (
-          <View key={section} style={styles.section}>
-            <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption'), fontWeight: '700' }}>{t(`settings.sections.${section}`)}</Text>
-            {section === 'reminders' && notifications.allowed === false ? <PermissionCard onOpenSettings={notifications.openSettings} /> : null}
-            <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}>
-              {rows.map((item) => item.onSwitch ? <SwitchRow key={item.title} title={item.title} description={item.description} value={item.switchValue ?? false} onValueChange={item.onSwitch} /> : <SettingRow key={item.title} title={item.title} description={item.description} value={item.value} icon={item.icon} onPress={item.action} />)}
-            </View>
+    <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
+      <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
+      <View style={styles.search}>
+        <TextField label={t('settings.search')} value={query} onChangeText={setQuery} placeholder={t('settings.searchHint')} testID="settings-search" />
+      </View>
+      {GROUPS.map((group) => {
+        const list = shown.filter((r) => r.group === group);
+        const permission = group === 'reminders' && notifications.allowed === false && !q;
+        if (!list.length && !permission) return null;
+        return (
+          <View key={group}>
+            {permission ? (
+              <View style={styles.alert}>
+                <Alert tone="warn" icon={Icons.Bell} title={t('reminders.blocked.title')} text={t('reminders.blocked.body')} actions={<Button small variant="secondary" label={t('reminders.blocked.button')} onPress={notifications.openSettings} />} />
+              </View>
+            ) : null}
+            {list.length ? <SettingsGroup title={t(`settings.sections.${group}`)} testID={`set-group-${group}`}>{list.map(drawRow)}</SettingsGroup> : null}
           </View>
-        ) : null;
+        );
       })}
-      {filtered.length === 0 ? <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('settings.noResults')}</Text> : null}
+      {shown.length === 0 ? <KitText tone="text2" align="center">{t('settings.noResults')}</KitText> : null}
+      <KitText size="label" tone="text3" align="center" style={styles.note}>{t('settings.notMedical')}</KitText>
 
       {picker ? (
         <DateTimePicker
@@ -216,6 +274,21 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
           }}
         />
       ) : null}
+      <ChoiceSheet
+        visible={sheet === 'theme'}
+        title={t('settings.theme')}
+        onClose={() => setSheet(null)}
+        testID="theme-sheet"
+        groups={[
+          { label: t('settings.themeMode'), value: prefs.mode, options: (['system', 'light', 'dark'] as ThemeMode[]).map((m) => ({ value: m, label: t(`settings.themeValues.${m}`) })), onChange: (v) => prefs.setMode(v as ThemeMode), testID: 'theme-mode' },
+          { label: t('settings.palette'), value: prefs.themeName, options: THEME_NAMES.map((n) => ({ value: n, label: t(`settings.paletteValues.${n}`) })), onChange: (v) => prefs.setThemeName(v as ThemeName), testID: 'theme-palette' },
+        ]}
+      />
+      <ChoiceSheet visible={sheet === 'language'} title={t('settings.language')} note={t('settings.languageNote')} onClose={() => setSheet(null)} testID="language-sheet" groups={[{ label: t('settings.language'), value: prefs.language, options: LANGUAGES.map((l) => ({ value: l.code, label: l.label })), onChange: (v) => prefs.setLanguage(v as LanguageCode) }]} />
+      <ChoiceSheet visible={sheet === 'text'} title={t('settings.textSize')} onClose={() => setSheet(null)} testID="text-sheet" groups={[{ label: t('settings.textSize'), value: prefs.textScale, options: (['normal', 'large', 'extraLarge'] as TextScale[]).map((s) => ({ value: s, label: t(`settings.textValues.${s}`) })), onChange: (v) => prefs.setTextScale(v as TextScale) }]} />
+      <LockSheet visible={sheet === 'lock'} on={lockOn} onClose={() => setSheet(null)} onPick={pickLock} />
+      {lockMode ? <LockScreen mode={lockMode} userId={userId} onDone={lockDone} onCancel={() => setLockMode(null)} /> : null}
+      <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
@@ -225,4 +298,9 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   );
 }
 
-const styles = StyleSheet.create({ root: { flexGrow: 1, padding: 24, gap: 16 }, section: { gap: 8 }, card: { borderWidth: 1, paddingHorizontal: 16 } });
+const styles = StyleSheet.create({
+  root: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 48 },
+  search: { marginBottom: 24 },
+  alert: { marginBottom: 12 },
+  note: { marginTop: 8, paddingHorizontal: 16 },
+});
