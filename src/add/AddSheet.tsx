@@ -30,12 +30,14 @@ type Props = {
   target?: AddTarget | null;
 };
 
-const ICON: Record<SaveOp['table'], { icon: Icon; color: 'catWater' | 'catFood' | 'catMeds' | 'catMove' | 'catMood' | 'accent' }> = {
+const ICON: Record<SaveOp['table'], { icon: Icon; color: 'catWater' | 'catFood' | 'catMeds' | 'catMove' | 'catMood' | 'catSleep' | 'accent' }> = {
   water: { icon: Icons.Drop, color: 'catWater' },
   food: { icon: Icons.ForkKnife, color: 'catFood' },
   supplement: { icon: Icons.Pill, color: 'catMeds' },
   activity: { icon: Icons.Walk, color: 'catMove' },
   note: { icon: Icons.NoteIcon, color: 'catMood' },
+  sleep: { icon: Icons.Moon, color: 'catSleep' },
+  feel: { icon: Icons.Heartbeat, color: 'catMood' },
   todo: { icon: Icons.ListChecks, color: 'accent' },
   reminder: { icon: Icons.Bell, color: 'accent' },
 };

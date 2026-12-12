@@ -2,6 +2,8 @@
 // Daily Log keeps every entry in one list with a category; Parn has a table per kind, so each
 // category maps to the table that fits. Pure: returns what to save; saveCards.ts writes it.
 import type { Card } from '../logic/localParse';
+import type { SignalAnswers } from '../logic/trackSignal';
+import type { SleepSrc } from '../db/wellbeing';
 import type { ActivityKind, Meal, ReminderRepeat, TodoDue } from '../db/types';
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
 import { minutesToDate } from './model';
@@ -12,6 +14,8 @@ export type SaveOp =
   | { table: 'supplement'; name: string; dose?: string; at: Date | null }
   | { table: 'activity'; kind: ActivityKind; minutes: number; at: Date | null }
   | { table: 'note'; text: string; at: Date | null }
+  | { table: 'sleep'; dayKey: string; bed: string | null; wake: string | null; quality: number | null; skipped?: boolean; src: SleepSrc }
+  | { table: 'feel'; answers: SignalAnswers; at: Date | null }
   | { table: 'todo'; title: string; due: TodoDue }
   | { table: 'reminder'; title: string; time: string; repeat: ReminderRepeat };
 

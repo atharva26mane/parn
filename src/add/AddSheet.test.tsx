@@ -3,6 +3,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
+import { MotionProvider } from '../theme/motion';
 import { AddSheet } from './AddSheet';
 
 const mockSave = jest.fn(async (_u: string, ops: unknown[]) => ops.map((_, i) => ({ table: 'notes', id: String(i) })));
@@ -18,7 +19,7 @@ jest.mock('../db', () => ({
 
 const theme = buildTheme({ name: 'forest', dark: false });
 const show = (onClose = jest.fn()) =>
-  render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><AddSheet visible userId="u1" onClose={onClose} onLogged={jest.fn()} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+  render(<GestureHandlerRootView><MotionProvider enabled={false}><ThemeProvider theme={theme}><ToastProvider><AddSheet visible userId="u1" onClose={onClose} onLogged={jest.fn()} /></ToastProvider></ThemeProvider></MotionProvider></GestureHandlerRootView>);
 
 describe('Add to today sheet', () => {
   beforeEach(() => mockSave.mockClear());
@@ -53,13 +54,24 @@ describe('Add to today sheet', () => {
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'note', text: 'Felt good after the walk', at: null }]));
   });
 
-  it('turns How I feel answers into a note with tips', async () => {
+  it('saves How I feel answers as a record, with tips', async () => {
     await show();
     await fireEvent.press(screen.getByTestId('tile-signal'));
     await fireEvent.press(screen.getByTestId('signal-thirst-2'));
     expect(screen.getByText(/thirsty/)).toBeTruthy();
     expect(screen.getByText('These are simple tips, not medical advice.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('signal-save'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'note', text: 'How I feel: thirst a lot.', at: null }]));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'feel', answers: { thirst: 2 }, at: null }]));
+  });
+
+  it('saves sleep as a record with the sleep face and both times', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('tile-sleep'));
+    await fireEvent.changeText(screen.getByTestId('sleep-bed'), '23:30');
+    await fireEvent.changeText(screen.getByTestId('sleep-wake'), '7:00');
+    expect(screen.getByText('You slept 7 h 30 min.')).toBeTruthy();
+    await fireEvent(screen.getByTestId('sleep-quality'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    await fireEvent.press(screen.getByTestId('sleep-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'sleep', bed: '23:30', wake: '07:00', quality: 4, src: 'add' })]));
   });
 });

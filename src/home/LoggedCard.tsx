@@ -5,6 +5,9 @@ import type { TFunction } from 'i18next';
 import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type WaterLog } from '../db';
 import { Card, Divider, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
 import type { Icon } from '../components/kit/icons';
+import { removeWellbeing, restoreWellbeing, type FeelRow, type SleepRecord } from '../db/wellbeing';
+import { signalNote, sleepTitle } from '../add/describe';
+import type { SignalAnswers } from '../logic/trackSignal';
 import type { Palette } from '../theme/palettes';
 import { emitDayChanged } from '../lib/dayEvents';
 import { emitWaterChanged } from '../lib/waterEvents';
@@ -12,17 +15,27 @@ import { removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
 
-export type LoggedRow = { key: string; at: string; title: string; icon: Icon; color: keyof Palette; table: DailyLogTable | 'water_logs'; id: string; water?: WaterLog };
+export type LoggedRow = { key: string; at: string; title: string; icon: Icon; color: keyof Palette; table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs'; id: string; water?: WaterLog };
 
-export function loggedRows(t: TFunction, d: { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[] }): LoggedRow[] {
+export function loggedRows(t: TFunction, d: { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep?: SleepRecord | null; feel?: FeelRow[] }): LoggedRow[] {
   const rows: LoggedRow[] = [
     ...d.water.map((w): LoggedRow => ({ key: `w${w.id}`, at: w.logged_at, title: t('home.logged.water', { ml: w.amount_ml }), icon: Icons.Drop, color: 'catWater', table: 'water_logs', id: w.id, water: w })),
     ...d.food.map((f): LoggedRow => ({ key: `f${f.id}`, at: f.logged_at, title: t('home.logged.food', { meal: t(`home.meal.${f.meal}`), text: f.text }), icon: Icons.ForkKnife, color: 'catFood', table: 'food_logs', id: f.id })),
     ...d.meds.map((m): LoggedRow => ({ key: `m${m.id}`, at: m.logged_at, title: m.dose ? t('home.logged.medDose', { name: m.name, dose: m.dose }) : m.name, icon: Icons.Pill, color: 'catMeds', table: 'supplement_logs', id: m.id })),
     ...d.activity.map((a): LoggedRow => ({ key: `a${a.id}`, at: a.logged_at, title: t('home.logged.activity', { kind: t(`home.activity.${a.kind}`), minutes: a.minutes }), icon: Icons.Walk, color: 'catMove', table: 'activity_logs', id: a.id })),
     ...d.notes.map((n): LoggedRow => ({ key: `n${n.id}`, at: n.logged_at, title: n.text, icon: Icons.NoteIcon, color: 'catMood', table: 'notes', id: n.id })),
+    ...(d.feel ?? []).map((f): LoggedRow => ({ key: `h${f.id}`, at: f.logged_at, title: signalNote(t, parseAnswers(f.answers)), icon: Icons.Heartbeat, color: 'catMood', table: 'feel_logs', id: f.id })),
   ];
+  if (d.sleep) rows.push({ key: `s${d.sleep.id}`, at: d.sleep.savedAt, title: sleepTitle(t, d.sleep), icon: Icons.Moon, color: 'catSleep', table: 'sleep_logs', id: d.sleep.id });
   return rows.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+function parseAnswers(raw: string): SignalAnswers {
+  try {
+    return JSON.parse(raw) as SignalAnswers;
+  } catch {
+    return {};
+  }
 }
 
 export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows: LoggedRow[]; onEditWater: (log: WaterLog) => void }) {
@@ -35,6 +48,13 @@ export function LoggedCard({ userId, rows, onEditWater }: { userId: string; rows
     if (row.table === 'water_logs') {
       await removeWater(userId, row.id);
       toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreLog(db, userId, row.id).then(emitWaterChanged) });
+      return;
+    }
+    if (row.table === 'sleep_logs' || row.table === 'feel_logs') {
+      const local = row.table;
+      await removeWellbeing(db, userId, local, row.id);
+      emitWaterChanged(); // sleep and How I feel change the water plan
+      toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreWellbeing(db, userId, local, row.id).then(emitWaterChanged) });
       return;
     }
     const table = row.table;

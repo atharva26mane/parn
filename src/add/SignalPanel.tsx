@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Button, Chip, KitText, TextField, type AlertTone } from '../components/kit';
 import { BODY_ROWS, MIND_ROWS, MOODS, NOTE_MAX, URINE_SHADES, answerCount, signalTips, type BodyRow, type MindRow, type SignalAnswers, type TipTone } from '../logic/trackSignal';
 import type { SaveOp } from '../home/cardSave';
-import { levelWord, signalNote } from './describe';
+import { levelWord } from './describe';
 
 const TONE: Record<TipTone, AlertTone> = { water: 'water', warn: 'warn', calm: 'accent', food: 'good', fine: 'good' };
 
 /**
  * Daily Log's Track signal: how the body and mind feel, urine shade and mood, with quick tips from simple rules.
- * Saved as a note for now; the Water step feeds it to the water plan.
+ * Saved as a How I feel record (data, not a note); the water plan reads the water signals from it.
  */
 export function SignalPanel({ onSave }: { onSave: (ops: SaveOp[]) => void }) {
   const { t } = useTranslation();
@@ -53,7 +53,7 @@ export function SignalPanel({ onSave }: { onSave: (ops: SaveOp[]) => void }) {
           <KitText size="caption" tone="text3">{t('add.signal.notMedical')}</KitText>
         </View>
       ) : null}
-      <Button full label={t('add.signal.save')} disabled={!count} onPress={() => onSave([{ table: 'note', text: signalNote(t, a), at: null }])} testID="signal-save" />
+      <Button full label={t('add.signal.save')} disabled={!count} onPress={() => onSave([{ table: 'feel', answers: a, at: null }])} testID="signal-save" />
     </View>
   );
 }

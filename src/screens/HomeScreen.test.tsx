@@ -16,6 +16,7 @@ jest.mock('../sync/engine', () => ({
   syncNow: async () => ({ ok: false, error: RAW }),
 }));
 jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => mockLog(u, ml) }));
+jest.mock('../db/wellbeing', () => ({ getSleepRecord: async () => null, listFeelForDay: async () => [], removeWellbeing: async () => undefined, restoreWellbeing: async () => undefined }));
 jest.mock('../home/prefs', () => ({ getSlots: async () => ({ done: {} }), lineOfDay: async () => 0, markSlot: async () => undefined }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
