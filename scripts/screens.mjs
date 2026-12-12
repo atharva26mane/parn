@@ -1,6 +1,7 @@
 // Takes screenshots of every screen in each theme, light and dark, from the web build (App.web.tsx).
 // Run in CI by .github/workflows/screens.yml:  npx expo export -p web --output-dir web-build && node scripts/screens.mjs web-build docs/screens
 // Parn is an Android app; the web build exists only for these pictures, so small web-only differences are expected.
+// Playwright is installed only inside the Screenshots workflow, not in package.json, so normal installs stay small.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
