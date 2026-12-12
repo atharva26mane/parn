@@ -76,13 +76,14 @@ export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: stri
 export type ActivityKind = 'walk' | 'run' | 'gym' | 'other';
 export type ActivityLog = Stamped & { day_key: string; kind: ActivityKind; minutes: number; logged_at: string };
 
-export type BodySignalName = 'energy' | 'headache' | 'stomach';
+/** Daily Log's body signals. The last five feed the water plan and come from "How I feel". */
+export type BodySignalName = 'energy' | 'headache' | 'stomach' | 'thirst' | 'lips' | 'urine' | 'sweat' | 'tired';
 export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; level: number; logged_at: string };
 
 export type ReminderRepeat = 'once' | 'daily';
 export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

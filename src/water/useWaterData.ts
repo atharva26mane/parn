@@ -2,7 +2,7 @@
 // and every 30 seconds for the clock.
 import { useCallback, useEffect, useState } from 'react';
 import { getDb, listLogsForDay, type WaterLog } from '../db';
-import { listFeelSince } from '../db/wellbeing';
+import { listFeelSince, listPlanSignalsSince } from '../db/wellbeing';
 import { loadPlan } from '../lib/planData';
 import { onWaterChanged } from '../lib/waterEvents';
 import { planSignals } from '../logic/trackSignal';
@@ -28,13 +28,16 @@ export function useWaterData(userId: string, today: string, active: boolean): { 
   const reload = useCallback(async () => {
     const db = await getDb();
     const current = new Date();
-    const [logs, bundle, feel, bottle] = await Promise.all([
+    const since = new Date(current.getTime() - SIGNAL_TTL_MS);
+    const [logs, bundle, feel, saved, bottle] = await Promise.all([
       listLogsForDay(db, userId, today),
       loadPlan(db, userId, current, today),
-      listFeelSince(db, userId, new Date(current.getTime() - SIGNAL_TTL_MS)),
+      listFeelSince(db, userId, since),
+      listPlanSignalsSince(db, userId, since),
       loadBottle(db, userId, current.getTime()),
     ]);
-    const signals = freshSignals(feel.flatMap((f) => planSignals(f.answers, f.at)), current);
+    // "How I feel" answers on this phone, plus signals synced from another phone. The newest of each kind wins.
+    const signals = freshSignals([...feel.flatMap((f) => planSignals(f.answers, f.at)), ...saved], current);
     setData({ ready: true, logs, plan: bundle.plan, reason: bundle.reason, signals, bottle });
     setNow(current);
   }, [userId, today]);

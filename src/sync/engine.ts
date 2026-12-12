@@ -1,5 +1,6 @@
 import { getSetting, setSetting } from '../db/profile';
 import { nextQueueItem, pendingCount } from '../db/queue';
+import { backfillWellbeingSync } from '../db/wellbeing';
 import type { Db, SyncTable } from '../db/types';
 
 export type RemoteRow = Record<string, unknown> & { updated_at: string };
@@ -14,7 +15,7 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets'] as const;
+const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs'] as const;
 type GenericTable = (typeof GENERIC)[number];
 const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENERIC];
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally.
@@ -27,10 +28,11 @@ const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[] }>
   notes: { cols: ['id', 'day_key', 'text', 'logged_at'], bools: [] },
   todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at'], bools: ['done'] },
   presets: { cols: ['id', 'kind', 'meal', 'text', 'dose', 'use_count', 'last_used_at'], bools: [] },
+  sleep_logs: { cols: ['id', 'day_key', 'bed', 'wake', 'minutes', 'quality', 'skipped', 'src'], bools: ['skipped'] },
 };
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs' };
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -174,6 +176,11 @@ export function syncNow(db: Db, remote: Remote, userId: string): Promise<SyncRes
   const running = inFlight.get(userId);
   if (running) return running;
   const run = (async (): Promise<SyncResult> => {
+    try {
+      await backfillWellbeingSync(db, userId);
+    } catch (e) {
+      return { ok: false, error: message(e) };
+    }
     const pushed = await pushPending(db, remote, userId);
     if (!pushed.ok) return pushed;
     const pulled = await pull(db, remote, userId);
