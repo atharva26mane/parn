@@ -1,0 +1,69 @@
+import { greetingKey, homeModel, minutesToDate, untilParts, type HomeReminder, type HomeTodo } from './model';
+import type { Plan } from '../plan/engine';
+
+const day = '2026-12-12';
+const at = (h: number, m = 0) => new Date(2026, 11, 12, h, m);
+const plan = (next: Date | null, slots: Date[], state: Plan['state'] = 'active'): Plan => ({
+  state, dayKey: day, consumedMl: 0, goalMl: 2500, wakeAt: null, cutoffAt: null,
+  slots: slots.map((s) => ({ at: s, ml: 250 })), nextSip: next ? { at: next, ml: 250 } : null,
+  baseGoalMl: 2500, goalPct: 0, signalMl: 0, signalKinds: [], signalLimited: false, slowUntil: null,
+});
+const todo = (id: string, over: Partial<HomeTodo> = {}): HomeTodo => ({ id, title: id, due_day_key: day, done: 0, time: null, ...over });
+const rem = (id: string, time: string, over: Partial<HomeReminder> = {}): HomeReminder => ({ id, title: id, time, repeat: 'daily', once_day_key: null, ...over });
+
+describe('homeModel', () => {
+  it('puts the earliest timed thing first and the rest in time order', () => {
+    const m = homeModel({ now: at(10), today: day, plan: plan(at(11), [at(11), at(12), at(13), at(14)]), todos: [todo('call', { time: '10:30' })], reminders: [rem('meds', '12:30')] });
+    expect(m.next).toMatchObject({ kind: 'todo', id: 'call' });
+    expect(m.later.map((x) => x.kind)).toEqual(['water', 'water', 'reminder']);
+    expect(m.hidden).toBe(2);
+  });
+  it('shows a sip that is due as due now', () => {
+    const m = homeModel({ now: at(11, 5), today: day, plan: plan(at(11), []), todos: [], reminders: [] });
+    expect(m.next).toMatchObject({ kind: 'water', due: true, at: 11 * 60 + 5 });
+  });
+  it('to-dos without a time come after the timed ones', () => {
+    const m = homeModel({ now: at(9), today: day, plan: null, todos: [todo('any')], reminders: [rem('r', '20:00')] });
+    expect(m.next).toMatchObject({ kind: 'reminder' });
+    expect(m.later[0]).toMatchObject({ kind: 'todo', at: null });
+  });
+  it('lists late to-dos apart: from an earlier day, or past their time today', () => {
+    const m = homeModel({ now: at(15), today: day, plan: null, todos: [todo('old', { due_day_key: '2026-12-10' }), todo('missed', { time: '09:00' }), todo('done', { done: 1, time: '09:00' }), todo('later', { due_day_key: '2026-12-13' })], reminders: [] });
+    expect(m.late).toEqual([{ id: 'old', text: 'old', why: 'earlierDay', at: null }, { id: 'missed', text: 'missed', why: 'wasDue', at: 540 }]);
+    expect(m.next).toBeNull();
+  });
+  it('skips past reminders and one-time reminders for another day', () => {
+    const m = homeModel({ now: at(13), today: day, plan: null, todos: [], reminders: [rem('past', '09:00'), rem('tomorrow', '18:00', { repeat: 'once', once_day_key: '2026-12-13' }), rem('today', '18:00', { repeat: 'once', once_day_key: day })] });
+    expect(m.next).toMatchObject({ id: 'today' });
+    expect(m.later).toEqual([]);
+  });
+  it('ignores a plan for another day or one that has finished', () => {
+    expect(homeModel({ now: at(10), today: day, plan: { ...plan(at(11), []), dayKey: '2026-12-11' }, todos: [], reminders: [] }).next).toBeNull();
+    expect(homeModel({ now: at(10), today: day, plan: plan(at(11), [], 'goalReached'), todos: [], reminders: [] }).next).toBeNull();
+  });
+  it('after midnight counts as the same day', () => {
+    const m = homeModel({ now: new Date(2026, 11, 13, 0, 30), today: day, plan: null, todos: [], reminders: [rem('late', '01:00'), rem('evening', '23:00')] });
+    expect(m.next).toMatchObject({ id: 'late', at: 1500 });
+  });
+});
+
+describe('helpers', () => {
+  it('words the time left', () => {
+    expect(untilParts(600, 600).key).toBe('now');
+    expect(untilParts(625, 600)).toEqual({ key: 'min', h: 0, m: 25 });
+    expect(untilParts(720, 600)).toEqual({ key: 'hours', h: 2, m: 0 });
+    expect(untilParts(670, 600)).toEqual({ key: 'hoursMin', h: 1, m: 10 });
+  });
+  it('turns day minutes back into a time', () => {
+    const d = minutesToDate(1500, new Date(2026, 11, 13, 0, 30));
+    expect([d.getDate(), d.getHours(), d.getMinutes()]).toEqual([13, 1, 0]);
+    const e = minutesToDate(18 * 60, at(9, 15));
+    expect([e.getDate(), e.getHours(), e.getMinutes()]).toEqual([12, 18, 0]);
+  });
+  it('greets by time of day', () => {
+    expect(greetingKey(at(8))).toBe('morning');
+    expect(greetingKey(at(14))).toBe('afternoon');
+    expect(greetingKey(at(19))).toBe('evening');
+    expect(greetingKey(at(23))).toBe('night');
+  });
+});
