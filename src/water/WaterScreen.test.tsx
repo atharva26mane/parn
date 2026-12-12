@@ -1,0 +1,93 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import '../i18n';
+import { createTestDb } from '../db/testDb';
+import type { Db } from '../db/types';
+import { listLogsForDay } from '../db/logs';
+import { saveProfile } from '../db/profile';
+import { dayKey } from '../lib/day';
+import { buildTheme, ThemeProvider } from '../theme/core';
+import { MotionProvider } from '../theme/motion';
+import { WaterScreen } from './WaterScreen';
+import { loadBottle } from './bottleStore';
+
+let mockDb: Db;
+jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
+jest.mock('../reminders/events', () => ({ emitRemindersChanged: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('../lib/id', () => {
+  let n = 0;
+  return { newId: () => `id-${++n}` };
+});
+
+const U = 'user-w';
+const theme = buildTheme({ name: 'forest', dark: false });
+const show = (props: Partial<React.ComponentProps<typeof WaterScreen>> = {}) =>
+  render(
+    <GestureHandlerRootView>
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={theme}>
+          <WaterScreen visible userId={U} onClose={jest.fn()} onTrackSignal={jest.fn()} {...props} />
+        </ThemeProvider>
+      </MotionProvider>
+    </GestureHandlerRootView>,
+  );
+const todayMl = async () => (await listLogsForDay(mockDb, U, dayKey(new Date()))).reduce((s, l) => s + l.amount_ml, 0);
+
+beforeEach(async () => {
+  mockDb = await createTestDb();
+  await saveProfile(mockDb, U, { wake_time: '00:05', sleep_time: '23:55' });
+});
+
+describe('water screen', () => {
+  it('shows the tank, the plan, the bottle and how you feel', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('water-tank')).toBeTruthy());
+    expect(screen.getByTestId('water-plan')).toBeTruthy();
+    expect(screen.getByTestId('water-bottle')).toBeTruthy();
+    expect(screen.getByTestId('water-signals')).toBeTruthy();
+    expect(screen.getByText(/not medical advice/)).toBeTruthy();
+  });
+
+  it('logs a quick amount and offers undo', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('water-quick-250')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('water-quick-250'));
+    await waitFor(async () => expect(await todayMl()).toBe(250));
+    await waitFor(() => expect(screen.getByText('Undo')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(async () => expect(await todayMl()).toBe(0));
+  });
+
+  it('pours by dragging up on the tank', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('water-tank')).toBeTruthy());
+    await fireEvent(screen.getByTestId('water-tank'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 250 } } });
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId('water-pour'), [{ translationY: 0 }, { translationY: -100 }, { translationY: -100 }]);
+    });
+    await waitFor(async () => expect(await todayMl()).toBe(500));
+  });
+
+  it('sets up a bottle, starts it and logs it when finished', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('bottle-setup')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('bottle-setup'));
+    await waitFor(() => expect(screen.getByTestId('bottle-size-500')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('bottle-size-500'));
+    await fireEvent.press(screen.getByTestId('bottle-size-save'));
+    await waitFor(async () => expect((await loadBottle(mockDb, U, Date.now())).open?.size).toBe(500));
+    await waitFor(() => expect(screen.getByTestId('bottle-done')).toBeTruthy());
+
+    await fireEvent.press(screen.getAllByTestId('bottle-finish')[0]);
+    await waitFor(() => expect(screen.getByTestId('bottle-log')).toBeTruthy());
+    const from = new Date(Math.max(Date.now() - 30 * 60000, new Date().setHours(0, 1, 0, 0)));
+    const hhmm = `${String(from.getHours()).padStart(2, '0')}:${String(from.getMinutes()).padStart(2, '0')}`;
+    await fireEvent.changeText(screen.getByTestId('bottle-from'), hhmm);
+    await fireEvent.press(screen.getByTestId('bottle-part-50'));
+    await fireEvent.press(screen.getByTestId('bottle-log'));
+    await waitFor(async () => expect(await todayMl()).toBe(250));
+    expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
+  });
+});
