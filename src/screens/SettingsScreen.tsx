@@ -17,6 +17,7 @@ import { CheckInScreen } from './CheckInScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
+import { getAiOn, setAiOn } from '../ai/aiPrefs';
 import { THEME_NAMES, usePreferences, useTheme, type TextScale, type ThemeMode } from '../theme';
 import { useToast } from '../components/kit';
 import { signOut } from '../lib/auth';
@@ -85,6 +86,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
   const [checkInOn, setCheckInOn] = useState(true);
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [aiOn, setAiOnState] = useState(false);
   const notifications = useNotificationPermission();
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
 
@@ -95,6 +97,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
       setLastTap(await readLastTap());
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
+      setAiOnState(await getAiOn(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
       setSchedule({
@@ -131,6 +134,19 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     emitRemindersChanged();
   }
 
+  // AI help sends words and logs to an AI service, so turning it on asks first (consent before any AI use).
+  async function saveAi(next: boolean) {
+    setAiOnState(next);
+    await setAiOn(await getDb(), userId, next);
+  }
+  function toggleAi(next: boolean) {
+    if (!next) { void saveAi(false); return; }
+    Alert.alert(t('ai.consent.title'), t('ai.consent.text'), [
+      { text: t('ai.consent.cancel'), style: 'cancel' },
+      { text: t('ai.consent.agree'), onPress: () => void saveAi(true) },
+    ]);
+  }
+
   async function toggleCheckIn(next: boolean) {
     setCheckInOn(next);
     await setCheckInEnabled(await getDb(), userId, next);
@@ -140,6 +156,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'language', title: t('settings.language'), description: t('settings.languageHelp'), value: LANGUAGES.find((l) => l.code === prefs.language)?.label, icon: 'language', action: () => prefs.setLanguage(prefs.language === 'en' ? 'hi' : prefs.language === 'hi' ? 'mr' : 'en') },
     { section: 'look', title: t('settings.theme'), description: t('settings.themeHelp'), value: t(`settings.themeValues.${prefs.mode}`), icon: 'look', action: () => prefs.setMode(prefs.mode === 'system' ? 'light' : prefs.mode === 'light' ? 'dark' : 'system' as ThemeMode) },
     { section: 'look', title: t('settings.palette'), description: t('settings.paletteHelp'), value: t(`settings.paletteValues.${prefs.themeName}`), action: () => prefs.setThemeName(THEME_NAMES[(THEME_NAMES.indexOf(prefs.themeName) + 1) % THEME_NAMES.length]) },
+    { section: 'account', title: t('ai.settingRow'), description: t('ai.settingHelp'), switchValue: aiOn, onSwitch: toggleAi, action: () => undefined },
     { section: 'look', title: t('settings.haptics'), description: t('settings.hapticsHelp'), switchValue: prefs.haptics, onSwitch: (next) => prefs.setHaptics(next), action: () => undefined },
     { section: 'look', title: t('settings.contrast'), description: t('settings.contrastHelp'), value: prefs.highContrast ? t('common.on') : t('common.off'), action: () => prefs.setHighContrast(!prefs.highContrast) },
     { section: 'look', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), action: () => prefs.setTextScale(prefs.textScale === 'normal' ? 'large' : prefs.textScale === 'large' ? 'extraLarge' : 'normal' as TextScale) },
@@ -165,7 +182,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut }: Props) {
     { section: 'about', title: t('recovery.last'), description: recoveryLine(recovery, t), action: () => undefined },
     { section: 'about', title: t('settings.about'), description: t('settings.aboutHelp'), action: () => Alert.alert(t('app.name'), t('app.tagline')) },
     { section: 'about', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), action: tapVersion },
-  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, recovery, userId, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [onBeforeSignOut, prefs, t, units, schedule, remindersOn, checkInOn, aiOn, recovery, userId, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = items.filter((item) => `${item.title} ${item.description} ${item.value ?? ''}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
 

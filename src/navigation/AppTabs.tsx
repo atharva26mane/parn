@@ -18,10 +18,13 @@ import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
 import { CheckInScreen } from '../screens/CheckInScreen';
 import { WaterScreen } from '../water/WaterScreen';
+import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
+import { supabaseInvoke } from '../ai/invoke';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
+const openSettingsTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Settings' as never); };
 function AppTabBar({ state, navigation, plusOpen, onPlus }: BottomTabBarProps & { plusOpen: boolean; onPlus: () => void }) {
   const { t } = useTranslation();
   const current = state.routes[state.index]?.name as TabKey;
@@ -31,7 +34,8 @@ type Undo = LoggedResult & { key: number };
 
 export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onBeforeSignOut }: { name: string; userId: string; restoreFailed: boolean; recoveryWaiting: boolean; recoveryNotice: boolean; onBeforeSignOut: () => void }) {
   const theme = useTheme();
-  const { language } = usePreferences();
+  const prefs = usePreferences();
+  const { language } = prefs;
   const { t } = useTranslation();
   useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language);
@@ -54,6 +58,18 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   const openWater = useCallback(() => setWater(true), []);
   const closeWater = useCallback(() => setWater(false), []);
   const trackFromWater = useCallback(() => { setWater(false); openAdd({ panel: 'signal' }); }, [openAdd]);
+  // The chat opens over the tabs from the + sheet; the AI may point to the Water screen or Settings.
+  const [chat, setChat] = useState<{ open: boolean; text?: string; key: number }>({ open: false, key: 0 });
+  const openChat = useCallback((text?: string) => setChat((c) => ({ open: true, text, key: c.key + 1 })), []);
+  const closeChat = useCallback(() => setChat((c) => ({ ...c, open: false })), []);
+  const chatUi: ChatUi = {
+    values: { mode: prefs.mode, text_size: prefs.textScale === 'extraLarge' ? 'xlarge' : prefs.textScale, vibration: prefs.haptics ? 'on' : 'off', water_sound: 'off' },
+    setUi: (key, value) => {
+      if (key === 'mode' && (value === 'system' || value === 'light' || value === 'dark')) prefs.setMode(value);
+      else if (key === 'text_size' && (value === 'normal' || value === 'large' || value === 'extraLarge')) prefs.setTextScale(value);
+      else if (key === 'vibration') prefs.setHaptics(value === 'on');
+    },
+  };
   return (
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
@@ -63,8 +79,9 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
-      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} />
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} />
       <WaterScreen visible={water} userId={userId} onClose={closeWater} onTrackSignal={trackFromWater} />
+      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWater(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <CheckInScreen visible={gate.open} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
     </ToastProvider>

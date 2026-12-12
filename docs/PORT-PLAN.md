@@ -12,7 +12,7 @@ Design v2 (branch `fix/ui-match-refs`) stays untouched as a backup. Its logic, t
 | 3 | Home | Week strip with goal rings, morning line, next up, check-in cards, to-dos, the + sheet (Ask AI bar, Track signal, quick tiles, log by category) | **Done**: PR "Home and the + sheet".
 | 4 | Morning welcome | Full screen once each morning, warm line, sleep faces, hours slept, bedtime and wake time; wake time moves today's water plan | **Done**: PR "Morning welcome and sleep records".
 | 5 | Water | Drag-to-pour, quick amounts, bottle with "finish in" steps, the day's plan and body signals | **Done**: PR "Water screen".
-| 6 | AI | Chat with confirm cards and undo, plain errors, rule-based mode when AI is off |
+| 6 | AI | Chat with confirm cards and undo, plain errors, rule-based mode when AI is off | **Done**: PR "AI chat".
 | 7 | History | Calendar, search and filters, 30-day edit, best and worst day, badges, weekly summary |
 | 8 | Settings | Theme, PIN lock, reminders, account deletion, "not medical advice" note |
 | 9 | Widgets and notifications | Restyled home widget, reminders that vibrate in silent mode |
