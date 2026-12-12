@@ -43,7 +43,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   const { language } = prefs;
   const { t } = useTranslation();
   useReminders(userId, language, openHome);
-  useWidgetRefresh(userId, language);
+  useWidgetRefresh(userId, language, prefs.themeName);
   const gate = useCheckInGate(userId);
   const lock = useAppLock(userId);
   // Signing in again within 7 days cancels a requested account deletion.

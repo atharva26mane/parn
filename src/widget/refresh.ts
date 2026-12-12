@@ -18,8 +18,8 @@ export async function redrawWidgets(): Promise<void> {
   await Promise.all((Object.keys(WIDGET_NAMES) as WidgetSize[]).map((size) => requestWidgetUpdate({ widgetName: WIDGET_NAMES[size], renderWidget: () => safeWidget(view, size, t) }).catch(() => undefined)));
 }
 
-/** Writes a fresh snapshot for this user, then redraws. Safe to call as often as needed. */
-export async function refreshWidget(userId: string, now: Date = new Date()): Promise<void> {
+/** Writes a fresh snapshot for this user, then redraws. Safe to call as often as needed. `theme` overrides the saved theme (it may not be saved yet). */
+export async function refreshWidget(userId: string, now: Date = new Date(), theme?: string): Promise<void> {
   const db = await getDb();
   const key = dayKey(now);
   const { settings, logs, extras } = await loadPlanInputs(db, userId, key);
@@ -28,7 +28,8 @@ export async function refreshWidget(userId: string, now: Date = new Date()): Pro
   const today = (await logsBetween(db, userId, new Date(start).getTime(), new Date(end).getTime())).map((l) => ({ loggedAt: new Date(l.logged_at), ml: l.amount_ml }));
   const stored = await getSetting(db, `language:${userId}`);
   const lang = stored === 'hi' || stored === 'mr' || stored === 'en' ? stored : i18n.language;
-  await writeSnapshot(buildSnapshot({ userId, plan, logs: today, lang, now }));
+  const th = theme ?? (await getSetting(db, `themeName:${userId}`));
+  await writeSnapshot(buildSnapshot({ userId, plan, logs: today, lang, now, theme: th }));
   await redrawWidgets();
 }
 

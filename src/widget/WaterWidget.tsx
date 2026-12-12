@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { FlexWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
-import { darkPalette, lightPalette, type Palette } from '../theme/palettes';
+import { makePalette, THEME_NAMES, type Palette, type ThemeName } from '../theme/palettes';
+import { radius, size, textSizes } from '../theme/tokens';
 import { buildLogNextUrl, LINK_OPEN } from './link';
 import type { WidgetView } from './state';
 
@@ -8,7 +9,9 @@ export type WidgetSize = 'small' | 'medium' | 'large';
 export const WIDGET_NAMES: Record<WidgetSize, string> = { small: 'ParnWaterSmall', medium: 'ParnWaterMedium', large: 'ParnWaterLarge' };
 
 type Colors = Record<keyof Palette, ColorProp>;
-const MIN_TAP = 44; // dp
+const MIN_TAP = size.tap; // dp
+const PAD = 16;
+const T = textSizes;
 // NOTE: the widget library cannot draw React fragments (<>...</>) or hooks. Use FlexWidget/TextWidget only, and arrays of them.
 
 /** One line of plain text for states that replace the numbers. Null when the numbers are shown. */
@@ -23,7 +26,15 @@ export function stateLine(view: WidgetView, t: TFunction): string | null {
   }
 }
 
-function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: TFunction; c: Colors }) {
+/** The colours for the app's theme in light and dark, same as the app (Daily Log's kit). */
+export function widgetColors(theme: ThemeName | undefined): { light: Colors; dark: Colors } {
+  const name = theme && (THEME_NAMES as readonly string[]).includes(theme) ? theme : 'forest';
+  return { light: makePalette(name, false) as Colors, dark: makePalette(name, true) as Colors };
+}
+
+// The new look, matching the app's water card: a small "Water" label and the percent, the amount large with
+// "of goal" beside it, a water-coloured bar, the next sip, and the one main action as a round button.
+function Content({ view, size: wSize, t, c }: { view: WidgetView; size: WidgetSize; t: TFunction; c: Colors }) {
   const line = stateLine(view, t);
   const snap = 'snapshot' in view ? view.snapshot : null;
   const pct = snap ? Math.max(0, Math.min(100, Math.round((snap.t / Math.max(1, snap.g)) * 100))) : 0;
@@ -31,39 +42,54 @@ function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: 
   // The button opens the app, which logs the sip and shows the 5-second undo (see link.ts).
   const logUri = canLog && snap?.n ? buildLogNextUrl({ slot: snap.n.slot, ml: snap.n.ml, at: snap.at }) : '';
   const top: unknown[] = [];
+  top.push(
+    <FlexWidget key="head" style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      {[
+        <TextWidget key="label" text={t('widget.title')} style={{ fontSize: T.caption, fontWeight: '600', color: c.text2 }} maxLines={1} />,
+        <TextWidget key="pct" text={snap ? `${pct}%` : ''} style={{ fontSize: T.caption, fontWeight: '600', color: c.water }} maxLines={1} />,
+      ]}
+    </FlexWidget>,
+  );
   if (snap) {
-    top.push(<TextWidget key="progress" text={t('widget.progress', { total: snap.t, goal: snap.g })} style={{ fontSize: 16, fontWeight: '700', color: c.text }} maxLines={2} />);
     top.push(
-      <FlexWidget key="bar" accessibilityLabel={`${pct}%`} style={{ width: 'match_parent', height: 10, borderRadius: 5, backgroundColor: c.border, flexDirection: 'row', marginTop: 6, overflow: 'hidden' }}>
-        <FlexWidget style={{ flex: Math.max(pct, 1), height: 'match_parent', backgroundColor: c.primary }} />
+      <FlexWidget key="amount" accessibilityLabel={t('widget.progress', { total: snap.t, goal: snap.g })} style={{ width: 'match_parent', flexDirection: 'row', alignItems: 'flex-end', marginTop: 4 }}>
+        {[
+          <TextWidget key="total" text={t('widget.amount', { total: snap.t })} style={{ fontSize: wSize === 'small' ? T.title : T.heading, fontWeight: '800', color: c.text }} maxLines={1} />,
+          <TextWidget key="goal" text={t('widget.ofGoal', { goal: snap.g })} style={{ fontSize: T.label, color: c.text2, marginLeft: 4, marginBottom: 2 }} maxLines={1} />,
+        ]}
+      </FlexWidget>,
+    );
+    top.push(
+      <FlexWidget key="bar" accessibilityLabel={`${pct}%`} style={{ width: 'match_parent', height: 8, borderRadius: 4, backgroundColor: c.surface2, flexDirection: 'row', marginTop: 8, overflow: 'hidden' }}>
+        <FlexWidget style={{ flex: Math.max(pct, 1), height: 'match_parent', borderRadius: 4, backgroundColor: c.water }} />
         <FlexWidget style={{ flex: Math.max(100 - pct, 1), height: 'match_parent' }} />
       </FlexWidget>,
     );
   }
-  if (line) top.push(<TextWidget key="line" text={line} style={{ fontSize: 14, color: c.text, marginTop: snap ? 6 : 0 }} maxLines={3} />);
-  if (size !== 'small' && view.kind === 'normal' && snap?.n) {
-    top.push(<TextWidget key="next" text={t('widget.nextSip', { ml: snap.n.ml, time: snap.n.at })} style={{ fontSize: 14, color: c.muted, marginTop: 6 }} maxLines={2} />);
+  if (line) top.push(<TextWidget key="line" text={line} style={{ fontSize: T.label, color: snap ? c.text2 : c.text, fontWeight: snap ? '400' : '600', marginTop: 8 }} maxLines={3} />);
+  if (wSize !== 'small' && view.kind === 'normal' && snap?.n) {
+    top.push(<TextWidget key="next" text={t('widget.nextSip', { ml: snap.n.ml, time: snap.n.at })} style={{ fontSize: T.label, color: c.text2, marginTop: 8 }} maxLines={2} />);
   }
-  if (size === 'large' && snap && snap.l.length > 0) {
+  if (wSize === 'large' && snap && snap.l.length > 0) {
     top.push(
-      <FlexWidget key="recent" style={{ width: 'match_parent', flexDirection: 'column', marginTop: 8 }}>
-        {[<TextWidget key="title" text={t('widget.recent')} style={{ fontSize: 13, fontWeight: '700', color: c.muted }} maxLines={1} />].concat(
-          snap.l.map(([time, ml], i) => <TextWidget key={`log${i}`} text={t('widget.logRow', { time, ml })} style={{ fontSize: 14, color: c.text, marginTop: 2 }} maxLines={1} />),
+      <FlexWidget key="recent" style={{ width: 'match_parent', flexDirection: 'column', marginTop: 12 }}>
+        {[<TextWidget key="title" text={t('widget.recent')} style={{ fontSize: T.caption, fontWeight: '600', color: c.text3 }} maxLines={1} />].concat(
+          snap.l.map(([time, ml], i) => <TextWidget key={`log${i}`} text={t('widget.logRow', { time, ml })} style={{ fontSize: T.label, color: c.text, marginTop: 4 }} maxLines={1} />),
         )}
       </FlexWidget>,
     );
   }
   // Streak: reserved spot. Streaks are not built yet (task 09 rule 2).
   return (
-    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.surface, borderRadius: radius.card, padding: PAD, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>{top}</FlexWidget>
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: canLog ? logUri : LINK_OPEN }}
         accessibilityLabel={canLog ? t('widget.logNextA11y', { ml: snap?.n?.ml ?? 0 }) : t('widget.openA11y')}
-        style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: c.primary, borderRadius: 22, justifyContent: 'center', alignItems: 'center', marginTop: 6 }}
+        style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: c.accent, borderRadius: MIN_TAP / 2, justifyContent: 'center', alignItems: 'center', marginTop: 8 }}
       >
-        <TextWidget text={canLog ? t('widget.logNext') : t('widget.open')} style={{ fontSize: 15, fontWeight: '700', color: c.onPrimary }} maxLines={1} />
+        <TextWidget text={canLog ? t('widget.logNext') : t('widget.open')} style={{ fontSize: T.label, fontWeight: '700', color: c.onAccent }} maxLines={1} />
       </FlexWidget>
     </FlexWidget>
   );
@@ -71,22 +97,24 @@ function Content({ view, size, t, c }: { view: WidgetView; size: WidgetSize; t: 
 
 export type Representation = { light: React.JSX.Element; dark: React.JSX.Element };
 
-/** Light and dark versions; Android picks the one that matches the phone theme. */
-export function renderWaterWidget(view: WidgetView, size: WidgetSize, t: TFunction): Representation {
+/** Light and dark versions in the app's theme; Android picks the one that matches the phone theme. */
+export function renderWaterWidget(view: WidgetView, wSize: WidgetSize, t: TFunction): Representation {
+  const c = widgetColors('snapshot' in view ? view.snapshot.th : undefined);
   return {
-    light: <Content view={view} size={size} t={t} c={lightPalette as Colors} />,
-    dark: <Content view={view} size={size} t={t} c={darkPalette as Colors} />,
+    light: <Content view={view} size={wSize} t={t} c={c.light} />,
+    dark: <Content view={view} size={wSize} t={t} c={c.dark} />,
   };
 }
 
 /** The simplest possible widget: one line of plain text. Used when anything else fails, so the widget is never blank. */
 export function fallbackWidget(text: string, t: TFunction): Representation {
-  const one = (c: Colors) => (
-    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.background, borderRadius: 20, padding: 12, justifyContent: 'center', alignItems: 'center' }}>
-      <TextWidget text={text} style={{ fontSize: 15, fontWeight: '700', color: c.text }} maxLines={4} />
+  const c = widgetColors(undefined);
+  const one = (k: Colors) => (
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: k.surface, borderRadius: radius.card, padding: PAD, justifyContent: 'center', alignItems: 'center' }}>
+      <TextWidget text={text} style={{ fontSize: T.label, fontWeight: '600', color: k.text }} maxLines={4} />
     </FlexWidget>
   );
-  return { light: one(lightPalette as Colors), dark: one(darkPalette as Colors) };
+  return { light: one(c.light), dark: one(c.dark) };
 }
 
 /** Same walk the widget library does when it draws. Throws where the library would throw (fragments, hooks, bad props). */

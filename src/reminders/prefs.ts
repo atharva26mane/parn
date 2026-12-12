@@ -11,3 +11,14 @@ export async function getRemindersEnabled(db: Db, userId: string): Promise<boole
 export async function setRemindersEnabled(db: Db, userId: string, enabled: boolean): Promise<void> {
   await setSetting(db, key(userId), String(enabled));
 }
+
+// "Vibrate on silent" switch (alarm style). Off by default, like the decisions say. Local setting, per user.
+const alarmKey = (userId: string) => `reminders.alarm:${userId}`;
+
+export async function getAlarmStyle(db: Db, userId: string): Promise<boolean> {
+  return (await getSetting(db, alarmKey(userId))) === 'true';
+}
+
+export async function setAlarmStyle(db: Db, userId: string, on: boolean): Promise<void> {
+  await setSetting(db, alarmKey(userId), String(on));
+}

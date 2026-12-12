@@ -7,12 +7,12 @@ import { refreshWidget } from './refresh';
 
 /**
  * Keeps the home screen widget in step while the app is mounted: every log add/edit/delete/undo, settings change,
- * app open, leaving the app (catches goal and time changes), the 4 AM day change and a language change.
+ * app open, leaving the app (catches goal and time changes), the 4 AM day change, a language change and a theme change.
  */
-export function useWidgetRefresh(userId: string, language: string): void {
+export function useWidgetRefresh(userId: string, language: string, themeName?: string): void {
   const todayKey = useTodayKey();
   useEffect(() => {
-    const run = () => void refreshWidget(userId).catch(() => undefined);
+    const run = () => void refreshWidget(userId, new Date(), themeName).catch(() => undefined);
     run();
     const offWater = onWaterChanged(run);
     const offSettings = onRemindersChanged(run);
@@ -22,5 +22,5 @@ export function useWidgetRefresh(userId: string, language: string): void {
       offSettings();
       app.remove();
     };
-  }, [userId, language, todayKey]);
+  }, [userId, language, todayKey, themeName]);
 }

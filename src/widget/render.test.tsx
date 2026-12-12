@@ -5,6 +5,7 @@ import { representationFor } from './representation';
 import { fallbackWidget, safeWidget, WIDGET_NAMES, type WidgetSize } from './WaterWidget';
 import { buildPlan } from '../plan/engine';
 import { resolveView } from './state';
+import { makePalette } from '../theme/palettes';
 
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 // The widget library's own tree builder: the exact step that threw (blank widget) on a fragment.
@@ -57,7 +58,9 @@ describe('the widget always draws something visible', () => {
     stored(encodeSnapshot(snapAt(new Date(2026, 2, 10, 10, 0))));
     for (const size of sizes) {
       const shown = drawn(await representationFor(WIDGET_NAMES[size])).dark.join(' | ');
-      expect(shown).toContain('200 of 2500 ml');
+      expect(shown).toContain('200 ml');
+      expect(shown).toContain('of 2500 ml');
+      expect(shown).toContain('Water');
       expect(shown).toContain('Log next sip');
       if (size !== 'small') expect(shown).toContain('Next sip:');
       if (size === 'large') expect(shown).toContain("Today's logs");
@@ -71,6 +74,27 @@ describe('the widget always draws something visible', () => {
     const view = resolveView(snapAt(new Date(2026, 2, 10, 10, 0)), new Date(2026, 2, 10, 10, 10));
     expect(drawn(safeWidget(view, 'large', failing)).light).toContain('Open Parn to refresh');
     expect(drawn(fallbackWidget('x', t)).light).toEqual(['x']);
+  });
+});
+
+describe('the new look follows the app theme', () => {
+  type Styled = { props: { backgroundColor?: string }; children?: Styled[] };
+  const backgrounds = (n: Styled): string[] => [n.props?.backgroundColor, ...(n.children ?? []).flatMap((c) => backgrounds(c))].filter((x): x is string => !!x);
+
+  it('uses the theme surface, the water colour for the bar and the accent for the button, in light and dark', () => {
+    const t = i18n.getFixedT('en');
+    for (const name of ['forest', 'volcano', 'himalaya'] as const) {
+      const snap = { ...snapAt(new Date(2026, 2, 10, 10, 0)), th: name };
+      const view = resolveView(snap, new Date(2026, 2, 10, 10, 10));
+      const rep = safeWidget(view, 'medium', t);
+      for (const dark of [false, true]) {
+        const p = makePalette(name, dark);
+        const bg = backgrounds(buildWidgetTree(dark ? rep.dark : rep.light) as unknown as Styled);
+        expect(bg[0]).toBe(p.surface);
+        expect(bg).toContain(p.water);
+        expect(bg).toContain(p.accent);
+      }
+    }
   });
 });
 

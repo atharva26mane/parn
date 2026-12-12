@@ -8,6 +8,7 @@ import { getDb } from '../db';
 import { IconButton, Icons, KitText, ToastProvider, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
+import { emitRemindersChanged } from '../reminders/events';
 import { logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -78,6 +79,8 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   const withDb = async (fn: (db: Awaited<ReturnType<typeof getDb>>) => Promise<unknown>, message?: string) => {
     try {
       await fn(await getDb());
+      // The bottle changed: its step reminders follow.
+      emitRemindersChanged();
       if (message) toast({ message, kind: 'success' });
       await reload();
     } catch {

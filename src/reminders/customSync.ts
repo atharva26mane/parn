@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { getDb, listReminders } from '../db';
 import i18n from '../i18n';
+import { mirrorBuzzes, nextDaily } from './alarm';
+import { getAlarmStyle } from './prefs';
 import { CHANNEL_ID } from './expoApi';
 import { CUSTOM_PREFIX, planCustom } from './custom';
 
@@ -15,7 +17,9 @@ export function resyncCustomReminders(userId: string): Promise<void> {
 }
 
 async function doSync(userId: string): Promise<void> {
-  const plan = planCustom(await listReminders(await getDb(), userId), new Date());
+  const db = await getDb();
+  const now = new Date();
+  const plan = planCustom(await listReminders(db, userId), now);
   const existing = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) => n.identifier.startsWith(CUSTOM_PREFIX));
   await Promise.all(existing.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   for (const p of plan) {
@@ -28,4 +32,5 @@ async function doSync(userId: string): Promise<void> {
         : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL_ID },
     });
   }
+  mirrorBuzzes(CUSTOM_PREFIX, plan.map((p) => (p.kind === 'daily' ? { id: p.id, at: nextDaily(p.hour, p.minute, now), daily: true } : { id: p.id, at: p.at })), await getAlarmStyle(db, userId), now);
 }
