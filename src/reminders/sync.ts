@@ -5,9 +5,12 @@ import { dayKey } from '../lib/day';
 import { loadPlanInputs } from '../lib/planData';
 import { logWater } from '../lib/waterActions';
 import { handleDone, handleSnooze, ACTION_DONE, ACTION_SNOOZE, type ActionDeps, type ReminderData } from './actions';
+import { loadBottle } from '../water/bottleStore';
+import { mirrorBuzzes } from './alarm';
+import { BOTTLE_PREFIX, planBottleReminders } from './bottle';
 import { CHANNEL_ID, TEST_ID, expoApi } from './expoApi';
-import { getRemindersEnabled } from './prefs';
-import { planReminders } from './planner';
+import { getAlarmStyle, getRemindersEnabled } from './prefs';
+import { REMINDER_PREFIX, planReminders } from './planner';
 import { cancelAllWaterReminders, reconcile, type Content } from './scheduler';
 import { setupChannelAndActions } from './setup';
 
@@ -43,7 +46,7 @@ async function doResync(userId: string, now: Date): Promise<void> {
   const db = await getDb();
   const enabled = await getRemindersEnabled(db, userId);
   if (!enabled || !(await notificationsAllowed())) {
-    await cancelAllWaterReminders(expoApi);
+    await cancelEverything();
     return;
   }
   const lang = await appLanguage(userId);
@@ -51,11 +54,44 @@ async function doResync(userId: string, now: Date): Promise<void> {
   const { settings, logs, extras } = await loadPlanInputs(db, userId, dayKey(now));
   const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled });
   await reconcile(expoApi, reminders, { userId, lang, keepSnoozes, content: (ml) => contentFor(lang, ml) });
+  const bottles = await syncBottleReminders(userId, lang, now);
+  const alarm = await getAlarmStyle(db, userId);
+  const water = (await expoApi.listScheduled()).map((n) => ({ id: n.id, at: new Date(n.at) }));
+  mirrorBuzzes(REMINDER_PREFIX, water, alarm, now);
+  mirrorBuzzes(BOTTLE_PREFIX, bottles, alarm, now);
 }
 
-/** Called when the switch is turned off: every water reminder goes, including snoozed ones. */
+async function cancelBottleReminders(): Promise<void> {
+  const ids = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id.startsWith(BOTTLE_PREFIX));
+  await Promise.all(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
+}
+
+/** Bottle step reminders: one for each step still ahead while a bottle is open. Returns what was scheduled. */
+async function syncBottleReminders(userId: string, lang: string, now: Date): Promise<{ id: string; at: Date }[]> {
+  await cancelBottleReminders();
+  const { open } = await loadBottle(await getDb(), userId, now.getTime());
+  const plan = planBottleReminders(open, now.getTime());
+  const t = i18n.getFixedT(lang);
+  for (const r of plan) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: r.id,
+      content: { title: t('reminders.bottle.title'), body: t(r.last ? 'reminders.bottle.last' : 'reminders.bottle.body', { ml: r.ml }), data: { kind: 'bottle' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL_ID },
+    });
+  }
+  return plan;
+}
+
+async function cancelEverything(): Promise<void> {
+  await cancelAllWaterReminders(expoApi);
+  await cancelBottleReminders();
+  mirrorBuzzes(REMINDER_PREFIX, [], false);
+  mirrorBuzzes(BOTTLE_PREFIX, [], false);
+}
+
+/** Called when the switch is turned off: every water and bottle reminder goes, including snoozed ones. */
 export async function cancelWaterReminders(): Promise<void> {
-  chain = chain.then(() => cancelAllWaterReminders(expoApi)).catch(() => undefined);
+  chain = chain.then(() => cancelEverything()).catch(() => undefined);
   await chain;
 }
 
@@ -69,6 +105,8 @@ export async function sendTestReminder(userId: string): Promise<void> {
     content: { title: t('app.name'), body: t('reminders.test.body') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL_ID },
   });
+  // With "Vibrate on silent" on, the test shows that too: put the phone on silent and wait.
+  mirrorBuzzes(TEST_ID, [{ id: TEST_ID, at: new Date(Date.now() + 5000) }], await getAlarmStyle(await getDb(), userId));
 }
 
 function deps(db: ActionDeps['db']): ActionDeps {

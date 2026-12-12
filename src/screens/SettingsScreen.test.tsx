@@ -26,6 +26,8 @@ jest.mock('../reminders', () => ({
   cancelWaterReminders: jest.fn(async () => undefined),
   emitRemindersChanged: jest.fn(),
   getRemindersEnabled: async () => true,
+  getAlarmStyle: async () => false,
+  setAlarmStyle: async () => undefined,
   setRemindersEnabled: async () => undefined,
   sendTestReminder: async () => undefined,
   useNotificationPermission: () => ({ allowed: false, openSettings: jest.fn() }),

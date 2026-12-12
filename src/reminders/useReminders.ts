@@ -5,6 +5,7 @@ import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
 import { onRemindersChanged } from './events';
 import { ACTIONS_OPEN_APP } from './setup';
+import { resyncCustomReminders } from './customSync';
 import { handleReminderResponse, resyncReminders } from './sync';
 
 /**
@@ -16,7 +17,11 @@ export function useReminders(userId: string, language: string, openHome: () => v
   const todayKey = useTodayKey();
 
   useEffect(() => {
-    const run = () => void resyncReminders(userId).catch(() => undefined);
+    const run = () => {
+      void resyncReminders(userId).catch(() => undefined);
+      // The person's own reminders (from + or the chat) are scheduled here too.
+      void resyncCustomReminders(userId).catch(() => undefined);
+    };
     run();
     const offWater = onWaterChanged(run);
     const offSettings = onRemindersChanged(run);

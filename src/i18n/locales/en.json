@@ -711,6 +711,15 @@
       "title": "Reminders are off on this phone",
       "body": "Android is not allowing notifications for Parn. Turn them on in Android settings to get reminders.",
       "button": "Open notification settings"
+    },
+    "alarm": {
+      "title": "Vibrate on silent",
+      "help": "Reminders vibrate like an alarm even when the phone is on silent. Not in Do not disturb."
+    },
+    "bottle": {
+      "title": "Your bottle",
+      "body": "Next part of your bottle: about {{ml}} ml.",
+      "last": "Last part of your bottle: about {{ml}} ml."
     }
   },
   "checkin": {
@@ -860,7 +869,10 @@
       "stale": "The widget was out of date, so nothing was logged. Add water from Home if you like.",
       "bad_link": "The widget tap could not be read, so nothing was logged.",
       "save_failed": "The sip could not be saved. Please try again."
-    }
+    },
+    "title": "Water",
+    "amount": "{{total}} ml",
+    "ofGoal": "of {{goal}} ml"
   },
   "kit": {
     "askAi": "Ask AI",

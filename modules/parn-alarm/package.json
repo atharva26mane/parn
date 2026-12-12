@@ -1,0 +1,6 @@
+{
+  "name": "parn-alarm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Parn's own small native module: vibrates as an alarm when a reminder fires and the phone is on silent."
+}
