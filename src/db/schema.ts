@@ -152,8 +152,8 @@ CREATE TABLE IF NOT EXISTS reminders (
 );
 CREATE INDEX IF NOT EXISTS idx_reminders_user ON reminders (user_id);
 
--- Version 10: the morning welcome's sleep record and "How I feel" answers. Phone-only for now:
--- the server has no table for them yet (adding one needs the owner's OK).
+-- Version 10: the morning welcome's sleep record and "How I feel" answers. sleep_logs syncs (server migration 0010);
+-- feel_logs stays on the phone, and its water signals are copied into body_signals.
 CREATE TABLE IF NOT EXISTS sleep_logs (
   id TEXT PRIMARY KEY NOT NULL,
   user_id TEXT NOT NULL,

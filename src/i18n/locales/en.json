@@ -1393,7 +1393,7 @@
     "rowHelp": "Delete your account and all your logs.",
     "title": "Delete your account?",
     "body": "Your Parn account and everything in it will be deleted from the server in 7 days. If you sign in again before then, nothing is deleted.",
-    "phoneOnly": "Your sleep and How I feel answers are only on this phone. They are removed now and cannot come back.",
+    "phoneOnly": "Your How I feel answers are only on this phone. They are removed now and cannot come back.",
     "codeLabel": "Type {{code}} to confirm",
     "confirm": "Delete my account",
     "wrongCode": "That is not the code shown above.",

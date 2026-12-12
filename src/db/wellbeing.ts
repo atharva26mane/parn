@@ -1,12 +1,17 @@
 // The morning welcome's sleep record and "How I feel" answers, as real rows (not notes).
-// Both tables stay on this phone for now: the server has no table for them yet, and adding one needs the owner's OK.
+// Sleep records sync to the server's sleep_logs table (migration 0010). "How I feel" rows stay on this phone,
+// but the water signals in them (thirst, lips, urine colour, sweat, tiredness, headache) are copied into
+// body_signals in the same transaction, so they sync and a new phone's water plan still hears them.
 // A sleep record belongs to the 4 AM day you woke up on, like Daily Log. The newest row for a day wins,
 // so undo simply removes the new row and the earlier answer shows again.
 import { dayKey } from '../lib/day';
 import { newId } from '../lib/id';
 import { sleptMinutes } from '../logic/welcome';
-import type { SignalAnswers } from '../logic/trackSignal';
-import type { Db } from './types';
+import { planSignals, type SignalAnswers } from '../logic/trackSignal';
+import type { BodySignal as PlanSignal, SignalKind } from '../plan/engine';
+import { getSetting, setSetting } from './profile';
+import { enqueue } from './queue';
+import type { BodySignal, Db, SyncOperation } from './types';
 
 export type SleepSrc = 'welcome' | 'add';
 export type SleepRow = {
@@ -39,6 +44,43 @@ export class WellbeingError extends Error {
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** What the server stores: skipped is a real boolean there. */
+function sleepRemote(r: SleepRow): object {
+  return { ...r, skipped: r.skipped === 1 };
+}
+
+/** The plan's water signal kinds, as stored in body_signals. */
+export const PLAN_SIGNAL_KINDS: readonly SignalKind[] = ['urine', 'lips', 'thirst', 'headache', 'tired', 'sweat'];
+
+/** Copies the water signals of one "How I feel" answer into body_signals, each queued for sync. */
+async function mirrorSignals(tx: Db, userId: string, feel: FeelRow, answers: SignalAnswers, now: Date): Promise<void> {
+  const at = new Date(feel.logged_at);
+  for (const sig of planSignals(answers, at)) {
+    const row: BodySignal = { id: newId(), user_id: userId, day_key: feel.day_key, signal: sig.kind, level: sig.level, logged_at: feel.logged_at, created_at: feel.created_at, updated_at: feel.created_at, deleted_at: null };
+    const cols = Object.keys(row) as (keyof BodySignal)[];
+    await tx.run(`INSERT INTO body_signals (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+    await enqueue(tx, userId, 'insert', 'body_signals', row.id, row, now);
+  }
+}
+
+/** The body_signals rows copied from a "How I feel" row: same time, same save moment, water kinds only. */
+function mirroredOf(tx: Db, userId: string, feel: Pick<FeelRow, 'logged_at' | 'created_at'>): Promise<BodySignal[]> {
+  return tx.all<BodySignal>(
+    `SELECT * FROM body_signals WHERE user_id = ? AND logged_at = ? AND created_at = ? AND signal IN (${PLAN_SIGNAL_KINDS.map(() => '?').join(', ')})`,
+    [userId, feel.logged_at, feel.created_at, ...PLAN_SIGNAL_KINDS],
+  );
+}
+
+/** Water signals saved in body_signals since a time, as the plan reads them (synced from any phone). */
+export async function listPlanSignalsSince(db: Db, userId: string, since: Date): Promise<PlanSignal[]> {
+  const rows = await db.all<BodySignal>(
+    `SELECT * FROM body_signals WHERE user_id = ? AND logged_at >= ? AND deleted_at IS NULL AND signal IN (${PLAN_SIGNAL_KINDS.map(() => '?').join(', ')}) ORDER BY logged_at`,
+    [userId, since.toISOString(), ...PLAN_SIGNAL_KINDS],
+  );
+  // The plan knows headache only as yes or no.
+  return rows.map((r) => ({ kind: r.signal as SignalKind, level: r.signal === 'headache' ? (r.level > 0 ? 1 : 0) : r.level, at: new Date(r.logged_at) }));
+}
+
 function toRecord(r: SleepRow): SleepRecord {
   return { id: r.id, dayKey: r.day_key, bed: r.bed, wake: r.wake, hours: r.minutes == null ? null : Math.round((r.minutes / 60) * 100) / 100, quality: r.quality, skipped: r.skipped === 1, src: r.src, savedAt: r.created_at };
 }
@@ -61,7 +103,10 @@ export function sleepRow(userId: string, input: SleepInput, now: Date, id: strin
 export async function saveSleepRecord(db: Db, userId: string, input: SleepInput, now: Date = new Date()): Promise<SleepRecord> {
   const row = sleepRow(userId, input, now);
   const cols = Object.keys(row) as (keyof SleepRow)[];
-  await db.run(`INSERT INTO sleep_logs (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+  await db.transaction(async (tx) => {
+    await tx.run(`INSERT INTO sleep_logs (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+    await enqueue(tx, userId, 'insert', 'sleep_logs', row.id, sleepRemote(row), now);
+  });
   return toRecord(row);
 }
 
@@ -70,7 +115,10 @@ export async function updateSleepRecord(db: Db, userId: string, id: string, inpu
   const old = await db.first<SleepRow>('SELECT * FROM sleep_logs WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
   if (!old) return null;
   const next = { ...sleepRow(userId, { ...input, dayKey: old.day_key, src: old.src }, now, id), created_at: old.created_at };
-  await db.run('UPDATE sleep_logs SET bed = ?, wake = ?, minutes = ?, quality = ?, skipped = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.bed, next.wake, next.minutes, next.quality, next.skipped, next.updated_at, id, userId]);
+  await db.transaction(async (tx) => {
+    await tx.run('UPDATE sleep_logs SET bed = ?, wake = ?, minutes = ?, quality = ?, skipped = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.bed, next.wake, next.minutes, next.quality, next.skipped, next.updated_at, id, userId]);
+    await enqueue(tx, userId, 'update', 'sleep_logs', id, sleepRemote(next), now);
+  });
   return toRecord(next);
 }
 
@@ -99,7 +147,10 @@ export async function addFeel(db: Db, userId: string, answers: SignalAnswers, at
   const stamp = now.toISOString();
   const row: FeelRow = { id: newId(), user_id: userId, day_key: dayKey(when), answers: JSON.stringify(clean), logged_at: when.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null };
   const cols = Object.keys(row) as (keyof FeelRow)[];
-  await db.run(`INSERT INTO feel_logs (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+  await db.transaction(async (tx) => {
+    await tx.run(`INSERT INTO feel_logs (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c]));
+    await mirrorSignals(tx, userId, row, clean, now);
+  });
   return { id: row.id, dayKey: row.day_key, answers: clean, at: when };
 }
 
@@ -119,15 +170,62 @@ export function listFeelForDay(db: Db, userId: string, key: string): Promise<Fee
   return db.all<FeelRow>('SELECT * FROM feel_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
 }
 
-/** Brings a deleted phone-only row back (the 5-second undo after a delete). */
-export async function restoreWellbeing(db: Db, userId: string, table: 'sleep_logs' | 'feel_logs', id: string, now: Date = new Date()): Promise<void> {
-  await db.run(`UPDATE ${table} SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?`, [now.toISOString(), id, userId]);
+/** Soft-deletes (or brings back) a sleep or "How I feel" row and queues the change. Rows are never removed. */
+async function setWellbeingDeleted(db: Db, userId: string, table: 'sleep_logs' | 'feel_logs', id: string, deleted: boolean, now: Date): Promise<void> {
+  const stamp = now.toISOString();
+  const op: SyncOperation = deleted ? 'delete' : 'restore';
+  const deletedAt = deleted ? stamp : null;
+  await db.transaction(async (tx) => {
+    await tx.run(`UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`, [deletedAt, stamp, id, userId]);
+    if (table === 'sleep_logs') {
+      const row = await tx.first<SleepRow>('SELECT * FROM sleep_logs WHERE id = ? AND user_id = ?', [id, userId]);
+      if (row) await enqueue(tx, userId, op, 'sleep_logs', id, sleepRemote(row), now);
+      return;
+    }
+    // "How I feel" stays on this phone; its copied water signals follow it.
+    const feel = await tx.first<FeelRow>('SELECT * FROM feel_logs WHERE id = ? AND user_id = ?', [id, userId]);
+    if (!feel) return;
+    for (const sig of await mirroredOf(tx, userId, feel)) {
+      await tx.run('UPDATE body_signals SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [deletedAt, stamp, sig.id, userId]);
+      await enqueue(tx, userId, op, 'body_signals', sig.id, { ...sig, deleted_at: deletedAt, updated_at: stamp }, now);
+    }
+  });
 }
 
-/** Soft-deletes a phone-only row (used by undo and delete). */
-export async function removeWellbeing(db: Db, userId: string, table: 'sleep_logs' | 'feel_logs', id: string, now: Date = new Date()): Promise<void> {
-  const stamp = now.toISOString();
-  await db.run(`UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`, [stamp, stamp, id, userId]);
+/** Brings a deleted row back (the 5-second undo after a delete). */
+export function restoreWellbeing(db: Db, userId: string, table: 'sleep_logs' | 'feel_logs', id: string, now: Date = new Date()): Promise<void> {
+  return setWellbeingDeleted(db, userId, table, id, false, now);
+}
+
+/** Soft-deletes a row (used by undo and delete). */
+export function removeWellbeing(db: Db, userId: string, table: 'sleep_logs' | 'feel_logs', id: string, now: Date = new Date()): Promise<void> {
+  return setWellbeingDeleted(db, userId, table, id, true, now);
+}
+
+const backfillKey = (userId: string) => `wellbeing_sync_backfill:${userId}`;
+
+/**
+ * Once per user on this phone: queue the sleep records and copy the water signals of "How I feel" answers
+ * that were saved before they synced. Safe to repeat: the server upserts by id, and copies are made only once.
+ */
+export async function backfillWellbeingSync(db: Db, userId: string, now: Date = new Date()): Promise<void> {
+  if ((await getSetting(db, backfillKey(userId))) !== null) return;
+  await db.transaction(async (tx) => {
+    for (const row of await tx.all<SleepRow>('SELECT * FROM sleep_logs WHERE user_id = ? ORDER BY created_at, rowid', [userId])) {
+      await enqueue(tx, userId, 'insert', 'sleep_logs', row.id, sleepRemote(row), now);
+    }
+    for (const feel of await tx.all<FeelRow>('SELECT * FROM feel_logs WHERE user_id = ? AND deleted_at IS NULL ORDER BY logged_at', [userId])) {
+      if ((await mirroredOf(tx, userId, feel)).length) continue;
+      let answers: SignalAnswers;
+      try {
+        answers = JSON.parse(feel.answers) as SignalAnswers;
+      } catch {
+        continue;
+      }
+      await mirrorSignals(tx, userId, feel, answers, now);
+    }
+    await setSetting(tx, backfillKey(userId), now.toISOString());
+  });
 }
 
 /** The newest sleep record of each day in a range (for History). */

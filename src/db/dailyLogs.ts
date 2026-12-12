@@ -6,7 +6,9 @@ import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, Activi
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
-export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 'stomach'];
+export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 'stomach', 'thirst', 'lips', 'urine', 'sweat', 'tired'];
+/** Highest level per signal, as the server allows (urine colour runs 0 to 3, the rest 0 to 2). */
+const SIGNAL_MAX: Partial<Record<BodySignalName, number>> = { urine: 3 };
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
 export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
 export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
@@ -97,11 +99,11 @@ export async function addActivity(db: Db, userId: string, input: { kind: Activit
   return insert<ActivityLog>(db, userId, 'activity_logs', { id: newId(), user_id: userId, day_key: dayKey(at), kind: input.kind, minutes: input.minutes, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
 }
 
-/** Saves each chosen signal (level 0, 1 or 2) as its own entry. Health data: the caller must have the person's consent first. */
+/** Saves each chosen signal (level 0 to 2, urine colour 0 to 3) as its own entry. Health data: the caller must have the person's consent first. */
 export async function addBodySignals(db: Db, userId: string, input: Partial<Record<BodySignalName, number>>, now: Date = new Date()): Promise<BodySignal[]> {
   const entries = Object.entries(input).filter(([, v]) => v !== undefined) as [BodySignalName, number][];
   if (entries.length === 0) throw new DailyLogError('empty');
-  for (const [name, level] of entries) if (!BODY_SIGNALS.includes(name) || ![0, 1, 2].includes(level)) throw new DailyLogError('invalid');
+  for (const [name, level] of entries) if (!BODY_SIGNALS.includes(name) || !Number.isInteger(level) || level < 0 || level > (SIGNAL_MAX[name] ?? 2)) throw new DailyLogError('invalid');
   const stamp = now.toISOString();
   const out: BodySignal[] = [];
   for (const [signal, level] of entries) {
