@@ -1,6 +1,7 @@
 import { dayKey } from '../lib/day';
 import type { Plan } from '../plan/engine';
 import { slotId } from '../reminders/planner';
+import { THEME_NAMES, type ThemeName } from '../theme/palettes';
 
 /** Widget snapshot. Water only: no check-in answers, no health data, no name. Stored encrypted (expo-secure-store). */
 export type WidgetState = 'normal' | 'goalReached' | 'beforeWake' | 'noMore' | 'invalid';
@@ -24,6 +25,8 @@ export type WidgetSnapshot = {
   k: 'en' | 'hi' | 'mr';
   /** Written at, ms since epoch. */
   at: number;
+  /** The app's colour theme, so the widget matches it. Missing in older snapshots: forest. */
+  th?: ThemeName;
 };
 
 export const MAX_SNAPSHOT_BYTES = 1500; // SecureStore values should stay well under 2 KB
@@ -34,8 +37,8 @@ export const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export type SnapshotLog = { loggedAt: Date; ml: number };
 
-export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date }): WidgetSnapshot {
-  const { userId, plan, logs, lang, now } = input;
+export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date; theme?: string | null }): WidgetSnapshot {
+  const { userId, plan, logs, lang, now, theme } = input;
   const state: WidgetState = plan.state === 'goalReached' ? 'goalReached' : plan.state === 'beforeWake' ? 'beforeWake' : plan.state === 'active' && plan.nextSip ? 'normal' : plan.state === 'invalid' ? 'invalid' : 'noMore';
   const next = plan.nextSip;
   const recent = [...logs].sort((a, b) => b.loggedAt.getTime() - a.loggedAt.getTime()).slice(0, MAX_LOGS);
@@ -51,6 +54,7 @@ export function buildSnapshot(input: { userId: string; plan: Plan; logs: Snapsho
     l: recent.map((l) => [clock(l.loggedAt), l.ml] as [string, number]),
     k: lang === 'hi' || lang === 'mr' ? lang : 'en',
     at: now.getTime(),
+    th: (THEME_NAMES as readonly string[]).includes(theme ?? '') ? (theme as ThemeName) : 'forest',
   };
 }
 

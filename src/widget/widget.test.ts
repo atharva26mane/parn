@@ -11,13 +11,22 @@ describe('snapshot', () => {
   it('holds only water fields, stays small, and keeps three logs', () => {
     const logs = [9, 10, 11, 12].map((h) => ({ loggedAt: at(h), ml: 250 }));
     const s = snap(at(13), logs);
-    expect(Object.keys(s).sort()).toEqual(['at', 'd', 'g', 'k', 'l', 'n', 's', 't', 'u', 'v', 'w']);
+    expect(Object.keys(s).sort()).toEqual(['at', 'd', 'g', 'k', 'l', 'n', 's', 't', 'th', 'u', 'v', 'w']);
+    expect(s.th).toBe('forest');
     expect(s.l.map(([time]) => time)).toEqual(['12:00', '11:00', '10:00']);
     expect(s.t).toBe(1000);
     expect(s.k).toBe('hi');
     expect(encodeSnapshot(s).length).toBeLessThan(MAX_SNAPSHOT_BYTES);
     expect(decodeSnapshot(encodeSnapshot(s))).toEqual(s);
     expect(decodeSnapshot('not json')).toBeNull();
+  });
+
+  it('carries the app theme for the widget colours; anything unknown is forest', () => {
+    const now = at(13);
+    const plan = buildPlan({ now, settings, logs: [] });
+    expect(buildSnapshot({ userId: 'u1', plan, logs: [], lang: 'en', now, theme: 'volcano' }).th).toBe('volcano');
+    expect(buildSnapshot({ userId: 'u1', plan, logs: [], lang: 'en', now, theme: 'pink' }).th).toBe('forest');
+    expect(buildSnapshot({ userId: 'u1', plan, logs: [], lang: 'en', now, theme: null }).th).toBe('forest');
   });
 });
 
