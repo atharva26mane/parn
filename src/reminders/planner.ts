@@ -1,5 +1,5 @@
 import { dayKey } from '../lib/day';
-import { buildPlan, type PlanLog, type PlanSettings } from '../plan';
+import { buildPlan, type PlanExtras, type PlanLog, type PlanSettings } from '../plan';
 
 // Pure: turns the water plan into the list of reminders that should exist. No notification, screen or storage code.
 export const REMINDER_PREFIX = 'water:';
@@ -21,6 +21,8 @@ export type PlanReminderInputs = {
   settings: PlanSettings;
   /** Logs from at least one hour before today starts. */
   logs: PlanLog[];
+  /** Today's check-in and other extras, so reminders follow the same plan Home shows. */
+  extras?: PlanExtras;
   enabled: boolean;
 };
 
@@ -48,9 +50,9 @@ function tomorrowStart(key: string): Date {
   return new Date(y, m - 1, d + 1, 4, 0, 0, 0);
 }
 
-export function planReminders({ now, settings, logs, enabled }: PlanReminderInputs): ReminderPlan {
+export function planReminders({ now, settings, logs, extras, enabled }: PlanReminderInputs): ReminderPlan {
   if (!enabled) return { reminders: [], keepSnoozes: false };
-  const today = buildPlan({ now, settings, logs });
+  const today = buildPlan({ now, settings, logs, extras });
   if (today.state === 'invalid') return { reminders: [], keepSnoozes: false };
   const keepSnoozes = today.state !== 'goalReached' && today.state !== 'nothingPlanned';
 

@@ -22,8 +22,8 @@ export async function redrawWidgets(): Promise<void> {
 export async function refreshWidget(userId: string, now: Date = new Date()): Promise<void> {
   const db = await getDb();
   const key = dayKey(now);
-  const { settings, logs } = await loadPlanInputs(db, userId, key);
-  const plan = buildPlan({ now, settings, logs });
+  const { settings, logs, extras } = await loadPlanInputs(db, userId, key);
+  const plan = buildPlan({ now, settings, logs, extras });
   const { start, end } = dayBoundsUtc(key);
   const today = (await logsBetween(db, userId, new Date(start).getTime(), new Date(end).getTime())).map((l) => ({ loggedAt: new Date(l.logged_at), ml: l.amount_ml }));
   const stored = await getSetting(db, `language:${userId}`);
