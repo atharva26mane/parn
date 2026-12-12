@@ -4,10 +4,11 @@ import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { buildTheme, ThemeProvider } from '../../theme/core';
+import { MotionProvider } from '../../theme/motion';
 import { setHapticsEnabled } from '../../lib/haptics';
 import { weekStrip } from '../../logic/weekStrip';
 import {
-  AIInputBar, Alert, Button, Card, Chip, CountDot, countText, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, PageHeader, RowCard,
+  AIInputBar, Alert, MoodPicker, MoodShape, Button, Card, Chip, CountDot, countText, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, PageHeader, RowCard,
   SegmentedControl, SettingsGroup, SettingsRow, Slider, snapValue, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast, WeekStrip,
 } from '.';
 import { ICONS } from './iconData';
@@ -268,5 +269,17 @@ describe('kit', () => {
   test('the + in the tab bar says when its sheet is open', async () => {
     await show(<TabBar current="Home" onTab={() => undefined} onPlus={() => undefined} plusOpen plusLabel="Add" tabs={[{ key: 'Home', label: 'Home' }, { key: 'History', label: 'History' }, { key: 'Settings', label: 'Settings' }]} />);
     expect(screen.getByRole('button', { name: 'Add', expanded: true })).toBeTruthy();
+  });
+  test('the mood picker steps 1 to 5 with a tick each step and reads its label', async () => {
+    const onChange = jest.fn();
+    const labels = ['Very bad', 'Bad', 'Okay', 'Good', 'Great'];
+    // With motion on the shape breathes on every frame; tests draw it still.
+    await show(<MotionProvider enabled={false}><MoodShape value={2} label="Shape" /><MoodPicker value={3} onChange={onChange} labels={labels} label="How did you sleep?" testID="mood" /></MotionProvider>);
+    expect(screen.getByText('Okay')).toBeTruthy();
+    const slider = screen.getByTestId('mood');
+    expect(slider.props.accessibilityValue).toEqual({ min: 1, max: 5, now: 3, text: 'Okay' });
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onChange).toHaveBeenCalledWith(4);
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 });

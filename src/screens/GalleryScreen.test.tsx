@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { MotionProvider } from '../theme/motion';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { THEME_NAMES } from '../theme/palettes';
 import { GalleryScreen } from './GalleryScreen';
@@ -8,14 +9,14 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 
 describe('design gallery', () => {
   test.each(THEME_NAMES.flatMap((n) => [[n, false], [n, true]] as const))('draws every part in %s (dark: %s)', async (name, dark) => {
-    await render(<ThemeProvider theme={buildTheme({ name, dark })}><GalleryScreen visible onClose={() => undefined} /></ThemeProvider>);
+    await render(<ThemeProvider theme={buildTheme({ name, dark })}><MotionProvider enabled={false}><GalleryScreen visible onClose={() => undefined} /></MotionProvider></ThemeProvider>);
     expect(screen.getByRole('header', { name: 'gallery.title' })).toBeTruthy();
     expect(screen.getByLabelText('kit.askAi')).toBeTruthy();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
   });
 
   test('switching theme and mode inside the gallery', async () => {
-    await render(<ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}><GalleryScreen visible onClose={() => undefined} /></ThemeProvider>);
+    await render(<ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}><MotionProvider enabled={false}><GalleryScreen visible onClose={() => undefined} /></MotionProvider></ThemeProvider>);
     await fireEvent.press(screen.getByRole('radio', { name: 'settings.paletteValues.volcano' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'gallery.dark' }));
     expect(screen.getByRole('radio', { name: 'gallery.dark' }).props.accessibilityState.selected).toBe(true);
