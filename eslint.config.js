@@ -2,5 +2,5 @@ const expoConfig = require('eslint-config-expo/flat');
 
 module.exports = [
   ...expoConfig,
-  { ignores: ['node_modules/', 'android/', 'dist/', '.expo/'] },
+  { ignores: ['node_modules/', 'android/', 'dist/', '.expo/', 'supabase/functions/**/index.ts'] },
 ];
