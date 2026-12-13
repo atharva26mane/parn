@@ -699,7 +699,9 @@
     },
     "actions": {
       "done": "Done",
-      "snooze": "Snooze 15 min"
+      "snooze": "Snooze 15 min",
+      "drankIt": "Drank it",
+      "snoozeBottle": "Snooze 10 min"
     },
     "notification": {
       "body": "Time for a sip: {{ml}} ml"
@@ -726,8 +728,8 @@
     "bottle": {
       "title": "Your bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
-      "last": "Last part of your bottle: about {{ml}} ml.",
-      "mark": "Drink to mark {{mark}}: about {{ml}} ml."
+      "last": "Last step: drink to mark {{mark}} ({{ml}} ml)",
+      "mark": "Drink to mark {{mark}} ({{ml}} ml)"
     }
   },
   "checkin": {

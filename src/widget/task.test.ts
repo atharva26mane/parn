@@ -4,6 +4,7 @@ jest.mock('react-native-android-widget', () => ({ ...jest.requireActual('react-n
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(async () => null), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
 jest.mock('react-native-android-widget/lib/commonjs/api/request-widget-update', () => ({ requestWidgetUpdate: jest.fn() }), { virtual: true });
 jest.mock('./refresh', () => ({ refreshWidget: jest.fn(async () => { throw new Error('database cannot open'); }) }));
+jest.mock('../reminders/sync', () => ({ resyncReminders: jest.fn(async () => undefined) }));
 const mockAction = { log: jest.fn(), undo: jest.fn() };
 jest.mock('./urineAction', () => ({ logUrineFromWidget: (...a: unknown[]) => mockAction.log(...a), undoUrineFromWidget: (...a: unknown[]) => mockAction.undo(...a) }));
 

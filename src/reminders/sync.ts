@@ -8,6 +8,7 @@ import { handleDone, handleSnooze, ACTION_DONE, ACTION_SNOOZE, type ActionDeps, 
 import { loadBottle } from '../water/bottleStore';
 import { mirrorBuzzes } from './alarm';
 import { BOTTLE_PREFIX, bottleQuietUntil, planBottleReminders } from './bottle';
+import { ACTION_BOTTLE_DONE, ACTION_BOTTLE_SNOOZE, BOTTLE_CATEGORY, BOTTLE_SNOOZE_PREFIX, handleBottleDone, handleBottleSnooze, isBottleStep, type BottleActionDeps, type BottleStepData } from './bottleActions';
 import { CHANNEL_ID, TEST_ID, expoApi } from './expoApi';
 import { getAlarmStyle, getRemindersEnabled } from './prefs';
 import { REMINDER_PREFIX, planReminders } from './planner';
@@ -63,30 +64,39 @@ async function doResync(userId: string, now: Date): Promise<void> {
   mirrorBuzzes(BOTTLE_PREFIX, bottles, alarm, now);
 }
 
-async function cancelBottleReminders(): Promise<void> {
-  const ids = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id.startsWith(BOTTLE_PREFIX));
+async function cancelBottleReminders(withSnoozes = false): Promise<void> {
+  const ids = (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier).filter((id) => id.startsWith(BOTTLE_PREFIX) || (withSnoozes && id.startsWith(BOTTLE_SNOOZE_PREFIX)));
   await Promise.all(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)));
 }
 
-/** Bottle step reminders: one for each step still ahead while a bottle is open. Returns what was scheduled. */
+/** The notification for one bottle step: "Drink to mark 3 (250 ml)", with Drank it and Snooze 10 min. */
+function bottleContent(d: BottleStepData): Notifications.NotificationContentInput {
+  const t = i18n.getFixedT(d.lang);
+  return { title: t('reminders.bottle.title'), body: t(d.last ? 'reminders.bottle.last' : 'reminders.bottle.mark', { ml: d.ml, mark: d.mark }), data: d, categoryIdentifier: BOTTLE_CATEGORY };
+}
+
+async function scheduleBottle(id: string, at: Date, d: BottleStepData): Promise<void> {
+  await Notifications.scheduleNotificationAsync({ identifier: id, content: bottleContent(d), trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID } });
+}
+
+/**
+ * Bottle step reminders: one for each step still ahead while a bottle is open, rebuilt each time the plan moves.
+ * A snoozed step stays unless its bottle is closed. Returns what was scheduled.
+ */
 async function syncBottleReminders(userId: string, lang: string, now: Date): Promise<{ id: string; at: Date }[]> {
   await cancelBottleReminders();
   const { open, loggedMl } = await loadBottle(await getDb(), userId, now.getTime());
+  const snoozed = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) => n.identifier.startsWith(BOTTLE_SNOOZE_PREFIX));
+  await Promise.all(snoozed.filter((n) => !open || !n.identifier.startsWith(`${BOTTLE_SNOOZE_PREFIX}${open.start}:`)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   const plan = planBottleReminders(open, now.getTime(), loggedMl);
-  const t = i18n.getFixedT(lang);
-  for (const r of plan) {
-    await Notifications.scheduleNotificationAsync({
-      identifier: r.id,
-      content: { title: t('reminders.bottle.title'), body: t(r.last ? 'reminders.bottle.last' : 'reminders.bottle.mark', { ml: r.ml, mark: r.mark }), data: { kind: 'bottle' } },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL_ID },
-    });
-  }
+  if (!open) return [];
+  for (const r of plan) await scheduleBottle(r.id, r.at, { kind: 'bottle', userId, start: open.start, step: r.mark - 1, mark: r.mark, ml: r.ml, last: r.last, lang });
   return plan;
 }
 
 async function cancelEverything(): Promise<void> {
   await cancelAllWaterReminders(expoApi);
-  await cancelBottleReminders();
+  await cancelBottleReminders(true);
   mirrorBuzzes(REMINDER_PREFIX, [], false);
   mirrorBuzzes(BOTTLE_PREFIX, [], false);
 }
@@ -116,8 +126,28 @@ function deps(db: ActionDeps['db']): ActionDeps {
 }
 
 /** Runs a notification button. Used by the background task and by the app when it is open. */
+function bottleDeps(db: BottleActionDeps['db']): BottleActionDeps {
+  return {
+    db,
+    logWater,
+    loadOpen: async (userId) => (await loadBottle(db, userId, Date.now())).open,
+    schedule: scheduleBottle,
+    resync: (userId) => resyncReminders(userId),
+    dismiss: (id) => Notifications.dismissNotificationAsync(id),
+    now: () => new Date(),
+  };
+}
+
 export async function handleReminderResponse(response: Notifications.NotificationResponse): Promise<void> {
-  const data = response.notification.request.content.data as Partial<ReminderData> | undefined;
+  const raw = response.notification.request.content.data;
+  if (isBottleStep(raw)) {
+    const db = await getDb();
+    const id = response.notification.request.identifier;
+    if (response.actionIdentifier === ACTION_BOTTLE_DONE) await handleBottleDone(raw, id, bottleDeps(db));
+    else if (response.actionIdentifier === ACTION_BOTTLE_SNOOZE) await handleBottleSnooze(raw, id, bottleDeps(db));
+    return;
+  }
+  const data = raw as Partial<ReminderData> | undefined;
   if (!data?.slot || !data.userId || typeof data.ml !== 'number') return;
   const full = data as ReminderData;
   const db = await getDb();

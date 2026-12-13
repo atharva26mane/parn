@@ -1,6 +1,7 @@
 import { registerWidgetTaskHandler, type WidgetTaskHandlerProps } from 'react-native-android-widget';
 import i18n from '../i18n';
 import { refreshWidget } from './refresh';
+import { resyncReminders } from '../reminders/sync';
 import { representationFor } from './representation';
 import { readSnapshot } from './store';
 import { logUrineFromWidget, undoUrineFromWidget } from './urineAction';
@@ -29,7 +30,8 @@ export async function urineTask({ widgetAction, clickAction, clickActionData, re
       if (!r) return draw({ kind: snap ? 'failed' : 'hint' });
       undoable = r.id;
       draw({ kind: 'logged', id: r.id, level: r.level, at: r.at, undo: true });
-      await Promise.race([refreshWidget(r.userId, new Date(), undefined, { keepUrine: true }).catch(() => undefined), timeout(REFRESH_LIMIT_MS)]);
+      // The water widget and the step reminders follow the plan, which the new visit may have moved.
+      await Promise.race([Promise.all([refreshWidget(r.userId, new Date(), undefined, { keepUrine: true }).catch(() => undefined), resyncReminders(r.userId).catch(() => undefined)]), timeout(REFRESH_LIMIT_MS)]);
       await timeout(Math.max(0, r.at + URINE_UNDO_MS - Date.now()));
       if (undoable === r.id) draw({ kind: 'logged', id: r.id, level: r.level, at: r.at, undo: false });
     } catch {
@@ -42,7 +44,7 @@ export async function urineTask({ widgetAction, clickAction, clickActionData, re
     if (ok) {
       undoable = null;
       draw({ kind: 'removed' });
-      if (snap) await Promise.race([refreshWidget(snap.u, new Date(), undefined, { keepUrine: true }).catch(() => undefined), timeout(REFRESH_LIMIT_MS)]);
+      if (snap) await Promise.race([Promise.all([refreshWidget(snap.u, new Date(), undefined, { keepUrine: true }).catch(() => undefined), resyncReminders(snap.u).catch(() => undefined)]), timeout(REFRESH_LIMIT_MS)]);
     }
   }
 }
