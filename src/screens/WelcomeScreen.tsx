@@ -21,6 +21,8 @@ import { motion as motionTokens, useMotionEnabled } from '../theme/motion';
 import { DONE_MS, helloKind, sleptText, summaryText } from '../welcome/rules';
 
 type Step = 1 | 2 | 3;
+/** The sun on the first step: Daily Log Next draws it 200 wide on a phone. */
+const SUN = 200;
 type Props = {
   visible: boolean;
   userId: string;
@@ -59,7 +61,7 @@ type Loaded = { key: string; first: string; line: string };
 
 function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors, radius, shadow } = useTheme();
   const insets = useSafeAreaInsets();
   const moving = useMotionEnabled();
   const [data, setData] = useState<Loaded | null>(null);
@@ -184,7 +186,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
             <Icons.Check color={colors.accent} size={size.tap} weight="fill" />
           </Animated.View>
           <KitText size="heading" role="displayBold" align="center" header>{t('welcome.saved')}</KitText>
-          <KitText size="subhead" tone="text2" align="center">{done}</KitText>
+          <KitText size="title" role="bodyMedium" tone="text2" align="center">{done}</KitText>
         </Animated.View>
       ) : (
         <Animated.View key={step} entering={enter} style={styles.step}>
@@ -192,10 +194,10 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
             <>
               <ScrollView contentContainerStyle={styles.gap20}>
                 <View style={styles.art}>
-                  <Icons.Sun color={colors.warn} size={160} weight="fill" />
+                  <Icons.Sun color={colors.warn} size={SUN} weight="fill" />
                 </View>
-                <View testID="welcome-hello"><KitText size="heading" role="displayBold" header>{hello}</KitText></View>
-                {data.line ? <KitText size="subhead" tone="text2">{data.line}</KitText> : null}
+                <View testID="welcome-hello"><KitText size="heading" role="display" header>{hello}</KitText></View>
+                {data.line ? <KitText size="title" role="bodyMedium" tone="text2">{data.line}</KitText> : null}
               </ScrollView>
               <View style={styles.actions}>
                 <Button full label={t('welcome.continue')} onPress={() => go(2)} testID="welcome-continue" />
@@ -222,8 +224,8 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
                   {timeField('bed')}
                   {timeField('wake')}
                 </View>
-                <View style={[styles.hours, { backgroundColor: colors.surface, borderRadius: radius.lg }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={hours ? t('welcome.hoursLabel', { hours }) : t('welcome.noHours')}>
-                  <View testID="welcome-hours"><KitText size="hero" role="displayBold" tabular>{hours || '\u2013'}</KitText></View>
+                <View style={[styles.hours, { backgroundColor: colors.surface, borderRadius: radius.card }, shadow(1)]} accessible accessibilityLiveRegion="polite" accessibilityLabel={hours ? t('welcome.hoursLabel', { hours }) : t('welcome.noHours')}>
+                  <View testID="welcome-hours"><KitText size="hero" role="display" tabular>{hours || '\u2013'}</KitText></View>
                   <KitText size="label" tone="text2">{t('welcome.ofSleep')}</KitText>
                 </View>
                 {err ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive"><KitText size="label" tone="bad">{err}</KitText></View> : null}

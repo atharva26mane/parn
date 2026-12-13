@@ -194,3 +194,4 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The day's message uses Parn's translated lines, so Hindi and Marathi keep working. Daily Log Next's AI-written morning line is not built yet.
 - Times are picked with the phone's own time picker in 24-hour form, in place of the web time inputs.
 - The same bedtime and wake time is allowed and shows a dash for the hours, as in Daily Log Next.
+- The Saved screen has no Skip button, since there is nothing left to skip. Daily Log Next still shows it there.
