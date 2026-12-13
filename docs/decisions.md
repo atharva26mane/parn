@@ -66,3 +66,9 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The bell and updates panel on Home (PARITY 169, 170) are kept for reminders and other updates. Only their snippets parts are v2. (Owner, 13 Dec.)
 - Old Daily Log bugs listed in its MIGRATION_NOTES.md are not copied (list in `docs/PARITY.md`).
 - Proverb of the day changes at 4 AM with the day (Daily Log uses 5 AM, an old bug).
+
+## Logic port from Daily Log Next (step 3)
+- The pure logic from daily-log-react `src/lib` is copied into `src/dln/` with its unit tests (`src/dln/__tests__`). Why: one tested copy is safer than rewriting the same rules by hand, and later DLN fixes can be copied over file by file.
+- Parn keeps its own typed tables. `src/dln/fromParn.ts` turns Parn's records into the DLN day/entry shape, and `src/db/diary.ts` loads them from the local database. Screens call DLN logic through this adapter.
+- Left out on purpose: DLN's AI client, cloud sync and config (they point at Daily Log's backend; Parn uses its own Supabase and edge functions), web push and web scheduling (Parn uses phone notifications), and Daily Log invite/site text.
+- Changed on copy: "Daily Log weekly summary" is now "Parn weekly summary"; the welcome AI timeout is a local constant (8 seconds, same value).
