@@ -26,7 +26,7 @@ export type SuggestInput = {
 };
 
 /** Icon by what a chip does (Daily Log Next's chipIcon, by its words there). */
-const ICON: Record<string, ChipIcon | null> = { yesOne: 'check', yesApply: 'check', yesAll: 'check', skip: null, now: 'bell', ml250: 'drop', ml500: 'drop', water: 'drop', reminder: 'bell', plan: 'chart', today: 'list' };
+const ICON: Record<string, ChipIcon | null> = { yesOne: 'check', yesApply: 'check', yesAll: 'check', skip: null, now: 'bell', ml250: 'drop', ml500: 'drop', water: 'drop', reminder: 'bell', plan: 'sun', today: 'list' };
 
 /** Suggested replies, made from the chat and today's logs with no AI call, at most 3 (Daily Log Next's aiSuggest). */
 export function suggestChips(c: SuggestInput): SuggestChip[] {

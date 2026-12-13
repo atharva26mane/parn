@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
   hello: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24, paddingBottom: 24 },
   bigMark: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  halo: { position: 'absolute', top: -24, left: -24, right: -24, bottom: -24, opacity: 0.6 },
+  halo: { position: 'absolute', top: -16, left: -16, right: -16, bottom: -16, opacity: 0.35 },
   body: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 12 },
   user: { alignSelf: 'flex-end', maxWidth: '84%', paddingHorizontal: 16, paddingVertical: 12 },
   aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingTop: 4 },
