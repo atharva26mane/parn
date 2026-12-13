@@ -73,6 +73,9 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Left out on purpose: DLN's AI client, cloud sync and config (they point at Daily Log's backend; Parn uses its own Supabase and edge functions), web push and web scheduling (Parn uses phone notifications), and Daily Log invite/site text.
 - Changed on copy: "Daily Log weekly summary" is now "Parn weekly summary"; the welcome AI timeout is a local constant (8 seconds, same value).
 
+## Migration 0012 (13 Dec 2026, owner's OK)
+- Run on Parn's Supabase in one step: new tables entries, category_prefs, plans and ai_memory (same privacy rules and newest-wins trigger as the others), to-dos allow "2weeks" and "month" and 140 letters, reminders get week days and an on/off switch. Checked after: all 4 tables have their 3 privacy rules and trigger, existing rows untouched (50 water, 7 check-ins).
+- The phone side (local tables and sync) is added with the screen that first uses each table: entries with Add entry, plans with Plans, ai_memory with Talk to AI, category_prefs with Settings, reminder days with Reminders. Why: each part ships with the screen and tests that use it.
 ## Bottle plan drives Home (13 Dec 2026, owner's "Bottle plan and meal reminders" file, section 1)
 
 - While a bottle is open, Home's Next up shows only its next step ("Drink to mark 2 by 11:30") with one main button that logs that step's water. Regular sips leave Home, the Water plan card and the reminders until the bottle's last step. When the whole bottle is logged it closes by itself and the regular plan comes back.
