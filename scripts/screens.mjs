@@ -59,6 +59,14 @@ const askAi = (words) => async (page) => {
   await box.press('Enter');
   await page.waitForTimeout(2000);
 };
+// The morning welcome: 2 is the sleep face, 3 the night, 4 pressed Save.
+const welcomeTo = (n) => async (page) => {
+  const steps = ['welcome-continue', 'welcome-next', 'welcome-save'];
+  for (const id of steps.slice(0, n - 1)) {
+    await page.getByTestId(id).click();
+    await page.waitForTimeout(500);
+  }
+};
 // Each shot: a file name, the screen to open, the time of day and what to tap first.
 const SHOTS = [
   { name: '01-sign-in', screen: 'signin' },
@@ -69,7 +77,8 @@ const SHOTS = [
   { name: '06-history', screen: 'app', tap: tab('History') },
   { name: '07-settings', screen: 'app', tap: tab('Settings') },
   { name: '08-lock', screen: 'lock' },
-  { name: '09-morning-check-in', screen: 'app', time: MORNING },
+  // The morning welcome pops up by itself before 12:00 while last night's sleep is not answered.
+  { name: '09-welcome-message', screen: 'app', time: MORNING, viewport: PHONE },
   // The design kit: every part on one tall page, so the whole Gallery is in one picture.
   { name: '10-gallery', screen: 'gallery', viewport: { width: 393, height: 5600 } },
   // A bottle open: Home's Next up and the Water tab follow its steps. 390x844 like the parity pictures.
@@ -113,6 +122,12 @@ const SHOTS = [
   { name: '42-past-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => { await page.getByTestId('day-2026-12-09').click(); await page.getByTestId('history-open-day').click(); }) },
   { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); } },
   { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
+  { name: '45-welcome-sleep', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(2) },
+  { name: '46-welcome-night', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(3) },
+  // The Saved screen closes by itself after 1.1 s, so this one is taken soon after the tap.
+  { name: '47-welcome-saved', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(4), settle: 300 },
+  { name: '48-home-after-welcome', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(4), settle: 2500 },
+  { name: '49-home-sleep-card', screen: 'app', query: '&nosleep=1', viewport: PHONE },
 ];
 
 const browser = await chromium.launch();
@@ -137,7 +152,7 @@ const takeRun = async ({ theme, mode }) => {
       await page.waitForTimeout(1500);
       if (shot.tap) {
         await shot.tap(page);
-        await page.waitForTimeout(1200);
+        await page.waitForTimeout(shot.settle ?? 1200);
       }
       await page.screenshot({ path: path.join(dir, `${shot.name}.png`) });
     } catch (e) {
