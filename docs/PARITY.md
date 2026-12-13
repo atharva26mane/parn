@@ -6,19 +6,19 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 
 | Status | Items | Meaning |
 |---|---|---|
-| Same | 130 | Parn already does this the Daily Log way (some rows say what to double-check). |
-| Different | 110 | Parn has it, but it works or looks different. "What to do" says the change. |
-| Missing | 106 | Parn does not have it yet. |
-| Not needed | 81 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
+| Same | 149 | Parn already does this the Daily Log way (some rows say what to double-check). |
+| Different | 107 | Parn has it, but it works or looks different. "What to do" says the change. |
+| Missing | 87 | Parn does not have it yet. |
+| Not needed | 84 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
 
-In scope: 346 items (130 same, 110 different, 106 missing). Updated after step 4 Water (13 Dec 2026). Every "not needed" row says why.
+In scope: 343 items (149 same, 107 different, 87 missing). Updated after step 4 Morning welcome (13 Dec 2026). Every "not needed" row says why.
 
 ## Screens
 
 | Daily Log Next screen | Parn now | Plan |
 |---|---|---|
 | Tab bar: Home, Water, +, History, Settings | Same | Done in step 4 Home |
-| Home (hero, bell and updates panel, week, Next up, morning card, check-in, weekly card, Today's to-dos) | Hero, bell and Updates, week, Next up, check-in, Today's to-dos | Done in step 4 Home; morning card with Morning welcome, weekly card with History and Insights |
+| Home (hero, bell and updates panel, week, Next up, morning card, check-in, weekly card, Today's to-dos) | Hero, bell and Updates, week, morning line and card, Next up, check-in, Today's to-dos | Done in step 4 Home and Morning welcome; the weekly card with History and Insights |
 | Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Same, except the nudge banner (row 60) | Done in step 4 Water; the nudge comes with the plan on/off switch in step 4 Settings |
 | + quick sheet (Ask AI card, chips, Quick grid, Log by category) | Same (mic with Talk to AI) | Done in step 4 + sheet |
 | Add / Edit entry sheet (text, category, time, Again chips) | Same Add entry; lines edited in History | Done in step 4 + sheet |
@@ -32,8 +32,8 @@ In scope: 346 items (130 same, 110 different, 106 missing). Updated after step 4
 | Talk to AI page (menu, plan mode, AI settings, memory) | Chat screen | Step 4 Talk to AI |
 | History (tree header, calendar, day panel, search, best and worst, all days) | History | Step 4 History |
 | Insights sheet (streaks, 7-day bars, heat map, trends) and Weekly summary sheet | Insights in Settings (streaks, bars, heat map, sleep trend), Weekly summary from History | Done in step 4 History; weight and stool trends need their records (DB OK) |
-| Morning welcome (sleep faces, bed and wake) | Morning welcome | Step 4 morning welcome |
-| Check-in cards (wake, meals, sleep) | Morning check-in (4 questions) and Home check-in cards | Step 4 check-ins |
+| Morning welcome (sleep faces, bed and wake) | Same: message, sleep face, bed and wake, Saved; pops up from 4 AM to 12:00 | Done in step 4 Morning welcome |
+| Check-in cards (wake, meals, sleep) | Home check-in cards (meals, evening) | Step 4 check-ins |
 | Lock screen and Lock sheet | Lock screen and Lock sheet | Step 4 Lock |
 | Settings page and sub-pages (name, goal, water sizes, quick buttons, dynamic plan, categories, backup, AI, theme, text size, vibration, weather sky, water sound, copy buttons, share picture, feedback, redo setup, update app) | Settings page (account, water, reminders, check-in, app, about) | Step 4 Settings (pull daily-log-react main again first) |
 | Onboarding (welcome, goals, rank, body, activity, rhythm, extra, plan) | Setup (language, name, age, schedule, goal, privacy, notifications, first log) | Step 4 sign-in / first run |
@@ -172,7 +172,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 52 | "Add to another category" chips | missing | "Add to another category" chips. |
 | 53 | Swipe an entry | same | SwipeRow. Check 88 px arm and 150 px max. |
 | 54 | New entry highlight | missing | Flash the new row. |
-| 55 | Morning card | missing | "Log last night's sleep" card and the morning line come with step 4 Morning welcome. |
+| 55 | Morning card | same | After 12:00 with sleep not answered, Home shows "Log last night's sleep", which opens the morning welcome at the sleep face. Once answered, the line "Slept well · 7h 30m · up at 6:30" sits under the week. src/screens/HomeScreen.tsx, src/welcome/rules.ts. |
 | 56 | Crab on the shore | same | The crab pal sits on the water tank, as on Daily Log Next's Water tab (its shore scene is gone there too). src/water/Crab.tsx. |
 | 57 | Shore with 7 shells (last 7 days) | same | "Your week on the shore" card on the Water tab: 7 shells, filled when the target was reached, tap opens that day in History. src/water/Shore.tsx. |
 | 58 | Forest header and sea fun | missing | Forest header layers, taps and motion (still when reduced motion is on). |

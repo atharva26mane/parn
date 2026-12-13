@@ -1,49 +1,41 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { getCheckIn, getDb, getProfile } from '../db';
-import { welcomeDue } from '../logic/welcome';
-import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
+import { getCheckIn, getDb } from '../db';
+import { getSleepRecord } from '../db/wellbeing';
 import { useTodayKey } from '../lib/useTodayKey';
-import { isCheckInDismissed, markCheckInDismissed, shouldOpenCheckIn, todayKey } from './logic';
+import { welcomeOpen, welcomeShows } from '../welcome/rules';
+import { isCheckInDismissed, markCheckInDismissed, todayKey } from './logic';
 import { getCheckInEnabled } from './prefs';
 
+export type WelcomeStart = 1 | 2;
+
 /**
- * True when the morning welcome should be showing by itself: on app open and each time the app comes back,
- * after wake time and within the morning window (until noon, or 4 hours after wake), if today's welcome is not done or skipped.
- * `close` (Android back) hides it until the next cold start; skipping or finishing writes a row, so it is not asked again that day.
+ * The morning welcome, as in Daily Log Next: it opens by itself from the 4 AM day start until 12:00 while today
+ * is not answered or skipped, checked on start and each time the app comes back. After 12:00 Home shows
+ * "Log last night's sleep" instead, which opens it at step 2.
+ * `close` (Android back) keeps it closed until the next cold start; Skip and Save write today's answer.
  */
-export function useCheckInGate(userId: string): { open: boolean; close: () => void; show: () => void } {
-  const [open, setOpen] = useState(false);
+export function useCheckInGate(userId: string): { open: boolean; at: WelcomeStart; close: () => void; show: (at?: WelcomeStart) => void } {
+  const [state, setState] = useState<{ open: boolean; at: WelcomeStart }>({ open: false, at: 1 });
   const dayKeyNow = useTodayKey();
 
   useEffect(() => {
     let active = true;
     const check = async () => {
       try {
+        if (isCheckInDismissed()) return;
         const db = await getDb();
         const now = new Date();
-        const profile = await getProfile(db, userId);
         const key = todayKey(now);
-        const today = await getCheckIn(db, userId, key);
-        const wake = profile?.wake_time ?? PLAN_DEFAULT_WAKE;
-        // Daily Log's welcome window: only in the morning (until noon, or 4 hours after wake). A done or skipped day is checked below.
-        const morning = welcomeDue(key, null, now.getHours() * 60 + now.getMinutes(), wake);
-        const should = morning && shouldOpenCheckIn({
-          now,
-          wake,
-          sleep: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP,
-          enabled: await getCheckInEnabled(db, userId),
-          today,
-          dismissedThisSession: isCheckInDismissed(),
-        });
-        if (active && should) setOpen(true);
+        const [row, sleep, enabled] = await Promise.all([getCheckIn(db, userId, key), getSleepRecord(db, userId, key), getCheckInEnabled(db, userId)]);
+        if (active && enabled && welcomeShows(now, welcomeOpen(row, sleep))) setState((s) => (s.open ? s : { open: true, at: 1 }));
       } catch {
-        // Never block the app because of the check-in.
+        // Never block the app because of the welcome.
       }
     };
     void check();
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void check();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void check();
     });
     return () => {
       active = false;
@@ -51,8 +43,13 @@ export function useCheckInGate(userId: string): { open: boolean; close: () => vo
     };
   }, [userId, dayKeyNow]);
 
-  return { open, show: () => setOpen(true), close: () => {
-    markCheckInDismissed(); // back button: stay closed until the next cold start (skip and finish also write a row)
-    setOpen(false);
-  } };
+  return {
+    open: state.open,
+    at: state.at,
+    show: (at: WelcomeStart = 1) => setState({ open: true, at }),
+    close: () => {
+      markCheckInDismissed();
+      setState((s) => ({ ...s, open: false }));
+    },
+  };
 }

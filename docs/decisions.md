@@ -183,3 +183,15 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Copy buttons use expo-clipboard (added for this: the phone has no other way to copy text). The copied text is Daily Log Next's own day and week format.
 - Calendar months change with the arrows only. A sideways swipe on the calendar fights the page's up and down scroll on a phone.
 - The weekly summary uses Parn's own week numbers (average over days since the first log), the same rule as Daily Log Next.
+
+## Morning welcome matched to Daily Log Next (13 Dec 2026, parity step 4 Morning welcome)
+
+- The morning welcome is now Daily Log Next's: the day's message, How did you sleep (the sleep faces), Your night (bedtime and wake time with hours of sleep), then Saved, which closes by itself after 1.1 seconds. Skip leaves a skipped day so it is not asked again today.
+- It pops up by itself from the 4 AM day start until 12:00 while last night's sleep is not answered, as in Daily Log Next. Parn used to wait until after the wake time.
+- From 12:00 Home shows "Log last night's sleep" instead. It opens the welcome at the sleep face, with no Back to the message. Once answered, Home shows the sleep line under the week.
+- Parn's extra morning questions (wake-ups, breakfast, energy) are gone from the welcome. Daily Log Next asks its morning questions in the check-in cards, which come in the next part of this step.
+- After Saved closes, Parn shows "Sleep saved" with the usual 5-second Undo (a Parn rule for every log). Undo takes the sleep away and opens today's welcome again, so the Home card comes back.
+- The day's message uses Parn's translated lines, so Hindi and Marathi keep working. Daily Log Next's AI-written morning line is not built yet.
+- Times are picked with the phone's own time picker in 24-hour form, in place of the web time inputs.
+- The same bedtime and wake time is allowed and shows a dash for the hours, as in Daily Log Next.
+- The Saved screen has no Skip button, since there is nothing left to skip. Daily Log Next still shows it there.

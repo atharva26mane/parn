@@ -1,14 +1,15 @@
 // Home, matched to Daily Log Next (src/features/today/HomeNext.tsx): the hero with the proverb, greeting and bell,
 // the week, Next up, the check-in of the moment and Today's to-dos. Today's logs are one tap away in History.
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
 import { SyncDot } from '../components/SyncDot';
 import { DayDetailSheet } from '../components/DayDetailSheet';
-import { Alert, Card, WeekStrip, useToast } from '../components/kit';
+import { Alert, Card, Icons, KitText, RowCard, WeekStrip, useToast } from '../components/kit';
 import { useTheme } from '../theme';
+import { size } from '../theme/tokens';
 import { useTodayKey } from '../lib/useTodayKey';
 import { emitDayChanged } from '../lib/dayEvents';
 import { logWater, type LoggedResult } from '../lib/waterActions';
@@ -24,6 +25,7 @@ import { todayTodos } from '../home/todayTodos';
 import { Hero, UpdatesSheet } from '../home/Hero';
 import { bellCount, dueSoon, seenNow } from '../home/updates';
 import { CheckInCard, type AddTarget } from '../home/CheckInCard';
+import { sleepCardShows, summaryText } from '../welcome/rules';
 
 export type { AddTarget };
 
@@ -36,7 +38,8 @@ type Props = {
   onLogged?: (result: LoggedResult) => void;
   /** Opens the + sheet, on a panel when given (for example Food for lunch). */
   onAdd?: (target?: AddTarget | { panel: 'water' }) => void;
-  onStartMorning?: () => void;
+  /** Opens the morning welcome at the sleep step (the "Log last night's sleep" card). */
+  onLogSleep?: () => void;
   /** Opens the Water tab: the tank, the day's plan, the bottle and body signals. */
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
@@ -47,7 +50,7 @@ type Props = {
   updatesSignal?: number;
 };
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -78,9 +81,12 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const week = useMemo(() => weekStrip(today, data.week, data.goal), [today, data.week, data.goal]);
   const due = useMemo(() => dueSoon(data.reminders, today, now), [data.reminders, today, now]);
   const todoView = useMemo(() => todayTodos(data.todos, today, now), [data.todos, today, now]);
-  const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, data.slots);
+  // The morning is the welcome screen now, so the wake check-in never shows here and does not hide breakfast.
+  const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, { ...data.slots, done: { ...data.slots.done, wake: true } });
   // A meal check-in is not needed once that meal is logged.
-  const showSlot = slot && !(slot !== 'wake' && slot !== 'sleep' && data.food.some((f) => f.meal === slot));
+  const showSlot = slot && slot !== 'wake' && !(slot !== 'sleep' && data.food.some((f) => f.meal === slot));
+  const morning = summaryText(data.sleep, t);
+  const sleepCard = data.ready && sleepCardShows(now, data.welcomeOpen);
 
   const log = useCallback(async (ml: number) => {
     const result = await logWater(userId, ml);
@@ -112,6 +118,13 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       <Card style={styles.week} testID="home-week">
         <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
       </Card>
+      {morning ? (
+        <View style={styles.morning} testID="home-morning">
+          <Icons.Moon size={size.iconSm} color={theme.colors.catSleep} />
+          <KitText size="label" role="bodySemi" tone="text2">{morning}</KitText>
+        </View>
+      ) : null}
+      {sleepCard ? <RowCard testID="home-log-sleep" icon={Icons.Moon} iconColor="catSleep" title={t('welcome.cardTitle')} subtitle={t('welcome.cardSub')} onPress={() => onLogSleep?.()} /> : null}
       <NextUpCard
         model={model}
         now={now}
@@ -121,7 +134,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         onOpenTodos={() => setTodos({ open: true, editId: null })}
         onOpenReminders={() => onOpenReminders?.()}
       />
-      {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onStartMorning={() => onStartMorning?.()} onAdd={(target) => onAdd?.(target)} /> : null}
+      {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onAdd={(target) => onAdd?.(target)} /> : null}
       <TodayTodosCard
         view={todoView}
         onTick={(id, on) => void tick(id, on)}
@@ -140,4 +153,5 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
 const styles = StyleSheet.create({
   container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
   week: { padding: 8 },
+  morning: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
 });

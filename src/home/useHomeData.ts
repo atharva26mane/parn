@@ -25,6 +25,7 @@ import { loadMealCtx } from '../reminders/mealCtx';
 import { mealToday } from '../reminders/custom';
 import type { MealReason } from '../reminders/mealLink';
 import { loadBottle, type BottleData } from '../water/bottleStore';
+import { welcomeOpen } from '../welcome/rules';
 
 export type HomeData = {
   ready: boolean;
@@ -46,6 +47,8 @@ export type HomeData = {
   slots: SlotState;
   line: number;
   sleep: SleepRecord | null;
+  /** Today's morning welcome is not answered or skipped yet (Home's "Log last night's sleep" card after 12:00). */
+  welcomeOpen: boolean;
   feel: FeelRow[];
   /** Urine visits logged today (the quick colour log and the widget). */
   urine: BodySignal[];
@@ -55,7 +58,7 @@ export type HomeData = {
 const EMPTY: HomeData = {
   ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
   todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
-  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, feel: [], urine: [],
+  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, welcomeOpen: false, feel: [], urine: [],
   bottle: { size: 0, open: null, last: null, loggedMl: 0 },
 };
 
@@ -92,13 +95,10 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     // Meal-linked reminders follow today's logged meals.
     const meal = (await loadMealCtx(db, userId, current)).ctx;
     const withWhy = reminders.map((r) => ({ ...r, why: mealToday(r, meal, current) }));
-    // The morning card only starts the morning welcome, so it goes once the welcome is answered or skipped today.
-    const welcomeOver = welcome?.status === 'done' || welcome?.status === 'skipped';
-    const slotState = welcomeOver ? { ...slots, done: { ...slots.done, wake: true } } : slots;
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
-      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots: slotState, line, sleep, feel, bottle,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, welcomeOpen: welcomeOpen(welcome, sleep), feel, bottle,
       urine: signals.filter((x) => x.signal === 'urine'),
     });
     setNow(current);

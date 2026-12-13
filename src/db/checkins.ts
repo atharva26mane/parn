@@ -80,3 +80,8 @@ export function skipCheckIn(db: Db, userId: string, dayKey: string, now: Date = 
 export function finishCheckIn(db: Db, userId: string, dayKey: string, now: Date = new Date()): Promise<CheckIn> {
   return write(db, userId, dayKey, now, {}, () => 'done');
 }
+
+/** Undo of a finished morning welcome: the sleep answer goes and today's check-in is open again. */
+export function reopenCheckIn(db: Db, userId: string, dayKey: string, now: Date = new Date()): Promise<CheckIn> {
+  return write(db, userId, dayKey, now, { sleep_quality: null }, () => 'in_progress');
+}

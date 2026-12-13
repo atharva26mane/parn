@@ -1,4 +1,4 @@
-// A small check-in card on Home at the right moments of the day (morning, each meal, evening).
+// A small check-in card on Home at the right moments of the day (each meal, evening). The morning is the welcome screen.
 // Which one shows comes from Daily Log's check-in windows (logic/checkinSlots.ts). Answers stay on this phone.
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +11,9 @@ import { markSlot } from './prefs';
 
 export type AddTarget = { panel: 'food'; meal: 'breakfast' | 'lunch' | 'dinner' } | { panel: 'signal' };
 
-type Props = { userId: string; today: string; slot: SlotId; onStartMorning: () => void; onAdd: (target: AddTarget) => void };
+type Props = { userId: string; today: string; slot: Exclude<SlotId, 'wake'>; onAdd: (target: AddTarget) => void };
 
-export function CheckInCard({ userId, today, slot, onStartMorning, onAdd }: Props) {
+export function CheckInCard({ userId, today, slot, onAdd }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const putAway = async () => {
@@ -29,14 +29,7 @@ export function CheckInCard({ userId, today, slot, onStartMorning, onAdd }: Prop
   };
 
   let body;
-  if (slot === 'wake') {
-    body = (
-      <View style={styles.acts}>
-        <Button variant="secondary" label={t('home.checkin.start')} icon={Icons.Sun} onPress={onStartMorning} />
-        <Button variant="ghost" label={t('home.checkin.notToday')} onPress={() => void putAway()} />
-      </View>
-    );
-  } else if (slot === 'sleep') {
+  if (slot === 'sleep') {
     body = (
       <>
         <View style={styles.chips}>

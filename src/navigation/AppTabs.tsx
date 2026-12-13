@@ -17,7 +17,9 @@ import { useWidgetRefresh } from '../widget/useWidgetRefresh';
 import { useWidgetLink } from '../widget/useWidgetLink';
 import type { LinkOutcome } from '../widget/link';
 import { useCheckInGate } from '../checkin/useCheckInGate';
-import { CheckInScreen } from '../screens/CheckInScreen';
+import { WelcomeScreen } from '../screens/WelcomeScreen';
+import { SleepUndo } from '../welcome/SleepUndo';
+import type { Saved } from '../home/saveCards';
 import { WaterScreen } from '../water/WaterScreen';
 import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
 import { supabaseInvoke } from '../ai/invoke';
@@ -48,6 +50,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language, prefs.themeName);
   const gate = useCheckInGate(userId);
+  const [sleepUndo, setSleepUndo] = useState<{ saved: Saved[]; dayKey: string; key: number } | null>(null);
   const lock = useAppLock(userId);
   // Signing in again within 7 days cancels a requested account deletion.
   useEffect(() => { void cancelAccountDeletion(); }, [userId]);
@@ -98,15 +101,16 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openSettingsTab} onStartMorning={gate.show} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openSettingsTab} onLogSleep={() => gate.show(2)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
-      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openSettingsTab} onOpenCheckIn={gate.show} />
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openSettingsTab} onOpenCheckIn={() => gate.show(1)} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
-      <CheckInScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
+      <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />
+      {sleepUndo ? <SleepUndo key={sleepUndo.key} userId={userId} dayKey={sleepUndo.dayKey} saved={sleepUndo.saved} /> : null}
       {lock.state === 'open' && !gate.open ? <FullScreenAsk userId={userId} /> : null}
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
       {lock.state === 'checking' ? <View testID="lock-cover" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.bg }} /> : null}

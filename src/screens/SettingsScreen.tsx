@@ -17,7 +17,7 @@ import { useTodayKey } from '../lib/useTodayKey';
 import type { Icon } from '../components/kit/icons';
 import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
-import { CheckInScreen } from './CheckInScreen';
+import { WelcomeScreen } from './WelcomeScreen';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
@@ -329,7 +329,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
       <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
-      <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
+      <WelcomeScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
       <GalleryScreen visible={galleryOpen} onClose={() => setGalleryOpen(false)} />
       <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
     </ScrollView>

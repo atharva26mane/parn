@@ -15,9 +15,10 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
  * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
  * `history`: about six weeks shaped like Daily Log Next's History pictures, with a light today.
+ * `nosleep`: today's sleep is not answered, so after 12:00 Home shows "Log last night's sleep".
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -70,7 +71,7 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   const vit = await addReminder(db, u, { title: 'Vitamins', time: '09:00', repeat: 'daily' }, now);
   await editReminder(db, u, vit.id, { alertStyle: 'normal' }, now);
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
-  if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
+  if (now.getHours() >= 10 && !opts.nosleep) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
   // The last two weeks, so History has a month to show
   for (let d = 1; d <= 14; d++) {
