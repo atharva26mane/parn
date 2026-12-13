@@ -4,95 +4,154 @@ import '../i18n';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
-import { AddSheet } from './AddSheet';
+import { AddSheet, type AddTarget } from './AddSheet';
 
 const mockSave = jest.fn(async (_u: string, ops: unknown[]) => ops.map((_, i) => ({ table: 'notes', id: String(i) })));
+const mockLogWater = jest.fn(async (_u: string, ml: number) => ({ log: { id: 'w' }, ml, slowDown: false }));
+const mockLines = jest.fn(async () => [
+  { day_key: '2026-12-12', cat: 'food', text: 'Poha' },
+  { day_key: '2026-12-11', cat: 'food', text: 'Poha' },
+  { day_key: '2026-12-12', cat: 'symptoms', text: 'Headache' },
+]);
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('../home/saveCards', () => ({ saveOps: (u: string, ops: unknown[]) => mockSave(u, ops), undoSaved: async () => undefined }));
-jest.mock('../lib/waterActions', () => ({ logWater: async () => ({ log: { id: 'w' }, ml: 200, slowDown: false }) }));
+jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => mockLogWater(u, ml) }));
+jest.mock('../lib/planData', () => ({ loadPlan: async () => ({ plan: { nextSip: { ml: 300, at: new Date() } } }) }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
   getWaterUnits: async () => ({ glass: 200, cup: 250, katori: 100, bottle: 0 }),
-  LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 },
+  recentLines: () => mockLines(),
+  LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500 },
 }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (onClose = jest.fn(), onOpenChat?: (text?: string) => void) =>
-  render(<GestureHandlerRootView><MotionProvider enabled={false}><ThemeProvider theme={theme}><ToastProvider><AddSheet visible userId="u1" onClose={onClose} onLogged={jest.fn()} onOpenChat={onOpenChat} /></ToastProvider></ThemeProvider></MotionProvider></GestureHandlerRootView>);
+type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenTodos?: () => void; onOpenReminders?: () => void; onOpenCheckIn?: () => void; onLogged?: () => void; target?: AddTarget };
+const show = (p: Extra = {}) =>
+  render(
+    <GestureHandlerRootView>
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={theme}>
+          <ToastProvider>
+            <AddSheet visible userId="u1" onClose={p.onClose ?? jest.fn()} onLogged={p.onLogged ?? jest.fn()} onOpenChat={p.onOpenChat} onOpenTodos={p.onOpenTodos} onOpenReminders={p.onOpenReminders} onOpenCheckIn={p.onOpenCheckIn} target={p.target} />
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>
+    </GestureHandlerRootView>,
+  );
 
-describe('Add to today sheet', () => {
-  beforeEach(() => mockSave.mockClear());
+describe('+ sheet', () => {
+  beforeEach(() => { mockSave.mockClear(); mockLogWater.mockClear(); });
 
-  it('reads an example, asks to confirm, then saves it', async () => {
+  it('shows Ask AI, Track signal, the Quick tiles and Log by category, as in Daily Log Next', async () => {
+    await show({ onOpenChat: jest.fn(), onOpenTodos: jest.fn(), onOpenReminders: jest.fn(), onOpenCheckIn: jest.fn() });
+    expect(screen.getByText('Ask AI')).toBeTruthy();
+    expect(screen.getByText('Drank 500 ml water')).toBeTruthy();
+    expect(screen.getByText('Track signal')).toBeTruthy();
+    expect(screen.getByText('Quick')).toBeTruthy();
+    for (const k of ['water', 'entry', 'todo', 'reminder', 'checkin']) expect(screen.getByTestId(`tile-${k}`)).toBeTruthy();
+    expect(screen.getByText('Log by category')).toBeTruthy();
+    // New users: Gudlax, Fibre and Stool are hidden.
+    expect(screen.getByTestId('add-cat-medicines')).toBeTruthy();
+    expect(screen.queryByTestId('add-cat-gudlax')).toBeNull();
+    expect(await screen.findByText('300 ml')).toBeTruthy();
+  });
+
+  it('leaves out a tile with nowhere to go', async () => {
+    await show();
+    expect(screen.queryByTestId('tile-todo')).toBeNull();
+    expect(screen.queryByText('Ask AI')).toBeNull();
+  });
+
+  it('sends what is typed or a suggestion to the chat, and an empty send opens the chat', async () => {
+    const onOpenChat = jest.fn();
     const onClose = jest.fn();
-    await show(onClose);
-    expect(screen.getByText('Add to today')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('add-suggest-walk'));
-    expect(screen.getByText('Add these?')).toBeTruthy();
-    expect(screen.getByText('Walk, 20 min')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('add-confirm-yes'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'activity', kind: 'walk', minutes: 20, at: null }]));
-    expect(onClose).toHaveBeenCalled();
+    await show({ onOpenChat, onClose });
+    await fireEvent.changeText(screen.getByTestId('add-ask'), 'drank 2 glasses');
+    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
+    expect(onOpenChat).toHaveBeenLastCalledWith('drank 2 glasses');
+    await fireEvent.press(screen.getByTestId('add-sugg-todo'));
+    expect(onOpenChat).toHaveBeenLastCalledWith('Add to-do: call home at 7 pm');
+    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
+    expect(onOpenChat).toHaveBeenLastCalledWith();
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('reads a meal-linked reminder, lets the gap be changed, and saves the link', async () => {
-    await show();
-    await fireEvent.changeText(screen.getByTestId('add-ask'), 'remind me to take my pill after lunch every day');
-    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
-    expect(await screen.findByTestId('add-meal-link-0')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('add-meal-link-0-gap-30'));
-    await fireEvent.press(screen.getByTestId('add-confirm-yes'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'reminder', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } })]));
+  it('logs the next sip at once from the Water tile, with the usual undo', async () => {
+    const onLogged = jest.fn();
+    await show({ onLogged });
+    await screen.findByText('300 ml');
+    await fireEvent.press(screen.getByTestId('tile-water'));
+    await waitFor(() => expect(mockLogWater).toHaveBeenCalledWith('u1', 300));
+    expect(onLogged).toHaveBeenCalledWith({ log: { id: 'w' }, ml: 300, slowDown: false });
   });
 
-  it('says plainly when it cannot read the words', async () => {
+  it('opens to-dos, reminders and the check-in, closing the sheet first', async () => {
+    const onClose = jest.fn();
+    const onOpenTodos = jest.fn();
+    const onOpenReminders = jest.fn();
+    const onOpenCheckIn = jest.fn();
+    await show({ onClose, onOpenTodos, onOpenReminders, onOpenCheckIn });
+    await fireEvent.press(screen.getByTestId('tile-todo'));
+    await fireEvent.press(screen.getByTestId('tile-reminder'));
+    await fireEvent.press(screen.getByTestId('tile-checkin'));
+    expect([onOpenTodos, onOpenReminders, onOpenCheckIn].every((f) => f.mock.calls.length === 1)).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('Add entry picks the category from the words until you pick one, then saves into the right record', async () => {
     await show();
-    await fireEvent.changeText(screen.getByTestId('add-ask'), 'what should I eat?');
-    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
-    expect(await screen.findByText(/looks like a question/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tile-entry'));
+    expect(screen.getByText('Add entry')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'headache since noon');
+    expect(screen.getByText('(auto)', { exact: false })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'entry', cat: 'symptoms', text: 'headache since noon', at: null }]));
+  });
+
+  it('Again chips fill the line and its category', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('tile-entry'));
+    await fireEvent.press(await screen.findByTestId('entry-again-0'));
+    expect(screen.getByDisplayValue('Poha')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'food', text: 'Poha' })]));
+  });
+
+  it('refuses an empty line, water with no amount and a time still to come', async () => {
+    await show({ target: { panel: 'entry', pick: 'water' } });
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(screen.getByText('Please fill this in.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'some water');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(screen.getByText(/How much water/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('entry-text'), '2 glasses');
+    await fireEvent.changeText(screen.getByTestId('entry-time'), '99:99');
+    await fireEvent.press(screen.getByTestId('entry-save'));
     expect(mockSave).not.toHaveBeenCalled();
   });
 
-  it('offers to ask in the chat with the same words', async () => {
-    const onOpenChat = jest.fn();
-    const onClose = jest.fn();
-    await show(onClose, onOpenChat);
-    await fireEvent.changeText(screen.getByTestId('add-ask'), 'what should I eat?');
-    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
-    await fireEvent.press(await screen.findByTestId('add-ask-chat'));
-    expect(onClose).toHaveBeenCalled();
-    expect(onOpenChat).toHaveBeenCalledWith('what should I eat?');
+  it('opens on Food for a meal from a check-in card', async () => {
+    await show({ target: { panel: 'food', meal: 'dinner' } });
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'dal rice');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'food', meal: 'dinner', text: 'dal rice', at: null }]));
   });
 
-  it('opens a tile and saves its form, refusing an empty one', async () => {
+  it('Log by category opens Add entry with that category picked', async () => {
     await show();
-    await fireEvent.press(screen.getByTestId('tile-note'));
-    await fireEvent.press(screen.getByTestId('note-save'));
-    expect(screen.getByText('Please fill this in.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByTestId('note-text'), 'Felt good after the walk');
-    await fireEvent.press(screen.getByTestId('note-save'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'note', text: 'Felt good after the walk', at: null }]));
+    await fireEvent.press(screen.getByTestId('add-cat-sleep'));
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'slept late');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'entry', cat: 'sleep', text: 'slept late', at: null }]));
   });
 
-  it('saves How I feel answers as a record, with tips', async () => {
+  it('saves How I feel answers from Track signal, with tips', async () => {
     await show();
-    await fireEvent.press(screen.getByTestId('tile-signal'));
+    await fireEvent.press(screen.getByTestId('add-track'));
     await fireEvent.press(screen.getByTestId('signal-thirst-2'));
-    expect(screen.getByText(/thirsty/)).toBeTruthy();
     expect(screen.getByText('These are simple tips, not medical advice.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('signal-save'));
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'feel', answers: { thirst: 2 }, at: null }]));
-  });
-
-  it('saves sleep as a record with the sleep face and both times', async () => {
-    await show();
-    await fireEvent.press(screen.getByTestId('tile-sleep'));
-    await fireEvent.changeText(screen.getByTestId('sleep-bed'), '23:30');
-    await fireEvent.changeText(screen.getByTestId('sleep-wake'), '7:00');
-    expect(screen.getByText('You slept 7 h 30 min.')).toBeTruthy();
-    await fireEvent(screen.getByTestId('sleep-quality'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-    await fireEvent.press(screen.getByTestId('sleep-save'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'sleep', bed: '23:30', wake: '07:00', quality: 4, src: 'add' })]));
   });
 });

@@ -1,6 +1,6 @@
 // Screenshot data only (web build, scripts/screens.mjs). A believable day for a made-up person.
 import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
-import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo, editReminder } from '../db/dailyLogs';
+import { addActivity, addBodySignals, addEntry, addFood, addNote, addReminder, addSupplement, addTodo, editReminder } from '../db/dailyLogs';
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { finishCheckIn } from '../db/checkins';
 import { dayKey } from '../lib/day';
@@ -46,6 +46,10 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     const soon = new Date(now.getTime() + 35 * 60_000);
     // Daily Log Next's Home pictures were taken after the morning welcome, so it does not cover Home here either.
     await finishCheckIn(db, u, dayKey(now), now);
+    // Lines typed on recent days, so Add entry's Again chips show like Daily Log Next's pictures.
+    for (const d of [1, 2, 3]) await addFood(db, u, { meal: 'breakfast', text: 'idli 3 sambar', loggedAt: at(now, d, 8, 30) }, now);
+    for (const d of [1, 4]) await addFood(db, u, { meal: 'breakfast', text: 'poha', loggedAt: at(now, d, 9, 0) }, now);
+    for (const d of [1, 2]) await addEntry(db, u, { cat: 'sleep', text: 'slept 11pm woke 6:30am', at: at(now, d, 7, 0) }, now);
     await addReminder(db, u, { title: 'Stand up and stretch', time: `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`, repeat: 'daily' }, now);
   } else {
     await addTodo(db, u, { title: 'Refill the water bottle', due: 'today' }, now);

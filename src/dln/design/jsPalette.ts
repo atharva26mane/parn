@@ -180,6 +180,8 @@ export const C = {
   c_6aa8ff: '#6aa8ff',
   c_c48bff: '#c48bff',
   c_ffffff: '#ffffff',
+  c_111111: '#111111',
+  c_ffb36b: '#ffb36b',
   c_rgba_143_208_242_035: 'rgba(143,208,242,0.35)',
   c_rgba_64_81_59_007: 'rgba(64,81,59,0.07)',
   c_rgba_64_81_59_014: 'rgba(64,81,59,0.14)',

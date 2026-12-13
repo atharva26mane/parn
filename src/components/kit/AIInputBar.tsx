@@ -9,15 +9,22 @@ import { Tappable } from './Tappable';
 /**
  * Daily Log's .ds-ai-bar: a pill with the text box, an optional microphone and a round send button.
  * Type what you did ("2 glasses at lunch") and send. Works without AI too (the rule-based reader).
+ * onEmptySend makes the send button work with nothing typed too (the + sheet opens the chat then, like Daily Log Next).
  */
-export function AIInputBar({ onSend, onMic, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onMic?: () => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
+export function AIInputBar({ onSend, onEmptySend, onMic, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onEmptySend?: () => void; onMic?: () => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
-  const send = () => { const v = text.trim(); if (!v || busy) return; onSend(v); setText(''); };
-  const canSend = !!text.trim() && !busy;
+  const send = () => {
+    const v = text.trim();
+    if (busy) return;
+    if (!v) { onEmptySend?.(); return; }
+    onSend(v);
+    setText('');
+  };
+  const canSend = (!!text.trim() || !!onEmptySend) && !busy;
   return (
     <View style={[styles.bar, { backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.line, borderRadius: radius.pill }, theme.shadow(1)]}>
       <TextInput

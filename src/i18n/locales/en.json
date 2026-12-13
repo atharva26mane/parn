@@ -144,7 +144,8 @@
       "medDose": "{{name}}, {{dose}}",
       "activity": "{{kind}}, {{minutes}} min",
       "deleted": "Deleted.",
-      "urine": "Urine: {{level}}"
+      "urine": "Urine: {{level}}",
+      "line": "{{cat}}: {{text}}"
     },
     "openWater": "Open water",
     "openBottle": "Bottle",
@@ -313,7 +314,7 @@
       "walk": "Walked 20 min",
       "remind": "Remind me at 9 pm to take my vitamins"
     },
-    "byCategory": "Log by kind",
+    "byCategory": "Log by category",
     "tiles": {
       "water": "Water",
       "food": "Food",
@@ -411,6 +412,43 @@
       "notePrefix": "How I feel:",
       "urineNote": "Urine shade {{shade}} of 8.",
       "moodNote": "Mood {{mood}}."
+    },
+    "ask": {
+      "title": "Ask AI",
+      "text": "Say it the way you would to a friend. It logs, plans, adds to-dos and sets reminders.",
+      "placeholder": "Tell me anything"
+    },
+    "sugg": {
+      "water": "Drank 500 ml water",
+      "todo": "Add to-do: call home at 7 pm",
+      "vitamins": "Every day: vitamins at 9 am",
+      "sleep": "Remind me to sleep at 11",
+      "day": "How is my day going?"
+    },
+    "track": {
+      "title": "Track signal",
+      "sub": "Urine, headache, tiredness, mood, cravings. Get tips right away."
+    },
+    "quick": "Quick",
+    "quickTiles": {
+      "water": "Water",
+      "entry": "Entry",
+      "todo": "To-do",
+      "reminder": "Reminder",
+      "checkin": "Check-in",
+      "ml": "{{ml}} ml"
+    },
+    "entry": {
+      "title": "Add entry",
+      "what": "What happened?",
+      "placeholder": "e.g. water 200 or idli 3 sambar",
+      "again": "Again",
+      "category": "Category",
+      "auto": "(auto)",
+      "time": "Time",
+      "cancel": "Cancel",
+      "save": "Save",
+      "waterAmount": "How much water? Add an amount, like 300 ml or 2 glasses."
     }
   },
   "history": {
@@ -1630,6 +1668,48 @@
       "loud": "Call-like alerts",
       "full": "Full-screen alerts",
       "quiet": "Quiet alerts"
+    }
+  },
+  "categories": {
+    "water": {
+      "name": "Water",
+      "hint": "ml and time"
+    },
+    "food": {
+      "name": "Food",
+      "hint": "breakfast / lunch / snack / dinner"
+    },
+    "fibre": {
+      "name": "Fibre",
+      "hint": "fibre supplements, chia, psyllium"
+    },
+    "gudlax": {
+      "name": "Gudlax",
+      "hint": "ml and time"
+    },
+    "stool": {
+      "name": "Stool",
+      "hint": "time, softness, pain, blood yes/no"
+    },
+    "medicines": {
+      "name": "Medicines / supplements",
+      "hint": "vitamins, tablets, supplements"
+    },
+    "symptoms": {
+      "name": "Symptoms",
+      "hint": "headache, gas, itch, pain, anything off"
+    },
+    "sleep": {
+      "name": "Sleep",
+      "hint": "sleep time, wake time"
+    },
+    "weight": {
+      "name": "Weight",
+      "hint": ""
+    },
+    "notes": {
+      "name": "Notes",
+      "hint": "anything else"
     }
   }
 }
