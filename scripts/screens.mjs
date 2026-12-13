@@ -24,6 +24,12 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(8765, r));
 
 const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
+const PHONE = { width: 390, height: 844 };
+const openWaterAt = (testId) => async (page) => {
+  await page.getByText('Open water', { exact: true }).first().click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId(testId).scrollIntoViewIfNeeded();
+};
 // Each shot: a file name, the screen to open, the time of day and what to tap first.
 const SHOTS = [
   { name: '01-sign-in', screen: 'signin' },
@@ -37,6 +43,10 @@ const SHOTS = [
   { name: '09-morning-check-in', screen: 'app', time: MORNING },
   // The design kit: every part on one tall page, so the whole Gallery is in one picture.
   { name: '10-gallery', screen: 'gallery', viewport: { width: 393, height: 5600 } },
+  // A bottle open: Home's Next up and the Water tab follow its steps. 390x844 like the parity pictures.
+  { name: '11-home-bottle', screen: 'app', query: '&bottle=1', viewport: PHONE },
+  { name: '12-water-bottle-plan', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-plan') },
+  { name: '13-water-bottle-steps', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
 ];
 
 const browser = await chromium.launch();
@@ -52,7 +62,7 @@ for (const theme of THEMES) {
       await page.clock.resume();
       page.on('pageerror', (e) => problems.push(`${theme}-${mode}/${shot.name}: ${e.message}`));
       await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // offline: no sign-in, no sync
-      await page.goto(`http://localhost:8765/?screen=${shot.screen}&theme=${theme}&mode=${mode}`);
+      await page.goto(`http://localhost:8765/?screen=${shot.screen}&theme=${theme}&mode=${mode}${shot.query ?? ''}`);
       try {
         await page.getByTestId('shots-ready').waitFor({ timeout: 20000 });
         await page.waitForTimeout(1500);

@@ -26,7 +26,7 @@ export default function ShotsApp() {
   const [ready, setReady] = useState(false);
   const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   useEffect(() => {
-    void seed({ theme, mode, onboarded: screen === 'app' || screen === 'lock' }).then(() => setReady(true), (e) => { console.error('seed failed', e); setReady(true); });
+    void seed({ theme, mode, onboarded: screen === 'app' || screen === 'lock', bottle: params.get('bottle') === '1' }).then(() => setReady(true), (e) => { console.error('seed failed', e); setReady(true); });
   }, []);
   if (!ready || !fontsLoaded) return null;
   return (
