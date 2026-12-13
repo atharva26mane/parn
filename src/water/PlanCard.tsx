@@ -7,7 +7,7 @@ import type { ReasonCode } from '../plan/reason';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import type { PaceStatus, WaterTimeline } from './timeline';
-import { inText, sipsText } from './words';
+import { inText, sipsText, urineWhy } from './words';
 
 /** `bottleOpen`: the bottle sets the next sip, so this card shows no next sip of its own. */
 type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; bottleOpen?: boolean; onLog: (ml: number) => void };
@@ -42,6 +42,7 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, onLog }: Pro
         <KitText size="title" role="display">{title}</KitText>
         {sub ? <KitText tone="text2">{sub}</KitText> : null}
         {canLog && reason !== 'onSchedule' ? <KitText size="caption" tone="text3">{t(`plan.reason.${reason}`)}</KitText> : null}
+        {canLog && !bottleOpen && plan.urine ? <KitText size="caption" tone="text3">{urineWhy(t, plan.urine)}</KitText> : null}
       </View>
       {canLog && sip ? <Button full variant={due ? 'primary' : 'secondary'} icon={Icons.Drop} label={t('waterScreen.drankIt')} hint={t('waterScreen.drankItHint', { ml: sip.ml })} onPress={() => onLog(sip.ml)} testID="water-drank" /> : null}
       {timeline ? (

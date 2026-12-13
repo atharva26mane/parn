@@ -6,15 +6,18 @@ import type { BodySignal, Plan } from '../plan';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import { signalEffects } from './timeline';
+import type { UrineLevel } from '../logic/urine';
+import { UrineScale } from './UrineScale';
 
 /** Body signals, from Daily Log: how you feel in the last 3 hours changes the next sip. */
-export function SignalsCard({ signals, plan, onTrack }: { signals: BodySignal[]; plan: Plan | null; onTrack: () => void }) {
+export function SignalsCard({ signals, plan, onTrack, onUrine }: { signals: BodySignal[]; plan: Plan | null; onTrack: () => void; onUrine: (level: UrineLevel) => void }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const effects = signalEffects(signals);
   const ml = plan?.signalMl ?? 0;
   return (
     <Card title={t('waterScreen.signals.title')} testID="water-signals">
+      <UrineScale onLog={onUrine} />
       {effects.length ? (
         <View style={styles.list}>
           {effects.map((e) => (

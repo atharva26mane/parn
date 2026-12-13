@@ -21,6 +21,12 @@ describe('homeModel', () => {
     expect(whole.later).toHaveLength(5);
     expect(whole.hidden).toBe(0);
   });
+  it('carries why the next sip moved after a urine log', () => {
+    const nudge = { dir: 'sooner' as const, at: at(10, 40) };
+    const m = homeModel({ now: at(10, 45), today: day, plan: { ...plan(at(11), [at(11)]), urine: nudge }, todos: [], reminders: [] });
+    expect(m.next).toMatchObject({ kind: 'water', why: nudge });
+    expect(homeModel({ now: at(10, 45), today: day, plan: plan(at(11), [at(11)]), todos: [], reminders: [] }).next).toMatchObject({ kind: 'water', why: null });
+  });
   it('shows a sip that is due as due now', () => {
     const m = homeModel({ now: at(11, 5), today: day, plan: plan(at(11), []), todos: [], reminders: [] });
     expect(m.next).toMatchObject({ kind: 'water', due: true, at: 11 * 60 + 5 });

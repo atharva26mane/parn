@@ -85,3 +85,13 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Catch-up: once the next step is more than 15 minutes late, what is left is spread evenly from now until the bottle's finish time, or bedtime if sooner, and never sooner than 15 minutes from now. The new plan is saved on the phone so the steps do not move every minute. Changing "Finish in" drops it.
 - No step is over 500 ml: amounts are spread in 5 ml units up to 495 ml, and more steps are added when needed, in the first plan and in a catch-up.
 - The widget's next sip is the bottle step. Its link slot keeps the day in second place (bottle:<day>:<start>.<step>) so old links are still caught as stale.
+
+## Bottle catch-up and urine (13 Dec 2026, owner's "Bottle catch-up urine widget and call alerts" file, sections 1 and 2)
+- A step is never more than 250 ml. When the bottle falls behind, the steps start now and stay 15 to 20 minutes apart; the finish moves later ("New finish 5:10 pm") instead of the steps growing.
+- The gap is 15 minutes after a dark visit or when visits are few (fewer than one per 4 hours awake), and 20 otherwise, including with no visits logged.
+- No step is planned in the 2 hours before bed. If the bottle cannot finish by then, the card says so kindly and "That is enough for today" once no step is left; Finish still logs what was drunk.
+- While a bottle is open the Water timeline and list show only its steps ("Bottle steps"), from the same step Home, the widget and the notification use.
+- Urine visits use the existing body_signals 'urine' level 0 to 3 (already synced, migration 0010), so no database change. How I feel's 8 shades count too, mapped to the same 4 levels.
+- A dark visit in the last 3 hours moves the next sip up to 15 minutes sooner (never before now, never past the hourly limit) and raises today's goal by 5%. Very light urine with 3 or more visits in 2 hours moves it up to 15 minutes later. Home and the Water plan show the reason in one line.
+- The 4 colours of the quick log come from Daily Log's urine chart. They are data colours, the same in every theme, like a chart's; everything around them uses theme colours.
+- The quick log sits at the top of the Water screen's "How you feel" card (no card in a card). Each tap logs one visit with a 5 second undo; visits show in Logged today and in History, and can be swiped away.

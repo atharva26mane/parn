@@ -5,6 +5,7 @@ import '../i18n';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { listLogsForDay } from '../db/logs';
+import { listBodySignalsForDay } from '../db/dailyLogs';
 import { saveProfile } from '../db/profile';
 import { dayKey } from '../lib/day';
 import { buildTheme, ThemeProvider } from '../theme/core';
@@ -117,5 +118,17 @@ describe('water screen', () => {
     await fireEvent.press(screen.getByTestId('bottle-log'));
     await waitFor(async () => expect(await todayMl()).toBe(500));
     expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
+  });
+
+  it('logs a urine visit with one tap on its colour, and Undo takes it back', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('urine-scale')).toBeTruthy());
+    expect(screen.getByLabelText('Log urine: Dark')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('urine-log-2'));
+    const urine = async () => (await listBodySignalsForDay(mockDb, U, dayKey(new Date()))).filter((x) => x.signal === 'urine');
+    await waitFor(async () => expect((await urine()).map((x) => x.level)).toEqual([2]));
+    await waitFor(() => expect(screen.getByText('Logged dark urine')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(async () => expect(await urine()).toEqual([]));
   });
 });

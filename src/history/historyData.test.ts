@@ -1,4 +1,4 @@
-import { addFood, addNote, addTodo, setTodoDone } from '../db/dailyLogs';
+import { addBodySignals, addFood, addNote, addTodo, deleteEntry, setTodoDone } from '../db/dailyLogs';
 import { addLog } from '../db/logs';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
@@ -43,6 +43,16 @@ describe('History data', () => {
       { key: '2026-11-11', ml: 0, entries: 3, todosDone: 0 },
     ]);
     expect(firstLogKey(r)).toBe('2026-11-10');
+  });
+
+  it('shows urine visits on their day and counts them as logs', async () => {
+    await addBodySignals(db, U, { urine: 2 }, at(11, 14, 10));
+    await addBodySignals(db, U, { thirst: 1 }, at(11, 15));
+    const gone = await addBodySignals(db, U, { urine: 0 }, at(11, 16));
+    await deleteEntry(db, U, 'body_signals', gone[0].id, at(11, 16, 1));
+    const r = await loadHistory(db, U, '2026-11-11', '2026-11-11');
+    expect(r.days['2026-11-11'].urine.map((u) => u.level)).toEqual([2]);
+    expect(entryCount(r.days['2026-11-11'])).toBe(1);
   });
 
   it('does not count a skipped sleep as a log', async () => {

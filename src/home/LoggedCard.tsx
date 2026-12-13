@@ -2,7 +2,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type Todo, type WaterLog } from '../db';
+import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type BodySignal, type DailyLogTable, type FoodLog, type Note, type SupplementLog, type Todo, type WaterLog } from '../db';
 import { Card, Divider, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
 import type { Icon } from '../components/kit/icons';
 import { removeWellbeing, restoreWellbeing, type FeelRow, type SleepRecord } from '../db/wellbeing';
@@ -25,7 +25,7 @@ export type LoggedRow = {
   water?: WaterLog; food?: FoodLog; med?: SupplementLog; activity?: ActivityLog; note?: Note; sleep?: SleepRecord;
 };
 
-export type LoggedInput = { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep?: SleepRecord | null; feel?: FeelRow[]; todosDone?: Todo[] };
+export type LoggedInput = { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep?: SleepRecord | null; feel?: FeelRow[]; urine?: BodySignal[]; todosDone?: Todo[] };
 
 export function loggedRows(t: TFunction, d: LoggedInput): LoggedRow[] {
   const rows: LoggedRow[] = [
@@ -35,6 +35,7 @@ export function loggedRows(t: TFunction, d: LoggedInput): LoggedRow[] {
     ...d.activity.map((a): LoggedRow => ({ key: `a${a.id}`, at: a.logged_at, title: t('home.logged.activity', { kind: t(`home.activity.${a.kind}`), minutes: a.minutes }), icon: Icons.Walk, color: 'catMove', cat: 'move', table: 'activity_logs', id: a.id, activity: a })),
     ...d.notes.map((n): LoggedRow => ({ key: `n${n.id}`, at: n.logged_at, title: n.text, icon: Icons.NoteIcon, color: 'catMood', cat: 'note', table: 'notes', id: n.id, note: n })),
     ...(d.feel ?? []).map((f): LoggedRow => ({ key: `h${f.id}`, at: f.logged_at, title: signalNote(t, parseAnswers(f.answers)), icon: Icons.Heartbeat, color: 'catMood', cat: 'feel', table: 'feel_logs', id: f.id })),
+    ...(d.urine ?? []).map((u): LoggedRow => ({ key: `u${u.id}`, at: u.logged_at, title: t('home.logged.urine', { level: t(`waterScreen.urine.level.${u.level}`) }), icon: Icons.Drop, color: 'catMood', cat: 'feel', table: 'body_signals', id: u.id })),
     ...(d.todosDone ?? []).map((x): LoggedRow => ({ key: `t${x.id}`, at: x.done_at ?? x.updated_at, title: t('history.todoDone', { title: x.title }), icon: Icons.ListChecks, color: 'good', cat: 'todo', table: 'todos', id: x.id })),
   ];
   if (d.sleep) rows.push({ key: `s${d.sleep.id}`, at: d.sleep.savedAt, title: sleepTitle(t, d.sleep), icon: Icons.Moon, color: 'catSleep', cat: 'sleep', table: 'sleep_logs', id: d.sleep.id, sleep: d.sleep });
@@ -86,9 +87,11 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
       return;
     }
     const table = row.table;
+    // A urine visit changes the water plan and the bottle steps too.
+    const changed = table === 'body_signals' ? () => { emitDayChanged(); emitWaterChanged(); } : emitDayChanged;
     await deleteEntry(db, userId, table, row.id);
-    emitDayChanged();
-    toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, table, row.id).then(emitDayChanged) });
+    changed();
+    toast({ message: t('home.logged.deleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, table, row.id).then(changed) });
   }
 
   return (

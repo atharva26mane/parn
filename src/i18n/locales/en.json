@@ -143,7 +143,8 @@
       "food": "{{meal}}: {{text}}",
       "medDose": "{{name}}, {{dose}}",
       "activity": "{{kind}}, {{minutes}} min",
-      "deleted": "Deleted."
+      "deleted": "Deleted.",
+      "urine": "Urine: {{level}}"
     },
     "openWater": "Open water",
     "openBottle": "Bottle"
@@ -1221,7 +1222,21 @@
     },
     "bottleSets": "Your bottle sets the next sip",
     "bottleSetsHelp": "Follow the steps on your bottle below.",
-    "bottleSteps": "Bottle steps"
+    "bottleSteps": "Bottle steps",
+    "urine": {
+      "title": "Urine colour",
+      "logLevel": "Log urine: {{level}}",
+      "level": {
+        "0": "Very light",
+        "1": "Light",
+        "2": "Dark",
+        "3": "Very dark"
+      },
+      "logged": "Logged {{level}} urine",
+      "removed": "Urine log removed",
+      "whySooner": "Moved sooner: darker urine at {{time}}",
+      "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
+    }
   },
   "ai": {
     "title": "Chat",

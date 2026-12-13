@@ -3,13 +3,14 @@
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
 import { bottleState, type OpenBottle } from '../logic/bottle';
 import type { Plan } from '../plan/engine';
+import type { UrineNudge } from '../logic/urine';
 
 export type HomeTodo = { id: string; title: string; due_day_key: string; done: number; time?: string | null };
 export type HomeReminder = { id: string; title: string; time: string; repeat: 'once' | 'daily'; once_day_key: string | null };
 
 /** `at` is in day minutes (after midnight counts on, so 00:30 is 1470); null means any time today. */
 export type HomeItem =
-  | { kind: 'water'; key: string; at: number; ml: number; due: boolean }
+  | { kind: 'water'; key: string; at: number; ml: number; due: boolean; why?: UrineNudge | null }
   | { kind: 'bottle'; key: string; at: number; ml: number; mark: number; due: boolean }
   | { kind: 'todo'; key: string; id: string; text: string; at: number | null }
   | { kind: 'reminder'; key: string; id: string; text: string; at: number };
@@ -50,7 +51,7 @@ export function homeModel(input: { now: Date; today: string; plan: Plan | null; 
   if (planOn && plan.nextSip && !bottle) {
     const at = toDayMin(plan.nextSip.at);
     const due = plan.nextSip.at.getTime() <= now.getTime();
-    items.push({ kind: 'water', key: `w${plan.nextSip.at.getTime()}`, at: due ? nowMin : at, ml: plan.nextSip.ml, due });
+    items.push({ kind: 'water', key: `w${plan.nextSip.at.getTime()}`, at: due ? nowMin : at, ml: plan.nextSip.ml, due, why: plan.urine ?? null });
     for (const s of plan.slots) {
       if (s.at.getTime() === plan.nextSip.at.getTime() || s.ml <= 0) continue;
       items.push({ kind: 'water', key: `w${s.at.getTime()}`, at: toDayMin(s.at), ml: s.ml, due: false });

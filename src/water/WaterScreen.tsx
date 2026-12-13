@@ -8,6 +8,8 @@ import { getDb } from '../db';
 import { IconButton, Icons, KitText, ToastProvider, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
+import { addBodySignals, deleteEntry } from '../db/dailyLogs';
+import type { UrineLevel } from '../logic/urine';
 import { emitRemindersChanged } from '../reminders/events';
 import { logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
@@ -120,6 +122,27 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
     void withDb(async (db) => { haptic.warn(); await saveOpen(db, userId, null); }, t('waterScreen.bottle.dropped'));
   };
 
+  /** One urine visit at this colour; the plan and the bottle steps follow it. 5 seconds to undo. */
+  const logUrine = async (level: UrineLevel) => {
+    try {
+      const db = await getDb();
+      const [row] = await addBodySignals(db, userId, { urine: level });
+      emitWaterChanged();
+      emitRemindersChanged();
+      await reload();
+      const name = t(`waterScreen.urine.level.${level}`);
+      toast({
+        message: t('waterScreen.urine.logged', { level: name.toLocaleLowerCase(i18n.language) }),
+        kind: 'success',
+        actionLabel: t('water.undo'),
+        onAction: () => void withDb(async (d) => { await deleteEntry(d, userId, 'body_signals', row.id); emitWaterChanged(); }, t('waterScreen.urine.removed')),
+      });
+    } catch {
+      haptic.warn();
+      toast({ message: t('water.saveFailed'), kind: 'warning' });
+    }
+  };
+
   const enter = (i: number) => (moving ? FadeInDown.duration(motion.slow).delay(i * 60) : FadeIn.duration(motion.base));
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
@@ -150,7 +173,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
           />
         </Animated.View>
         <Animated.View entering={enter(3)}>
-          <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} />
+          <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} onUrine={(l) => void logUrine(l)} />
         </Animated.View>
         <KitText size="caption" tone="text3">{t('waterScreen.notMedical')}</KitText>
       </ScrollView>

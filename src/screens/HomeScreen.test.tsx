@@ -29,6 +29,7 @@ jest.mock('../db', () => ({
   listFoodForDay: async () => [],
   listSupplementsForDay: async () => [],
   listActivityForDay: async () => [],
+  listBodySignalsForDay: async () => [],
   listNotesForDay: async () => [],
   listTodosForToday: async () => [],
   listReminders: async () => [],

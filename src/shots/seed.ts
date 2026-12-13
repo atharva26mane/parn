@@ -1,6 +1,6 @@
 // Screenshot data only (web build, scripts/screens.mjs). A believable day for a made-up person.
 import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
-import { addActivity, addFood, addNote, addReminder, addSupplement, addTodo } from '../db/dailyLogs';
+import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo } from '../db/dailyLogs';
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { dayKey } from '../lib/day';
 
@@ -8,8 +8,12 @@ export const SHOT_USER = 'shots-user';
 
 const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
 
-/** `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures. */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; bottle?: boolean }): Promise<void> {
+/**
+ * `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures.
+ * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
+ * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
+ */
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -52,5 +56,16 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     await setSetting(db, `bottle_open:${u}`, JSON.stringify({ start, size: 750, by: start + 90 * 60_000, byAuto: true, done: 0 }));
     await addLog(db, u, { drinkType: 'water', amountMl: 210, loggedAt: new Date(now.getTime() - 25 * 60_000) }, now);
     await addLog(db, u, { drinkType: 'water', amountMl: 120, loggedAt: new Date(now.getTime() - 5 * 60_000) }, now);
+  }
+  if (opts.catchup) {
+    const start = now.getTime() - 120 * 60_000;
+    await setSetting(db, `bottle_size:${u}`, '1000');
+    await setSetting(db, `bottle_open:${u}`, JSON.stringify({ start, size: 1000, by: start + 90 * 60_000, byAuto: true, done: 0, gap: 20 }));
+    await addLog(db, u, { drinkType: 'water', amountMl: 200, loggedAt: new Date(now.getTime() - 70 * 60_000) }, now);
+    await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 20 * 60_000));
+  }
+  if (opts.urine) {
+    await addBodySignals(db, u, { urine: 1 }, at(now, 0, 9, 40));
+    await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 10 * 60_000));
   }
 }
