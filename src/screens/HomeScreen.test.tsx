@@ -11,6 +11,7 @@ const mockTodos = jest.fn(async (): Promise<unknown[]> => []);
 const mockReminders = jest.fn(async (): Promise<unknown[]> => []);
 const mockDone = jest.fn(async () => undefined);
 const mockCheckIn = jest.fn(async (): Promise<unknown> => null);
+const mockSleep = jest.fn(async (): Promise<unknown> => null);
 jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => undefined },
   useTranslation: () => ({ t: (key: string, o?: { returnObjects?: boolean }) => (o?.returnObjects && key === 'home.proverbs' ? ['Proverb one', 'Proverb two'] : key), i18n: { language: 'en' } }),
@@ -24,7 +25,7 @@ jest.mock('../sync/engine', () => ({
   syncNow: async () => ({ ok: false, error: RAW }),
 }));
 jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => mockLog(u, ml) }));
-jest.mock('../db/wellbeing', () => ({ getSleepRecord: async () => null, listFeelForDay: async () => [], removeWellbeing: async () => undefined, restoreWellbeing: async () => undefined }));
+jest.mock('../db/wellbeing', () => ({ getSleepRecord: () => mockSleep(), listFeelForDay: async () => [], removeWellbeing: async () => undefined, restoreWellbeing: async () => undefined }));
 jest.mock('../home/prefs', () => ({ getSlots: async () => ({ done: {} }), lineOfDay: async () => 0, markSlot: async () => undefined }));
 jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}, ctx: { usual: { breakfast: '08:30', lunch: '13:15', dinner: '20:30' }, logged: () => ({}), fired: () => false } }) }));
 jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
@@ -58,7 +59,7 @@ jest.mock('../lib/planData', () => ({
 }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const renderHome = () => render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+const renderHome = (onLogSleep?: () => void) => render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onLogSleep={onLogSleep} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
 
 describe('Home', () => {
   it('never shows the raw sync error text; the amber Waiting dot is shown and the error goes to the log', async () => {
@@ -87,19 +88,35 @@ describe('Home', () => {
     warn.mockRestore();
   });
 
-  it('shows the morning card until the morning welcome is answered or skipped today', async () => {
+  it("after 12:00 shows Log last night's sleep while the welcome is open; it opens the welcome and goes once answered", async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    jest.useFakeTimers({ now: new Date(2026, 11, 13, 8, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
-    const first = await renderHome();
-    expect(await screen.findByText('home.checkin.start')).toBeTruthy();
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 14, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    const onLogSleep = jest.fn();
+    const first = await renderHome(onLogSleep);
+    await fireEvent.press(await screen.findByTestId('home-log-sleep'));
+    expect(onLogSleep).toHaveBeenCalled();
+    expect(screen.getByText('welcome.cardTitle')).toBeTruthy();
+    expect(screen.queryByTestId('home-morning')).toBeNull();
     first.unmount();
     await new Promise((r) => setTimeout(r, 0));
     mockCheckIn.mockResolvedValue({ status: 'done' });
-    await renderHome();
-    expect(await screen.findByText('home.hero.greet.morning')).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('home-next-drank')).toBeTruthy());
-    expect(screen.queryByText('home.checkin.start')).toBeNull();
+    mockSleep.mockResolvedValue({ id: 's', dayKey: '2026-12-13', bed: '23:00', wake: '07:00', hours: 8, quality: 4, skipped: false, src: 'welcome', savedAt: '' });
+    await renderHome(onLogSleep);
+    expect(await screen.findByText('welcome.quality.4 \u00b7 8h \u00b7 welcome.upAt')).toBeTruthy();
+    expect(screen.queryByTestId('home-log-sleep')).toBeNull();
     mockCheckIn.mockResolvedValue(null);
+    mockSleep.mockResolvedValue(null);
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  it("in the morning the welcome screen asks, so Home has no sleep card and no morning check-in card", async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 8, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    await renderHome();
+    await waitFor(() => expect(screen.getByTestId('home-next-drank')).toBeTruthy());
+    expect(screen.queryByTestId('home-log-sleep')).toBeNull();
+    expect(screen.queryByText('home.checkin.title.wake')).toBeNull();
     jest.useRealTimers();
     warn.mockRestore();
   });
