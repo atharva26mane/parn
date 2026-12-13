@@ -49,7 +49,7 @@ export function windows(r: Routine): SlotWindow[] {
   ];
 }
 
-export type SlotState = { done: Partial<Record<SlotId, boolean>>; off?: Partial<Record<SlotId, boolean>> };
+export type SlotState = { done: Partial<Record<SlotId, boolean>>; off?: Partial<Record<SlotId, boolean>>; answers?: Partial<Record<SlotId, Record<string, unknown>>> };
 
 /** The check-in to show now, or null. The morning one wins when it overlaps another. */
 export function slotNow(r: Routine, now: Date, s: SlotState): SlotId | null {
