@@ -56,3 +56,9 @@ Snippets, leaderboard, friends, tappable forest history, calorie tracking, food 
 
 ## Testing
 - Version 1 is ready when the core loop (sign in → first log → plan → reminder → widget → history) has no crashes and no data loss. Small visual bugs are acceptable. Check Google Play closed-testing rules before planning dates.
+
+## Logic port from Daily Log Next (step 3)
+- The pure logic from daily-log-react `src/lib` is copied into `src/dln/` with its unit tests (`src/dln/__tests__`). Why: one tested copy is safer than rewriting the same rules by hand, and later DLN fixes can be copied over file by file.
+- Parn keeps its own typed tables. `src/dln/fromParn.ts` turns Parn's records into the DLN day/entry shape, and `src/db/diary.ts` loads them from the local database. Screens call DLN logic through this adapter.
+- Left out on purpose: DLN's AI client, cloud sync and config (they point at Daily Log's backend; Parn uses its own Supabase and edge functions), web push and web scheduling (Parn uses phone notifications), and Daily Log invite/site text.
+- Changed on copy: "Daily Log weekly summary" is now "Parn weekly summary"; the welcome AI timeout is a local constant (8 seconds, same value).
