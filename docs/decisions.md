@@ -209,3 +209,4 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The check-in tile in the + sheet and Home's check-in row open the cards now, as in Daily Log Next. Home's old check-in card is gone.
 - Settings has a switch for the morning, the meal and the evening check-ins. Settings' "open the check-in" row still opens the welcome until the Settings step.
 - The screenshots mark today's check-ins done unless a picture is about them, so the cards do not pop up over other pictures.
+- The urine colour row keeps Daily Log Next's 8 drops in one line. Each drop's tap area runs the card's full width split in 8 (about 46 px on a 390 px screen, 42 px on a 360 px Galaxy S23), with no gaps between them. Two rows would break the colour scale from clear to dark, so this is the one place a tap area can be a little under 44 px wide; it is still 44 px tall or more.

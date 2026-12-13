@@ -184,14 +184,14 @@ describe('finishing a check-in', () => {
 describe('the last card and Later', () => {
   it('names the user after waking and says when the next check-in comes', () => {
     const d = doneCard('wake', [], R, { done: { wake: true } }, 'Asha Rao', when(7));
-    expect(d.head).toBe('checkin.deck.done.wakeName');
+    expect(d.head).toBe('checkin.deck.doneCard.wakeName');
     expect(d.name).toBe('Asha');
     expect(d.next?.slot).toBe('breakfast');
   });
 
   it('says nothing about a next check-in after the evening one', () => {
     expect(doneCard('sleep', [], R, { done: {} }, '', when(22)).next).toBeNull();
-    expect(doneCard('lunch', [], R, { done: {} }, null, when(12, 30)).head).toBe('checkin.deck.done.lunch');
+    expect(doneCard('lunch', [], R, { done: {} }, null, when(12, 30)).head).toBe('checkin.deck.doneCard.lunch');
   });
 
   it('Later with cards left snoozes that check-in for 45 minutes', () => {

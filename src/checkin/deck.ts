@@ -287,7 +287,7 @@ export function doneCard(slot: SlotId, lines: Line[], r: Routine, after: SlotSta
   const first = (name || '').trim().split(' ')[0];
   const nx = slot === 'sleep' ? null : nextSlot(r, now, after);
   return {
-    head: `checkin.deck.done.${slot}${first && (slot === 'wake' || slot === 'sleep') ? 'Name' : ''}`,
+    head: `checkin.deck.doneCard.${slot}${first && (slot === 'wake' || slot === 'sleep') ? 'Name' : ''}`,
     name: first,
     lines,
     next: nx ? { slot: nx.id, time: hm(nx.from + 20) } : null,

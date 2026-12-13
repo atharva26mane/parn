@@ -23,6 +23,7 @@ const ICON_BOX = 36;
 const TIME_W = 72;
 const INPUT_TIME_W = 112;
 const DROPS = 8;
+const DROP_MAX = 32;
 
 export type BodyProps = {
   c: DeckCard;
@@ -205,13 +206,15 @@ function Swatch({ a, pick }: { a: unknown; pick: (v: number) => void }) {
   const [w, setW] = useState(0);
   const u = typeof a === 'number' ? a : null;
   const names = t('checkin.deck.urine.names', { returnObjects: true }) as string[];
-  const cell = w ? (w - 4 * (DROPS - 1)) / DROPS : 0;
+  // Each drop's tap area is an eighth of the card's full width; the drop drawn inside stays Daily Log Next's size.
+  const cell = w ? w / DROPS : 0;
+  const drop = Math.min(cell - 8, DROP_MAX);
   return (
     <>
       <View style={styles.drops} accessibilityRole="radiogroup" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {URINE_COLS.map((col, i) => (
           <Tappable key={col} label={names[i]} role="radio" state={{ checked: u === i }} hapticKind="none" onPress={() => pick(i)} testID={`deck-drop-${i}`} style={[styles.drop, { width: cell }]}>
-            <View style={u === i ? styles.dropOn : null}>{cell ? <Drop color={C[col]} width={cell} /> : null}</View>
+            <View style={u === i ? styles.dropOn : null}>{cell ? <Drop color={C[col]} width={drop} /> : null}</View>
             <View style={[styles.dropDot, { borderRadius: radius.pill, backgroundColor: u === i ? colors.text : 'transparent' }]} />
           </Tappable>
         ))}
@@ -471,8 +474,8 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4, marginBottom: 16 },
   stepBtn: { width: STEP, height: STEP, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth * 2 },
   stepOut: { minWidth: 72 },
-  drops: { flexDirection: 'row', gap: 4 },
-  drop: { alignItems: 'center', minHeight: size.tap },
+  drops: { flexDirection: 'row', marginHorizontal: -20 },
+  drop: { alignItems: 'center', minHeight: size.tap, minWidth: 0 },
   dropOn: { transform: [{ translateY: -6 }, { scale: 1.12 }] },
   dropDot: { width: 6, height: 6, marginTop: 4 },
   scale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
