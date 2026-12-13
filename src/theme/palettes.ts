@@ -285,3 +285,9 @@ export function contrastPalette(p: Palette, dark: boolean): Palette {
 
 export const lightPalette: Palette = makePalette("forest", false);
 export const darkPalette: Palette = makePalette("forest", true);
+
+/**
+ * The 4 urine levels (very light to very dark), taken from Daily Log's urine chart. These are data colours, the same
+ * in every theme, like a chart's: the control around them (surface, border, text, ring) uses theme colours.
+ */
+export const URINE_SWATCHES = ["#f6f0c4", "#f1e38a", "#e2b93a", "#b8761d"] as const;

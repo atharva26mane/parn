@@ -40,3 +40,15 @@ describe('changes the chat can make', () => {
     await expect(editReminder(db, U, r.id, { time: '25:00' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
   });
 });
+
+describe("a reminder's alert style", () => {
+  it('starts empty (follows Settings), can be set and cleared, and changing only the style keeps a one-time day', async () => {
+    const r = await addReminder(db, U, { title: 'Call', time: '08:00', repeat: 'once' }, at(10, 9));
+    expect(r.alert_style ?? null).toBeNull();
+    const day = (await editReminder(db, U, r.id, { alertStyle: 'normal' }, at(10, 9))).once_day_key;
+    expect(await editReminder(db, U, r.id, { alertStyle: 'call' }, at(11, 20))).toMatchObject({ alert_style: 'call', once_day_key: day });
+    expect(await editReminder(db, U, r.id, { alertStyle: null }, at(11, 20))).toMatchObject({ alert_style: null });
+    await expect(editReminder(db, U, r.id, { alertStyle: 'loud' as 'call' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+    expect((await listQueue(db, U)).at(-1)?.payload).toContain('"alert_style":null');
+  });
+});

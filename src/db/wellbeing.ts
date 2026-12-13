@@ -8,6 +8,8 @@ import { dayKey } from '../lib/day';
 import { newId } from '../lib/id';
 import { sleptMinutes } from '../logic/welcome';
 import { planSignals, type SignalAnswers } from '../logic/trackSignal';
+import { URINE_TO_PLAN } from '../logic/checkinSlots';
+import type { UrineVisit } from '../logic/urine';
 import type { BodySignal as PlanSignal, SignalKind } from '../plan/engine';
 import { getSetting, setSetting } from './profile';
 import { enqueue } from './queue';
@@ -90,6 +92,22 @@ export async function listPlanSignalsSince(db: Db, userId: string, since: Date):
   );
   // The plan knows headache only as yes or no.
   return rows.map((r) => ({ kind: r.signal as SignalKind, level: r.signal === 'headache' ? (r.level > 0 ? 1 : 0) : r.level, at: new Date(r.logged_at) }));
+}
+
+/**
+ * Bathroom visits with their colour since `since`: urine body signals (the quick control and the widget) and
+ * How I feel answers (8 shades, turned into the same 4 levels). Oldest first.
+ */
+export async function listUrineSince(db: Db, userId: string, since: Date): Promise<UrineVisit[]> {
+  const [rows, feel] = await Promise.all([
+    db.all<BodySignal>("SELECT * FROM body_signals WHERE user_id = ? AND signal = 'urine' AND logged_at >= ? AND deleted_at IS NULL", [userId, since.toISOString()]),
+    listFeelSince(db, userId, since),
+  ]);
+  const out: UrineVisit[] = [
+    ...rows.map((r) => ({ level: r.level, at: new Date(r.logged_at) })),
+    ...feel.filter((f) => f.answers.urine != null).map((f) => ({ level: URINE_TO_PLAN[f.answers.urine as number] ?? 0, at: f.at })),
+  ];
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 function toRecord(r: SleepRow): SleepRecord {

@@ -6,10 +6,12 @@ export const CUSTOM_PREFIX = 'custom:';
 export const MEAL_DAYS_AHEAD = 7;
 /** A "before" reminder whose meal was logged early fires this soon. */
 export const NOW_DELAY_MS = 5_000;
+export const CUSTOM_SNOOZE_PREFIX = 'customsnooze:';
+export const CUSTOM_SNOOZE_MINUTES = 10;
 
-export type CustomPlan =
-  | { id: string; title: string; kind: 'date'; at: Date; reason?: MealReason }
-  | { id: string; title: string; kind: 'daily'; hour: number; minute: number };
+/** style: the reminder's own alert choice; null follows Settings → Alerts → Reminders. */
+type Own = { id: string; title: string; style: 'call' | 'normal' | null };
+export type CustomPlan = (Own & { kind: 'date'; at: Date; reason?: MealReason }) | (Own & { kind: 'daily'; hour: number; minute: number });
 
 /** What the plan needs to place meal-linked reminders. Without it they fire at their stored usual-day time. */
 export type MealCtx = {
@@ -35,6 +37,7 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
   const out: CustomPlan[] = [];
   for (const r of rows) {
     if (r.deleted_at) continue;
+    const style = r.alert_style === 'call' || r.alert_style === 'normal' ? r.alert_style : null;
     const link = meal ? reminderLink(r) : null;
     if (link && meal) {
       const days = r.repeat === 'daily'
@@ -46,15 +49,15 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
         if (why.skipped || !why.at) continue;
         // "Fire now" (a before-meal reminder whose meal came early) goes out a few seconds from now.
         const at = why.at.getTime() <= now.getTime() && why.moved && link.side === 'before' ? new Date(now.getTime() + NOW_DELAY_MS) : why.at;
-        if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}:${key}`, title: r.title, kind: 'date', at, reason: { ...why, at } });
+        if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}:${key}`, title: r.title, style, kind: 'date', at, reason: { ...why, at } });
       }
       continue;
     }
     const [hour, minute] = r.time.split(':').map(Number);
-    if (r.repeat === 'daily') { out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, kind: 'daily', hour, minute }); continue; }
+    if (r.repeat === 'daily') { out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, style, kind: 'daily', hour, minute }); continue; }
     if (!r.once_day_key) continue;
     const at = fromKey(r.once_day_key, hour, minute);
-    if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, kind: 'date', at });
+    if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, style, kind: 'date', at });
   }
   return out;
 }

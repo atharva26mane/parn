@@ -34,6 +34,7 @@ import { LockScreen, type LockMode } from '../lock/LockScreen';
 import { deleteMyAccount } from '../lib/accountRemote';
 import type { DeletionResult } from '../lib/account';
 import { ChoiceSheet } from '../settings/ChoiceSheet';
+import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
@@ -46,7 +47,7 @@ type Row = { group: Group; key: string; title: string; description?: string; val
   | { kind: 'info' }
 );
 type Picker = 'wake' | 'sleep' | LinkMeal | null;
-type Sheet = 'theme' | 'language' | 'text' | 'lock' | null;
+type Sheet = 'theme' | 'language' | 'text' | 'lock' | 'alerts' | null;
 
 function toDate(hhmm: string): Date {
   const { h, m } = parseHHMM(hhmm) ?? { h: 7, m: 0 };
@@ -233,6 +234,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
     } },
     { group: 'water', key: 'units', kind: 'link', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
     { group: 'reminders', key: 'remOn', kind: 'switch', title: t('reminders.switch.title'), description: t('reminders.switch.help'), icon: Icons.Bell, checked: remindersOn, onChange: (next) => void toggleReminders(next) },
+    { group: 'reminders', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, onPress: () => setSheet('alerts') },
     { group: 'reminders', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
     ...LINK_MEALS.map((m): Row => ({ group: 'reminders', key: `meal-${m}`, kind: 'link', title: t(`reminders.meal.usual.${m}`), description: t('reminders.meal.usualHelp'), value: meals[m], icon: Icons.ForkKnife, iconColor: 'catFood', onPress: () => setPicker(m) })),
     { group: 'reminders', key: 'remTest', kind: 'link', title: t('reminders.test.title'), description: t('reminders.test.help'), icon: Icons.PaperPlaneRight, onPress: () => void sendTestReminder(userId).then(() => toast({ message: t('reminders.test.sent'), kind: 'success' })) },
@@ -312,6 +314,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
       />
       <ChoiceSheet visible={sheet === 'language'} title={t('settings.language')} note={t('settings.languageNote')} onClose={() => setSheet(null)} testID="language-sheet" groups={[{ label: t('settings.language'), value: prefs.language, options: LANGUAGES.map((l) => ({ value: l.code, label: l.label })), onChange: (v) => prefs.setLanguage(v as LanguageCode) }]} />
       <ChoiceSheet visible={sheet === 'text'} title={t('settings.textSize')} onClose={() => setSheet(null)} testID="text-sheet" groups={[{ label: t('settings.textSize'), value: prefs.textScale, options: (['normal', 'large', 'extraLarge'] as TextScale[]).map((s) => ({ value: s, label: t(`settings.textValues.${s}`) })), onChange: (v) => prefs.setTextScale(v as TextScale) }]} />
+      <AlertsSheet visible={sheet === 'alerts'} userId={userId} onClose={() => setSheet(null)} />
       <LockSheet visible={sheet === 'lock'} on={lockOn} onClose={() => setSheet(null)} onPick={pickLock} />
       {lockMode ? <LockScreen mode={lockMode} userId={userId} onDone={lockDone} onCancel={() => setLockMode(null)} /> : null}
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />

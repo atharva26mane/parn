@@ -63,3 +63,31 @@ describe('meals and slow down', () => {
     expect(run('10:00').slowUntil).toBeNull();
   });
 });
+
+describe('urine colour moves the next sip', () => {
+  it('a dark colour brings the next sip 15 minutes sooner and raises the goal a little', () => {
+    const plain = run('09:20');
+    const p = run('09:20', { extras: { urine: [{ level: 2, at: at('09:10') }] } });
+    expect(plain.nextSip!.at).toEqual(at('10:00'));
+    expect(p.nextSip!.at).toEqual(at('09:45'));
+    expect(p.goalPct).toBe(5);
+    expect(p.urine).toEqual({ dir: 'sooner', at: at('09:10') });
+  });
+  it('never moves it before now', () => {
+    const p = run('09:52', { extras: { urine: [{ level: 3, at: at('09:50') }] } });
+    expect(p.nextSip!.at).toEqual(at('09:52'));
+  });
+  it('very light and 3 visits in 2 hours spaces the next sip out by 15 minutes', () => {
+    const p = run('09:20', { extras: { urine: [{ level: 1, at: at('08:00') }, { level: 0, at: at('08:40') }, { level: 0, at: at('09:15') }] } });
+    expect(p.nextSip!.at).toEqual(at('10:15'));
+    expect(p.urine).toMatchObject({ dir: 'later', count: 3 });
+    expect(p.goalPct).toBe(0);
+  });
+  it('does not move past the hourly limit', () => {
+    const logs = [{ loggedAt: at('09:00'), ml: 450 }];
+    const p = run('09:20', { logs, extras: { urine: [{ level: 3, at: at('09:15') }] } });
+    const t = p.nextSip!.at.getTime();
+    const inHour = logs.filter((l) => l.loggedAt.getTime() >= t - 3600e3).reduce((a, l) => a + l.ml, 0);
+    expect(inHour + p.nextSip!.ml).toBeLessThanOrEqual(500);
+  });
+});

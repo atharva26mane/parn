@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   dayTotalsBetween, getDailyGoal, getDb, getProfile, getWaterUnits, listActivityForDay, listFoodForDay, listLogsForDay,
-  listNotesForDay, listReminders, listSupplementsForDay, listTodosForToday,
-  type ActivityLog, type CustomReminder, type FoodLog, type Note, type SupplementLog, type TodoRow, type WaterLog,
+  listBodySignalsForDay, listNotesForDay, listReminders, listSupplementsForDay, listTodosForToday,
+  type ActivityLog, type BodySignal, type CustomReminder, type FoodLog, type Note, type SupplementLog, type TodoRow, type WaterLog,
 } from '../db';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
@@ -23,6 +23,7 @@ import { getSleepRecord, listFeelForDay, type FeelRow, type SleepRecord } from '
 import { loadMealCtx } from '../reminders/mealCtx';
 import { mealToday } from '../reminders/custom';
 import type { MealReason } from '../reminders/mealLink';
+import { loadBottle, type BottleData } from '../water/bottleStore';
 
 export type HomeData = {
   ready: boolean;
@@ -45,12 +46,16 @@ export type HomeData = {
   line: number;
   sleep: SleepRecord | null;
   feel: FeelRow[];
+  /** Urine visits logged today (the quick colour log and the widget). */
+  urine: BodySignal[];
+  bottle: BottleData;
 };
 
 const EMPTY: HomeData = {
   ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
   todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
-  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, feel: [],
+  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, feel: [], urine: [],
+  bottle: { size: 0, open: null, last: null, loggedMl: 0 },
 };
 
 export function useHomeData(userId: string, today: string, lineCount: number): { data: HomeData; now: Date; reload: () => Promise<void> } {
@@ -61,7 +66,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     const db = await getDb();
     const current = new Date();
     const keys = weekKeys(today);
-    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel] = await Promise.all([
+    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals] = await Promise.all([
       dayTotalsBetween(db, userId, keys[0], keys[6]),
       getDailyGoal(db, userId),
       getWaterUnits(db, userId),
@@ -79,6 +84,8 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       lineOfDay(db, userId, today, lineCount),
       getSleepRecord(db, userId, today),
       listFeelForDay(db, userId, today),
+      loadBottle(db, userId, current.getTime()),
+      listBodySignalsForDay(db, userId, today),
     ]);
     // Meal-linked reminders follow today's logged meals.
     const meal = (await loadMealCtx(db, userId, current)).ctx;
@@ -86,7 +93,8 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
-      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, feel,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, feel, bottle,
+      urine: signals.filter((x) => x.signal === 'urine'),
     });
     setNow(current);
   }, [userId, today, lineCount]);

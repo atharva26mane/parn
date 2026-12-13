@@ -1,4 +1,4 @@
-import { greetingKey, homeModel, minutesToDate, untilParts, type HomeReminder, type HomeTodo } from './model';
+import { greetingKey, homeBottleStep, homeModel, minutesToDate, untilParts, type HomeReminder, type HomeTodo } from './model';
 import type { Plan } from '../plan/engine';
 
 const day = '2026-12-12';
@@ -20,6 +20,12 @@ describe('homeModel', () => {
     const whole = homeModel({ now: at(10), today: day, plan: plan(at(11), [at(11), at(12), at(13), at(14)]), todos: [todo('call', { time: '10:30' })], reminders: [rem('meds', '12:30')], all: true });
     expect(whole.later).toHaveLength(5);
     expect(whole.hidden).toBe(0);
+  });
+  it('carries why the next sip moved after a urine log', () => {
+    const nudge = { dir: 'sooner' as const, at: at(10, 40) };
+    const m = homeModel({ now: at(10, 45), today: day, plan: { ...plan(at(11), [at(11)]), urine: nudge }, todos: [], reminders: [] });
+    expect(m.next).toMatchObject({ kind: 'water', why: nudge });
+    expect(homeModel({ now: at(10, 45), today: day, plan: plan(at(11), [at(11)]), todos: [], reminders: [] }).next).toMatchObject({ kind: 'water', why: null });
   });
   it('shows a sip that is due as due now', () => {
     const m = homeModel({ now: at(11, 5), today: day, plan: plan(at(11), []), todos: [], reminders: [] });
@@ -75,5 +81,31 @@ describe('helpers', () => {
     expect(greetingKey(at(14))).toBe('afternoon');
     expect(greetingKey(at(19))).toBe('evening');
     expect(greetingKey(at(23))).toBe('night');
+  });
+});
+
+describe('homeModel with an open bottle', () => {
+  const bottle = { at: at(11, 30), ml: 150, mark: 2, due: false };
+  it('shows only the bottle step as next and keeps the regular sips off Home', () => {
+    const m = homeModel({ now: at(11), today: day, plan: plan(at(11, 10), [at(11, 10), at(12), at(13)]), todos: [todo('call', { time: '11:05' })], reminders: [rem('meds', '12:30')], bottle });
+    expect(m.next).toMatchObject({ kind: 'bottle', mark: 2, ml: 150, at: 11 * 60 + 30 });
+    expect(m.later.map((x) => x.kind)).toEqual(['todo', 'reminder']);
+  });
+  it('brings the regular plan back once there is no bottle step', () => {
+    const m = homeModel({ now: at(11), today: day, plan: plan(at(11, 10), [at(11, 10)]), todos: [], reminders: [], bottle: null });
+    expect(m.next).toMatchObject({ kind: 'water' });
+  });
+});
+
+describe('homeBottleStep', () => {
+  const start = at(9).getTime();
+  const open = { start, size: 600, by: start + 120 * 60_000, byAuto: true, done: 0 };
+  it('names the mark to drink to, by when, and how much', () => {
+    const s = homeBottleStep(open, 100, at(9, 21));
+    expect(s).toEqual({ at: at(9, 20), ml: 70, mark: 2, due: true });
+  });
+  it('is empty with no bottle or a finished one', () => {
+    expect(homeBottleStep(null, 0, at(10))).toBeNull();
+    expect(homeBottleStep(open, 600, at(10))).toBeNull();
   });
 });

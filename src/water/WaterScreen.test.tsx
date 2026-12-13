@@ -5,12 +5,13 @@ import '../i18n';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { listLogsForDay } from '../db/logs';
+import { listBodySignalsForDay } from '../db/dailyLogs';
 import { saveProfile } from '../db/profile';
 import { dayKey } from '../lib/day';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { WaterScreen } from './WaterScreen';
-import { loadBottle } from './bottleStore';
+import { loadBottle, saveBottleSize, startBottleNow } from './bottleStore';
 
 let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
@@ -39,6 +40,8 @@ beforeEach(async () => {
   mockDb = await createTestDb();
   await saveProfile(mockDb, U, { wake_time: '00:05', sleep_time: '23:55' });
 });
+
+afterEach(() => jest.useRealTimers());
 
 describe('water screen', () => {
   it('shows the tank, the plan, the bottle and how you feel', async () => {
@@ -89,5 +92,43 @@ describe('water screen', () => {
     await fireEvent.press(screen.getByTestId('bottle-log'));
     await waitFor(async () => expect(await todayMl()).toBe(250));
     expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
+  });
+
+  it('with a bottle open, its step logs water, the plan shows no next sip of its own, and Finish logs only the rest', async () => {
+    // Only the clock is fixed (midday), so the 2 hours before bed never leave the bottle without steps.
+    jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    await saveBottleSize(mockDb, U, 500, null);
+    // Started a few minutes ago (never before today), so the finish times are in order.
+    await startBottleNow(mockDb, U, 500, Math.max(Date.now() - 5 * 60000, new Date().setHours(0, 1, 0, 0)), 0);
+    await show();
+    await waitFor(() => expect(screen.getByTestId('bottle-done')).toBeTruthy());
+    expect(screen.queryByTestId('water-drank')).toBeNull();
+    expect(screen.getByText('Your bottle sets the next sip')).toBeTruthy();
+    expect(screen.getByText(/Drink to mark 1 by/)).toBeTruthy();
+    expect(screen.getByTestId('water-bottle-steps')).toBeTruthy();
+    expect(screen.getByText('Bottle steps')).toBeTruthy();
+    expect(screen.queryByTestId('water-coming-up')).toBeNull();
+    await fireEvent.press(screen.getByTestId('bottle-done'));
+    await waitFor(async () => expect(await todayMl()).toBeGreaterThan(0));
+    const first = await todayMl();
+    expect((await loadBottle(mockDb, U, Date.now())).loggedMl).toBe(first);
+
+    await fireEvent.press(screen.getAllByTestId('bottle-finish')[0]);
+    await waitFor(() => expect(screen.getByTestId('bottle-log')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('bottle-log'));
+    await waitFor(async () => expect(await todayMl()).toBe(500));
+    expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
+  });
+
+  it('logs a urine visit with one tap on its colour, and Undo takes it back', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('urine-scale')).toBeTruthy());
+    expect(screen.getByLabelText('Log urine: Dark')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('urine-log-2'));
+    const urine = async () => (await listBodySignalsForDay(mockDb, U, dayKey(new Date()))).filter((x) => x.signal === 'urine');
+    await waitFor(async () => expect((await urine()).map((x) => x.level)).toEqual([2]));
+    await waitFor(() => expect(screen.getByText('Logged dark urine')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(async () => expect(await urine()).toEqual([]));
   });
 });

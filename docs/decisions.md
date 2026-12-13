@@ -85,3 +85,35 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - A daily meal reminder is set one day at a time for 7 days ahead, because each day's meal time can differ. The plan is redone when food is logged or a usual time changes.
 - A "before" reminder fires only once a day: the phone keeps the planned times per day, and a past one counts as fired. If the meal is logged early, it fires within a few seconds unless it already fired or the meal ended more than 30 minutes ago; then it is skipped.
 - The reason line ("After lunch · moved to 13:52") shows on Home's Next up and Later now, and in the notification. Parn has no list screen for the person's own reminders yet, so the line is added there when the Reminders screen is built (parity step 4).
+## Bottle plan drives Home (13 Dec 2026, owner's "Bottle plan and meal reminders" file, section 1)
+
+- While a bottle is open, Home's Next up shows only its next step ("Drink to mark 2 by 11:30") with one main button that logs that step's water. Regular sips leave Home, the Water plan card and the reminders until the bottle's last step. When the whole bottle is logged it closes by itself and the regular plan comes back.
+- What the bottle has had is worked out from water logs since it was started, not kept as a counter. So undo, edit and delete of a log move the bottle too. Other drinks do not count toward the bottle; they still count toward the day.
+- Bottles saved before this change kept a "done" count with no water logged. That count still marks those steps as done, and Finish then logs what is missing. Tested.
+- Finish logs only what is still missing. If nothing is missing it just closes the bottle.
+- Catch-up: once the next step is more than 15 minutes late, what is left is spread evenly from now until the bottle's finish time, or bedtime if sooner, and never sooner than 15 minutes from now. The new plan is saved on the phone so the steps do not move every minute. Changing "Finish in" drops it.
+- No step is over 500 ml: amounts are spread in 5 ml units up to 495 ml, and more steps are added when needed, in the first plan and in a catch-up.
+- The widget's next sip is the bottle step. Its link slot keeps the day in second place (bottle:<day>:<start>.<step>) so old links are still caught as stale.
+
+## Bottle catch-up and urine (13 Dec 2026, owner's "Bottle catch-up urine widget and call alerts" file, sections 1 and 2)
+- A step is never more than 250 ml. When the bottle falls behind, the steps start now and stay 15 to 20 minutes apart; the finish moves later ("New finish 5:10 pm") instead of the steps growing.
+- The gap is 15 minutes after a dark visit or when visits are few (fewer than one per 4 hours awake), and 20 otherwise, including with no visits logged.
+- No step is planned in the 2 hours before bed. If the bottle cannot finish by then, the card says so kindly and "That is enough for today" once no step is left; Finish still logs what was drunk.
+- While a bottle is open the Water timeline and list show only its steps ("Bottle steps"), from the same step Home, the widget and the notification use.
+- Urine visits use the existing body_signals 'urine' level 0 to 3 (already synced, migration 0010), so no database change. How I feel's 8 shades count too, mapped to the same 4 levels.
+- A dark visit in the last 3 hours moves the next sip up to 15 minutes sooner (never before now, never past the hourly limit) and raises today's goal by 5%. Very light urine with 3 or more visits in 2 hours moves it up to 15 minutes later. Home and the Water plan show the reason in one line.
+- The 4 colours of the quick log come from Daily Log's urine chart. They are data colours, the same in every theme, like a chart's; everything around them uses theme colours.
+- The quick log sits at the top of the Water screen's "How you feel" card (no card in a card). Each tap logs one visit with a 5 second undo; visits show in Logged today and in History, and can be swiped away.
+
+## Call-like alerts (13 Dec 2026, owner's "Bottle catch-up urine widget and call alerts" file, section 4)
+- Settings → Alerts picks Call-like or Normal for water sips, bottle steps, reminders and to-dos. Defaults: water sips normal (there are many each day, and a full-screen alert for every sip would wear people out); bottle steps, reminders and to-dos call-like, as the file asks.
+- Each reminder can follow that setting or pick its own. Its choice is saved on the reminder (alert_style; server migration 0014, run with the owner's OK). Empty means "follow Settings", which is call-like by default, so every existing reminder became call-like on update with no data change.
+- The per-reminder choice lives in Settings → Alerts → Your reminders for now, because Parn has no reminder edit screen yet. It moves to the Reminders screen when that screen is built (parity step 4).
+- Call-like: the phone shows Parn's own alert screen over the lock screen (full-screen intent) with big Drank it / Done and Snooze buttons and continuous vibration, no sound. It stops after 2 minutes by default (30 seconds, 1 minute, 2 minutes or until tapped), then stays as a quiet notification.
+- Android only opens the full-screen alert when the phone is locked or the screen is off. While the phone is in use it comes as a heads-up notification with the same buttons that keeps vibrating; on silent it gives one alarm-style buzz there instead of continuous vibration.
+- Do not disturb: a call-like alert comes as a quiet, normal notification. Silent mode: it still vibrates.
+- Android 14 and later need the user to allow full-screen alerts. Parn asks once with a button to the right settings page; Settings → Alerts shows the same button while it is off. Without it, call-like alerts come as heads-up notifications.
+- Alarms are inexact (setAndAllowWhileIdle), because the app does not ask for exact-alarm permission. They come within a few minutes of the time.
+- Button presses are saved by the phone and run by a background task (ParnCallAction), or when the app next opens, each once. Calls are kept after a reboot or an app update.
+- To-dos with a time now get an alert at that time (Done ticks it, Snooze 10 min), call-like by default.
+- New dependency: the parn-alarm module now compiles against react-android, for the background task service that runs button presses with the app closed. It is already part of the app; nothing new is downloaded.

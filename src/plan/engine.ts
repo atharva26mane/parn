@@ -1,3 +1,4 @@
+import { NUDGE_MS, urineNudge, type UrineNudge, type UrineVisit } from '../logic/urine';
 import { DAY_CHANGE_HOUR, dayKey } from '../lib/day';
 
 // Pure water-plan engine. No screen, storage or i18n code in this file.
@@ -41,6 +42,8 @@ export type PlanExtras = {
   signals?: BodySignal[];
   /** 'HH:MM' meal times. A slot that holds a meal plans small sips only. */
   meals?: string[];
+  /** Bathroom visits with their colour: dark moves the next sip sooner, very light and frequent spaces it out. */
+  urine?: UrineVisit[];
 };
 
 // Ported from Daily Log's dynamic plan (WP2). Planning limits, not medical advice.
@@ -49,6 +52,8 @@ export const SIGNAL_TTL_MS = 3 * 60 * 60 * 1000;
 export const CHECKIN_CLAMP_PCT = 20;
 export const SIGNAL_MAX_UP_ML = 150;
 export const SIGNAL_MAX_DOWN_ML = 100;
+/** A dark colour logged in the last hours raises today's goal by this much (within the check-in limit). */
+export const URINE_DARK_GOAL_PCT = 5;
 /** Check-in answer level -> % change of the day's goal. */
 export const CHECKIN_PCT: Record<keyof CheckinAnswers, number[]> = {
   sleep: [0, 0, 5],
@@ -118,6 +123,8 @@ export type Plan = {
   signalLimited: boolean;
   /** 500 ml or more in the last hour: nothing is planned until this time. */
   slowUntil: Date | null;
+  /** The latest urine colour moved the next sip (and a dark one raised today's goal a little). */
+  urine?: UrineNudge | null;
 };
 
 export type Schedule = { dayKey: string; wakeAt: Date; sleepAt: Date; cutoffAt: Date };
@@ -158,8 +165,8 @@ function sumLogs(logs: PlanLog[], fromMs: number, toMs: number): number {
   return total;
 }
 
-type Adjust = Pick<Plan, 'baseGoalMl' | 'goalPct' | 'signalMl' | 'signalKinds' | 'signalLimited' | 'slowUntil'>;
-const noAdjust = (goalMl: number): Adjust => ({ baseGoalMl: goalMl, goalPct: 0, signalMl: 0, signalKinds: [], signalLimited: false, slowUntil: null });
+type Adjust = Pick<Plan, 'baseGoalMl' | 'goalPct' | 'signalMl' | 'signalKinds' | 'signalLimited' | 'slowUntil' | 'urine'>;
+const noAdjust = (goalMl: number): Adjust => ({ baseGoalMl: goalMl, goalPct: 0, signalMl: 0, signalKinds: [], signalLimited: false, slowUntil: null, urine: null });
 
 function emptyPlan(state: PlanState, key: string, consumedMl: number, goalMl: number, schedule: Schedule | null, adjust: Adjust = noAdjust(goalMl)): Plan {
   return {
@@ -190,7 +197,8 @@ export function buildPlan(inputs: PlanInputs): Plan {
   const key = dayKey(now);
   const consumedMl = logs.filter((log) => dayKey(log.loggedAt) === key).reduce((sum, log) => sum + log.ml, 0);
   const baseGoalMl = settings.goalMl;
-  const goalPct = checkinPct(extras?.checkin);
+  const urine = extras?.urine?.length ? urineNudge(extras.urine, now) : null;
+  const goalPct = Math.max(-CHECKIN_CLAMP_PCT, Math.min(CHECKIN_CLAMP_PCT, checkinPct(extras?.checkin) + (urine?.dir === 'sooner' ? URINE_DARK_GOAL_PCT : 0)));
   // The check-in moves the goal by whole 50 ml steps.
   const goalMl = goalPct ? Math.round((baseGoalMl * (1 + goalPct / 100)) / STEP_ML) * STEP_ML : baseGoalMl;
   const nowMs = now.getTime();
@@ -211,7 +219,7 @@ export function buildPlan(inputs: PlanInputs): Plan {
     }
     slowUntil = new Date(until);
   }
-  const adjust: Adjust = { ...noAdjust(baseGoalMl), goalPct, slowUntil };
+  const adjust: Adjust = { ...noAdjust(baseGoalMl), goalPct, slowUntil, urine };
 
   const schedule = scheduleFor(now, settings);
   if (schedule.cutoffAt.getTime() < schedule.wakeAt.getTime()) return emptyPlan('invalid', key, consumedMl, goalMl, null, adjust);
@@ -295,6 +303,29 @@ export function buildPlan(inputs: PlanInputs): Plan {
       const room = Math.floor(Math.min(second.cap, roomAt(second.t, second)) / STEP_ML) * STEP_ML;
       second.ml = Math.min(second.ml + SWEAT_NEXT2_ML[sweatLevel], room);
     }
+  }
+
+  // Urine: a dark colour brings the next sip up to 15 minutes sooner (never before now, never past the hourly limit);
+  // very light with frequent visits moves it up to 15 minutes later (never past the next sip or the cut-off).
+  if (urine) {
+    const live = planned.filter((p) => p.ml > 0).sort((a, b) => a.t - b.t);
+    const first = live[0];
+    let moved = false;
+    if (first && urine.dir === 'sooner') {
+      const t = Math.max(nowMs, first.t - NUDGE_MS);
+      if (t < first.t && roomAt(t, first) >= first.ml) {
+        first.t = Math.round(t / 60_000) * 60_000;
+        moved = true;
+      }
+    } else if (first && urine.dir === 'later') {
+      const limit = Math.min(schedule.cutoffAt.getTime(), live[1] ? live[1].t - 60_000 : Infinity);
+      const t = Math.min(first.t + NUDGE_MS, limit);
+      if (t > first.t) {
+        first.t = t;
+        moved = true;
+      }
+    }
+    if (!moved) adjust.urine = null;
   }
 
   const slots: Sip[] = planned

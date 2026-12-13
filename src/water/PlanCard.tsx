@@ -7,12 +7,13 @@ import type { ReasonCode } from '../plan/reason';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import type { PaceStatus, WaterTimeline } from './timeline';
-import { inText, sipsText } from './words';
+import { inText, sipsText, urineWhy } from './words';
 
-type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; onLog: (ml: number) => void };
+/** `bottleOpen`: the bottle sets the next sip, so this card shows no next sip of its own. */
+type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; bottleOpen?: boolean; onLog: (ml: number) => void };
 
 /** The day's plan, from Daily Log's plan card and timeline: the next sip with "Drank it", the strip, and the next three sips. */
-export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
+export function PlanCard({ plan, reason, timeline, now, bottleOpen, onLog }: Props) {
   const { t, i18n } = useTranslation();
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const sip = plan.nextSip;
@@ -28,7 +29,12 @@ export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
   } else if (plan.state === 'beforeWake') { title = t('plan.firstSip', { time: formatTime(sip.at) }); sub = `${fmt(sip.ml)} ${t('home.ml')}, ${sipsText(t, sip.ml)}`; }
   else if (due) { title = t('waterScreen.drinkNow', { ml: fmt(sip.ml) }); sub = t('waterScreen.dueAt', { sips: sipsText(t, sip.ml), time: formatTime(sip.at) }); }
   else { title = t('waterScreen.next', { ml: fmt(sip.ml), time: formatTime(sip.at) }); sub = `${sipsText(t, sip.ml)}, ${inText(t, sip.at.getTime() - now.getTime())}`; }
-  const canLog = !!sip && (plan.state === 'active' || plan.state === 'beforeWake');
+  let canLog = !!sip && (plan.state === 'active' || plan.state === 'beforeWake');
+  if (bottleOpen && canLog) {
+    title = t('waterScreen.bottleSets');
+    sub = t('waterScreen.bottleSetsHelp');
+    canLog = false;
+  }
 
   return (
     <Card title={t('waterScreen.planTitle')} right={timeline ? <Pace status={timeline.status} /> : undefined} testID="water-plan">
@@ -36,6 +42,7 @@ export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
         <KitText size="title" role="display">{title}</KitText>
         {sub ? <KitText tone="text2">{sub}</KitText> : null}
         {canLog && reason !== 'onSchedule' ? <KitText size="caption" tone="text3">{t(`plan.reason.${reason}`)}</KitText> : null}
+        {canLog && !bottleOpen && plan.urine ? <KitText size="caption" tone="text3">{urineWhy(t, plan.urine)}</KitText> : null}
       </View>
       {canLog && sip ? <Button full variant={due ? 'primary' : 'secondary'} icon={Icons.Drop} label={t('waterScreen.drankIt')} hint={t('waterScreen.drankItHint', { ml: sip.ml })} onPress={() => onLog(sip.ml)} testID="water-drank" /> : null}
       {timeline ? (
@@ -43,8 +50,8 @@ export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
           <Divider />
           <Strip timeline={timeline} />
           {timeline.comingUp.length ? (
-            <View style={styles.list} accessibilityLabel={t('waterScreen.comingUp')}>
-              <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{t('waterScreen.comingUp')}</KitText>
+            <View style={styles.list} accessibilityLabel={t(bottleOpen ? 'waterScreen.bottleSteps' : 'waterScreen.comingUp')} testID={bottleOpen ? 'water-bottle-steps' : 'water-coming-up'}>
+              <KitText size="caption" role="bodyBold" tone="text2">{t(bottleOpen ? 'waterScreen.bottleSteps' : 'waterScreen.comingUp')}</KitText>
               {timeline.comingUp.map((s, i) => (
                 <Row key={s.at.getTime()} time={formatTime(s.at)} ml={`${fmt(s.ml)} ${t('home.ml')}`} sub={sipsText(t, s.ml)} when={i === 0 ? (due ? t('waterScreen.now') : inText(t, s.at.getTime() - now.getTime())) : ''} first={i === 0} />
               ))}
@@ -121,7 +128,6 @@ function Row({ time, ml, sub, when, first }: { time: string; ml: string; sub: st
 
 const styles = StyleSheet.create({
   next: { gap: 4 },
-  upper: { textTransform: 'uppercase' },
   list: { gap: 8 },
   pace: { paddingHorizontal: 12, paddingVertical: 4 },
   strip: { gap: 8 },

@@ -4,16 +4,16 @@ import { buildPlan, type Plan, type PlanExtras, type PlanLog, type PlanSettings 
 import { getCheckIn } from '../db/checkins';
 import { planWake } from '../logic/welcome';
 import { planSignals } from '../logic/trackSignal';
-import { getSleepRecord, listFeelSince } from '../db/wellbeing';
+import { getSleepRecord, listFeelSince, listUrineSince } from '../db/wellbeing';
 import { planSleepLevel, qualityFromTen } from '../welcome/sleep';
 import { snapshotFor } from '../plan/reason';
 import { getSnapshot, setSnapshot } from '../plan/snapshotStore';
 import type { ReasonCode } from '../plan/reason';
 import { DEFAULT_GOAL_ML } from './water';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from './planDefaults';
 
 const HOUR_MS = 60 * 60 * 1000;
-export const PLAN_DEFAULT_WAKE = '06:30';
-export const PLAN_DEFAULT_SLEEP = '23:00';
+export { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from './planDefaults';
 
 export type PlanBundle = { settings: PlanSettings; plan: Plan; reason: ReasonCode };
 
@@ -46,6 +46,9 @@ export async function loadPlanInputs(db: Db, userId: string, dayKeyValue: string
   const extras: PlanExtras = {};
   if (level != null) extras.checkin = { sleep: level };
   if (signals.length) extras.signals = signals;
+  // Today's bathroom visits: their colour can move the next sip.
+  const urine = await listUrineSince(db, userId, new Date(startMs));
+  if (urine.length) extras.urine = urine;
   return { settings, logs: logs.map((l) => ({ loggedAt: new Date(l.logged_at), ml: l.amount_ml })), extras };
 }
 

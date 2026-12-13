@@ -12,6 +12,7 @@ import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
 import { useReminders } from '../reminders';
+import { FullScreenAsk } from '../settings/FullScreenAsk';
 import { useWidgetRefresh } from '../widget/useWidgetRefresh';
 import { useWidgetLink } from '../widget/useWidgetLink';
 import type { LinkOutcome } from '../widget/link';
@@ -99,6 +100,7 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
       <WaterScreen visible={water} userId={userId} onClose={closeWater} onTrackSignal={trackFromWater} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWater(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <CheckInScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
+      {lock.state === 'open' && !gate.open ? <FullScreenAsk userId={userId} /> : null}
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
       {lock.state === 'checking' ? <View testID="lock-cover" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.bg }} /> : null}
       {lock.state === 'locked' ? <LockScreen mode="unlock" userId={userId} onDone={lock.unlock} onForgot={forgotPin} /> : null}

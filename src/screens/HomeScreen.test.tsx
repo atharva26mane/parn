@@ -19,6 +19,7 @@ jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => m
 jest.mock('../db/wellbeing', () => ({ getSleepRecord: async () => null, listFeelForDay: async () => [], removeWellbeing: async () => undefined, restoreWellbeing: async () => undefined }));
 jest.mock('../home/prefs', () => ({ getSlots: async () => ({ done: {} }), lineOfDay: async () => 0, markSlot: async () => undefined }));
 jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}, ctx: { usual: { breakfast: '08:30', lunch: '13:15', dinner: '20:30' }, logged: () => ({}), fired: () => false } }) }));
+jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
   canEdit: () => false,
@@ -29,6 +30,7 @@ jest.mock('../db', () => ({
   listFoodForDay: async () => [],
   listSupplementsForDay: async () => [],
   listActivityForDay: async () => [],
+  listBodySignalsForDay: async () => [],
   listNotesForDay: async () => [],
   listTodosForToday: async () => [],
   listReminders: async () => [],

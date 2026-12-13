@@ -1,6 +1,6 @@
 import { mirrorBuzzes, nextDaily, setAlarmNativeForTests } from './alarm';
-import { BOTTLE_PREFIX, planBottleReminders } from './bottle';
-import { startBottle, tickBottle } from '../logic/bottle';
+import { BOTTLE_PREFIX, bottleQuietUntil, planBottleReminders } from './bottle';
+import { bottleSteps, startBottle, tickBottle } from '../logic/bottle';
 
 function fakeNative() {
   const alarms = new Map<string, { at: number; daily: boolean }>();
@@ -77,5 +77,21 @@ describe('bottle step reminders', () => {
     const once = tickBottle(tickBottle(open, start), start);
     expect(once.done).toBe(2);
     expect(planBottleReminders(once, start).map((x) => x.id)).not.toContain(step1);
+  });
+});
+
+describe('bottle steps follow logged water', () => {
+  const start = now.getTime();
+  it('a step already drunk gets no reminder, and the text names its mark', () => {
+    const open = startBottle(600, start, 0);
+    const marks = bottleSteps(open);
+    const r = planBottleReminders(open, start, marks[2].mark);
+    expect(r[0].mark).toBe(4);
+    expect(r.map((x) => x.id)).not.toContain(`${BOTTLE_PREFIX}${start}:2`);
+  });
+  it('keeps the regular reminders quiet until the last step', () => {
+    const open = startBottle(600, start, 0);
+    expect(bottleQuietUntil(open)?.getTime()).toBe(open.by);
+    expect(bottleQuietUntil(null)).toBeNull();
   });
 });

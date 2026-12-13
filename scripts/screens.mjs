@@ -36,6 +36,11 @@ const settingsAt = (testId) => async (page) => {
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
+const openWaterAt = (testId) => async (page) => {
+  await page.getByText('Open water', { exact: true }).first().click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId(testId).scrollIntoViewIfNeeded();
+};
 // Each shot: a file name, the screen to open, the time of day and what to tap first.
 const SHOTS = [
   { name: '01-sign-in', screen: 'signin' },
@@ -49,6 +54,17 @@ const SHOTS = [
   { name: '09-morning-check-in', screen: 'app', time: MORNING },
   // The design kit: every part on one tall page, so the whole Gallery is in one picture.
   { name: '10-gallery', screen: 'gallery', viewport: { width: 393, height: 5600 } },
+  // A bottle open: Home's Next up and the Water tab follow its steps. 390x844 like the parity pictures.
+  { name: '11-home-bottle', screen: 'app', query: '&bottle=1', viewport: PHONE },
+  { name: '12-water-bottle-plan', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-plan') },
+  { name: '13-water-bottle-steps', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
+  // A bottle that fell behind: small steps from now, a later finish. Then a dark urine log moving the next sip sooner.
+  { name: '17-water-bottle-catchup', screen: 'app', query: '&catchup=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
+  { name: '18-water-urine-why', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-plan') },
+  { name: '19-water-urine-log', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-signals') },
+  { name: '20-home-urine', screen: 'app', query: '&urine=1', viewport: PHONE },
+  // Settings → Alerts: call-like or normal for each kind, the stop time and each reminder's own choice.
+  { name: '22-settings-alerts', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-alerts').click(); } },
   // Meal-linked reminders: the reason line on Home, the confirm card's meal and gap, and the usual meal times. 390x844.
   { name: '14-home-meal-reminder', screen: 'app', query: '&meal=1', viewport: PHONE },
   { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take iron after lunch every day') },

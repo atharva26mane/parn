@@ -80,6 +80,12 @@ describe('Settings', () => {
     expect(screen.getByTestId('set-meal-dinner')).toHaveTextContent(/20:30/);
   });
 
+  it('opens Settings → Alerts from the reminders group', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-alerts'));
+    await waitFor(() => expect(screen.getByTestId('alerts-water')).toBeTruthy());
+  });
+
   it('deletes the account only with the right code and signs out when the server has the request', async () => {
     const del = jest.fn<Promise<'ok' | 'offline' | 'failed'>, [string]>(async () => 'offline');
     const before = jest.fn();

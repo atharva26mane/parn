@@ -20,13 +20,16 @@ export function timeToday(hhmm: string, now: Date): number | null {
   return d.getTime();
 }
 
-/** Checks the typed times and works out the ml (rounded to 5) and how it will be spread. */
-export function checkFinish(input: { size: number; part: DrankPart; from: string; to: string; now: Date; dayStartMs: number }): FinishCheck {
+/**
+ * Checks the typed times and works out the ml still to log (rounded to 5) and how it will be spread. Water
+ * already logged from the bottle (`drunkMl`) is taken off, so nothing is counted twice.
+ */
+export function checkFinish(input: { size: number; part: DrankPart; from: string; to: string; now: Date; dayStartMs: number; drunkMl?: number }): FinishCheck {
   const a = timeToday(input.from, input.now);
   const z = timeToday(input.to, input.now);
   if (a == null || z == null) return { ok: false, error: 'times' };
   if (z > input.now.getTime() + 60_000) return { ok: false, error: 'future' };
   if (a >= z) return { ok: false, error: 'order' };
-  const ml = Math.round((input.size * input.part) / 5) * 5;
-  return { ok: true, ml, startMs: a, endMs: z, parts: splitDrink(ml, a, z, input.dayStartMs) };
+  const ml = Math.max(0, Math.round((input.size * input.part - (input.drunkMl ?? 0)) / 5) * 5);
+  return { ok: true, ml, startMs: a, endMs: z, parts: ml > 0 ? splitDrink(ml, a, z, input.dayStartMs) : [] };
 }

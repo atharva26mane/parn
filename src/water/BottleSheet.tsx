@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, Chip, KitText, TextField } from '../components/kit';
 import { dayBoundsUtc } from '../lib/day';
 import { formatTime } from '../lib/water';
-import { BOTTLE_MAX_ML, BOTTLE_MIN_ML, validSize } from '../logic/bottle';
+import { BOTTLE_MAX_ML, BOTTLE_MIN_ML, bottleState, validSize } from '../logic/bottle';
 import { BOTTLE_SIZES, type BottleData } from './bottleStore';
 import { checkFinish, DRANK_PARTS, type DrankPart } from './bottleFinish';
 
@@ -66,11 +66,14 @@ function FinishForm({ bottle, day, onLog, onChangeSize, onDrop }: { bottle: Bott
   const [part, setPart] = useState<DrankPart>(1);
   const [sure, setSure] = useState(false);
   const size = bottle.open?.size || bottle.size;
-  const check = checkFinish({ size, part, from, to, now: new Date(), dayStartMs: new Date(dayBoundsUtc(day).start).getTime() });
+  const drunkMl = bottle.open ? bottleState(bottle.open, now.getTime(), bottle.loggedMl).drunkMl : 0;
+  const check = checkFinish({ size, part, from, to, now: new Date(), dayStartMs: new Date(dayBoundsUtc(day).start).getTime(), drunkMl });
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const preview = !check.ok
     ? t(`waterScreen.bottle.error.${check.error}`)
-    : check.parts.length === 1
+    : check.parts.length === 0
+      ? t('waterScreen.bottle.previewNone')
+      : check.parts.length === 1
       ? t('waterScreen.bottle.previewOne', { ml: fmt(check.ml), time: formatTime(new Date(check.parts[0].at)) })
       : t('waterScreen.bottle.previewMany', { count: check.parts.length, ml: fmt(check.parts[0].ml), from: formatTime(new Date(check.parts[0].at)), to: formatTime(new Date(check.parts[check.parts.length - 1].at)) });
   return (
@@ -86,7 +89,7 @@ function FinishForm({ bottle, day, onLog, onChangeSize, onDrop }: { bottle: Bott
         ))}
       </View>
       <View accessibilityLiveRegion="polite"><KitText tone={check.ok ? 'text2' : 'warn'}>{preview}</KitText></View>
-      <Button full disabled={!check.ok || check.ml < 5} label={check.ok ? t('waterScreen.bottle.logMl', { ml: fmt(check.ml) }) : t('waterScreen.bottle.log')} onPress={() => { if (check.ok) onLog(check); }} testID="bottle-log" />
+      <Button full disabled={!check.ok || (check.ml > 0 && check.ml < 5)} label={!check.ok ? t('waterScreen.bottle.log') : check.ml === 0 ? t('waterScreen.bottle.close') : t('waterScreen.bottle.logMl', { ml: fmt(check.ml) })} onPress={() => { if (check.ok) onLog(check); }} testID="bottle-log" />
       <View style={styles.chips}>
         <Button variant="ghost" small label={t('waterScreen.bottle.changeSize')} onPress={onChangeSize} />
         {bottle.open ? <Button variant="ghost" small label={sure ? t('waterScreen.bottle.dropSure') : t('waterScreen.bottle.drop')} onPress={() => { if (sure) onDrop(); else setSure(true); }} testID="bottle-drop" /> : null}

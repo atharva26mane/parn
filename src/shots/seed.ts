@@ -1,6 +1,6 @@
 // Screenshot data only (web build, scripts/screens.mjs). A believable day for a made-up person.
 import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
-import { addActivity, addFood, addNote, addReminder, addSupplement, addTodo } from '../db/dailyLogs';
+import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo, editReminder } from '../db/dailyLogs';
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { dayKey } from '../lib/day';
 
@@ -8,8 +8,13 @@ export const SHOT_USER = 'shots-user';
 
 const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
 
-/** `meal`: two meal-linked reminders, one moved by today's logged lunch, for the meal reminder pictures. */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean }): Promise<void> {
+/**
+ * `meal`: two meal-linked reminders, one moved by today's logged lunch, for the meal reminder pictures.
+ * `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures.
+ * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
+ * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
+ */
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -39,6 +44,9 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     await addReminder(db, u, { title: 'Take my iron tablet', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } }, now);
     await addReminder(db, u, { title: 'Take my evening pill', time: '', repeat: 'daily', link: { meal: 'dinner', side: 'before', gap: 15 } }, now);
   }
+  // A reminder with its own alert choice, so Settings → Alerts shows both kinds.
+  const vit = await addReminder(db, u, { title: 'Vitamins', time: '09:00', repeat: 'daily' }, now);
+  await editReminder(db, u, vit.id, { alertStyle: 'normal' }, now);
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
   if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
@@ -49,5 +57,23 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     for (let i = 0; i < parts; i++) await addLog(db, u, { drinkType: 'water', amountMl: Math.round(total / parts / 10) * 10, loggedAt: at(now, d, 8 + i * 2, 15) }, now);
     if (d % 2 === 0) await addFood(db, u, { meal: 'dinner', text: 'Roti and sabzi', fullness: 3, loggedAt: at(now, d, 20, 0) }, now);
     if (d % 3 === 0) await addActivity(db, u, { kind: 'gym', minutes: 45, loggedAt: at(now, d, 18, 30) }, now);
+  }
+  if (opts.bottle) {
+    const start = now.getTime() - 40 * 60_000;
+    await setSetting(db, `bottle_size:${u}`, '750');
+    await setSetting(db, `bottle_open:${u}`, JSON.stringify({ start, size: 750, by: start + 90 * 60_000, byAuto: true, done: 0 }));
+    await addLog(db, u, { drinkType: 'water', amountMl: 210, loggedAt: new Date(now.getTime() - 25 * 60_000) }, now);
+    await addLog(db, u, { drinkType: 'water', amountMl: 120, loggedAt: new Date(now.getTime() - 5 * 60_000) }, now);
+  }
+  if (opts.catchup) {
+    const start = now.getTime() - 120 * 60_000;
+    await setSetting(db, `bottle_size:${u}`, '1000');
+    await setSetting(db, `bottle_open:${u}`, JSON.stringify({ start, size: 1000, by: start + 90 * 60_000, byAuto: true, done: 0, gap: 20 }));
+    await addLog(db, u, { drinkType: 'water', amountMl: 200, loggedAt: new Date(now.getTime() - 70 * 60_000) }, now);
+    await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 20 * 60_000));
+  }
+  if (opts.urine) {
+    await addBodySignals(db, u, { urine: 1 }, at(now, 0, 9, 40));
+    await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 10 * 60_000));
   }
 }

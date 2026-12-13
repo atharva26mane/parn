@@ -8,16 +8,18 @@ import { getDb } from '../db';
 import { IconButton, Icons, KitText, ToastProvider, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
+import { addBodySignals, deleteEntry } from '../db/dailyLogs';
+import type { UrineLevel } from '../logic/urine';
 import { emitRemindersChanged } from '../reminders/events';
 import { logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
-import type { FinishChoice, OpenBottle } from '../logic/bottle';
+import { bottleState, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { BottleCard } from './BottleCard';
 import { BottleSheet, type BottleSheetMode } from './BottleSheet';
-import { finishBottle, finishIn, planRate, saveBottleSize, saveOpen, startBottleNow, tickOpen, undoBottle } from './bottleStore';
+import { finishBottle, finishIn, planRate, saveBottleSize, saveOpen, startBottleNow, undoBottle } from './bottleStore';
 import { PlanCard } from './PlanCard';
 import { SignalsCard } from './SignalsCard';
 import { Tank } from './Tank';
@@ -55,7 +57,8 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   const plan = data.plan;
   const total = plan?.consumedMl ?? data.logs.reduce((s, l) => s + l.amount_ml, 0);
   const goal = plan?.goalMl ?? 0;
-  const timeline = plan ? waterTimeline(plan, data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), now) : null;
+  const bottleNow = data.bottle.open ? bottleState(data.bottle.open, now.getTime(), data.bottle.loggedMl) : null;
+  const timeline = plan ? waterTimeline(plan, data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), now, bottleNow) : null;
   const rate = () => (plan ? planRate(plan.goalMl, plan.consumedMl, plan.cutoffAt, Date.now()) : 0);
   const fmt = (n: number) => n.toLocaleString(i18n.language);
 
@@ -90,7 +93,6 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   };
 
   const start = () => withDb(async (db) => { haptic.success(); await startBottleNow(db, userId, data.bottle.size, Date.now(), rate()); }, t('waterScreen.bottle.startedToast', { time: formatTime(new Date()) }));
-  const done = (open: OpenBottle) => withDb(async (db) => { haptic.success(); await tickOpen(db, userId, open, Date.now()); });
   const by = (open: OpenBottle, choice: FinishChoice) => withDb((db) => finishIn(db, userId, open, choice, Date.now(), rate()));
   const saveSize = (size: number, thenStart: boolean) => {
     setSheet(null);
@@ -106,6 +108,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
       const last = await finishBottle(db, userId, { ...input, day: today, now: new Date() });
       emitWaterChanged();
       haptic.success();
+      if (!last) { toast({ message: t('waterScreen.bottle.closed'), kind: 'success' }); return; }
       toast({ message: t('waterScreen.bottle.logged', { ml: fmt(last.ml), count: last.parts }), kind: 'success', actionLabel: t('water.undo'), onAction: () => void withDb(async (d) => { await undoBottle(d, userId, last); emitWaterChanged(); }, t('waterScreen.bottle.removed')) });
     });
   };
@@ -117,6 +120,27 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   const drop = () => {
     setSheet(null);
     void withDb(async (db) => { haptic.warn(); await saveOpen(db, userId, null); }, t('waterScreen.bottle.dropped'));
+  };
+
+  /** One urine visit at this colour; the plan and the bottle steps follow it. 5 seconds to undo. */
+  const logUrine = async (level: UrineLevel) => {
+    try {
+      const db = await getDb();
+      const [row] = await addBodySignals(db, userId, { urine: level });
+      emitWaterChanged();
+      emitRemindersChanged();
+      await reload();
+      const name = t(`waterScreen.urine.level.${level}`);
+      toast({
+        message: t('waterScreen.urine.logged', { level: name.toLocaleLowerCase(i18n.language) }),
+        kind: 'success',
+        actionLabel: t('water.undo'),
+        onAction: () => void withDb(async (d) => { await deleteEntry(d, userId, 'body_signals', row.id); emitWaterChanged(); }, t('waterScreen.urine.removed')),
+      });
+    } catch {
+      haptic.warn();
+      toast({ message: t('water.saveFailed'), kind: 'warning' });
+    }
   };
 
   const enter = (i: number) => (moving ? FadeInDown.duration(motion.slow).delay(i * 60) : FadeIn.duration(motion.base));
@@ -132,7 +156,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
         </Animated.View>
         {plan ? (
           <Animated.View entering={enter(1)}>
-            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} onLog={(ml) => void log(ml)} />
+            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} onLog={(ml) => void log(ml)} />
           </Animated.View>
         ) : null}
         <Animated.View entering={enter(2)}>
@@ -142,14 +166,14 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
             now={now}
             onSetup={() => setSheet(data.bottle.size ? 'size' : 'sizeThenStart')}
             onStart={() => void start()}
-            onDone={(o) => void done(o)}
+            onDone={(ml) => void log(ml)}
             onFinishIn={(o, c) => void by(o, c)}
             onFinish={() => setSheet('finish')}
             onUndo={undoLast}
           />
         </Animated.View>
         <Animated.View entering={enter(3)}>
-          <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} />
+          <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} onUrine={(l) => void logUrine(l)} />
         </Animated.View>
         <KitText size="caption" tone="text3">{t('waterScreen.notMedical')}</KitText>
       </ScrollView>

@@ -37,9 +37,18 @@ export const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export type SnapshotLog = { loggedAt: Date; ml: number };
 
-export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date; theme?: string | null }): WidgetSnapshot {
-  const { userId, plan, logs, lang, now, theme } = input;
-  const state: WidgetState = plan.state === 'goalReached' ? 'goalReached' : plan.state === 'beforeWake' ? 'beforeWake' : plan.state === 'active' && plan.nextSip ? 'normal' : plan.state === 'invalid' ? 'invalid' : 'noMore';
+/** The open bottle's next step, which the widget shows instead of the plan's next sip. */
+export type SnapshotBottle = { at: Date; ml: number; start: number; step: number };
+
+/** The widget slot for a bottle step: the day stays second, like a water slot, so stale links are still caught. */
+export function bottleSlot(now: Date, b: SnapshotBottle): string {
+  return `bottle:${dayKey(now)}:${b.start}.${b.step}`;
+}
+
+export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date; theme?: string | null; bottle?: SnapshotBottle | null }): WidgetSnapshot {
+  const { userId, plan, logs, lang, now, theme, bottle } = input;
+  const planState: WidgetState = plan.state === 'goalReached' ? 'goalReached' : plan.state === 'beforeWake' ? 'beforeWake' : plan.state === 'active' && plan.nextSip ? 'normal' : plan.state === 'invalid' ? 'invalid' : 'noMore';
+  const state: WidgetState = bottle ? 'normal' : planState;
   const next = plan.nextSip;
   const recent = [...logs].sort((a, b) => b.loggedAt.getTime() - a.loggedAt.getTime()).slice(0, MAX_LOGS);
   return {
@@ -49,7 +58,9 @@ export function buildSnapshot(input: { userId: string; plan: Plan; logs: Snapsho
     t: plan.consumedMl,
     g: plan.goalMl,
     s: state,
-    n: next ? { ml: next.ml, at: clock(next.at), slot: slotId(dayKey(next.at), next.at) } : null,
+    n: bottle
+      ? { ml: bottle.ml, at: clock(bottle.at), slot: bottleSlot(now, bottle) }
+      : next ? { ml: next.ml, at: clock(next.at), slot: slotId(dayKey(next.at), next.at) } : null,
     w: plan.wakeAt ? clock(plan.wakeAt) : '',
     l: recent.map((l) => [clock(l.loggedAt), l.ml] as [string, number]),
     k: lang === 'hi' || lang === 'mr' ? lang : 'en',
