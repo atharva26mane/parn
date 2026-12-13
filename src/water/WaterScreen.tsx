@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '../db';
-import { IconButton, Icons, KitText, ToastProvider, useToast } from '../components/kit';
+import { KitText, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { addBodySignals, deleteEntry } from '../db/dailyLogs';
@@ -26,26 +25,13 @@ import { Tank } from './Tank';
 import { waterTimeline } from './timeline';
 import { useWaterData } from './useWaterData';
 
-type Props = { visible: boolean; userId: string; onClose: () => void; onTrackSignal: () => void };
+type Props = { userId: string; onTrackSignal: () => void };
 
 /**
  * The Water screen, from Daily Log's water card: the tank with drag-to-pour and quick amounts, the day's plan
  * with the next sip and the timeline, the water bottle with "finish in" steps, and body signals.
  */
-export function WaterScreen(props: Props) {
-  if (!props.visible) return null;
-  return (
-    <Modal visible animationType="slide" onRequestClose={props.onClose}>
-      <GestureHandlerRootView style={styles.fill}>
-        <ToastProvider bottomOffset={24}>
-          <Water {...props} />
-        </ToastProvider>
-      </GestureHandlerRootView>
-    </Modal>
-  );
-}
-
-function Water({ userId, onClose, onTrackSignal }: Props) {
+export function WaterScreen({ userId, onTrackSignal }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -148,7 +134,6 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
         <KitText size="title" role="display" header style={styles.grow}>{t('waterScreen.title')}</KitText>
-        <IconButton icon={Icons.X} label={t('water.close')} variant="plain" onPress={onClose} testID="water-close" />
       </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 48 }]}>
         <Animated.View entering={enter(0)}>

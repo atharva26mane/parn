@@ -31,10 +31,11 @@ const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 const openSettingsTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Settings' as never); };
+const openWaterTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Water' as never); };
 function AppTabBar({ state, navigation, plusOpen, onPlus }: BottomTabBarProps & { plusOpen: boolean; onPlus: () => void }) {
   const { t } = useTranslation();
   const current = state.routes[state.index]?.name as TabKey;
-  return <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={plusOpen} onPlus={onPlus} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />;
+  return <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={plusOpen} onPlus={onPlus} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'Water', label: t('tabs.water') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />;
 }
 type Undo = LoggedResult & { key: number };
 
@@ -70,11 +71,8 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
   const [add, setAdd] = useState<{ open: boolean; target: AddTarget | null }>({ open: false, target: null });
   const openAdd = useCallback((target?: AddTarget) => setAdd({ open: true, target: target ?? null }), []);
   const closeAdd = useCallback(() => setAdd((a) => ({ ...a, open: false })), []);
-  // The Water screen opens over the tabs from Home; "How I feel" there closes it and opens the + sheet on that panel.
-  const [water, setWater] = useState(false);
-  const openWater = useCallback(() => setWater(true), []);
-  const closeWater = useCallback(() => setWater(false), []);
-  const trackFromWater = useCallback(() => { setWater(false); openAdd({ panel: 'signal' }); }, [openAdd]);
+  // Water is a tab, like Daily Log Next; "How I feel" there opens the + sheet on that panel.
+  const trackFromWater = useCallback(() => openAdd({ panel: 'signal' }), [openAdd]);
   // The chat opens over the tabs from the + sheet; the AI may point to the Water screen or Settings.
   const [chat, setChat] = useState<{ open: boolean; text?: string; key: number }>({ open: false, key: 0 });
   const openChat = useCallback((text?: string) => setChat((c) => ({ open: true, text, key: c.key + 1 })), []);
@@ -91,14 +89,14 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWater} onStartMorning={gate.show} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onStartMorning={gate.show} />}</Tab.Screen>
+          <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} />
-      <WaterScreen visible={water} userId={userId} onClose={closeWater} onTrackSignal={trackFromWater} />
-      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWater(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
+      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <CheckInScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} onClose={gate.close} onGoHome={openHome} />
       {lock.state === 'open' && !gate.open ? <FullScreenAsk userId={userId} /> : null}
       {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}

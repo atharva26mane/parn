@@ -37,7 +37,7 @@ const settingsAt = (testId) => async (page) => {
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
 const openWaterAt = (testId) => async (page) => {
-  await page.getByText('Open water', { exact: true }).first().click();
+  await page.getByTestId('tab-Water').click();
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
@@ -47,7 +47,7 @@ const SHOTS = [
   { name: '02-setup', screen: 'onboarding' },
   { name: '03-home', screen: 'app' },
   { name: '04-add', screen: 'app', tap: tab('plus') },
-  { name: '05-water', screen: 'app', tap: async (page) => page.getByText('Open water', { exact: true }).first().click() },
+  { name: '05-water', screen: 'app', tap: tab('Water') },
   { name: '06-history', screen: 'app', tap: tab('History') },
   { name: '07-settings', screen: 'app', tap: tab('Settings') },
   { name: '08-lock', screen: 'lock' },
