@@ -53,9 +53,12 @@ export function activityOf(text: string): { kind: ActivityKind; minutes: number 
 
 const DUE: Record<string, TodoDue> = { today: 'today', daily: 'today', tomorrow: 'tomorrow', week: 'week', '2weeks': 'week', month: 'week' };
 
+/** Sentence case for a title read from words: "take iron" becomes "Take iron". The rest stays as typed. */
+export const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
 export function saveOp(card: Card, now: Date): SaveOp {
-  if (card.kind === 'todo') return { table: 'todo', title: card.text, due: DUE[card.when] ?? 'today' };
-  if (card.kind === 'reminder') return { table: 'reminder', title: card.text, time: card.time, repeat: card.repeat === 'daily' ? 'daily' : 'once', ...(card.link ? { link: card.link } : {}) };
+  if (card.kind === 'todo') return { table: 'todo', title: sentence(card.text), due: DUE[card.when] ?? 'today' };
+  if (card.kind === 'reminder') return { table: 'reminder', title: sentence(card.text), time: card.time, repeat: card.repeat === 'daily' ? 'daily' : 'once', ...(card.link ? { link: card.link } : {}) };
   const at = timeToday(card.time, now);
   const when = at ?? now;
   switch (card.cat) {
