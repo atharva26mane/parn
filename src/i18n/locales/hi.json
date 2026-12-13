@@ -1711,6 +1711,72 @@
       "glass": "गिलास का आकार",
       "cup": "कप का आकार",
       "katori": "कटोरी का आकार"
+    },
+    "page": {
+      "title": "AI",
+      "back": "वापस",
+      "more": "और",
+      "closeMenu": "मेनू बंद करें",
+      "clear": "चैट साफ़ करें",
+      "settings": "AI सेटिंग्स",
+      "hello": {
+        "stillUp": "अभी तक जाग रहे हैं?",
+        "morning": "सुप्रभात",
+        "afternoon": "नमस्ते",
+        "evening": "शुभ संध्या",
+        "stillUpName": "अभी तक जाग रहे हैं, {{name}}?",
+        "morningName": "सुप्रभात, {{name}}",
+        "afternoonName": "नमस्ते, {{name}}",
+        "eveningName": "शुभ संध्या, {{name}}"
+      },
+      "whatHappened": "आज क्या हुआ?",
+      "placeholder": "बताइए आपने क्या किया...",
+      "chip": {
+        "yesOne": "हाँ, जोड़ें",
+        "yesApply": "हाँ, लागू करें",
+        "yesAll": "हाँ, सब जोड़ें",
+        "skip": "छोड़ें",
+        "now": "अभी ({{time}})",
+        "ml250": "250 ml",
+        "ml500": "500 ml",
+        "water": "250 पानी लिखें",
+        "reminder": "रिमाइंडर जोड़ें",
+        "plan": "मेरा प्लान कैसा है?",
+        "today": "आज मैंने क्या लिखा?"
+      },
+      "cat": {
+        "water": "पानी",
+        "food": "खाना",
+        "supplement": "सप्लीमेंट",
+        "activity": "गतिविधि",
+        "note": "नोट",
+        "entry": "एंट्री",
+        "sleep": "नींद",
+        "feel": "मैं कैसा महसूस करता हूँ",
+        "todo": "काम",
+        "reminder": "रिमाइंडर"
+      },
+      "repeat": {
+        "once": "एक बार",
+        "daily": "हर दिन"
+      },
+      "plusMl": "+{{ml}} ml",
+      "ofToday": "आज {{goal}} में से {{ml}} ml",
+      "editLabel": "शब्द ठीक करें",
+      "editHint": "शब्द ठीक करने के लिए टैप करें",
+      "state": {
+        "saved": "सेव हो गया",
+        "done": "हो गया"
+      },
+      "things_one": "सेव करने के लिए 1 चीज़",
+      "things_other": "सेव करने के लिए {{count}} चीज़ें",
+      "hintFix": "जोड़ने से पहले ठीक करने के लिए लाइन पर टैप करें।",
+      "hintApply": "लागू करें दबाने तक कुछ नहीं बदलेगा।",
+      "addAll_one": "1 जोड़ें",
+      "addAll_other": "सब जोड़ें ({{count}})",
+      "savedWater": "{{ml}} ml पानी सेव हो गया।",
+      "added": "जुड़ गया",
+      "autoUndone": "वापस ले लिया। कुछ सेव नहीं हुआ।"
     }
   },
   "lock": {
