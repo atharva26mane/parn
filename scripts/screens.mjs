@@ -75,6 +75,10 @@ const SHOTS = [
   // The + sheet and Add entry as in Daily Log Next's pictures (390x844), over Home.
   { name: '26-add-sheet', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: openAdd },
   { name: '27-add-entry', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openAdd(page); await page.getByTestId('tile-entry').click(); await page.waitForTimeout(600); await page.getByTestId('entry-text').fill('water 300'); } },
+  // The Water tab as in Daily Log Next's pictures (390x844): the water walk, its full-day sheet and your week.
+  { name: '28-water-walk', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: openWaterAt('water-walk') },
+  { name: '29-water-walk-sheet', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-walk')(page); await page.getByTestId('water-walk').click(); await page.waitForTimeout(800); } },
+  { name: '30-water-week', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-shore')(page); await page.mouse.wheel(0, 300); } },
 ];
 
 const browser = await chromium.launch();

@@ -16,5 +16,8 @@ Every screen in each theme (Forest, Volcano, Himalaya), light and dark, one fold
 | 10-gallery.png | The design kit (Gallery), every part on one tall page |
 | 26-add-sheet.png | The + sheet as in Daily Log Next's pictures (390x844) |
 | 27-add-entry.png | Add entry with "water 300" typed (390x844) |
+| 28-water-walk.png | Water tab scrolled to "Today's water walk" (390x844) |
+| 29-water-walk-sheet.png | The water walk's full-day sheet "Today's water plan" (390x844) |
+| 30-water-week.png | Water tab scrolled to "Your week on the shore" (390x844) |
 
 They come from a web build with made-up data (`App.web.tsx`, `src/shots/seed.ts`), so fonts and shadows can differ a little from the phone. The Screenshots workflow updates them when the screenshot setup changes, or when run by hand. The phone itself is checked with `docs/device-checklist.md`.
