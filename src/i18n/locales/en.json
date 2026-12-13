@@ -96,21 +96,17 @@
     },
     "checkin": {
       "title": {
-        "wake": "Good morning",
         "breakfast": "Breakfast time",
         "lunch": "Lunch time",
         "dinner": "Dinner time",
         "sleep": "Winding down"
       },
       "text": {
-        "wake": "Start the day with a quick check of how you slept.",
         "breakfast": "Had breakfast? Log it so your water plan fits.",
         "lunch": "Had lunch? Log it so your water plan fits.",
         "dinner": "Had dinner? Log it so your water plan fits.",
         "sleep": "How did today feel?"
       },
-      "start": "Start",
-      "notToday": "Not today",
       "skip": "Skip",
       "logMeal": "Log {{meal}}",
       "feel": "How I feel",
@@ -1294,17 +1290,32 @@
     ],
     "bed": "Bedtime",
     "wake": "Woke up",
-    "slept": "You slept {{h}} h {{m}} min.",
-    "sleptUnknown": "Type both times as HH:MM to see how long you slept.",
-    "timeError": "Type a time like 07:30.",
-    "saveSleep": "Save sleep",
-    "skipSleep": "Skip sleep",
-    "skipToday": "Skip for today",
-    "finish": "Finish",
-    "energy": "Energy",
     "sleepSaved": "Sleep saved.",
-    "sleepSkipped": "Sleep skipped for today.",
-    "summary": "You slept {{h}} h {{m}} min and woke up at {{wake}}."
+    "stepOf": "Step {{n}} of {{total}}",
+    "skip": "Skip",
+    "hi": "Hi, {{name}}",
+    "hello": "Hello",
+    "continue": "Continue",
+    "next": "Next",
+    "night": "Your night",
+    "wakeTime": "Wake time",
+    "hoursLabel": "{{hours}} of sleep",
+    "noHours": "Hours of sleep not known yet",
+    "ofSleep": "of sleep",
+    "save": "Save",
+    "saved": "Saved",
+    "saveError": "Could not save. Try again.",
+    "upAt": "up at {{wake}}",
+    "cardTitle": "Log last night's sleep",
+    "cardSub": "Two quick taps. It keeps your water plan right.",
+    "quality": {
+      "0": "Slept",
+      "1": "Slept badly",
+      "2": "Slept poorly",
+      "3": "Slept okay",
+      "4": "Slept well",
+      "5": "Slept great"
+    }
   },
   "mood": {
     "labels": [

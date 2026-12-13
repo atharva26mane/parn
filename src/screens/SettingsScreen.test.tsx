@@ -35,7 +35,7 @@ jest.mock('../reminders', () => ({
 }));
 jest.mock('../widget/diagnostics', () => ({ readLastTap: async () => null, onLastTapChanged: () => () => undefined }));
 jest.mock('@react-native-community/datetimepicker', () => () => null);
-jest.mock('./CheckInScreen', () => ({ CheckInScreen: () => null }));
+jest.mock('./WelcomeScreen', () => ({ WelcomeScreen: () => null }));
 jest.mock('./ScheduledRemindersScreen', () => ({ ScheduledRemindersScreen: () => null }));
 jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
 jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
