@@ -6,6 +6,8 @@ export type CrabMood = 'happy' | 'asleep' | 'party' | 'sleepy' | 'ok';
 /** How long the crab stays happy after a sip, and how long its bubble shows. Same as Daily Log Next. */
 export const CRAB_HAPPY_MS = 5000;
 export const CRAB_BUBBLE_MS = 3200;
+/** No happy face for water that loads in the first 4 s after the screen opens. */
+export const CRAB_BOOT_QUIET_MS = 4000;
 
 export type CrabInput = {
   now: Date;

@@ -8,7 +8,7 @@ import { C } from '../dln/design/jsPalette';
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
-import { CRAB_BUBBLE_MS, CRAB_HAPPY_MS, crabMood, type CrabMood } from './crab';
+import { CRAB_BOOT_QUIET_MS, CRAB_BUBBLE_MS, CRAB_HAPPY_MS, crabMood, type CrabMood } from './crab';
 
 type Props = {
   total: number;
@@ -41,11 +41,12 @@ export function Crab({ total, goal, wakeAt, sleepAt, behind, next }: Props) {
   const [happyUntil, setHappyUntil] = useState(0);
   const [say, setSay] = useState<{ text: string; n: number } | null>(null);
   const last = useRef<number | null>(null);
+  const [bootAt] = useState(() => Date.now());
   const hop = useSharedValue(0);
   useEffect(() => {
-    if (last.current !== null && total > last.current) setHappyUntil(Date.now() + CRAB_HAPPY_MS);
+    if (last.current !== null && total > last.current && Date.now() - bootAt > CRAB_BOOT_QUIET_MS) setHappyUntil(Date.now() + CRAB_HAPPY_MS);
     last.current = total;
-  }, [total]);
+  }, [total, bootAt]);
   useEffect(() => {
     if (happyUntil <= Date.now()) return;
     const id = setTimeout(() => setHappyUntil(0), happyUntil - Date.now());
