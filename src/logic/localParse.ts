@@ -1,7 +1,7 @@
 // The local parser answers plain one-line logs without calling the AI.
 // Ported from Daily Log (localParse, stripWhenBits, __nlpFix). Replies are built by the UI from
 // these results through i18n, so no text lives here.
-import { matchedCats, REL_RE, DEFAULT_CATEGORIES, type Category } from './categories';
+import { matchedCats, REL_RE, DEFAULT_CATEGORIES, type Category } from './parseCategories';
 import { dayDiff, toMinutes } from './dates';
 import { findTimes, parseWhen } from './time';
 import { bucket, type DueBucket } from './todoDue';

@@ -15,6 +15,7 @@ export type SaveOp =
   | { table: 'supplement'; name: string; dose?: string; at: Date | null }
   | { table: 'activity'; kind: ActivityKind; minutes: number; at: Date | null }
   | { table: 'note'; text: string; at: Date | null }
+  | { table: 'entry'; cat: string; text: string; at: Date | null }
   | { table: 'sleep'; dayKey: string; bed: string | null; wake: string | null; quality: number | null; skipped?: boolean; src: SleepSrc }
   | { table: 'feel'; answers: SignalAnswers; at: Date | null }
   | { table: 'todo'; title: string; due: TodoDue }

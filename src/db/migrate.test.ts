@@ -104,7 +104,9 @@ describe('migrate from schema version 10', () => {
     await migrate(db);
 
     expect(await db.first<{ user_version: number }>('PRAGMA user_version')).toEqual({ user_version: SCHEMA_VERSION });
-    expect(SCHEMA_VERSION).toBe(12);
+    expect(SCHEMA_VERSION).toBe(13);
+    // Version 13 adds the entries table.
+    expect(await db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'entries'")).toEqual([{ name: 'entries' }]);
     expect(await db.all('SELECT id, title, time, repeat, once_day_key, meal, meal_side, meal_gap_min, alert_style FROM reminders ORDER BY id')).toEqual([
       { id: 'r1', title: 'Vitamin D', time: '09:00', repeat: 'daily', once_day_key: null, meal: null, meal_side: null, meal_gap_min: null, alert_style: null },
       { id: 'r2', title: 'Call', time: '16:30', repeat: 'once', once_day_key: '2026-12-14', meal: null, meal_side: null, meal_gap_min: null, alert_style: null },

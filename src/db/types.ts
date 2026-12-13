@@ -74,6 +74,8 @@ type Stamped = { id: string; user_id: string; created_at: string; updated_at: st
 export type FoodLog = Stamped & { day_key: string; meal: Meal; late: number; text: string; fullness: number | null; logged_at: string };
 export type SupplementLog = Stamped & { day_key: string; name: string; dose: string | null; logged_at: string };
 export type Note = Stamped & { day_key: string; text: string; logged_at: string };
+/** A free-text line with a category (Daily Log Next's entry). time is HH:MM on day_key. */
+export type Entry = Stamped & { day_key: string; cat: string; text: string; time: string };
 export type Todo = Stamped & { day_key: string; title: string; due: TodoDue; due_day_key: string; done: number; done_at: string | null; time?: string | null; daily_id?: string | null };
 export type Preset = Stamped & { kind: PresetKind; meal: Meal | null; text: string; dose: string | null; use_count: number; last_used_at: string };
 
@@ -98,7 +100,7 @@ export type CustomReminder = Stamped & {
   alert_style?: 'call' | 'normal' | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

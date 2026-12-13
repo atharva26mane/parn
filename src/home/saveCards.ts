@@ -1,5 +1,5 @@
 // Writes what saveOp planned, and takes it back again for the 5-second undo.
-import { addActivity, addFood, addNote, addReminder, addSupplement, addTodo, deleteEntry, getDb, type DailyLogTable } from '../db';
+import { addActivity, addEntry, addFood, addNote, addReminder, addSupplement, addTodo, deleteEntry, getDb, type DailyLogTable } from '../db';
 import { emitDayChanged } from '../lib/dayEvents';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { logWater, removeWater } from '../lib/waterActions';
@@ -23,6 +23,7 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
     else if (op.table === 'sleep') out.push({ table: 'sleep_logs', id: (await saveSleepRecord(db, userId, op, now)).id });
     else if (op.table === 'feel') out.push({ table: 'feel_logs', id: (await addFeel(db, userId, op.answers, op.at, now)).id });
     else if (op.table === 'note') out.push({ table: 'notes', id: (await addNote(db, userId, { text: op.text, loggedAt }, now)).id });
+    else if (op.table === 'entry') out.push({ table: 'entries', id: (await addEntry(db, userId, { cat: op.cat, text: op.text, at: loggedAt }, now)).id });
     else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
     else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat, link: op.link ?? null }, now)).id });
   }
