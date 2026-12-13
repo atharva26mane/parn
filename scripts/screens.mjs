@@ -12,6 +12,7 @@ const THEMES = ['forest', 'volcano', 'himalaya'];
 const MODES = ['light', 'dark'];
 const AFTERNOON = new Date('2026-12-12T13:30:00+05:30');
 const MORNING = new Date('2026-12-12T08:00:00+05:30');
+const NOON = new Date('2026-12-12T12:30:00+05:30');
 // The time of Daily Log Next's Home pictures: Friday 11 December, mid-morning.
 const DLN_HOME = new Date('2026-12-11T10:15:00+05:30');
 
@@ -65,6 +66,19 @@ const welcomeTo = (n) => async (page) => {
   for (const id of steps.slice(0, n - 1)) {
     await page.getByTestId(id).click();
     await page.waitForTimeout(500);
+  }
+};
+// The check-in cards, opened from Home's row: skip `skips` cards, then tap each test id in `taps`.
+const deckAt = (skips, taps = []) => async (page) => {
+  await page.getByTestId('home-checkin').click();
+  await page.waitForTimeout(900);
+  for (let i = 0; i < skips; i++) {
+    await page.getByTestId('deck-skip').click();
+    await page.waitForTimeout(350);
+  }
+  for (const id of taps) {
+    await page.getByTestId(id).click();
+    await page.waitForTimeout(120);
   }
 };
 // Each shot: a file name, the screen to open, the time of day and what to tap first.
@@ -128,6 +142,18 @@ const SHOTS = [
   { name: '47-welcome-saved', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(4), settle: 300 },
   { name: '48-home-after-welcome', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(4), settle: 2500 },
   { name: '49-home-sleep-card', screen: 'app', query: '&nosleep=1', viewport: PHONE },
+  // The check-in cards (Daily Log Next's pictures were taken this way: some answered, the rest skipped).
+  { name: '50-checkin-wake-sleep', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(0), settle: 400 },
+  { name: '51-checkin-wake-battery', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(1, ['deck-batt-3']), settle: 200 },
+  { name: '52-checkin-wake-urine', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(3, ['deck-drop-4']), settle: 200 },
+  { name: '53-checkin-wake-activity', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(5), settle: 400 },
+  { name: '54-checkin-wake-meals', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(6), settle: 400 },
+  { name: '55-checkin-wake-meds', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(7), settle: 400 },
+  { name: '56-checkin-wake-done', screen: 'app', time: MORNING, query: '&ck=wake', viewport: PHONE, tap: deckAt(8), settle: 900 },
+  { name: '57-checkin-lunch-food', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE, tap: deckAt(0), settle: 400 },
+  { name: '58-checkin-lunch-time', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE, tap: deckAt(1), settle: 400 },
+  { name: '59-checkin-lunch-signals', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE, tap: deckAt(2, ['deck-sig-thirst']), settle: 400 },
+  { name: '60-home-checkin-row', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE },
 ];
 
 const browser = await chromium.launch();

@@ -195,3 +195,17 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Times are picked with the phone's own time picker in 24-hour form, in place of the web time inputs.
 - The same bedtime and wake time is allowed and shows a dash for the hours, as in Daily Log Next.
 - The Saved screen has no Skip button, since there is nothing left to skip. Daily Log Next still shows it there.
+
+## Check-in cards matched to Daily Log Next (13 Dec 2026, parity step 4 check-ins)
+
+- The check-ins are now Daily Log Next's swipe cards: after waking (sleep face, recovery battery, wake-ups, urine colour, thirst, activity, meal times, medicines), before each meal (the last meal when it is not logged, the meal time, how you feel) and before sleep (dinner when not logged, the day's face, to-dos for tomorrow). The sleep card is left out when the morning welcome was answered.
+- Answers are saved as Parn's real records, so they can be edited and undone like any log: food (with the portion in the text, for example "rice, dal (light)"), medicines, How I feel (urine colour, the signals and the day's face), sleep, the synced check-in row (recovery as energy, wake-ups) and the profile's meal times. Thirst and activity have no record of their own on the server, so they stay on this phone with the day's check-in marks; the water plan reads them from there.
+- To-dos for tomorrow and medicine reminders are saved as soon as Add is pressed, as in Daily Log Next. After adding a reminder the list on the card updates; Parn shows no extra message for it.
+- Times use the 24-hour clock, like the rest of Parn.
+- Phosphor icons stand in for Daily Log Next's own (bolt: lightning, eye and bed: moon, sofa: home, fire: flame, run: walk, plate: food).
+- The meal times card is laid out to fit a 390 px phone. Daily Log Next cuts off its "+15" button there.
+- Daily Log Next's water plan on/off switch and "skip check-ins today" are not built here; the plan switch comes with Settings.
+- The cards pop up by themselves as in Daily Log Next (2.6 seconds after opening, 0.9 seconds after coming back to the app, every 5 minutes and right after the welcome closes), but never over the + sheet, Talk to AI or the lock. Later snoozes that check-in for 45 minutes.
+- The check-in tile in the + sheet and Home's check-in row open the cards now, as in Daily Log Next. Home's old check-in card is gone.
+- Settings has a switch for the morning, the meal and the evening check-ins. Settings' "open the check-in" row still opens the welcome until the Settings step.
+- The screenshots mark today's check-ins done unless a picture is about them, so the cards do not pop up over other pictures.
