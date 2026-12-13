@@ -24,7 +24,7 @@ import { EditEntrySheet } from '../history/EditEntrySheet';
 
 const hiddenKey = (userId: string) => `historyWeekHidden:${userId}`;
 
-export function HistoryScreen({ userId }: { userId: string }) {
+export function HistoryScreen({ userId, openDaySignal }: { userId: string; /** From the Water tab's week of shells: open this day. */ openDaySignal?: { key: string; n: number } | null }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -83,6 +83,17 @@ export function HistoryScreen({ userId }: { userId: string }) {
     setMonth(monthOf(key));
     scroll.current?.scrollTo({ y: Math.max(0, calendarY.current - 16), animated: true });
   };
+
+  // A shell tapped on the Water tab: show that day, once per tap.
+  const lastSignal = useRef(0);
+  useEffect(() => {
+    if (!openDaySignal || openDaySignal.n === lastSignal.current) return;
+    lastSignal.current = openDaySignal.n;
+    setSelected(openDaySignal.key);
+    setMonth(monthOf(openDaySignal.key));
+    const id = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, calendarY.current - 16), animated: true }), 300);
+    return () => clearTimeout(id);
+  }, [openDaySignal]);
 
   const share = async () => {
     try {

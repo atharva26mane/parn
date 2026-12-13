@@ -25,19 +25,28 @@ import { Tank } from './Tank';
 import { waterTimeline } from './timeline';
 import { useWaterData } from './useWaterData';
 import { bestDay, dayMin, ghostLine } from './tankText';
+import { clockOn, type MealId } from './dayBar';
+import { scheduleFor } from '../plan';
+import { Shore } from './Shore';
+import { shells } from './walk';
+import { WaterWalk } from './WaterWalk';
 
 type Props = {
   userId: string;
   onTrackSignal: () => void;
   /** The bell: opens Updates (reminders due soon) on Home. */
   onOpenUpdates?: () => void;
+  /** A shell on "Your week": opens that day in History. */
+  onOpenDay?: (key: string) => void;
 };
+
+const MEALS: MealId[] = ['breakfast', 'lunch', 'dinner'];
 
 /**
  * The Water screen, from Daily Log's water card: the tank with drag-to-pour and quick amounts, the day's plan
  * with the next sip and the timeline, the water bottle with "finish in" steps, and body signals.
  */
-export function WaterScreen({ userId, onTrackSignal, onOpenUpdates }: Props) {
+export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -56,6 +65,15 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates }: Props) {
   const drinks = useMemo(() => data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), [data.logs]);
   const best = useMemo(() => bestDay(data.past, goal), [data.past, goal]);
   const ghost = data.ready ? ghostLine(best, dayMin(now), total, goal) : null;
+  const week = useMemo(() => {
+    const totals: Record<string, number> = {};
+    for (const d of data.past) totals[d.key] = d.drinks.reduce((n, x) => n + x.ml, 0);
+    totals[today] = total;
+    return shells(totals, today, goal);
+  }, [data.past, today, total, goal]);
+  const walkMeals = timeline ? MEALS.map((id) => ({ id, at: clockOn(timeline.start, data.meals[id]) })) : [];
+  const sleepAt = data.settings ? scheduleFor(now, data.settings).sleepAt : timeline?.end ?? now;
+  const next = timeline?.next ? { at: timeline.next.at, ml: timeline.next.ml } : plan?.nextSip ?? null;
 
   const log = async (ml: number) => {
     try {
@@ -148,7 +166,7 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates }: Props) {
           right={onOpenUpdates ? <IconButton icon={Icons.Bell} label={t('home.bell')} onPress={onOpenUpdates} variant="raised" testID="water-bell" /> : undefined}
         />
         <Animated.View entering={enter(0)}>
-          <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} since={drinks} ghost={ghost} />
+          <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} since={drinks} ghost={ghost} crab={{ wakeAt: plan?.wakeAt ?? null, sleepAt: plan?.wakeAt ? sleepAt : null, behind: timeline?.status === 'behind', next: next ? { ...next, now: !!timeline?.due } : null }} />
         </Animated.View>
         {plan ? (
           <Animated.View entering={enter(1)}>
@@ -168,7 +186,17 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates }: Props) {
             onUndo={undoLast}
           />
         </Animated.View>
-        <Animated.View entering={enter(3)}>
+        {plan && timeline ? (
+          <Animated.View entering={enter(3)}>
+            <WaterWalk plan={plan} now={now} sleepAt={sleepAt} slotMin={data.settings?.slotMinutes ?? 60} meals={walkMeals} drinks={drinks} next={next} due={!!timeline.due} sips={timeline.planned.map((p) => ({ at: p.at, ml: p.ml }))} onLog={(ml) => void log(ml)} />
+          </Animated.View>
+        ) : null}
+        {data.ready ? (
+          <Animated.View entering={enter(4)}>
+            <Shore list={week} onOpenDay={(key) => onOpenDay?.(key)} />
+          </Animated.View>
+        ) : null}
+        <Animated.View entering={enter(5)}>
           <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} onUrine={(l) => void logUrine(l)} />
         </Animated.View>
         <KitText size="caption" tone="text3">{t('waterScreen.notMedical')}</KitText>

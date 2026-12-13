@@ -1490,6 +1490,76 @@
       "small": "a small glass",
       "glass": "a glass",
       "big": "a big glass"
+    },
+    "walk": {
+      "title": "Today's water walk",
+      "fullDay": "Full day",
+      "aria": "Water walk. {{status}}. {{sub}}. Opens the full day.",
+      "sceneLabel": "A walker crossing your day from {{from}} to {{to}}",
+      "k": {
+        "run": "Jogging ahead",
+        "walk": "Walking steady",
+        "slow": "Slowing down, getting thirsty",
+        "tired": "Out of breath, needs water",
+        "done": "Goal reached, strolling home"
+      },
+      "eat": "Having {{meal}}",
+      "lead": {
+        "done": "All {{ml}} ml done",
+        "closed": "No more sips planned today",
+        "behind": "{{ml}} ml behind",
+        "ahead": "{{ml}} ml ahead",
+        "on": "On plan"
+      },
+      "of": "{{ml}} of {{goal}} ml",
+      "nextSip": "next sip {{time}}",
+      "sheetTitle": "Today's water plan",
+      "pill": {
+        "run": "Ahead",
+        "walk": "On track",
+        "slow": "A little behind",
+        "tired": "Behind",
+        "done": "Goal reached"
+      },
+      "why": {
+        "behind": "Your water matches the plan at {{time}}. One glass now gets you back on track.",
+        "ahead": "You are ahead of the plan. Take the next sip when it is due.",
+        "steady": "Spaced evenly between {{from}} and {{to}}, with smaller sips around meals."
+      },
+      "left": "{{ml}} ml left today",
+      "nothing": "Nothing planned",
+      "wake": "Wake up",
+      "sleep": "Sleep",
+      "planned": "Planned {{ml}} ml",
+      "extra": "Extra water",
+      "missed": "Missed",
+      "next": "Next sip",
+      "log": "Log"
+    },
+    "shore": {
+      "titleForest": "Your week on the shore",
+      "title": "Your week",
+      "sub": {
+        "forest": "A filled shell means you reached your water target that day. Tap a shell to open the day.",
+        "himalaya": "A filled shell means you reached your water target that day. Tap one to open that day.",
+        "volcano": "A glowing shell means you reached your water target that day. Tap one to open that day."
+      },
+      "nothing": "nothing logged",
+      "met": "{{ml}} ml water, target reached",
+      "ml": "{{ml}} ml water",
+      "hint": "Opens this day in History"
+    },
+    "crab": {
+      "label": "Crab: {{line}}",
+      "asleep": "Shh. Sleeping. See you in the morning.",
+      "party": "We did it! {{ml}} ml today.",
+      "happy": "Ahh, that felt good.",
+      "sleepy": "I am drying out... a glass with me?",
+      "sleepyNext": "I am drying out... {{next}}?",
+      "ok": "{{ml}} ml so far. {{left}} ml to go.",
+      "okNext": "{{ml}} ml so far. Next: {{next}}.",
+      "nextNow": "{{ml}} ml now",
+      "nextAt": "{{ml}} ml at {{time}}"
     }
   },
   "ai": {

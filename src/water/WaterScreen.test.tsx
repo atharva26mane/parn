@@ -148,4 +148,26 @@ describe('water screen', () => {
     expect(screen.getByText(/^Log \d+ ml$/)).toBeTruthy();
     jest.useRealTimers();
   });
+
+  it('shows the water walk with its full day, and the week of shells opens a day', async () => {
+    jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    await saveProfile(mockDb, U, { wake_time: '07:00', sleep_time: '23:00' });
+    const onOpenDay = jest.fn();
+    await show({ onOpenDay });
+    await waitFor(() => expect(screen.getByTestId('water-walk')).toBeTruthy());
+    expect(screen.getByText("Today's water walk")).toBeTruthy();
+    expect(screen.getByText('Out of breath, needs water')).toBeTruthy();
+    expect(screen.getByText(/ml behind · 0 of 2,500 ml · next sip/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('water-walk'));
+    await waitFor(() => expect(screen.getByText("Today's water plan")).toBeTruthy());
+    expect(screen.getByText('Wake up')).toBeTruthy();
+    expect(screen.getByText('Sleep')).toBeTruthy();
+    expect(screen.getByText('Your week on the shore')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('water-crab'));
+    expect(await screen.findByText(/^I am drying out\.\.\. \d+ ml (now|at .+)\?$/)).toBeTruthy();
+    const today = dayKey(new Date());
+    await fireEvent.press(screen.getByTestId(`water-shell-${today}`));
+    expect(onOpenDay).toHaveBeenCalledWith(today);
+    jest.useRealTimers();
+  });
 });

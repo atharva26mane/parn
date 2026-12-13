@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -10,6 +10,7 @@ import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { fillLevel, pourCommits, pourMl, pourTicked, POUR_HOLD_MS } from './pour';
 import { hms, minClock, sinceLast, type Ghost } from './tankText';
+import { Crab } from './Crab';
 
 export const QUICK_ML = [100, 200, 250, 500] as const;
 
@@ -21,6 +22,8 @@ type Props = {
   since?: readonly { at: Date }[];
   /** The race against your best day of the last 30. */
   ghost?: Ghost | null;
+  /** The crab pal at the top right. Left out on a past day. */
+  crab?: Omit<ComponentProps<typeof Crab>, 'total' | 'goal'>;
 };
 
 /**
@@ -28,7 +31,7 @@ type Props = {
  * the last drink, the race against your best day, and the four quick amounts. Hold the card, then drag up to pour
  * (a tick every 50 ml, let go to log), or tap a quick amount.
  */
-export function Tank({ total, goal, onLog, since, ghost }: Props) {
+export function Tank({ total, goal, onLog, since, ghost, crab }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -89,6 +92,7 @@ export function Tank({ total, goal, onLog, since, ghost }: Props) {
         <KitText tone="text2" tabular>{done ? t('waterScreen.tank.reached', { goal }) : t('waterScreen.tank.toGo', { left: goal - total, goal })}</KitText>
         {since !== undefined ? <Since drinks={since} /> : null}
         {ghost ? <KitText size="label" tone="text2">{ghostText(t, ghost, fmt)}</KitText> : null}
+        {crab && !pouring ? <Crab total={total} goal={goal} {...crab} /> : null}
         {pouring ? (
           <Animated.View key="tip" entering={moving ? FadeIn.duration(motion.fast) : undefined} exiting={moving ? FadeOut.duration(motion.fast) : undefined} style={[styles.tip, { backgroundColor: colors.accent, borderRadius: radius.md }]}>
             <KitText role="bodyBold" tone="onAccent" tabular>{pour >= 10 ? t('waterScreen.pourAmount', { ml: fmt(pour) }) : t('waterScreen.pourStart')}</KitText>
