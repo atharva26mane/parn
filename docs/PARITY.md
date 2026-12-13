@@ -626,7 +626,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 328 | Greeting when empty | same | Time of day and your name, then What happened today?. |
 | 329 | Words fade in | different | The whole answer fades in, not word by word. |
 | 330 | Picture cards | same | Water glass and ring, meal bowl, pill, to-do tick, reminder clock. |
-| 331 | Save water right away | same | A lone water card saves after 650 ms, with Undo on the card for 5 s. |
+| 331 | Save water right away | different | Owner's choice (13 Dec 2026): a water card waits for Add like every other card, nothing saves by itself. |
 | 332 | Chip icons | same |  |
 | 333 | Tone forced to calm on load | not needed | Old bug (tone reset), not copied. |
 

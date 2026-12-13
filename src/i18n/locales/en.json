@@ -1773,10 +1773,7 @@
       "hintFix": "Tap a line to fix it before adding.",
       "hintApply": "Nothing changes until you tap Apply.",
       "addAll_one": "Add 1",
-      "addAll_other": "Add all ({{count}})",
-      "savedWater": "Saved {{ml}} ml of water.",
-      "added": "Added",
-      "autoUndone": "Undone. Nothing was saved."
+      "addAll_other": "Add all ({{count}})"
     }
   },
   "lock": {

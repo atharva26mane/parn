@@ -19,8 +19,8 @@ import { motion, useMotionEnabled } from '../theme/motion';
 import { getAiOn, setAiOn } from './aiPrefs';
 import { applyCard } from './applyCard';
 import { RingMark } from './chatArt';
-import { ChatCards, type AutoSaved, type CardMark } from './ChatCards';
-import { AUTO_WATER_DELAY_MS, AUTO_WATER_UNDO_MS, helloKey, shouldAutoWater, suggestChips, type ChipIcon } from './chatPage';
+import { ChatCards, type CardMark } from './ChatCards';
+import { helloKey, suggestChips, type ChipIcon } from './chatPage';
 import type { Invoke } from './client';
 import { describeProposal, proposalSummary } from './describe';
 import { loadChatState } from './loadState';
@@ -65,12 +65,10 @@ type Item = { id: number; role: 'user'; text: string; local?: boolean } | { id: 
 
 const en = () => i18n.getFixedT('en');
 const sayText = (t: TFunction, say?: Say[]) => (say ?? []).map((s) => t(s.key, s.params ?? {})).join(' ');
-const fmtMl = (n: number) => Math.round(n).toLocaleString('en-IN');
 const More: Icon = (p) => <Glyph name="more" {...p} />;
 const HALO_MS = 1600;
 const POP_MS = 240;
 const TAPS_MS = 900;
-const clock = () => Date.now();
 
 /** Cards still waiting for Add or Skip, in the order they were shown. */
 function pendingIn(items: readonly Item[]): CardMark[] {
@@ -144,8 +142,6 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const [menu, setMenu] = useState(false);
   const [typing, setTyping] = useState(false);
   const [page, setPage] = useState<ChatState | null>(null);
-  const [auto, setAuto] = useState<AutoSaved | null>(null);
-  const autoUndoFn = useRef<(() => Promise<void>) | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);
   const itemsRef = useRef<Item[]>([]);
@@ -189,13 +185,6 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     // The page's state is read once when the chat opens, then after each change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
-
-  // The Undo under a water card that saved itself goes after 5 seconds.
-  useEffect(() => {
-    if (!auto) return;
-    const id = setTimeout(() => { autoUndoFn.current = null; setAuto(null); }, Math.max(0, auto.until - clock()));
-    return () => clearTimeout(id);
-  }, [auto]);
 
   const history = (): HistoryItem[] => {
     const T = en();
@@ -257,37 +246,6 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     void refresh();
   };
 
-  // Daily Log Next saves a lone water card by itself, with 5 seconds to undo on the card.
-  const autoSave = async (m: CardMark) => {
-    const found = cardAt(m);
-    if (!found?.card || found.card.status !== 'pending') return;
-    try {
-      const r = await applyCard(userId, found.card, loadState, { setUi: ui.setUi });
-      if (!r.ok) return;
-      autoUndoFn.current = r.undo;
-      setCards([m], 'added');
-      setAuto({ mark: m, until: clock() + AUTO_WATER_UNDO_MS });
-      haptic.success();
-      happy();
-      void refresh();
-      toast({ message: t('ai.page.added'), kind: 'success' });
-    } catch {
-      toast({ message: t('ai.failed'), kind: 'warning' });
-    }
-  };
-  const autoUndo = async () => {
-    const a = auto;
-    const undo = autoUndoFn.current;
-    if (!a || !undo) return;
-    autoUndoFn.current = null;
-    setAuto(null);
-    haptic.warn();
-    await undo();
-    setCards([a.mark], 'undone');
-    void refresh();
-    toast({ message: t('ai.page.autoUndone') });
-  };
-
   const skip = (m: CardMark) => { haptic.tap(); setCards([m], 'skipped'); };
   const skipAll = () => { haptic.tap(); setCards(pendingMarks(), 'skipped'); };
 
@@ -307,7 +265,6 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
       put([...itemsRef.current.map((it) => (it.id === userItem.id ? { ...userItem, local: r.msg.local } : it)), aiItem]);
       haptic.tick();
       if (r.addPending) await applyMany(pendingMarks().filter((m) => m.msg !== aiItem.id));
-      else if (shouldAutoWater(r.msg.proposals, { on: true, busy: false })) setTimeout(() => void autoSave({ msg: aiItem.id, card: 0 }), AUTO_WATER_DELAY_MS);
     } catch {
       put([...itemsRef.current, { id: nextId.current++, role: 'ai', msg: { role: 'ai', say: [{ key: 'ai.errors.other' }], local: true } }]);
       haptic.warn();
@@ -337,8 +294,6 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     batch.current?.close();
     batch.current = null;
     undoMarks.current = [];
-    autoUndoFn.current = null;
-    setAuto(null);
     setConsent(false);
     put([]);
   };
@@ -364,10 +319,8 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
 
   const aiItem = (it: Extract<Item, { role: 'ai' }>) => {
     const m = it.msg;
-    const autoHere = auto && auto.mark.msg === it.id;
-    const waterMl = m.proposals?.[0]?.kind === 'save' && m.proposals[0].op.table === 'water' ? m.proposals[0].op.ml : 0;
     const said = sayText(t, m.say);
-    const words = autoHere ? t('ai.page.savedWater', { ml: fmtMl(waterMl) }) : [m.text, said].filter(Boolean).join(' ');
+    const words = [m.text, said].filter(Boolean).join(' ');
     const offAsk = !aiOn && (m.say ?? []).some((x) => x.key === 'ai.offHint');
     return (
       <View testID={`chat-ai-${it.id}`}>
@@ -381,12 +334,10 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
             proposals={m.proposals}
             state={it.state}
             goalMl={it.state?.snapshot.waterGoalMl ?? 2500}
-            auto={auto}
             onAdd={(marks) => void applyMany(marks)}
             onSkip={skip}
             onLink={(mark, link) => changeCard(mark, (p) => (p.kind === 'save' && p.op.table === 'reminder' ? { ...p, op: { ...p.op, link } } : p))}
             onEdit={(mark, text) => changeCard(mark, (p) => withText(p, text))}
-            onAutoUndo={() => void autoUndo()}
           />
         ) : null}
       </View>
