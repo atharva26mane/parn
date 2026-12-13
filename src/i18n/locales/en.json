@@ -1711,6 +1711,72 @@
       "glass": "glass size",
       "cup": "cup size",
       "katori": "katori size"
+    },
+    "page": {
+      "title": "AI",
+      "back": "Back",
+      "more": "More",
+      "closeMenu": "Close menu",
+      "clear": "Clear chat",
+      "settings": "AI settings",
+      "hello": {
+        "stillUp": "Still up?",
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening",
+        "stillUpName": "Still up, {{name}}?",
+        "morningName": "Good morning, {{name}}",
+        "afternoonName": "Good afternoon, {{name}}",
+        "eveningName": "Good evening, {{name}}"
+      },
+      "whatHappened": "What happened today?",
+      "placeholder": "Tell me what you did...",
+      "chip": {
+        "yesOne": "Yes, add it",
+        "yesApply": "Yes, apply",
+        "yesAll": "Yes, add all",
+        "skip": "Skip",
+        "now": "Now ({{time}})",
+        "ml250": "250 ml",
+        "ml500": "500 ml",
+        "water": "Log water 250",
+        "reminder": "Add a reminder",
+        "plan": "How is my plan?",
+        "today": "What did I log today?"
+      },
+      "cat": {
+        "water": "Water",
+        "food": "Food",
+        "supplement": "Supplement",
+        "activity": "Activity",
+        "note": "Note",
+        "entry": "Entry",
+        "sleep": "Sleep",
+        "feel": "How I feel",
+        "todo": "To-do",
+        "reminder": "Reminder"
+      },
+      "repeat": {
+        "once": "once",
+        "daily": "every day"
+      },
+      "plusMl": "+{{ml}} ml",
+      "ofToday": "{{ml}} of {{goal}} ml today",
+      "editLabel": "Fix the words",
+      "editHint": "Tap to fix the words",
+      "state": {
+        "saved": "Saved",
+        "done": "Done"
+      },
+      "things_one": "1 thing to save",
+      "things_other": "{{count}} things to save",
+      "hintFix": "Tap a line to fix it before adding.",
+      "hintApply": "Nothing changes until you tap Apply.",
+      "addAll_one": "Add 1",
+      "addAll_other": "Add all ({{count}})",
+      "savedWater": "Saved {{ml}} ml of water.",
+      "added": "Added",
+      "autoUndone": "Undone. Nothing was saved."
     }
   },
   "lock": {

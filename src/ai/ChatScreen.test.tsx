@@ -42,23 +42,34 @@ beforeEach(async () => {
 });
 
 describe('chat screen', () => {
-  it('shows that AI help is off and the not medical advice line', async () => {
+  it('greets with the time of day, asks what happened, and keeps the not medical advice line', async () => {
     await show();
-    expect(screen.getByTestId('chat-off')).toBeTruthy();
+    expect(screen.getByTestId('chat-hello')).toBeTruthy();
+    expect(screen.getByText('What happened today?')).toBeTruthy();
     expect(screen.getByText(/Not medical advice/)).toBeTruthy();
+    expect(screen.getByText('AI')).toBeTruthy();
   });
 
-  it('adds a simple log only after Add, and undoes it', async () => {
+  it('saves a lone water card by itself, with Undo on the card', async () => {
     await show();
     await say('2 glasses of water');
-    await waitFor(() => expect(screen.getByText('Water, 500 ml')).toBeTruthy());
-    expect(await todayMl()).toBe(0);
-    await fireEvent.press(screen.getByText('Add'));
-    await waitFor(async () => expect(await todayMl()).toBe(500));
-    await waitFor(() => expect(screen.getByText('Undo')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('+500 ml')).toBeTruthy());
+    await waitFor(async () => expect(await todayMl()).toBe(500), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('Saved 500 ml of water.')).toBeTruthy());
     await fireEvent.press(screen.getByText('Undo'));
     await waitFor(async () => expect(await todayMl()).toBe(0));
     await waitFor(() => expect(screen.getByText('Undone')).toBeTruthy());
+  });
+
+  it('shows suggested replies, and Clear chat empties the page', async () => {
+    await show();
+    expect(screen.getByText('Add a reminder')).toBeTruthy();
+    await say('set wake time to 6:30');
+    await waitFor(() => expect(screen.getByText('Yes, apply')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('chat-menu'));
+    await fireEvent.press(screen.getByTestId('chat-clear'));
+    await waitFor(() => expect(screen.getByTestId('chat-hello')).toBeTruthy());
+    expect((await getProfile(mockDb, U))?.wake_time).toBe('07:00');
   });
 
   it('applies a change from plain words', async () => {
@@ -78,6 +89,9 @@ describe('chat screen', () => {
   it('asks before turning on AI help, then sends longer messages to the AI', async () => {
     const invoke: Invoke = jest.fn(async () => ({ data: { text: JSON.stringify({ reply: 'I will add poha to Food. Okay?', action: 'propose', entries: [{ text: 'poha', category: 'food', time: '09:00', day: 'today' }], todos: [], reminders: [] }) }, error: null }));
     await show({ invoke });
+    await say('what should I eat tonight?');
+    await waitFor(() => expect(screen.getByTestId('chat-turn-on')).toBeTruthy());
+    expect(invoke).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('chat-turn-on'));
     expect(screen.getByTestId('chat-consent')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chat-consent-yes'));

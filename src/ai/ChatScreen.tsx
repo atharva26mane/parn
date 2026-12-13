@@ -1,28 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18n from '../i18n';
 import { getDb } from '../db';
-import { AIInputBar, Alert, Button, Divider, IconButton, Icons, KitText, ToastProvider, useToast } from '../components/kit';
+import { AiMark } from '../components/AiMark';
+import { AIInputBar, Alert, Button, Chip, Glyph, IconButton, Icons, KitText, Tappable, ToastProvider, useToast } from '../components/kit';
+import type { Icon } from '../components/kit/icons';
 import { haptic } from '../lib/haptics';
 import { useTodayKey } from '../lib/useTodayKey';
 import type { UiSettingKey } from '../logic/ai/actions';
 import { UndoBatch } from '../logic/ai/undo';
-import { useTheme } from '../theme/core';
+import { size, useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { getAiOn, setAiOn } from './aiPrefs';
 import { applyCard } from './applyCard';
+import { RingMark } from './chatArt';
+import { ChatCards, type AutoSaved, type CardMark } from './ChatCards';
+import { AUTO_WATER_DELAY_MS, AUTO_WATER_UNDO_MS, helloKey, shouldAutoWater, suggestChips, type ChipIcon } from './chatPage';
 import type { Invoke } from './client';
 import { describeProposal, proposalSummary } from './describe';
 import { loadChatState } from './loadState';
 import type { ChatState } from './state';
 import type { HistoryItem } from './prompt';
-import { MealLinkEdit } from '../reminders/MealLinkEdit';
-import type { MealLink } from '../reminders/mealLink';
 import { runTurn, type AiMsg, type CardStatus, type Proposal, type Say } from './turn';
 
 export type ChatUi = { values: Record<UiSettingKey, string>; setUi: (key: UiSettingKey, value: string) => void };
@@ -62,10 +65,74 @@ type Item = { id: number; role: 'user'; text: string; local?: boolean } | { id: 
 
 const en = () => i18n.getFixedT('en');
 const sayText = (t: TFunction, say?: Say[]) => (say ?? []).map((s) => t(s.key, s.params ?? {})).join(' ');
+const fmtMl = (n: number) => Math.round(n).toLocaleString('en-IN');
+const More: Icon = (p) => <Glyph name="more" {...p} />;
+const HALO_MS = 1600;
+const POP_MS = 240;
+const TAPS_MS = 900;
+const clock = () => Date.now();
+
+/** Cards still waiting for Add or Skip, in the order they were shown. */
+function pendingIn(items: readonly Item[]): CardMark[] {
+  return items.flatMap((it) => (it.role === 'ai' ? (it.msg.proposals ?? []).map((p, i) => ({ p, msg: it.id, card: i })).filter((x) => x.p.status === 'pending').map(({ msg, card }) => ({ msg, card })) : []));
+}
+
+/** A card's words after the person fixed them by tapping the line. */
+function withText(p: Proposal, text: string): Proposal {
+  if (p.kind !== 'save') return p;
+  const op = p.op;
+  if (op.table === 'food' || op.table === 'note' || op.table === 'entry') return { ...p, op: { ...op, text } };
+  if (op.table === 'supplement') return { ...p, op: { ...op, name: text } };
+  if (op.table === 'todo' || op.table === 'reminder') return { ...p, op: { ...op, title: text } };
+  return p;
+}
+
+/** The big mark in the middle of an empty chat, with its soft halo. */
+function BigMark({ thinking }: { thinking: boolean }) {
+  const { colors, radius } = useTheme();
+  const moving = useMotionEnabled();
+  const k = useSharedValue(1);
+  useEffect(() => {
+    if (!moving) return;
+    k.set(withRepeat(withTiming(1.08, { duration: thinking ? HALO_MS / 2.6 : HALO_MS }), -1, true));
+    return () => cancelAnimation(k);
+  }, [k, moving, thinking]);
+  const halo = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
+  return (
+    <View style={styles.bigMark}>
+      <Animated.View style={[styles.halo, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, halo]} />
+      <AiMark size={92} />
+    </View>
+  );
+}
+
+/** The AI's words: plain text on the page with the ring beside them. Tap 3 times to see how it was answered. */
+function AiWords({ text, debug, children }: { text: string; debug?: string; children?: ReactNode }) {
+  const [dbg, setDbg] = useState(false);
+  const taps = useRef<number[]>([]);
+  const tap = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((x) => now - x < TAPS_MS), now];
+    if (taps.current.length >= 3) { taps.current = []; setDbg((d) => !d); }
+  };
+  return (
+    <View style={styles.aiRow}>
+      <RingMark />
+      <View style={styles.grow}>
+        <Pressable onPress={debug ? tap : undefined} accessible={false}>
+          <KitText>{text}</KitText>
+          {dbg && debug ? <KitText size="caption" tone="text3" style={styles.debug}>{debug}</KitText> : null}
+        </Pressable>
+        {children}
+      </View>
+    </View>
+  );
+}
 
 function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSettings }: Props) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const moving = useMotionEnabled();
@@ -74,12 +141,17 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const [busy, setBusy] = useState(false);
   const [aiOn, setAiOnState] = useState(false);
   const [consent, setConsent] = useState(false);
-  const [offShut, setOffShut] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [page, setPage] = useState<ChatState | null>(null);
+  const [auto, setAuto] = useState<AutoSaved | null>(null);
+  const autoUndoFn = useRef<(() => Promise<void>) | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);
   const itemsRef = useRef<Item[]>([]);
-  const undoMarks = useRef<{ msg: number; card: number }[]>([]);
+  const undoMarks = useRef<CardMark[]>([]);
   const batch = useRef<UndoBatch<string> | null>(null);
+  const pop = useSharedValue(1);
   // Made on first use (in a tap), never during render.
   const getBatch = () => {
     if (batch.current == null) batch.current = new UndoBatch<string>((st) => { if (!st.count) undoMarks.current = []; });
@@ -89,13 +161,21 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
 
   const put = (next: Item[]) => { itemsRef.current = next; setItems(next); };
   const loadState = async () => loadChatState(await getDb(), userId, today, ui.values);
-  const setCards = (marks: { msg: number; card: number }[], status: CardStatus) => {
+  const refresh = async () => { try { setPage(await loadState()); } catch { /* the page still works without it */ } };
+  const setCards = (marks: CardMark[], status: CardStatus) => {
     put(itemsRef.current.map((it) => {
       if (it.role !== 'ai' || !it.msg.proposals) return it;
       const mine = marks.filter((m) => m.msg === it.id);
       if (!mine.length) return it;
       return { ...it, msg: { ...it.msg, proposals: it.msg.proposals.map((p, i) => (mine.some((m) => m.card === i) ? { ...p, status } : p)) } };
     }));
+  };
+  const changeCard = (m: CardMark, f: (p: Proposal) => Proposal) => {
+    put(itemsRef.current.map((it) => (it.role !== 'ai' || it.id !== m.msg || !it.msg.proposals ? it : { ...it, msg: { ...it.msg, proposals: it.msg.proposals.map((p, i) => (i === m.card ? f(p) : p)) } })));
+  };
+  const happy = () => {
+    if (!moving) return;
+    pop.set(withSequence(withTiming(1.22, { duration: POP_MS }), withTiming(1, { duration: POP_MS })));
   };
 
   // Closing the chat ends the undo window, like closing the + sheet.
@@ -104,8 +184,18 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   useEffect(() => {
     let live = true;
     void getDb().then((db) => getAiOn(db, userId)).then((on) => { if (live) setAiOnState(on); }).catch(() => undefined);
+    void loadState().then((st) => { if (live) setPage(st); }).catch(() => undefined);
     return () => { live = false; };
+    // The page's state is read once when the chat opens, then after each change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // The Undo under a water card that saved itself goes after 5 seconds.
+  useEffect(() => {
+    if (!auto) return;
+    const id = setTimeout(() => { autoUndoFn.current = null; setAuto(null); }, Math.max(0, auto.until - clock()));
+    return () => clearTimeout(id);
+  }, [auto]);
 
   const history = (): HistoryItem[] => {
     const T = en();
@@ -114,15 +204,15 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
       : { role: 'model' as const, text: it.msg.text ?? sayText(T, it.msg.say), local: it.msg.local, proposals: it.state ? it.msg.proposals?.map((p) => ({ summary: proposalSummary(T, p, it.state!), status: p.status })) : undefined }));
   };
 
-  const pendingMarks = (): { msg: number; card: number }[] => itemsRef.current.flatMap((it) => (it.role === 'ai' ? (it.msg.proposals ?? []).map((p, i) => ({ p, msg: it.id, card: i })).filter((x) => x.p.status === 'pending').map(({ msg, card }) => ({ msg, card })) : []));
+  const pendingMarks = (): CardMark[] => pendingIn(itemsRef.current);
 
-  const cardAt = (m: { msg: number; card: number }) => {
+  const cardAt = (m: CardMark) => {
     const it = itemsRef.current.find((x) => x.id === m.msg);
     return it?.role === 'ai' ? { card: it.msg.proposals?.[m.card], state: it.state } : undefined;
   };
 
-  const applyMany = async (marks: { msg: number; card: number }[]) => {
-    const done: { msg: number; card: number }[] = [];
+  const applyMany = async (marks: CardMark[]) => {
+    const done: CardMark[] = [];
     let lastWhat = '';
     let lastKind: 'save' | 'change' = 'save';
     for (const m of marks) {
@@ -148,6 +238,8 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     }
     if (!done.length) return;
     haptic.success();
+    happy();
+    void refresh();
     const count = getBatch().count;
     toast({
       message: count > 1 ? t('ai.done.many', { count }) : t(lastKind === 'save' ? 'ai.done.added' : 'ai.done.changed', { what: lastWhat }),
@@ -162,31 +254,60 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     haptic.warn();
     await getBatch().undoAll();
     setCards(marks, 'undone');
+    void refresh();
   };
 
-  // The meal and gap on a meal-linked reminder card can be changed before it is added.
-  const setLink = (m: { msg: number; card: number }, link: MealLink) => {
-    put(itemsRef.current.map((it) => {
-      if (it.role !== 'ai' || it.id !== m.msg || !it.msg.proposals) return it;
-      return { ...it, msg: { ...it.msg, proposals: it.msg.proposals.map((p, i) => (i === m.card && p.kind === 'save' && p.op.table === 'reminder' ? { ...p, op: { ...p.op, link } } : p)) } };
-    }));
+  // Daily Log Next saves a lone water card by itself, with 5 seconds to undo on the card.
+  const autoSave = async (m: CardMark) => {
+    const found = cardAt(m);
+    if (!found?.card || found.card.status !== 'pending') return;
+    try {
+      const r = await applyCard(userId, found.card, loadState, { setUi: ui.setUi });
+      if (!r.ok) return;
+      autoUndoFn.current = r.undo;
+      setCards([m], 'added');
+      setAuto({ mark: m, until: clock() + AUTO_WATER_UNDO_MS });
+      haptic.success();
+      happy();
+      void refresh();
+      toast({ message: t('ai.page.added'), kind: 'success' });
+    } catch {
+      toast({ message: t('ai.failed'), kind: 'warning' });
+    }
   };
-  const skip = (m: { msg: number; card: number }) => { haptic.tap(); setCards([m], 'skipped'); };
+  const autoUndo = async () => {
+    const a = auto;
+    const undo = autoUndoFn.current;
+    if (!a || !undo) return;
+    autoUndoFn.current = null;
+    setAuto(null);
+    haptic.warn();
+    await undo();
+    setCards([a.mark], 'undone');
+    void refresh();
+    toast({ message: t('ai.page.autoUndone') });
+  };
+
+  const skip = (m: CardMark) => { haptic.tap(); setCards([m], 'skipped'); };
+  const skipAll = () => { haptic.tap(); setCards(pendingMarks(), 'skipped'); };
 
   const send = async (text: string) => {
     if (busy) return;
     haptic.tap();
+    setMenu(false);
     const userItem: Item = { id: nextId.current++, role: 'user', text };
     put([...itemsRef.current, userItem]);
     setBusy(true);
     try {
       const state = await loadState();
+      setPage(state);
       const hist = history().slice(0, -1);
       const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0 });
       const aiItem: Item = { id: nextId.current++, role: 'ai', msg: r.msg, state };
       put([...itemsRef.current.map((it) => (it.id === userItem.id ? { ...userItem, local: r.msg.local } : it)), aiItem]);
       haptic.tick();
       if (r.addPending) await applyMany(pendingMarks().filter((m) => m.msg !== aiItem.id));
+      else if (shouldAutoWater(r.msg.proposals, { on: true, busy: false })) setTimeout(() => void autoSave({ msg: aiItem.id, card: 0 }), AUTO_WATER_DELAY_MS);
     } catch {
       put([...itemsRef.current, { id: nextId.current++, role: 'ai', msg: { role: 'ai', say: [{ key: 'ai.errors.other' }], local: true } }]);
       haptic.warn();
@@ -210,119 +331,198 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     await setAiOn(await getDb(), userId, true).catch(() => undefined);
   };
 
+  const clear = () => {
+    haptic.warn();
+    setMenu(false);
+    batch.current?.close();
+    batch.current = null;
+    undoMarks.current = [];
+    autoUndoFn.current = null;
+    setAuto(null);
+    setConsent(false);
+    put([]);
+  };
+
   useEffect(() => {
     const id = setTimeout(() => scroll.current?.scrollToEnd({ animated: moving }), 0);
     return () => clearTimeout(id);
-  }, [items.length, busy, moving]);
+  }, [items.length, busy, moving, consent]);
 
+  const empty = !items.length && !busy;
   const enter = moving ? FadeInDown.duration(motion.slow) : FadeIn.duration(motion.base);
-  const pendingIn = (msgId: number, ps: Proposal[]) => ps.map((p, i) => ({ p, i })).filter((x) => x.p.status === 'pending').map((x) => ({ msg: msgId, card: x.i }));
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const lastAi = [...items].reverse().find((it) => it.role === 'ai');
+  const chips = busy || typing
+    ? []
+    : suggestChips({
+        now: new Date(),
+        lastAiText: lastAi?.role === 'ai' ? lastAi.msg.text ?? sayText(en(), lastAi.msg.say) : undefined,
+        pending: pendingIn(items).map((m) => { const it = items.find((x) => x.id === m.msg); return { change: it?.role === 'ai' && it.msg.proposals?.[m.card]?.kind === 'change' }; }),
+        waterTimes: (page?.logs ?? []).filter((l) => l.table === 'water_logs' && l.day === page?.today).map((l) => { const [h, mi] = l.time.split(':').map(Number); return h * 60 + mi; }),
+        empty,
+      });
 
-  const aiBubble = (it: Extract<Item, { role: 'ai' }>) => {
+  const aiItem = (it: Extract<Item, { role: 'ai' }>) => {
     const m = it.msg;
+    const autoHere = auto && auto.mark.msg === it.id;
+    const waterMl = m.proposals?.[0]?.kind === 'save' && m.proposals[0].op.table === 'water' ? m.proposals[0].op.ml : 0;
     const said = sayText(t, m.say);
-    const ps = m.proposals ?? [];
-    const waiting = pendingIn(it.id, ps);
+    const words = autoHere ? t('ai.page.savedWater', { ml: fmtMl(waterMl) }) : [m.text, said].filter(Boolean).join(' ');
+    const offAsk = !aiOn && (m.say ?? []).some((x) => x.key === 'ai.offHint');
     return (
-      <View style={[styles.bubble, styles.ai, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.lg }]} testID={`chat-ai-${it.id}`}>
-        {m.text ? <KitText>{m.text}</KitText> : null}
-        {said ? <KitText tone={m.text ? 'text2' : 'text'}>{said}</KitText> : null}
-        {ps.map((p, i) => {
-          const d = it.state ? describeProposal(t, p, it.state) : { title: '', lines: [] };
-          const mark = { msg: it.id, card: i };
-          return (
-            <View key={i} testID={`chat-card-${it.id}-${i}`}>
-              <Divider />
-              <View style={styles.card}>
-                <KitText size="subhead" role="bodySemi">{d.title}</KitText>
-                {d.lines.map((l, j) => <KitText key={j} size="caption" tone="text2">{l}</KitText>)}
-                {p.status === 'pending' && p.kind === 'save' && p.op.table === 'reminder' && p.op.link ? (
-                  <MealLinkEdit link={p.op.link} onChange={(link) => setLink(mark, link)} testID={`chat-meal-link-${it.id}-${i}`} />
-                ) : null}
-                {p.status === 'pending' ? (
-                  <View style={styles.row}>
-                    <Button small label={p.kind === 'save' ? t('ai.add') : t('ai.apply')} onPress={() => void applyMany([mark])} testID={`chat-apply-${it.id}-${i}`} />
-                    <Button small variant="ghost" label={t('ai.skip')} onPress={() => skip(mark)} testID={`chat-skip-${it.id}-${i}`} />
-                  </View>
-                ) : (
-                  <KitText size="caption" tone={p.status === 'added' ? 'good' : 'text3'} role="bodySemi">{t(`ai.status.${p.status}`)}</KitText>
-                )}
-              </View>
-            </View>
-          );
-        })}
-        {waiting.length > 1 ? <Button small variant="secondary" label={t('ai.addAll', { count: waiting.length })} onPress={() => void applyMany(waiting)} testID={`chat-add-all-${it.id}`} /> : null}
-        {m.open ? <Button small variant="outline" label={t(m.open === 'water' ? 'ai.openWater' : 'ai.openSettings')} onPress={() => { haptic.tap(); (m.open === 'water' ? onOpenWater : onOpenSettings)(); }} testID="chat-open" /> : null}
+      <View testID={`chat-ai-${it.id}`}>
+        <AiWords text={words} debug={m.debug}>
+          {offAsk && !consent ? <View style={styles.open}><Button small variant="outline" label={t('ai.off.turnOn')} onPress={() => { haptic.tap(); setConsent(true); }} testID="chat-turn-on" /></View> : null}
+          {m.open ? <View style={styles.open}><Button small variant="outline" label={t(m.open === 'water' ? 'ai.openWater' : 'ai.openSettings')} onPress={() => { haptic.tap(); (m.open === 'water' ? onOpenWater : onOpenSettings)(); }} testID="chat-open" /></View> : null}
+        </AiWords>
+        {m.proposals?.length ? (
+          <ChatCards
+            msgId={it.id}
+            proposals={m.proposals}
+            state={it.state}
+            goalMl={it.state?.snapshot.waterGoalMl ?? 2500}
+            auto={auto}
+            onAdd={(marks) => void applyMany(marks)}
+            onSkip={skip}
+            onLink={(mark, link) => changeCard(mark, (p) => (p.kind === 'save' && p.op.table === 'reminder' ? { ...p, op: { ...p.op, link } } : p))}
+            onEdit={(mark, text) => changeCard(mark, (p) => withText(p, text))}
+            onAutoUndo={() => void autoUndo()}
+          />
+        ) : null}
       </View>
     );
   };
 
+  const hk = helloKey(new Date());
+  const name = page?.snapshot.name?.trim();
+
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
-        <KitText size="title" role="display" header style={styles.grow}>{t('ai.title')}</KitText>
-        <IconButton icon={Icons.X} label={t('ai.close')} variant="plain" onPress={onClose} testID="chat-close" />
+        <IconButton icon={Icons.CaretLeft} label={t('ai.page.back')} variant="plain" onPress={onClose} testID="chat-close" />
+        {!empty ? <Animated.View style={popStyle}><AiMark size={32} /></Animated.View> : null}
+        <KitText size="title" role="display" header style={styles.grow}>{t('ai.page.title')}</KitText>
+        <IconButton icon={More} label={t('ai.page.more')} variant="plain" onPress={() => setMenu((x) => !x)} testID="chat-menu" />
       </View>
+      {menu ? (
+        <>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityLabel={t('ai.page.closeMenu')} testID="chat-menu-shade" />
+          <Animated.View entering={moving ? ZoomIn.duration(motion.base) : FadeIn.duration(motion.fast)} style={[styles.menu, { top: insets.top + 56, backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.lg }, theme.shadow(2)]} accessibilityRole="menu" testID="chat-menu-list">
+            <Tappable label={t('ai.page.clear')} onPress={clear} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-clear">
+              <Glyph name="trash" size={size.iconMd} color={colors.text2} />
+              <KitText role="bodySemi">{t('ai.page.clear')}</KitText>
+            </Tappable>
+            <Tappable label={t('ai.page.settings')} onPress={() => { setMenu(false); onOpenSettings(); }} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-ai-settings">
+              <Glyph name="settings" size={size.iconMd} color={colors.text2} />
+              <KitText role="bodySemi">{t('ai.page.settings')}</KitText>
+            </Tappable>
+          </Animated.View>
+        </>
+      ) : null}
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <KitText size="subhead" tone="text2">{t('ai.intro')}</KitText>
-          {!aiOn && !consent && !offShut ? (
-            <Animated.View entering={enter}>
-              <Alert tone="accent" title={t('ai.off.title')} text={t('ai.off.text')} onClose={() => setOffShut(true)} actions={<Button small label={t('ai.off.turnOn')} onPress={() => { haptic.tap(); setConsent(true); }} testID="chat-turn-on" />} testID="chat-off" />
-            </Animated.View>
-          ) : null}
-          {consent ? (
-            <Animated.View entering={enter}>
-              <Alert
-                tone="warn"
-                title={t('ai.consent.title')}
-                text={t('ai.consent.text')}
-                actions={
-                  <View style={styles.row}>
-                    <Button small label={t('ai.consent.agree')} onPress={() => void turnOn()} testID="chat-consent-yes" />
-                    <Button small variant="ghost" label={t('ai.consent.cancel')} onPress={() => { haptic.tap(); setConsent(false); }} testID="chat-consent-no" />
+        {empty && !consent ? (
+          <View style={styles.hello} testID="chat-hello">
+            <Animated.View style={popStyle}><BigMark thinking={busy} /></Animated.View>
+            <KitText size="heading" role="display" align="center" header>{name ? t(`ai.page.hello.${hk}Name`, { name }) : t(`ai.page.hello.${hk}`)}</KitText>
+            <KitText size="subhead" tone="text2" align="center">{t('ai.page.whatHappened')}</KitText>
+            <KitText size="caption" tone="text3" align="center">{t('ai.notMedical')}</KitText>
+          </View>
+        ) : (
+          <ScrollView ref={scroll} style={styles.fill} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" accessibilityLiveRegion="polite">
+            {items.map((it) => (
+              <Animated.View key={it.id} entering={enter}>
+                {it.role === 'user' ? (
+                  <View style={[styles.user, { backgroundColor: colors.accent, borderRadius: radius.lg, borderBottomRightRadius: radius.sm / 2 }]}>
+                    <KitText role="bodySemi" tone="onAccent">{it.text}</KitText>
                   </View>
-                }
-                testID="chat-consent"
-              />
-            </Animated.View>
+                ) : aiItem(it)}
+              </Animated.View>
+            ))}
+            {consent ? (
+              <Animated.View entering={enter}>
+                <Alert
+                  tone="warn"
+                  title={t('ai.consent.title')}
+                  text={t('ai.consent.text')}
+                  actions={
+                    <View style={styles.row}>
+                      <Button small label={t('ai.consent.agree')} onPress={() => void turnOn()} testID="chat-consent-yes" />
+                      <Button small variant="ghost" label={t('ai.consent.cancel')} onPress={() => { haptic.tap(); setConsent(false); }} testID="chat-consent-no" />
+                    </View>
+                  }
+                  testID="chat-consent"
+                />
+              </Animated.View>
+            ) : null}
+            {busy ? (
+              <Animated.View entering={FadeIn.duration(motion.base)} style={styles.aiRow} accessibilityLabel={t('ai.thinking')} testID="chat-thinking">
+                <RingMark thinking />
+                <Dots />
+              </Animated.View>
+            ) : null}
+          </ScrollView>
+        )}
+        <View style={[styles.foot, { paddingBottom: insets.bottom + 8 }]}>
+          {chips.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled" testID="chat-chips">
+              {chips.map((c, i) => (
+                <Chip key={c.key} variant="suggest" label={t(`ai.page.chip.${c.key}`, c.params ?? {})} icon={c.icon ? CHIP_ICON[c.icon] : undefined} onPress={() => (c.skip ? skipAll() : void send(c.text))} testID={`chat-chip-${i}`} />
+              ))}
+            </ScrollView>
           ) : null}
-          {items.map((it) => (
-            <Animated.View key={it.id} entering={enter} style={it.role === 'user' ? styles.right : styles.left}>
-              {it.role === 'user' ? (
-                <View style={[styles.bubble, { backgroundColor: colors.accentSoft, borderRadius: radius.lg }]}>
-                  <KitText>{it.text}</KitText>
-                </View>
-              ) : aiBubble(it)}
-            </Animated.View>
-          ))}
-          {busy ? (
-            <Animated.View entering={FadeIn.duration(motion.base)} style={styles.left}>
-              <View style={[styles.bubble, { backgroundColor: colors.surface2, borderRadius: radius.lg }]} accessibilityLiveRegion="polite" testID="chat-thinking">
-                <KitText tone="text2">{t('ai.thinking')}</KitText>
-              </View>
-            </Animated.View>
-          ) : null}
-        </ScrollView>
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 8, borderTopColor: colors.line, backgroundColor: colors.bg }]}>
-          <AIInputBar onSend={(v) => void send(v)} busy={busy} placeholder={t('ai.placeholder')} testID="chat-input" />
-          <KitText size="caption" tone="text3" align="center">{t('ai.notMedical')}</KitText>
+          <AIInputBar onSend={(v) => void send(v)} onTextChange={(v) => setTyping(!!v.trim())} busy={busy} placeholder={t('ai.page.placeholder')} testID="chat-input" />
         </View>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
+const CHIP_ICON: Record<ChipIcon, Icon> = {
+  drop: (p) => <Glyph name="drop" {...p} />,
+  sun: (p) => <Glyph name="sun" {...p} />,
+  bell: (p) => <Glyph name="bell" {...p} />,
+  check: (p) => <Glyph name="check" {...p} />,
+  list: (p) => <Glyph name="list" {...p} />,
+  chart: (p) => <Glyph name="chart" {...p} />,
+};
+
+/** Three dots that fade in turn while the AI thinks; still with reduced motion. */
+function Dots() {
+  const { colors, radius } = useTheme();
+  const moving = useMotionEnabled();
+  return (
+    <View style={styles.row}>
+      {[0, 1, 2].map((i) => <Dot key={i} i={i} moving={moving} color={colors.text3} r={radius.pill} />)}
+    </View>
+  );
+}
+function Dot({ i, moving, color, r }: { i: number; moving: boolean; color: string; r: number }) {
+  const o = useSharedValue(moving ? 0.25 : 1);
+  useEffect(() => {
+    if (!moving) return;
+    o.set(withDelay(i * 150, withRepeat(withTiming(1, { duration: 500 }), -1, true)));
+    return () => cancelAnimation(o);
+  }, [i, moving, o]);
+  const st = useAnimatedStyle(() => ({ opacity: o.get() }));
+  return <Animated.View style={[styles.dotT, { backgroundColor: color, borderRadius: r }, st]} />;
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  grow: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 12 },
-  left: { alignItems: 'flex-start' },
-  right: { alignItems: 'flex-end' },
-  bubble: { maxWidth: '88%', paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
-  ai: { borderWidth: 1, width: '88%' },
-  card: { gap: 4, paddingTop: 8 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  foot: { paddingHorizontal: 16, paddingTop: 8, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  grow: { flex: 1, minWidth: 0 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
+  hello: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24, paddingBottom: 24 },
+  bigMark: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  halo: { position: 'absolute', top: -16, left: -16, right: -16, bottom: -16, opacity: 0.35 },
+  body: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 12 },
+  user: { alignSelf: 'flex-end', maxWidth: '84%', paddingHorizontal: 16, paddingVertical: 12 },
+  aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingTop: 4 },
+  debug: { marginTop: 8 },
+  open: { marginTop: 12, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  menu: { position: 'absolute', right: 12, zIndex: 30, minWidth: 220, padding: 8, borderWidth: StyleSheet.hairlineWidth },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.tap, paddingHorizontal: 12 },
+  foot: { paddingHorizontal: 16, paddingTop: 8, gap: 8 },
+  chips: { gap: 8, paddingRight: 16 },
+  dotT: { width: 8, height: 8 },
 });

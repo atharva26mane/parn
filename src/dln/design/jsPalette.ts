@@ -222,4 +222,17 @@ export const C = {
   c_3b4636: '#3b4636',
   c_d8d6ca: '#d8d6ca',
   c_e8e6da: '#e8e6da',
+  // Talk to AI: card colours and picture art (Daily Log Next src/features/ai/assets.svg.tsx).
+  c_5bb8ff: '#5bb8ff',
+  c_ffb35c: '#ffb35c',
+  c_9d8cff: '#9d8cff',
+  c_ff8a7a: '#ff8a7a',
+  c_4fd1a5: '#4fd1a5',
+  c_ffd166: '#ffd166',
+  c_c9cbd1: '#c9cbd1',
+  c_9ad6ff: '#9ad6ff',
+  c_2f7fe0: '#2f7fe0',
+  c_a0aab9: '#a0aab9',
+  c_96a0af: '#96a0af',
+  c_e8fff6: '#e8fff6',
 } as const;

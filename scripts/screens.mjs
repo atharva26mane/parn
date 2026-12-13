@@ -41,6 +41,14 @@ const openWaterAt = (testId) => async (page) => {
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
+// Opens Talk to AI from the + sheet, with words to send first (empty opens it with nothing said).
+const askAi = (words) => async (page) => {
+  await openAdd(page);
+  const box = page.getByTestId('add-ask');
+  if (words) await box.fill(words);
+  await box.press('Enter');
+  await page.waitForTimeout(2000);
+};
 // Each shot: a file name, the screen to open, the time of day and what to tap first.
 const SHOTS = [
   { name: '01-sign-in', screen: 'signin' },
@@ -79,6 +87,12 @@ const SHOTS = [
   { name: '28-water-walk', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: openWaterAt('water-walk') },
   { name: '29-water-walk-sheet', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-walk')(page); await page.getByTestId('water-walk').click(); await page.waitForTimeout(800); } },
   { name: '30-water-week', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-shore')(page); await page.mouse.wheel(0, 300); } },
+  // Talk to AI as in Daily Log Next's pictures (390x844): empty page, its menu, a saved water card, a change card and an answer with AI off.
+  { name: '31-ai-empty', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('') },
+  { name: '32-ai-menu', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await askAi('')(page); await page.getByTestId('chat-menu').click(); } },
+  { name: '33-ai-water', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('Drank 500 ml water') },
+  { name: '34-ai-change', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('set wake time to 6:30') },
+  { name: '35-ai-off', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('How is my day going?') },
 ];
 
 const browser = await chromium.launch();

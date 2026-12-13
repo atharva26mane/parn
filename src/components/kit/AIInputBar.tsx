@@ -9,9 +9,10 @@ import { Tappable } from './Tappable';
 /**
  * Daily Log's .ds-ai-bar: a pill with the text box, an optional microphone and a round send button.
  * Type what you did ("2 glasses at lunch") and send. Works without AI too (the rule-based reader).
+ * onTextChange tells the page what is typed (the AI page hides its suggested replies while you type).
  * onEmptySend makes the send button work with nothing typed too (the + sheet opens the chat then, like Daily Log Next).
  */
-export function AIInputBar({ onSend, onEmptySend, onMic, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onEmptySend?: () => void; onMic?: () => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
+export function AIInputBar({ onSend, onEmptySend, onMic, onTextChange, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onEmptySend?: () => void; onMic?: () => void; onTextChange?: (text: string) => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -23,6 +24,7 @@ export function AIInputBar({ onSend, onEmptySend, onMic, listening, busy, placeh
     if (!v) { onEmptySend?.(); return; }
     onSend(v);
     setText('');
+    onTextChange?.('');
   };
   const canSend = (!!text.trim() || !!onEmptySend) && !busy;
   return (
@@ -31,7 +33,7 @@ export function AIInputBar({ onSend, onEmptySend, onMic, listening, busy, placeh
         testID={testID}
         accessibilityLabel={t('kit.askAi')}
         value={text}
-        onChangeText={setText}
+        onChangeText={(v) => { setText(v); onTextChange?.(v); }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={placeholder ?? t('kit.askAiPlaceholder')}

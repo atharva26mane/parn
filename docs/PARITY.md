@@ -281,14 +281,14 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 118 | Send order | different | Add bottle chat, plan and memory steps. |
 | 119 | Proposal cards | different | Add plan and action cards, "Noted:" lines. |
 | 120 | Card labels | same |  |
-| 121 | Tap a card line to edit it | missing | Tap a card line to edit it. |
+| 121 | Tap a card line to edit it | same | Tap the line, fix the words, done. src/ai/ChatCards.tsx. |
 | 122 | Open button labels | different | Parn opens Water and Settings only. Add the other screens. |
-| 123 | Tones | missing | Tones: calm, coach, short. |
-| 124 | Mascot | missing | Mascot with moods. |
-| 125 | Suggestion chips | missing | Suggestion chips in chat. |
-| 126 | Debug line | missing | Debug line (tap a bubble 3 times). |
-| 127 | Send button empty state and bubble pop | different | Match send button state and bubble pop. |
-| 128 | Plan mode button | missing | Plan mode. |
+| 123 | Tones | not needed | Daily Log Next v3 hides the tone row, so there is nothing to show. |
+| 124 | Mascot | same | The AI mark sits in the header and pops when something is saved. |
+| 125 | Suggestion chips | same | Same rules, at most 3, with icons (src/ai/chatPage.ts). |
+| 126 | Debug line | same | Tap an answer 3 times. |
+| 127 | Send button empty state and bubble pop | different | No mic yet, so the send button stays. The mic comes with step 5 (needs a speech add-on). |
+| 128 | Plan mode button | missing | Needs a plans table on the server (DB OK). The Plan chip and Plan mode wait for it. |
 | 129 | Reminders from chat | different | Match reminder-from-chat rules and toasts. |
 
 ### 7. Dates and times from words (NLP)
@@ -617,17 +617,17 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 322 | Starter ideas | missing | Starter ideas. |
+| 322 | Starter ideas | not needed | Daily Log Next v3 hides the starter ideas; the chips do this job. |
 | 323 | Read replies aloud | missing | Read replies aloud (expo-speech). |
-| 324 | AI page look | missing | AI page dark/light look. |
+| 324 | AI page look | same | Full page, AI mark, accent bubbles, ring beside the AI's words. |
 | 325 | AI settings extras | missing | AI settings extras. |
 | 326 | Sparkles when the mascot turns happy | missing | Sparkles. |
-| 327 | AI page header | different | Match header with menu. |
-| 328 | Greeting when empty | different | Match greeting. |
-| 329 | Words fade in | missing | Words fade in. |
-| 330 | Picture cards | missing | Picture cards. |
-| 331 | Save water right away | missing | Save water right away. |
-| 332 | Chip icons | missing | Chip icons. |
+| 327 | AI page header | different | Back, AI mark, title and a menu with Clear chat and AI settings. No Plan chip until Plans exist (row 128). |
+| 328 | Greeting when empty | same | Time of day and your name, then What happened today?. |
+| 329 | Words fade in | different | The whole answer fades in, not word by word. |
+| 330 | Picture cards | same | Water glass and ring, meal bowl, pill, to-do tick, reminder clock. |
+| 331 | Save water right away | same | A lone water card saves after 650 ms, with Undo on the card for 5 s. |
+| 332 | Chip icons | same |  |
 | 333 | Tone forced to calm on load | not needed | Old bug (tone reset), not copied. |
 
 ### 5b. Water: bottle pace (`window.__bottlePace`)
