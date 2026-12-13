@@ -143,7 +143,8 @@
       "food": "{{meal}}: {{text}}",
       "medDose": "{{name}}, {{dose}}",
       "activity": "{{kind}}, {{minutes}} min",
-      "deleted": "Deleted."
+      "deleted": "Deleted.",
+      "urine": "Urine: {{level}}"
     },
     "openWater": "Open water",
     "openBottle": "Bottle"
@@ -698,7 +699,9 @@
     },
     "actions": {
       "done": "Done",
-      "snooze": "Snooze 15 min"
+      "snooze": "Snooze 15 min",
+      "drankIt": "Drank it",
+      "snoozeBottle": "Snooze 10 min"
     },
     "notification": {
       "body": "Time for a sip: {{ml}} ml"
@@ -725,8 +728,8 @@
     "bottle": {
       "title": "Your bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
-      "last": "Last part of your bottle: about {{ml}} ml.",
-      "mark": "Drink to mark {{mark}}: about {{ml}} ml."
+      "last": "Last step: drink to mark {{mark}} ({{ml}} ml)",
+      "mark": "Drink to mark {{mark}} ({{ml}} ml)"
     }
   },
   "checkin": {
@@ -879,7 +882,12 @@
     },
     "title": "Water",
     "amount": "{{total}} ml",
-    "ofGoal": "of {{goal}} ml"
+    "ofGoal": "of {{goal}} ml",
+    "urine": {
+      "hint": "Tap the colour after each visit",
+      "logged": "Logged {{level}} urine at {{time}}",
+      "failed": "Could not log. Open Parn and try again."
+    }
   },
   "kit": {
     "askAi": "Ask AI",
@@ -1192,10 +1200,14 @@
       "startedToast": "Bottle started at {{time}}",
       "sizeSaved": "Bottle size saved: {{ml}} ml",
       "toMark": "Drink to mark {{mark}} by {{time}}",
-      "respread": "You were behind, so the rest is spread out again.",
+      "respread": "You were behind, so the finish moved later. Each step stays small.",
       "closed": "Bottle closed. It was already logged.",
       "previewNone": "All of it is logged already. This just closes the bottle.",
-      "close": "Close bottle"
+      "close": "Close bottle",
+      "newFinish": "New finish {{time}}, {{ml}} ml left",
+      "stopsEarly": "The last step is at {{time}}, 2 hours before bed. It is fine to stop there.",
+      "enoughToday": "That is enough for today",
+      "enoughTodayHelp": "It is close to bedtime, so the rest can wait. Tap Finish to log what you drank."
     },
     "signals": {
       "title": "How you feel",
@@ -1216,7 +1228,22 @@
       }
     },
     "bottleSets": "Your bottle sets the next sip",
-    "bottleSetsHelp": "Follow the steps on your bottle below."
+    "bottleSetsHelp": "Follow the steps on your bottle below.",
+    "bottleSteps": "Bottle steps",
+    "urine": {
+      "title": "Urine colour",
+      "logLevel": "Log urine: {{level}}",
+      "level": {
+        "0": "Very light",
+        "1": "Light",
+        "2": "Dark",
+        "3": "Very dark"
+      },
+      "logged": "Logged {{level}} urine",
+      "removed": "Urine log removed",
+      "whySooner": "Moved sooner: darker urine at {{time}}",
+      "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
+    }
   },
   "ai": {
     "title": "Chat",

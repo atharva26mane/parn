@@ -1,5 +1,5 @@
 // Everything History needs for a range of days, read in one query per table.
-import type { ActivityLog, Db, FoodLog, Note, SupplementLog, Todo, WaterLog } from '../db/types';
+import type { ActivityLog, BodySignal, Db, FoodLog, Note, SupplementLog, Todo, WaterLog } from '../db/types';
 import { dayBoundsUtc, dayKey } from '../lib/day';
 import { listFeelBetween, listSleepBetween, type FeelRow, type SleepRecord } from '../db/wellbeing';
 import { shiftKey } from '../logic/dates';
@@ -16,10 +16,12 @@ export type DayBundle = {
   notes: Note[];
   sleep: SleepRecord | null;
   feel: FeelRow[];
+  /** Urine visits (the quick colour log and the widget). */
+  urine: BodySignal[];
   todosDone: Todo[];
 };
 
-export const emptyBundle = (): DayBundle => ({ water: [], food: [], meds: [], activity: [], notes: [], sleep: null, feel: [], todosDone: [] });
+export const emptyBundle = (): DayBundle => ({ water: [], food: [], meds: [], activity: [], notes: [], sleep: null, feel: [], urine: [], todosDone: [] });
 
 export type HistoryRange = { from: string; to: string; days: Record<string, DayBundle> };
 
@@ -34,7 +36,7 @@ export async function loadHistory(db: Db, userId: string, from: string, to: stri
   const { start } = dayBoundsUtc(from);
   const { end } = dayBoundsUtc(to);
   const byDay = 'user_id = ? AND day_key >= ? AND day_key <= ? AND deleted_at IS NULL ORDER BY logged_at';
-  const [water, food, meds, activity, notes, todos, sleep, feel] = await Promise.all([
+  const [water, food, meds, activity, notes, todos, sleep, feel, urine] = await Promise.all([
     db.all<WaterLog>('SELECT * FROM water_logs WHERE user_id = ? AND deleted_at IS NULL AND logged_at >= ? AND logged_at < ? ORDER BY logged_at', [userId, start, end]),
     db.all<FoodLog>(`SELECT * FROM food_logs WHERE ${byDay}`, [userId, from, to]),
     db.all<SupplementLog>(`SELECT * FROM supplement_logs WHERE ${byDay}`, [userId, from, to]),
@@ -43,6 +45,7 @@ export async function loadHistory(db: Db, userId: string, from: string, to: stri
     db.all<Todo>('SELECT * FROM todos WHERE user_id = ? AND done = 1 AND done_at IS NOT NULL AND done_at >= ? AND done_at < ? AND deleted_at IS NULL ORDER BY done_at', [userId, start, end]),
     listSleepBetween(db, userId, from, to),
     listFeelBetween(db, userId, from, to),
+    db.all<BodySignal>(`SELECT * FROM body_signals WHERE signal = 'urine' AND ${byDay}`, [userId, from, to]),
   ]);
   const days: Record<string, DayBundle> = {};
   const day = (k: string) => (days[k] ??= emptyBundle());
@@ -54,13 +57,14 @@ export async function loadHistory(db: Db, userId: string, from: string, to: stri
   for (const x of todos) if (x.done_at) day(dayKey(x.done_at)).todosDone.push(x);
   for (const s of sleep) day(s.dayKey).sleep = s;
   for (const f of feel) day(f.day_key).feel.push(f);
+  for (const u of urine) day(u.day_key).urine.push(u);
   return { from, to, days };
 }
 
 /** Logs on a day. Done to-dos count apart, and a skipped sleep is not a log. */
 export function entryCount(b: DayBundle | undefined): number {
   if (!b) return 0;
-  return b.water.length + b.food.length + b.meds.length + b.activity.length + b.notes.length + b.feel.length + (b.sleep && !b.sleep.skipped ? 1 : 0);
+  return b.water.length + b.food.length + b.meds.length + b.activity.length + b.notes.length + b.feel.length + b.urine.length + (b.sleep && !b.sleep.skipped ? 1 : 0);
 }
 
 export function waterMl(b: DayBundle | undefined): number {

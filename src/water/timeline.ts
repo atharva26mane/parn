@@ -2,6 +2,7 @@
 // a dot for every drink so far, a dot for every planned sip, the next sip marked, and a "now" line.
 // Positions are 0 to 1 along the line. Returns codes and numbers only; words come from i18n.
 import { SIGNAL_ML, type BodySignal, type Plan, type Sip } from '../plan';
+import { STEP_MAX_ML, type BottleState } from '../logic/bottle';
 
 export type StripPoint = { pos: number; ml: number; at: Date };
 export type PaceStatus = 'before' | 'ahead' | 'onTrack' | 'behind' | 'done' | 'over';
@@ -34,7 +35,11 @@ export function paceStatus(plan: Pick<Plan, 'state' | 'consumedMl' | 'goalMl'>, 
   return 'onTrack';
 }
 
-export function waterTimeline(plan: Plan, logs: { at: Date; ml: number }[], now: Date): WaterTimeline | null {
+/**
+ * The timeline for the day. While a bottle is open, its steps take the place of the regular plan: the strip, the
+ * next dot and the list show the bottle's steps only, so every screen points at the same next step.
+ */
+export function waterTimeline(plan: Plan, logs: { at: Date; ml: number }[], now: Date, bottle?: BottleState | null): WaterTimeline | null {
   if (!plan.wakeAt || !plan.cutoffAt || plan.state === 'invalid') return null;
   const start = plan.wakeAt;
   const lastSip = plan.slots.length ? plan.slots[plan.slots.length - 1].at : plan.cutoffAt;
@@ -43,6 +48,24 @@ export function waterTimeline(plan: Plan, logs: { at: Date; ml: number }[], now:
   const pos = (d: Date) => Math.min(1, Math.max(0, (d.getTime() - start.getTime()) / span));
   const t = now.getTime();
   const drunk = logs.filter((l) => l.at.getTime() >= start.getTime() && l.at.getTime() <= end.getTime()).map((l) => ({ pos: pos(l.at), ml: l.ml, at: l.at }));
+  if (bottle && bottle.target) {
+    const ahead = bottle.steps.filter((x) => !x.done);
+    const sips: Sip[] = ahead.map((x) => ({ at: new Date(x.at), ml: x.i === bottle.target?.i ? bottle.targetMl : Math.min(x.ml, STEP_MAX_ML) }));
+    // The step to drink now leads; the steps it covers drop off the list.
+    const fromTarget = sips.slice(ahead.findIndex((x) => x.i === bottle.target?.i));
+    const pts = fromTarget.map((x) => ({ pos: pos(x.at), ml: x.ml, at: x.at }));
+    return {
+      start,
+      end,
+      nowPos: t >= start.getTime() && t <= end.getTime() ? pos(now) : null,
+      drunk,
+      planned: pts,
+      next: pts[0] ?? null,
+      due: bottle.target.at <= t + MIN,
+      comingUp: fromTarget.slice(0, 3),
+      status: paceStatus(plan, start, plan.cutoffAt, now),
+    };
+  }
   const planned = plan.slots.map((s) => ({ pos: pos(s.at), ml: s.ml, at: s.at }));
   return {
     start,

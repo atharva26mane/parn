@@ -7,7 +7,7 @@ import { Alert, Button, Card, Divider, Icons, KitText, Tappable } from '../compo
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
 import { nowDayMinutes } from '../logic/checkinSlots';
-import { sipsText } from '../water/words';
+import { sipsText, urineWhy } from '../water/words';
 import { minutesToDate, untilParts, type HomeItem, type HomeModel } from './model';
 
 type Props = {
@@ -66,6 +66,7 @@ export function NextUpCard({ model, now, onLog, onDone, onOpenWater }: Omit<Prop
       </View>
       <KitText size="title" role="display" header>{what(t, x, now)}</KitText>
       <KitText tone="text2">{x.kind === 'bottle' ? `${t('home.kind.bottle')}, ${sipsText(t, x.ml)}` : t(`home.kind.${x.kind}`)}</KitText>
+      {x.kind === 'water' && x.why ? <KitText size="caption" tone="text3">{urineWhy(t, x.why)}</KitText> : null}
       <View style={styles.acts}>
         {x.kind === 'water' || x.kind === 'bottle' ? (
           <>

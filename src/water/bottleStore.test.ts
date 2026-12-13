@@ -2,7 +2,8 @@ import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { addLog, listLogsForDay } from '../db/logs';
 import { setSetting } from '../db/profile';
-import { bottleSteps } from '../logic/bottle';
+import { bottleState, bottleSteps } from '../logic/bottle';
+import { addBodySignals } from '../db/dailyLogs';
 import { bedAfter, canUndoBottle, finishBottle, loadBottle, planRate, saveBottleSize, startBottleNow, tickOpen, undoBottle } from './bottleStore';
 
 jest.mock('../lib/id', () => {
@@ -68,18 +69,30 @@ describe('bottle store', () => {
     expect((await loadBottle(db, U, t(9, 26))).open).toBeNull();
   });
 
-  it('spreads the rest again when behind, and keeps it', async () => {
+  it('plans the rest again when behind, 20 minutes apart with no urine today, and keeps it', async () => {
     const open = await startBottleNow(db, U, 1000, t(9), 0);
+    expect(open.gap).toBe(20);
+    // Default bedtime 23:00: no steps after 21:00.
+    expect(open.stop).toBe(t(21));
     const late = await loadBottle(db, U, t(10, 30));
-    expect(late.open?.re).toEqual({ at: t(10, 30), to: open.by, base: 0, kept: 0 });
+    expect(late.open?.re).toEqual({ at: t(10, 30), to: open.by, base: 0, kept: 0, gap: 20 });
     expect((await loadBottle(db, U, t(10, 31))).open?.re?.at).toBe(t(10, 30));
   });
 
-  it('ends a catch-up at bedtime from the profile when that is sooner', async () => {
-    const open = await startBottleNow(db, U, 1000, t(21, 30), 0);
-    expect(open.by).toBe(t(23, 30));
-    const late = await loadBottle(db, U, t(22, 30));
-    expect(late.open?.re?.to).toBe(t(23));
+  it('uses 15 minutes between catch-up steps after a dark urine colour', async () => {
+    await startBottleNow(db, U, 1000, t(9), 0);
+    await addBodySignals(db, U, { urine: 3 }, new Date(t(10, 10)));
+    const late = await loadBottle(db, U, t(10, 30));
+    expect(late.open?.re?.gap).toBe(15);
+  });
+
+  it('stops the steps 2 hours before bedtime from the profile', async () => {
+    const open = await startBottleNow(db, U, 1000, t(19, 30), 0);
+    const late = await loadBottle(db, U, t(20, 30));
+    const s = bottleState(late.open!, t(20, 30), 0);
+    expect(open.stop).toBe(t(21));
+    expect(s.steps.every((x) => x.at <= t(21))).toBe(true);
+    expect(s.stopsEarly).toBe(true);
   });
 
   it('keeps an old saved bottle that was ticked before logging counted', async () => {

@@ -18,6 +18,12 @@ describe('Logged today', () => {
     ]);
   });
 
+  it('lists a urine visit by its colour, and swiping it deletes from body signals', () => {
+    const urine = { id: 'u1', user_id: 'u', day_key: '2026-12-12', signal: 'urine' as const, level: 2, logged_at: '2026-12-12T08:40:00.000Z', created_at: '', updated_at: '', deleted_at: null };
+    const rows = loggedRows(t, { ...empty, urine: [urine] });
+    expect(rows.map((r) => [r.table, r.title, r.cat])).toEqual([['body_signals', 'Urine: Dark', 'feel']]);
+  });
+
   it('shows a skipped morning', () => {
     const sleep: SleepRecord = { id: 's1', dayKey: '2026-12-12', bed: null, wake: null, hours: null, quality: null, skipped: true, src: 'welcome', savedAt: '2026-12-12T02:00:00.000Z' };
     expect(loggedRows(t, { ...empty, sleep })[0].title).toBe('Sleep skipped');

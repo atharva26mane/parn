@@ -6,7 +6,9 @@ import { addLog, deleteLog, logsBetween } from '../db/logs';
 import { getProfile, getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
 import { dayBoundsUtc } from '../lib/day';
-import { PLAN_DEFAULT_SLEEP } from '../lib/planDefaults';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planDefaults';
+import { listUrineSince } from '../db/wellbeing';
+import { urineGap } from '../logic/urine';
 import { bottleState, catchUp, isOpen, splitDrink, startBottle, tickBottle, setFinishBy, validSize, type FinishChoice, type OpenBottle } from '../logic/bottle';
 
 export const BOTTLE_SIZES = [330, 500, 650, 750, 1000, 1500] as const;
@@ -61,11 +63,31 @@ export async function loadBottle(db: Db, userId: string, now: number): Promise<B
     return { size, open: null, last, loggedMl: 0 };
   }
   if (bottleState(open, now, loggedMl).behind) {
-    const profile = await getProfile(db, userId);
-    open = catchUp(open, now, loggedMl, bedAfter(profile?.sleep_time ?? PLAN_DEFAULT_SLEEP, open.start));
+    const { bed, gap } = await bottlePace(db, userId, open.start, now);
+    open = catchUp(open, now, loggedMl, bed, gap);
     await saveOpen(db, userId, open);
   }
   return { size, open, last, loggedMl };
+}
+
+/**
+ * Bedtime after the bottle's start, and the minutes between catch-up steps from today's urine: 15 after a dark colour
+ * or few visits, 20 otherwise.
+ */
+export async function bottlePace(db: Db, userId: string, startMs: number, now: number): Promise<{ bed: number; gap: 15 | 20 }> {
+  const profile = await getProfile(db, userId);
+  const wake = wakeToday(profile?.wake_time ?? PLAN_DEFAULT_WAKE, now);
+  const visits = await listUrineSince(db, userId, wake);
+  return { bed: bedAfter(profile?.sleep_time ?? PLAN_DEFAULT_SLEEP, startMs), gap: urineGap(visits, new Date(now), wake).gap };
+}
+
+/** Today's wake time ('HH:MM') as a date: the latest one at or before now. */
+export function wakeToday(hhmm: string, now: number): Date {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(now);
+  d.setHours(h || 0, m || 0, 0, 0);
+  if (d.getTime() > now) d.setDate(d.getDate() - 1);
+  return d;
 }
 
 /** Saves the size; an open bottle takes the new size too. Returns the saved size, or 0 if it was not 100 to 5000 ml. */
@@ -82,7 +104,8 @@ export async function saveOpen(db: Db, userId: string, open: OpenBottle | null):
 }
 
 export async function startBottleNow(db: Db, userId: string, size: number, now: number, ratePerMin: number): Promise<OpenBottle> {
-  const open = startBottle(size, now, ratePerMin);
+  const { bed, gap } = await bottlePace(db, userId, now, now);
+  const open = startBottle(size, now, ratePerMin, { gap, bedMs: bed });
   await saveOpen(db, userId, open);
   await setSetting(db, lastKey(userId), '');
   return open;

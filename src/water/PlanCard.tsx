@@ -7,7 +7,7 @@ import type { ReasonCode } from '../plan/reason';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import type { PaceStatus, WaterTimeline } from './timeline';
-import { inText, sipsText } from './words';
+import { inText, sipsText, urineWhy } from './words';
 
 /** `bottleOpen`: the bottle sets the next sip, so this card shows no next sip of its own. */
 type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; bottleOpen?: boolean; onLog: (ml: number) => void };
@@ -42,15 +42,16 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, onLog }: Pro
         <KitText size="title" role="display">{title}</KitText>
         {sub ? <KitText tone="text2">{sub}</KitText> : null}
         {canLog && reason !== 'onSchedule' ? <KitText size="caption" tone="text3">{t(`plan.reason.${reason}`)}</KitText> : null}
+        {canLog && !bottleOpen && plan.urine ? <KitText size="caption" tone="text3">{urineWhy(t, plan.urine)}</KitText> : null}
       </View>
       {canLog && sip ? <Button full variant={due ? 'primary' : 'secondary'} icon={Icons.Drop} label={t('waterScreen.drankIt')} hint={t('waterScreen.drankItHint', { ml: sip.ml })} onPress={() => onLog(sip.ml)} testID="water-drank" /> : null}
       {timeline ? (
         <>
           <Divider />
           <Strip timeline={timeline} />
-          {timeline.comingUp.length && !bottleOpen ? (
-            <View style={styles.list} accessibilityLabel={t('waterScreen.comingUp')}>
-              <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{t('waterScreen.comingUp')}</KitText>
+          {timeline.comingUp.length ? (
+            <View style={styles.list} accessibilityLabel={t(bottleOpen ? 'waterScreen.bottleSteps' : 'waterScreen.comingUp')} testID={bottleOpen ? 'water-bottle-steps' : 'water-coming-up'}>
+              <KitText size="caption" role="bodyBold" tone="text2">{t(bottleOpen ? 'waterScreen.bottleSteps' : 'waterScreen.comingUp')}</KitText>
               {timeline.comingUp.map((s, i) => (
                 <Row key={s.at.getTime()} time={formatTime(s.at)} ml={`${fmt(s.ml)} ${t('home.ml')}`} sub={sipsText(t, s.ml)} when={i === 0 ? (due ? t('waterScreen.now') : inText(t, s.at.getTime() - now.getTime())) : ''} first={i === 0} />
               ))}
@@ -127,7 +128,6 @@ function Row({ time, ml, sub, when, first }: { time: string; ml: string; sub: st
 
 const styles = StyleSheet.create({
   next: { gap: 4 },
-  upper: { textTransform: 'uppercase' },
   list: { gap: 8 },
   pace: { paddingHorizontal: 12, paddingVertical: 4 },
   strip: { gap: 8 },

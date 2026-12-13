@@ -47,6 +47,11 @@ const SHOTS = [
   { name: '11-home-bottle', screen: 'app', query: '&bottle=1', viewport: PHONE },
   { name: '12-water-bottle-plan', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-plan') },
   { name: '13-water-bottle-steps', screen: 'app', query: '&bottle=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
+  // A bottle that fell behind: small steps from now, a later finish. Then a dark urine log moving the next sip sooner.
+  { name: '17-water-bottle-catchup', screen: 'app', query: '&catchup=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
+  { name: '18-water-urine-why', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-plan') },
+  { name: '19-water-urine-log', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-signals') },
+  { name: '20-home-urine', screen: 'app', query: '&urine=1', viewport: PHONE },
 ];
 
 const browser = await chromium.launch();

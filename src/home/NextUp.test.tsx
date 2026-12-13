@@ -25,3 +25,29 @@ describe('Next up with a bottle open', () => {
     expect(onLog).toHaveBeenCalledWith(150);
   });
 });
+
+describe('Next up after a urine log', () => {
+  const show = (model: ReturnType<typeof homeModel>) =>
+    render(
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+          <NextUpCard model={model} now={now} onLog={jest.fn()} onDone={jest.fn()} onOpenWater={jest.fn()} />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+  const sip = { at: new Date(2026, 11, 12, 11, 15), ml: 200 };
+  const base = { state: 'active' as const, dayKey: day, consumedMl: 0, goalMl: 2500, wakeAt: null, cutoffAt: null, slots: [sip], nextSip: sip, baseGoalMl: 2500, goalPct: 0, signalMl: 0, signalKinds: [], signalLimited: false, slowUntil: null };
+
+  it('says the sip moved sooner and why', async () => {
+    await show(homeModel({ now, today: day, plan: { ...base, urine: { dir: 'sooner', at: new Date(2026, 11, 12, 10, 50) } }, todos: [], reminders: [] }));
+    expect(screen.getByText(/^Moved sooner: darker urine at 10:50/)).toBeTruthy();
+  });
+  it('says the sips were spaced out and why', async () => {
+    await show(homeModel({ now, today: day, plan: { ...base, urine: { dir: 'later', at: new Date(2026, 11, 12, 10, 50), count: 3 } }, todos: [], reminders: [] }));
+    expect(screen.getByText('Spaced out: very light urine, 3 visits in 2 hours')).toBeTruthy();
+  });
+  it('says nothing more when urine did not move the plan', async () => {
+    await show(homeModel({ now, today: day, plan: base, todos: [], reminders: [] }));
+    expect(screen.queryByText(/darker urine|Spaced out/)).toBeNull();
+  });
+});

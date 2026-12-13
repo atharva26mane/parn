@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import type { TFunction } from 'i18next';
 import { ACTION_DONE, ACTION_SNOOZE } from './actions';
+import { ACTION_BOTTLE_DONE, ACTION_BOTTLE_SNOOZE, BOTTLE_CATEGORY } from './bottleActions';
 import { CATEGORY_ID, CHANNEL_ID } from './expoApi';
 
 /**
@@ -28,5 +29,9 @@ export async function setupChannelAndActions(t: TFunction): Promise<void> {
   await Notifications.setNotificationCategoryAsync(CATEGORY_ID, [
     { identifier: ACTION_DONE, buttonTitle: t('reminders.actions.done'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
     { identifier: ACTION_SNOOZE, buttonTitle: t('reminders.actions.snooze'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
+  ]);
+  await Notifications.setNotificationCategoryAsync(BOTTLE_CATEGORY, [
+    { identifier: ACTION_BOTTLE_DONE, buttonTitle: t('reminders.actions.drankIt'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
+    { identifier: ACTION_BOTTLE_SNOOZE, buttonTitle: t('reminders.actions.snoozeBottle'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
   ]);
 }
