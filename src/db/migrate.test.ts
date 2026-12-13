@@ -87,3 +87,23 @@ describe('migrate from schema version 2', () => {
     }
   });
 });
+
+describe('migrate from schema version 10', () => {
+  it("adds each reminder's alert style, keeps every reminder as it was, and leaves the style empty so it follows Settings", async () => {
+    const db = await createTestDb();
+    await db.exec('DROP TABLE reminders');
+    await db.exec('CREATE TABLE reminders (id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, title TEXT NOT NULL, time TEXT NOT NULL, repeat TEXT NOT NULL, once_day_key TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT)');
+    await db.run("INSERT INTO reminders (id, user_id, title, time, repeat, once_day_key, created_at, updated_at) VALUES ('r1', 'u', 'Vitamins', '09:00', 'daily', NULL, 't', 't'), ('r2', 'u', 'Call', '16:30', 'once', '2026-12-14', 't', 't')");
+    await db.exec('PRAGMA user_version = 10');
+
+    await migrate(db);
+    await migrate(db);
+
+    expect(await db.first<{ user_version: number }>('PRAGMA user_version')).toEqual({ user_version: SCHEMA_VERSION });
+    expect(SCHEMA_VERSION).toBe(12);
+    expect(await db.all('SELECT id, title, time, repeat, once_day_key, alert_style FROM reminders ORDER BY id')).toEqual([
+      { id: 'r1', title: 'Vitamins', time: '09:00', repeat: 'daily', once_day_key: null, alert_style: null },
+      { id: 'r2', title: 'Call', time: '16:30', repeat: 'once', once_day_key: '2026-12-14', alert_style: null },
+    ]);
+  });
+});

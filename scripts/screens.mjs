@@ -52,6 +52,8 @@ const SHOTS = [
   { name: '18-water-urine-why', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-plan') },
   { name: '19-water-urine-log', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-signals') },
   { name: '20-home-urine', screen: 'app', query: '&urine=1', viewport: PHONE },
+  // Settings → Alerts: call-like or normal for each kind, the stop time and each reminder's own choice.
+  { name: '22-settings-alerts', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-alerts').click(); } },
 ];
 
 const browser = await chromium.launch();
