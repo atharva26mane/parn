@@ -20,9 +20,10 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `ck`: the check-in cards' pictures. `wake`: the morning check-in is open and the welcome was skipped, so its sleep card
  *   shows; `lunch`: the morning one is done and breakfast is not logged, so the lunch check-in asks about it. Without
  *   `ck` every check-in of today is done, so the cards do not pop up over the other pictures.
+ * `rem`: reminders for the Reminders sheet pictures: picked week days, one switched off, one call-like and one normal.
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; ck?: string }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; rem?: boolean; ck?: string }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -77,7 +78,12 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   }
   // A reminder with its own alert choice, so Settings → Alerts shows both kinds.
   const vit = await addReminder(db, u, { title: 'Vitamins', time: '09:00', repeat: 'daily' }, now);
-  await editReminder(db, u, vit.id, { alertStyle: 'normal' }, now);
+  await editReminder(db, u, vit.id, { alertStyle: 'normal', ...(opts.rem ? { days: [1, 2, 3, 4, 5] } : {}) }, now);
+  if (opts.rem) {
+    await addReminder(db, u, { title: 'Read 20 pages', time: '21:30', repeat: 'daily', days: [1, 3, 5] }, now);
+    const walk = await addReminder(db, u, { title: 'Morning walk', time: '06:30', repeat: 'daily', days: [0, 6] }, now);
+    await editReminder(db, u, walk.id, { on: false }, now);
+  }
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
   if (now.getHours() >= 10 && !opts.nosleep) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);

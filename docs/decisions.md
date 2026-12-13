@@ -210,3 +210,19 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Settings has a switch for the morning, the meal and the evening check-ins. Settings' "open the check-in" row still opens the welcome until the Settings step.
 - The screenshots mark today's check-ins done unless a picture is about them, so the cards do not pop up over other pictures.
 - The urine colour row keeps Daily Log Next's 8 drops in one line. Each drop's tap area runs the card's full width split in 8 (about 46 px on a 390 px screen, 42 px on a 360 px Galaxy S23), with no gaps between them. Two rows would break the colour scale from clear to dark, so this is the one place a tap area can be a little under 44 px wide; it is still 44 px tall or more.
+
+## Reminders sheet matched to Daily Log Next (13 Dec 2026, parity step 4 Reminders)
+
+- Reminders now live in one sheet, as in Daily Log Next: This phone (alerts switch, test alert, Alerts), Water (Water plan, Water reminders switch) and Your own reminders, with Add a reminder at the end. Home's reminder links, the + sheet's Reminder tile and Settings' new Reminders row all open it.
+- Settings keeps the Alerts row, vibrate on silent, the usual meal times and the list of scheduled alerts. The water reminders switch and the test alert moved into the sheet, so Settings no longer shows them twice.
+- "Alerts on this phone" follows Android's own permission. Turning it on asks Android once; if Android still says no, or when turning it off, it opens Parn's notification settings in Android. Parn cannot switch Android's permission itself.
+- A reminder can be set for picked week days. Leaving every day off means every day, as in Daily Log Next. Days only apply to daily reminders.
+- Android has no "these week days" repeat that works with Parn's alerts, so a reminder on picked days is set as single alerts for the next 14 days. They are set again each time the app opens or a reminder changes.
+- A reminder can be switched off without deleting it. An off reminder sends no alerts and does not show on Home. Save in its edit row turns it back on, as in Daily Log Next.
+- A reminder with no on/off value (made before this change, or on another phone) counts as on.
+- Adding a reminder sends the new days and alert columns to the server only when they are set, so a plain reminder still syncs before server change 0015 is run. Turning a reminder off or changing its days needs 0015.
+- "How often" (Smart, 1h, 2h, 3h) for water reminders is not built. Parn's water reminders come at the water plan's sips.
+- Daily Log Next shows an AI tag on reminders the AI made. Parn does not record where a reminder came from, so there is no tag.
+- The meal pick in the sheet uses chips (meal, before or after, gap) like Daily Log Next's sheet. Talk to AI's confirm card keeps its own meal pick.
+- The sheet shows its toasts inside itself (Reminder added, saved, deleted), since a toast from the page below would be hidden behind it.
+- One water screen test now fixes the clock at midday. It failed when run in the last 2 hours before bed, when no bottle steps are planned.
