@@ -93,17 +93,28 @@ export function BottleCard({ bottle, day, now, onSetup, onStart, onDone, onFinis
         <BottleArt left={s.leftMl / (open.size || 1)} />
         <View style={styles.grow} accessibilityLiveRegion="polite">
           {s.finished || !target ? (
-            <>
-              <KitText role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
-              <KitText size="label" tone="text2">{t('waterScreen.bottle.allDoneHelp', { ml: fmt(open.size) })}</KitText>
-            </>
+            s.stopsEarly && !s.finished ? (
+              <>
+                <KitText role="bodyBold">{t('waterScreen.bottle.enoughToday')}</KitText>
+                <KitText size="label" tone="text2">{t('waterScreen.bottle.enoughTodayHelp')}</KitText>
+              </>
+            ) : (
+              <>
+                <KitText role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
+                <KitText size="label" tone="text2">{t('waterScreen.bottle.allDoneHelp', { ml: fmt(open.size) })}</KitText>
+              </>
+            )
           ) : (
             <>
-              <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{due ? t('waterScreen.now') : t('waterScreen.bottle.nextAt', { time: formatTime(new Date(target.at)) })}</KitText>
+              <KitText size="caption" role="bodyBold" tone="text2">{due ? t('waterScreen.now') : t('waterScreen.bottle.nextAt', { time: formatTime(new Date(target.at)) })}</KitText>
               <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.toMark', { mark: target.i + 1, time: formatTime(new Date(target.at)) })}</KitText>
               <KitText size="label" tone="text2">{`${fmt(s.targetMl)} ${t('home.ml')}, ${sipsText(t, s.targetMl)}`}</KitText>
-              <KitText size="label" tone="text2">{t('waterScreen.bottle.finishBy', { time: formatTime(new Date(open.re ? open.re.to : open.by)), ml: fmt(s.leftMl) })}</KitText>
-              {open.re ? <KitText size="caption" tone="text3">{t('waterScreen.bottle.respread')}</KitText> : null}
+              <KitText size="label" tone="text2">{t(s.finishMoved ? 'waterScreen.bottle.newFinish' : 'waterScreen.bottle.finishBy', { time: formatTime(new Date(s.finishAt ?? open.by)), ml: fmt(s.leftMl) })}</KitText>
+              {s.stopsEarly ? (
+                <KitText size="caption" tone="text3">{t('waterScreen.bottle.stopsEarly', { time: formatTime(new Date(s.finishAt ?? open.by)) })}</KitText>
+              ) : open.re ? (
+                <KitText size="caption" tone="text3">{t('waterScreen.bottle.respread')}</KitText>
+              ) : null}
             </>
           )}
           <KitText size="caption" tone="text3">{t('waterScreen.bottle.since', { time: formatTime(new Date(open.start)), span: spanText(t, t0 - open.start) })}</KitText>
@@ -139,7 +150,6 @@ export function BottleCard({ bottle, day, now, onSetup, onStart, onDone, onFinis
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   grow: { flex: 1, gap: 4 },
-  upper: { textTransform: 'uppercase' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   undo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   finishIn: { gap: 8 },

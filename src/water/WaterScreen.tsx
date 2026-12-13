@@ -12,7 +12,7 @@ import { emitRemindersChanged } from '../reminders/events';
 import { logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
-import type { FinishChoice, OpenBottle } from '../logic/bottle';
+import { bottleState, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { BottleCard } from './BottleCard';
@@ -55,7 +55,8 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   const plan = data.plan;
   const total = plan?.consumedMl ?? data.logs.reduce((s, l) => s + l.amount_ml, 0);
   const goal = plan?.goalMl ?? 0;
-  const timeline = plan ? waterTimeline(plan, data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), now) : null;
+  const bottleNow = data.bottle.open ? bottleState(data.bottle.open, now.getTime(), data.bottle.loggedMl) : null;
+  const timeline = plan ? waterTimeline(plan, data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), now, bottleNow) : null;
   const rate = () => (plan ? planRate(plan.goalMl, plan.consumedMl, plan.cutoffAt, Date.now()) : 0);
   const fmt = (n: number) => n.toLocaleString(i18n.language);
 

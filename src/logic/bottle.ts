@@ -8,19 +8,30 @@ export const FINISH_CHOICES = ['plan', 60, 90, 120, 180] as const;
 export type FinishChoice = (typeof FINISH_CHOICES)[number];
 
 /**
- * A catch-up plan made when the drinking fell behind: what was left at `at` is spread evenly until `to`.
+ * A catch-up plan made when the drinking fell behind: what was left at `at` is drunk in steps of at most 250 ml,
+ * `gap` minutes apart, from `at` on. `to` is the finish time it aims for; the steps run later when they need to.
  * `base` is the ml drunk from the bottle at that moment and `kept` how many steps were done.
  */
-export type BottleReplan = { at: number; to: number; base: number; kept: number };
-export type OpenBottle = { start: number; size: number; by: number; byAuto: boolean; done: number; re?: BottleReplan };
+export type BottleReplan = { at: number; to: number; base: number; kept: number; gap?: number };
+/**
+ * `gap`: minutes between catch-up steps (15 or 20, from today's urine). `stop`: no step is planned after this time
+ * (2 hours before bedtime).
+ */
+export type OpenBottle = { start: number; size: number; by: number; byAuto: boolean; done: number; re?: BottleReplan; gap?: number; stop?: number };
 /** `mark` is how much of the bottle should be gone once this step is drunk. */
 export type BottleStep = { i: number; at: number; ml: number; mark: number; done: boolean };
 export type BottlePart = { ml: number; at: number };
 
 const MIN = 60000;
 /** No single step asks for more than this. */
-export const STEP_MAX_ML = 500;
-/** A step counts as late, and the rest is spread again, once it is this far behind. */
+export const STEP_MAX_ML = 250;
+/** Steps are never closer than this. */
+export const MIN_GAP_MIN = 15;
+/** Catch-up steps are this far apart when there is no urine data today. */
+export const DEFAULT_GAP_MIN = 20;
+/** No bottle steps in the last 2 hours before bedtime. */
+export const BED_QUIET_MS = 2 * 60 * MIN;
+/** A step counts as late, and the rest is planned again, once it is this far behind. */
 export const BEHIND_MS = 15 * MIN;
 /** Water logged within this much of a mark counts as reaching it. */
 const MARK_SLACK_ML = 10;
@@ -41,11 +52,18 @@ export function autoMinutes(size: number, ratePerMin: number): number {
   return Math.min(240, Math.max(45, Math.round(m / 15) * 15));
 }
 
-export function startBottle(size: number, start: number, ratePerMin: number): OpenBottle {
-  return { start, size, by: start + autoMinutes(size, ratePerMin) * MIN, byAuto: true, done: 0 };
+/** Bedtime as the time after which no step is planned. */
+export const stopBefore = (bedMs: number | null | undefined) => (bedMs == null ? undefined : bedMs - BED_QUIET_MS);
+
+export function startBottle(size: number, start: number, ratePerMin: number, opts: { gap?: number; bedMs?: number | null } = {}): OpenBottle {
+  const o: OpenBottle = { start, size, by: start + autoMinutes(size, ratePerMin) * MIN, byAuto: true, done: 0 };
+  if (opts.gap) o.gap = opts.gap;
+  const stop = stopBefore(opts.bedMs);
+  if (stop != null) o.stop = stop;
+  return o;
 }
 
-/** Fewest steps so that none is over 500 ml (amounts are spread in 5 ml units, so 495 leaves room). */
+/** Fewest steps so that none is over 250 ml (amounts are spread in 5 ml units, so 245 leaves room). */
 function stepsFor(ml: number): number {
   return Math.ceil(ml / (STEP_MAX_ML - 5));
 }
@@ -67,48 +85,60 @@ function spread(total: number, n: number): number[] {
 
 const roundMin = (ms: number) => Math.round(ms / MIN) * MIN;
 
-/**
- * Steps from the start to the finish-by time, about every 15 minutes (20 when over 100 minutes), 2 to 16 of
- * them, and never more than 500 ml in one. After a catch-up plan, the steps done by then stay and what was
- * left is spread from that moment to its end.
- */
-export function bottleSteps(o: OpenBottle, loggedMl = 0): BottleStep[] {
+/** Every step as planned, before the bedtime cut and before anything is marked done. */
+function plannedSteps(o: OpenBottle): BottleStep[] {
   const size = o.size || 500;
   const span = Math.max(MIN, o.by - o.start);
   const n = Math.max(2, Math.min(16, Math.round(span / MIN / (span > 100 * MIN ? 20 : 15)) + 1), stepsFor(size));
+  // Never closer than 15 minutes: when the bottle needs more steps than fit, the finish moves later.
+  const every = Math.max(span / (n - 1), MIN_GAP_MIN * MIN);
   const amounts = spread(size, n);
   let mark = 0;
   let out: BottleStep[] = amounts.map((ml, i) => {
     mark += ml;
-    return { i, at: roundMin(o.start + (i * span) / (n - 1)), ml, mark, done: false };
+    return { i, at: roundMin(o.start + i * every), ml, mark, done: false };
   });
   const re = o.re;
   if (re) {
     const kept = out.slice(0, Math.min(re.kept, out.length));
     const left = Math.max(0, size - re.base);
-    const reSpan = Math.max(MIN, re.to - re.at);
-    const gap = reSpan > 100 * MIN ? 20 : 15;
-    const m = left > 0 ? Math.max(1, Math.round(reSpan / MIN / gap), stepsFor(left)) : 0;
+    const gap = (re.gap ?? o.gap ?? DEFAULT_GAP_MIN) * MIN;
+    const room = Math.max(0, re.to - re.at);
+    // Enough steps that none is over 250 ml, and more, smaller ones when there is time for them at this gap.
+    const m = left > 0 ? Math.max(stepsFor(left), Math.min(16, Math.floor(room / gap) + 1)) : 0;
+    const step = m > 1 ? Math.max(gap, room / (m - 1)) : 0;
     let reMark = re.base;
     out = [
       ...kept,
       ...spread(left, Math.max(1, m)).slice(0, m).map((ml, j) => {
         reMark += ml;
-        return { i: kept.length + j, at: roundMin(re.at + ((j + 1) * reSpan) / m), ml, mark: reMark, done: false };
+        return { i: kept.length + j, at: roundMin(re.at + j * step), ml, mark: reMark, done: false };
       }),
     ];
   }
-  const keptCount = re ? Math.min(re.kept, out.length) : 0;
-  return out.map((s) => ({ ...s, done: s.i < o.done || s.i < keptCount || s.mark <= loggedMl + MARK_SLACK_ML }));
+  return out;
+}
+
+/**
+ * Steps from the start to the finish-by time, about every 15 minutes (20 when over 100 minutes), 2 to 16 of
+ * them, never more than 250 ml in one and never closer than 15 minutes. After a catch-up plan, the steps done by
+ * then stay and what was left is drunk from that moment on in steps of at most 250 ml. No step comes in the last
+ * 2 hours before bedtime: those are left out.
+ */
+export function bottleSteps(o: OpenBottle, loggedMl = 0): BottleStep[] {
+  const all = plannedSteps(o);
+  const keptCount = o.re ? Math.min(o.re.kept, all.length) : 0;
+  const steps = o.stop != null ? all.filter((s) => s.i < keptCount || s.at <= (o.stop as number)) : all;
+  return steps.map((s) => ({ ...s, done: s.i < o.done || s.i < keptCount || s.mark <= loggedMl + MARK_SLACK_ML }));
 }
 
 export type BottleState = {
   steps: BottleStep[];
   /** The first step not done yet. */
   next: BottleStep | null;
-  /** The step to drink to now: the last one that is due, or the next one. */
+  /** The step to drink to now: the last due one that is at most 250 ml away, or the next one. */
   target: BottleStep | null;
-  /** ml to drink to reach the target's mark. */
+  /** ml to drink to reach the target's mark, never over 250. */
   targetMl: number;
   dueCount: number;
   /** ml drunk from the bottle so far: what was logged, or the marks ticked before logging counted. */
@@ -117,6 +147,12 @@ export type BottleState = {
   finished: boolean;
   /** The next step is more than 15 minutes late. */
   behind: boolean;
+  /** When the last step is planned. */
+  finishAt: number | null;
+  /** The last step comes after the finish time that was set: "New finish 5:10 pm". */
+  finishMoved: boolean;
+  /** The bottle can't be finished before the 2 quiet hours before bed: the steps stop there. */
+  stopsEarly: boolean;
 };
 
 export function bottleState(o: OpenBottle, now: number, loggedMl = 0): BottleState {
@@ -127,31 +163,39 @@ export function bottleState(o: OpenBottle, now: number, loggedMl = 0): BottleSta
   const open = steps.filter((s) => !s.done);
   const next = drunkMl >= o.size ? null : (open[0] ?? null);
   const due = next ? open.filter((s) => s.at <= now + MIN) : [];
-  const target = next ? (due[due.length - 1] ?? next) : null;
+  const near = due.filter((s) => s.mark - drunkMl <= STEP_MAX_ML);
+  const target = next ? (near[near.length - 1] ?? next) : null;
+  const last = steps[steps.length - 1];
+  const stopsEarly = !!last ? last.mark < o.size : o.size > 0;
   return {
     steps,
     next,
     target,
-    targetMl: target ? Math.max(5, Math.round((target.mark - drunkMl) / 5) * 5) : 0,
+    targetMl: target ? Math.min(STEP_MAX_ML, Math.max(5, Math.round((target.mark - drunkMl) / 5) * 5)) : 0,
     dueCount: due.length,
     drunkMl,
     leftMl: Math.max(0, o.size - drunkMl),
-    finished: !next,
+    finished: drunkMl >= o.size || (!next && !stopsEarly),
     behind: !!next && next.at < now - BEHIND_MS,
+    finishAt: last ? last.at : null,
+    finishMoved: !!last && last.at > o.by + MIN,
+    stopsEarly,
   };
 }
 
 /**
- * When the next step is more than 15 minutes late, spreads what is left evenly from now until the finish-by
- * time, or bedtime if that is sooner, and never sooner than 15 minutes from now. Returns the same bottle
- * when nothing is late.
+ * When the next step is more than 15 minutes late, plans what is left again from now: steps of at most 250 ml,
+ * `gap` minutes apart (15 or 20). When that runs past the finish time, the finish moves later; steps never get
+ * bigger. Returns the same bottle when nothing is late. `bedMs` sets the 2 quiet hours before bed.
  */
-export function catchUp(o: OpenBottle, now: number, loggedMl: number, bedMs: number | null): OpenBottle {
+export function catchUp(o: OpenBottle, now: number, loggedMl: number, bedMs: number | null, gap?: number): OpenBottle {
   const s = bottleState(o, now, loggedMl);
   if (!s.behind) return o;
-  const end = bedMs != null && bedMs > now ? Math.min(o.by, bedMs) : o.by;
-  const to = Math.max(now + BEHIND_MS, end);
-  return { ...o, re: { at: now, to, base: s.drunkMl, kept: s.steps.filter((x) => x.done).length } };
+  const to = Math.max(now, o.by);
+  const out: OpenBottle = { ...o, re: { at: now, to, base: s.drunkMl, kept: s.steps.filter((x) => x.done).length, gap: gap ?? o.gap ?? DEFAULT_GAP_MIN } };
+  const stop = stopBefore(bedMs);
+  if (stop != null) out.stop = stop;
+  return out;
 }
 
 /** Done covers every step that is due now, or at least one. Kept for bottles ticked before logging counted. */

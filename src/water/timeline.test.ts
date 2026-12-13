@@ -1,4 +1,5 @@
 import type { Plan } from '../plan';
+import { bottleState, catchUp, startBottle } from '../logic/bottle';
 import { paceStatus, signalEffects, waterTimeline } from './timeline';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 12, h, m);
@@ -26,6 +27,22 @@ describe('water timeline', () => {
   it('says nothing when the plan has no times', () => {
     expect(waterTimeline(plan({ wakeAt: null }), [], at(9))).toBeNull();
     expect(waterTimeline(plan({ state: 'invalid' }), [], at(9))).toBeNull();
+  });
+  it('shows only bottle steps while a bottle is open', () => {
+    const o = startBottle(1000, at(13).getTime(), 0);
+    const late = catchUp(o, at(14).getTime(), 0, null, 20);
+    const b = bottleState(late, at(14).getTime(), 0);
+    const tl = waterTimeline(plan(), [], at(14), b)!;
+    expect(tl.next?.at).toEqual(new Date(b.target!.at));
+    expect(tl.next?.ml).toBe(b.targetMl);
+    expect(tl.planned.every((x) => x.ml <= 250)).toBe(true);
+    expect(tl.planned.map((x) => x.at.getTime())).toEqual(b.steps.filter((x) => !x.done && x.at >= b.target!.at).map((x) => x.at));
+    expect(tl.due).toBe(true);
+    expect(tl.comingUp[0].ml).toBe(b.targetMl);
+  });
+  it('goes back to the plan when no bottle is open', () => {
+    const tl = waterTimeline(plan(), [], at(14), null)!;
+    expect(tl.next?.ml).toBe(200);
   });
   it('tells the pace', () => {
     const p = plan();

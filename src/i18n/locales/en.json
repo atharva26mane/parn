@@ -1192,10 +1192,14 @@
       "startedToast": "Bottle started at {{time}}",
       "sizeSaved": "Bottle size saved: {{ml}} ml",
       "toMark": "Drink to mark {{mark}} by {{time}}",
-      "respread": "You were behind, so the rest is spread out again.",
+      "respread": "You were behind, so the finish moved later. Each step stays small.",
       "closed": "Bottle closed. It was already logged.",
       "previewNone": "All of it is logged already. This just closes the bottle.",
-      "close": "Close bottle"
+      "close": "Close bottle",
+      "newFinish": "New finish {{time}}, {{ml}} ml left",
+      "stopsEarly": "The last step is at {{time}}, 2 hours before bed. It is fine to stop there.",
+      "enoughToday": "That is enough for today",
+      "enoughTodayHelp": "It is close to bedtime, so the rest can wait. Tap Finish to log what you drank."
     },
     "signals": {
       "title": "How you feel",
@@ -1216,7 +1220,8 @@
       }
     },
     "bottleSets": "Your bottle sets the next sip",
-    "bottleSetsHelp": "Follow the steps on your bottle below."
+    "bottleSetsHelp": "Follow the steps on your bottle below.",
+    "bottleSteps": "Bottle steps"
   },
   "ai": {
     "title": "Chat",

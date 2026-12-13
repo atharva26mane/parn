@@ -40,6 +40,8 @@ beforeEach(async () => {
   await saveProfile(mockDb, U, { wake_time: '00:05', sleep_time: '23:55' });
 });
 
+afterEach(() => jest.useRealTimers());
+
 describe('water screen', () => {
   it('shows the tank, the plan, the bottle and how you feel', async () => {
     await show();
@@ -92,6 +94,8 @@ describe('water screen', () => {
   });
 
   it('with a bottle open, its step logs water, the plan shows no next sip of its own, and Finish logs only the rest', async () => {
+    // Only the clock is fixed (midday), so the 2 hours before bed never leave the bottle without steps.
+    jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     await saveBottleSize(mockDb, U, 500, null);
     // Started a few minutes ago (never before today), so the finish times are in order.
     await startBottleNow(mockDb, U, 500, Math.max(Date.now() - 5 * 60000, new Date().setHours(0, 1, 0, 0)), 0);
@@ -100,6 +104,9 @@ describe('water screen', () => {
     expect(screen.queryByTestId('water-drank')).toBeNull();
     expect(screen.getByText('Your bottle sets the next sip')).toBeTruthy();
     expect(screen.getByText(/Drink to mark 1 by/)).toBeTruthy();
+    expect(screen.getByTestId('water-bottle-steps')).toBeTruthy();
+    expect(screen.getByText('Bottle steps')).toBeTruthy();
+    expect(screen.queryByTestId('water-coming-up')).toBeNull();
     await fireEvent.press(screen.getByTestId('bottle-done'));
     await waitFor(async () => expect(await todayMl()).toBeGreaterThan(0));
     const first = await todayMl();
