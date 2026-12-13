@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 12;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -146,6 +146,7 @@ CREATE TABLE IF NOT EXISTS reminders (
   time TEXT NOT NULL,
   repeat TEXT NOT NULL,
   once_day_key TEXT,
+  alert_style TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
@@ -215,6 +216,10 @@ export async function migrate(db: Db): Promise<void> {
     const todoCols = await tx.all<{ name: string }>('PRAGMA table_info(todos)');
     if (!todoCols.some((c) => c.name === 'time')) await tx.exec('ALTER TABLE todos ADD COLUMN time TEXT');
     if (!todoCols.some((c) => c.name === 'daily_id')) await tx.exec('ALTER TABLE todos ADD COLUMN daily_id TEXT');
+    // Version 12 added each reminder's alert style: 'call', 'normal', or NULL to follow Settings → Alerts (server migration 0014).
+    // Version 11 is the meal reminders change on another branch; this check works whichever comes first.
+    const remCols = await tx.all<{ name: string }>('PRAGMA table_info(reminders)');
+    if (!remCols.some((c) => c.name === 'alert_style')) await tx.exec('ALTER TABLE reminders ADD COLUMN alert_style TEXT');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

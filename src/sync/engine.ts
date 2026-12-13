@@ -21,7 +21,7 @@ const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENE
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
 // and JSON columns as text.
 const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; json?: string[] }> = {
-  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key'], bools: [] },
+  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'alert_style'], bools: [] },
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },

@@ -3,6 +3,9 @@ import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
+import { onDayChanged } from '../lib/dayEvents';
+import { handleCallPresses } from './callPresses';
+import { resyncTodoAlerts } from './todoAlerts';
 import { onRemindersChanged } from './events';
 import { ACTIONS_OPEN_APP } from './setup';
 import { resyncCustomReminders } from './customSync';
@@ -11,7 +14,7 @@ import { handleReminderResponse, resyncReminders } from './sync';
 /**
  * Keeps scheduled reminders in step with the plan while the app is mounted.
  * Resyncs on: a log add/edit/delete/undo, any settings change, app open or foreground, the 4 AM day change,
- * a language change, and a phone time-zone change.
+ * a language change, and a phone time-zone change. To-do alerts also follow any to-do change.
  */
 export function useReminders(userId: string, language: string, openHome: () => void): void {
   const todayKey = useTodayKey();
@@ -21,12 +24,18 @@ export function useReminders(userId: string, language: string, openHome: () => v
       void resyncReminders(userId).catch(() => undefined);
       // The person's own reminders (from + or the chat) are scheduled here too.
       void resyncCustomReminders(userId).catch(() => undefined);
+      // To-dos with a time get an alert.
+      void resyncTodoAlerts(userId).catch(() => undefined);
     };
+    // A call-like alert's button pressed while the background task could not run is handled here.
+    const presses = () => void handleCallPresses().catch(() => undefined);
     run();
+    presses();
     const offWater = onWaterChanged(run);
     const offSettings = onRemindersChanged(run);
+    const offDay = onDayChanged(() => void resyncTodoAlerts(userId).catch(() => undefined));
     const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') run();
+      if (state === 'active') { presses(); run(); }
     });
     // A time-zone or clock change shows up as a different UTC offset.
     let offset = new Date().getTimezoneOffset();
@@ -40,6 +49,7 @@ export function useReminders(userId: string, language: string, openHome: () => v
     return () => {
       offWater();
       offSettings();
+      offDay();
       app.remove();
       clearInterval(timer);
     };

@@ -701,7 +701,8 @@
       "done": "Done",
       "snooze": "Snooze 15 min",
       "drankIt": "Drank it",
-      "snoozeBottle": "Snooze 10 min"
+      "snoozeBottle": "Snooze 10 min",
+      "snooze10": "Snooze 10 min"
     },
     "notification": {
       "body": "Time for a sip: {{ml}} ml"
@@ -723,13 +724,16 @@
     },
     "alarm": {
       "title": "Vibrate on silent",
-      "help": "Reminders vibrate like an alarm even when the phone is on silent. Not in Do not disturb."
+      "help": "Normal alerts vibrate like an alarm even when the phone is on silent. Call-like alerts always do. Not in Do not disturb."
     },
     "bottle": {
       "title": "Your bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
       "last": "Last step: drink to mark {{mark}} ({{ml}} ml)",
       "mark": "Drink to mark {{mark}} ({{ml}} ml)"
+    },
+    "todo": {
+      "title": "To-do"
     }
   },
   "checkin": {
@@ -1443,5 +1447,45 @@
     "wrongCode": "That is not the code shown above.",
     "offline": "Connect to the internet first so nothing is lost.",
     "failed": "Could not delete your account right now. Please try again later."
+  },
+  "alerts": {
+    "title": "Alerts",
+    "rowHelp": "Call-like or normal, for each kind of alert",
+    "style": {
+      "call": "Call-like",
+      "normal": "Normal"
+    },
+    "kind": {
+      "water": "Water sips",
+      "bottle": "Bottle steps",
+      "reminder": "Reminders",
+      "todo": "To-dos"
+    },
+    "stopAfter": "Call-like alerts stop after",
+    "stop": {
+      "30s": "30 seconds",
+      "1m": "1 minute",
+      "2m": "2 minutes",
+      "tap": "Until tapped"
+    },
+    "yourReminders": "Your reminders",
+    "own": {
+      "default": "As set above ({{style}})"
+    },
+    "note": "Call-like alerts fill the screen and vibrate, with no sound. In Do not disturb they come as a quiet notification. On silent they still vibrate.",
+    "permission": {
+      "title": "Full-screen alerts are off",
+      "text": "Call-like alerts come as a normal notification until you allow full-screen alerts for Parn.",
+      "button": "Open settings"
+    },
+    "ask": {
+      "title": "Let alerts fill the screen",
+      "text": "Bottle steps, reminders and to-dos come like a call: on the full screen, even when the phone is locked. Android asks you to allow this once for Parn."
+    },
+    "channel": {
+      "loud": "Call-like alerts",
+      "full": "Full-screen alerts",
+      "quiet": "Quiet alerts"
+    }
   }
 }
