@@ -31,6 +31,7 @@ const navigationRef = createNavigationContainerRef();
 // A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 const openSettingsTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Settings' as never); };
+const openHomeTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 const openWaterTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Water' as never); };
 function AppTabBar({ state, navigation, plusOpen, onPlus }: BottomTabBarProps & { plusOpen: boolean; onPlus: () => void }) {
   const { t } = useTranslation();
@@ -99,8 +100,8 @@ export function AppTabs({ name, userId, restoreFailed, recoveryWaiting, recovery
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openSettingsTab} onStartMorning={gate.show} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
-          <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} />}</Tab.Screen>
-          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} />}</Tab.Screen>
+          <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
+          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openSettingsTab} onOpenCheckIn={gate.show} />

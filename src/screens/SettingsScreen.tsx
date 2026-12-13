@@ -10,7 +10,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TFunction } from 'i18next';
 import { LANGUAGES, type LanguageCode } from '../i18n';
 import { onLastTapChanged, readLastTap, type LastTap } from '../widget/diagnostics';
-import { Alert, Button, Icons, KitText, PageHeader, SettingsGroup, SettingsRow, TextField, useToast } from '../components/kit';
+import { Alert, Button, Icons, KitText, PageHeader, SettingsGroup, SettingsRow, TextField, TileGrid, useToast } from '../components/kit';
+import { InsightsSheet } from '../history/InsightsSheet';
+import { PastDaySheet } from '../history/PastDaySheet';
+import { useTodayKey } from '../lib/useTodayKey';
 import type { Icon } from '../components/kit/icons';
 import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
@@ -38,7 +41,7 @@ import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; onBeforeSignOut: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'water' | 'reminders' | 'checkin' | 'app' | 'about';
 const GROUPS: Group[] = ['account', 'water', 'reminders', 'checkin', 'app', 'about'];
 type Row = { group: Group; key: string; title: string; description?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
@@ -71,7 +74,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = deleteMyAccount }: Props) {
+export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -84,6 +87,9 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [unitsOpen, setUnitsOpen] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  const [pastDay, setPastDay] = useState<string | null>(null);
+  const today = useTodayKey();
   const [picker, setPicker] = useState<Picker>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [lockOn, setLockOn] = useState(false);
@@ -267,6 +273,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
   return (
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
+      <TileGrid tiles={[{ key: 'insights', label: t('insights.title'), icon: Icons.ChartBar, color: 'accent', onPress: () => setInsightsOpen(true) }]} />
       <View style={styles.search}>
         <TextField label={t('settings.search')} value={query} onChangeText={setQuery} placeholder={t('settings.searchHint')} testID="settings-search" />
       </View>
@@ -318,6 +325,8 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
       <LockSheet visible={sheet === 'lock'} on={lockOn} onClose={() => setSheet(null)} onPick={pickLock} />
       {lockMode ? <LockScreen mode={lockMode} userId={userId} onDone={lockDone} onCancel={() => setLockMode(null)} /> : null}
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
+      <InsightsSheet visible={insightsOpen} onClose={() => setInsightsOpen(false)} userId={userId} goal={schedule.goalMl} today={today} onOpenDay={setPastDay} />
+      <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
       <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <CheckInScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />

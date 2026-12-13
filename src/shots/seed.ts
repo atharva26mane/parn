@@ -14,9 +14,10 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures.
  * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
  * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
+ * `history`: about six weeks shaped like Daily Log Next's History pictures, with a light today.
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -28,6 +29,10 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   if (!opts.onboarded) return;
   await saveProfile(db, u, { name: 'Asha', wake_time: '07:00', sleep_time: '23:00', daily_goal_ml: 2500 }, at(now, 30, 9));
   await completeOnboarding(db, u);
+  if (opts.history) {
+    await seedHistory(u, now);
+    return;
+  }
   // Today
   for (const [h, m, ml] of [[7, 20, 250], [9, 0, 200], [10, 30, 300], [12, 15, 250], [13, 0, 150]] as const) {
     await addLog(db, u, { drinkType: 'water', amountMl: ml, loggedAt: at(now, 0, h, m) }, now);
@@ -92,5 +97,23 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   if (opts.urine) {
     await addBodySignals(db, u, { urine: 1 }, at(now, 0, 9, 40));
     await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 10 * 60_000));
+  }
+}
+
+/** Daily Log Next's History pictures: every day from early November has water, meals and sleep; every third day misses
+ * the evening water; a banana shake every fourth day. Today has only a morning glass and poha. */
+async function seedHistory(u: string, now: Date): Promise<void> {
+  const db = await getDb();
+  await addLog(db, u, { drinkType: 'water', amountMl: 500, loggedAt: at(now, 0, 7, 50) }, now);
+  await addFood(db, u, { meal: 'breakfast', text: 'poha', loggedAt: at(now, 0, 9, 0) }, now);
+  await finishCheckIn(db, u, dayKey(now), now);
+  for (let d = 1; d <= 40; d++) {
+    await saveSleepRecord(db, u, { dayKey: dayKey(at(now, d, 12)), bed: d % 5 === 0 ? '00:10' : '23:15', wake: '06:40', src: 'welcome' }, at(now, d, 7));
+    await addLog(db, u, { drinkType: 'water', amountMl: 750, loggedAt: at(now, d, 8, 30) }, now);
+    await addLog(db, u, { drinkType: 'water', amountMl: 1000, loggedAt: at(now, d, 13, 15) }, now);
+    if (d % 3 !== 0) await addLog(db, u, { drinkType: 'water', amountMl: 1000, loggedAt: at(now, d, 18, 40) }, now);
+    await addFood(db, u, { meal: 'breakfast', text: 'idli sambar', loggedAt: at(now, d, 9, 10) }, now);
+    await addFood(db, u, { meal: 'lunch', text: 'dal rice and sabzi', loggedAt: at(now, d, 13, 30) }, now);
+    if (d % 4 === 0) await addFood(db, u, { meal: 'snack', text: 'banana shake', loggedAt: at(now, d, 17, 0) }, now);
   }
 }

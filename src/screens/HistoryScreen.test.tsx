@@ -51,26 +51,39 @@ beforeEach(async () => {
   await addFood(mockDb, U, { meal: 'lunch', text: 'dal rice', loggedAt: noon(yesterday) }, noon(yesterday));
 });
 
+const copied: string[] = [];
+jest.mock('expo-clipboard', () => ({ setStringAsync: async (text: string) => { copied.push(text); return true; } }));
+
 describe('History', () => {
-  it('shows a picked day and changes a meal from it, with an undo', async () => {
+  it('shows a picked day, opens it, and changes a meal there with an undo', async () => {
     await show();
     await waitFor(() => expect(screen.getByTestId(`day-${yesterday}`)).toBeTruthy());
     await fireEvent.press(screen.getByTestId(`day-${yesterday}`));
     expect(await screen.findByText('Lunch: dal rice')).toBeTruthy();
-    expect(screen.getAllByText('500 ml · 2 entries').length).toBe(2); // the day card and the last 30 days
+    expect(screen.getByText('500 ml · 2 entries')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('history-open-day'));
+    expect(await screen.findByTestId('past-day')).toBeTruthy();
+    expect(screen.getByText('Water that day')).toBeTruthy();
+    expect(screen.getByText('2000 ml to go of 2500')).toBeTruthy();
 
     const food = (await listFoodForDay(mockDb, U, yesterday))[0];
-    await fireEvent.press(screen.getByTestId(`row-edit-f${food.id}`));
+    await fireEvent.press(await screen.findByTestId(`row-edit-f${food.id}`));
     await fireEvent.changeText(screen.getByTestId('edit-text'), 'dal khichdi');
     await fireEvent.press(screen.getByTestId('edit-save'));
     await waitFor(async () => expect((await listFoodForDay(mockDb, U, yesterday))[0].text).toBe('dal khichdi'));
     expect(await screen.findByText('Entry changed')).toBeTruthy();
     await fireEvent.press(screen.getByText('Undo'));
     await waitFor(async () => expect((await listFoodForDay(mockDb, U, yesterday))[0].text).toBe('dal rice'));
+
+    await fireEvent.press(screen.getByTestId('past-copy'));
+    await waitFor(() => expect(copied.some((c) => c.includes('WATER: 500ml 12:00 | TOTAL 500 ml / 2500') && c.includes('FOOD: 12:00 lunch: dal rice'))).toBe(true));
+    await fireEvent.press(screen.getByTestId('past-history'));
+    await waitFor(() => expect(screen.queryByTestId('past-day')).toBeNull());
     await act(async () => undefined);
   });
 
-  it('opens the day a shell on the Water tab asked for', async () => {
+  it('shows the day a shell on the Water tab asked for', async () => {
     await show({ key: yesterday, n: 1 });
     expect(await screen.findByText('Lunch: dal rice')).toBeTruthy();
   });
@@ -80,22 +93,35 @@ describe('History', () => {
     await addNote(mockDb, U, { text: 'old headache note', loggedAt: noon(old) }, noon(old));
     await show();
     await waitFor(() => expect(screen.getByTestId(`day-${yesterday}`)).toBeTruthy());
+    expect(screen.getByText('Type a word, or pick a category or dates.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('search-text'), 'headache');
     expect(await screen.findByText('1 result')).toBeTruthy();
     await fireEvent.press(screen.getByText('old headache note'));
-    expect(await screen.findByText(/view only after 30 days/)).toBeTruthy();
+    expect(await screen.findByText('View only. This day is older than 30 days.')).toBeTruthy();
     expect(screen.queryByTestId(/^row-edit-/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('past-history'));
     await fireEvent.press(screen.getByTestId('search-clear'));
-    expect(screen.getByText('Type words or pick a kind to find past logs.')).toBeTruthy();
+    expect(screen.getByText('Type a word, or pick a category or dates.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('search-cat'));
+    await fireEvent.press(await screen.findByTestId('search-cat-food'));
+    expect(await screen.findByText('1 result')).toBeTruthy();
+    await act(async () => undefined);
   });
 
-  it('shows badges, the streak and the last 30 days, and needs two days to compare', async () => {
+  it('lists days with entries, needs two days to compare, and copies the week', async () => {
     await show();
     await waitFor(() => expect(screen.getByTestId(`alldays-${yesterday}`)).toBeTruthy());
-    expect(screen.getByText('First log')).toBeTruthy();
-    expect(screen.getAllByText(/^Earned /).length).toBe(1);
-    expect(screen.getByText('Meet your water goal 7 days in a row.')).toBeTruthy();
+    expect(screen.getByText('2 entries')).toBeTruthy();
+    expect(screen.queryByTestId(`alldays-${today}`)).toBeNull();
     await fireEvent.press(screen.getByTestId('bw-lastmonth'));
-    expect(screen.getAllByText(/Log on at least 2 days/).length).toBe(1);
+    expect(screen.getAllByText('Not enough days yet. It needs 2 finished days with entries.').length).toBe(1);
+
+    await fireEvent.press(screen.getByTestId('history-see-week'));
+    expect(await screen.findByText('Your week')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('week-copy'));
+    expect(await screen.findByText('Summary copied')).toBeTruthy();
+    expect(copied.some((c) => c.startsWith('My week'))).toBe(true);
+    await act(async () => undefined);
   });
 });

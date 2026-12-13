@@ -453,7 +453,7 @@
   },
   "history": {
     "title": "History",
-    "subtitle": "Your days, search, streaks and badges.",
+    "subtitle": "Tap a day to open it",
     "today": "Today",
     "noLogs": "No water logged.",
     "goalNotReached": "Goal not reached",
@@ -467,7 +467,10 @@
       "summary_one": "{{ml}} ml · {{count}} entry",
       "summary_other": "{{ml}} ml · {{count}} entries",
       "readOnly": "view only after 30 days",
-      "empty": "Nothing logged this day."
+      "empty": "Nothing logged this day.",
+      "open": "Open day",
+      "viewOnly": "Older than 30 days: view only.",
+      "rowLabel": "{{text}}, {{day}}. Open the day."
     },
     "edit": {
       "title": "Change entry",
@@ -499,20 +502,20 @@
     },
     "search": {
       "title": "Search",
-      "label": "Find in your logs",
-      "placeholder": "For example: dal, headache",
-      "range": {
-        "any": "Any time",
-        "week": "This week",
-        "month": "This month",
-        "last30": "Last 30 days"
-      },
+      "label": "Search all entries",
+      "placeholder": "Search all entries",
       "count_one": "{{count}} result",
       "count_other": "{{count}} results",
       "clear": "Clear search",
       "hitLabel": "{{text}}, {{day}}. Open the day.",
       "more": "Show more",
-      "hint": "Type words or pick a kind to find past logs."
+      "hint": "Type a word, or pick a category or dates.",
+      "clearText": "Clear the search words",
+      "category": "Category",
+      "allCats": "All categories",
+      "from": "From",
+      "to": "To",
+      "anyDay": "Any day"
     },
     "bestWorst": {
       "title": "Best and worst day",
@@ -522,12 +525,14 @@
         "month": "This month",
         "lastmonth": "Last month"
       },
-      "best": "Best day",
-      "worst": "Hardest day",
-      "facts_one": "{{ml}} ml · {{count}} entry · to-dos done: {{done}}",
-      "facts_other": "{{ml}} ml · {{count}} entries · to-dos done: {{done}}",
-      "notEnough": "Log on at least 2 days in this range to compare them. Today is left out until it's over.",
-      "note": "Days are scored on the water goal, logs and to-dos done."
+      "best": "Best",
+      "worst": "Worst",
+      "facts_one": "{{ml}} ml{{met}} · {{count}} log · {{done}} to-dos done",
+      "facts_other": "{{ml}} ml{{met}} · {{count}} logs · {{done}} to-dos done",
+      "notEnough": "Not enough days yet. It needs 2 finished days with entries.",
+      "note": "Score out of 100: water goal met 50 (or up to 39), logs 2 each up to 30, to-dos done 5 each up to 20. Today is not counted.",
+      "met": " (goal met)",
+      "score": "Score {{score}} out of 100"
     },
     "badges": {
       "title": "Streak and badges",
@@ -551,33 +556,57 @@
         "how": "Log again after 3 or more quiet days."
       }
     },
-    "week": {
-      "title": "Your week",
-      "range": "{{from}} to {{to}}",
-      "ml": "{{ml}} ml",
-      "average": "Water a day",
-      "ofSeven": "{{n}} of 7",
-      "goalDays": "Goal days",
-      "logged": "Days with a log",
-      "todos": "To-dos done",
-      "best": "Best day: {{day}}",
-      "badges": "Badges this week: {{names}}",
-      "share": "Share",
-      "hide": "Hide this week",
-      "goalNote": "Your water goal is {{goal}} ml a day.",
-      "shareTitle": "My week, {{from}} to {{to}}",
-      "shareAverage": "Water: {{ml}} ml a day (goal {{goal}} ml)",
-      "shareGoalDays_one": "Water goal met on {{count}} day",
-      "shareGoalDays_other": "Water goal met on {{count}} days",
-      "shareLogged_one": "Logged on {{count}} day",
-      "shareLogged_other": "Logged on {{count}} days",
-      "shareTodos_one": "{{count}} to-do done",
-      "shareTodos_other": "{{count}} to-dos done"
-    },
     "allDays": {
-      "title": "Last 30 days",
-      "facts_one": "{{ml}} ml · {{count}} entry",
-      "facts_other": "{{ml}} ml · {{count}} entries"
+      "title": "All days",
+      "today": " (today)",
+      "ml": "{{ml}} ml",
+      "entries_one": "{{count}} entry",
+      "entries_other": "{{count}} entries",
+      "empty": "Your days show here once you log something.",
+      "more": "Show more days"
+    },
+    "weekly": {
+      "title": "Weekly summary",
+      "text": "Water, days logged, your best day and badges for the week.",
+      "see": "See my week",
+      "which": "Which week",
+      "this": "This week",
+      "last": "Last week",
+      "your": "Your week",
+      "range": "{{from}} to {{to}}",
+      "mlDay": "ml water a day",
+      "goalDays": "goal days",
+      "logged": "days with a log",
+      "todos": "to-dos done",
+      "best": "Best day:",
+      "bestValue": "{{day}}, {{ml}} ml",
+      "noBest": "not enough logged days yet",
+      "badges": "Badges this week:",
+      "none": "none",
+      "copy": "Copy summary",
+      "copied": "Summary copied",
+      "copyFail": "Could not copy",
+      "copyTitle": "My week, {{from}} to {{to}}",
+      "copyAverage": "Water: {{ml}} ml a day (goal {{goal}} ml)",
+      "copyGoalDays": "Goal days: {{n}}/7",
+      "copyLogged": "Days with a log: {{n}}/7",
+      "copyTodos_one": "To-dos done: {{count}}",
+      "copyTodos_other": "To-dos done: {{count}}",
+      "copyAsk": "Please read my week and tell me, in a few short lines, what went well and one thing to try next week."
+    },
+    "past": {
+      "sub": "Past day, {{date}}",
+      "history": "History",
+      "today": "Today",
+      "water": "Water that day",
+      "ml": "ml",
+      "toGo": "{{left}} ml to go of {{goal}}",
+      "met": "Goal of {{goal}} ml met",
+      "copy": "Copy this day",
+      "copied": "Day copied",
+      "copyFail": "Could not copy",
+      "viewOnly": "View only. This day is older than 30 days.",
+      "entries": "Logged that day"
     }
   },
   "sync": {
@@ -1905,5 +1934,34 @@
       "name": "Notes",
       "hint": "anything else"
     }
+  },
+  "insights": {
+    "title": "Insights",
+    "streak": "Day streak",
+    "bestStreak": "Best streak",
+    "avg": "Avg ml (logged days)",
+    "loggedWeek": "Days logged this week",
+    "bars": "Water, last 7 days",
+    "barLabel": "{{day}}: {{ml}} ml. Open that day.",
+    "barsNote": "Dashed line is your goal ({{goal}} ml). Tap a bar to open that day.",
+    "heat": "Last 5 weeks",
+    "cellLabel": "{{day}}: {{what}}. Open that day.",
+    "lvl3": "Goal met",
+    "lvl2": "Some water",
+    "lvl1": "Logged",
+    "lvl0": "Nothing",
+    "sleep": "Sleep",
+    "hm": "{{h}}h {{m}}m",
+    "sleepAvg": "average sleep, last 14 days",
+    "sleepNote": "Dark bars are 7 hours or more.",
+    "sleepEmpty": "No sleep times yet. Log your sleep from the + button.",
+    "week": "Weekly summary",
+    "weekNote": "{{logged}} of 7 days logged. Goal met on {{met}} days. Average {{avg}} ml on days with water.",
+    "weekNone": "Nothing logged in the last 7 days yet.",
+    "copy": "Copy last 7 days",
+    "copyNote": "Paste it into Claude to review your week.",
+    "copied": "Copied your week!",
+    "copyFail": "Copy failed",
+    "copyEmpty": "Nothing logged in the last 7 days"
   }
 }

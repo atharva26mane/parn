@@ -95,6 +95,15 @@ describe('weekly summary', () => {
     expect(s.todosDone).toBe(1);
     expect(s.best?.key).toBe('2026-12-11');
   });
+  it('sums up last week when asked', () => {
+    const s = weeklySummary([day('2026-12-01', 2000, 3), day('2026-12-03', 1000, 1), day(TODAY, 2000)], 2000, TODAY, '2026-11-01', [], -1);
+    expect(s.keys[0]).toBe('2026-11-30');
+    expect(s.keys[6]).toBe('2026-12-06');
+    expect(s.averageMl).toBe(429);
+    expect(s.goalDays).toBe(1);
+    expect(s.loggedDays).toBe(2);
+    expect(s.best?.key).toBe('2026-12-01');
+  });
   it('shows from Sunday 6 PM until the 4 AM day change', () => {
     const sun = '2026-12-13';
     expect(weeklyDue(new Date(2026, 11, 13, 17, 59), sun, null)).toBe(false);

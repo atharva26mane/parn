@@ -189,8 +189,10 @@ export function weeklySummary(
   today: string,
   firstLogKey: string | null,
   badges: Badge[],
+  /** 0 this week, -1 last week. */
+  off = 0,
 ): WeeklySummary {
-  const keys = weekKeys(today, 0);
+  const keys = weekKeys(today, off);
   const byKey = new Map(days.map((d) => [d.key, d]));
   const counted = keys.filter((k) => k <= today && (!firstLogKey || k >= firstLogKey));
   const stats = keys.map((k) => byKey.get(k) ?? { key: k, ml: 0, entries: 0, todosDone: 0 });
