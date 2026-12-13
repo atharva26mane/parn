@@ -22,4 +22,12 @@ describe('design gallery', () => {
     expect(screen.getByRole('radio', { name: 'gallery.dark' }).props.accessibilityState.selected).toBe(true);
     expect(screen.getByRole('radio', { name: 'settings.paletteValues.volcano' }).props.accessibilityState.selected).toBe(true);
   });
+
+  test('follows the app theme when it changes after opening', async () => {
+    const view = (name: 'forest' | 'volcano', dark: boolean) => <ThemeProvider theme={buildTheme({ name, dark })}><MotionProvider enabled={false}><GalleryScreen visible onClose={() => undefined} /></MotionProvider></ThemeProvider>;
+    const { rerender } = await render(view('forest', false));
+    await rerender(view('volcano', true));
+    expect(screen.getByRole('radio', { name: 'settings.paletteValues.volcano' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('radio', { name: 'gallery.dark' }).props.accessibilityState.selected).toBe(true);
+  });
 });
