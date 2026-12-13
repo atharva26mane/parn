@@ -158,3 +158,16 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - "Your week" counts water only: a day with no water shows a faded shell and "-". Daily Log Next also counts other entries for "nothing logged". Past days use today's goal, as Daily Log Next does.
 - A shell opens that day in History, because Parn's Water tab shows today only (Daily Log Next switches its Water tab to that day).
 - Left for later, with a step: the nudge banner (only shown when the plan is off) with the plan on/off switch in step 4 Settings; tilt, water sound and fireflies in step 5.
+
+## Talk to AI matched to Daily Log Next (13 Dec 2026, parity step 4 Talk to AI)
+
+- The chat is now Daily Log Next's AI page: back, AI mark and title, a menu (Clear chat, AI settings), the big mark and greeting when empty, accent bubbles, the ring beside the AI's words, picture cards and suggestion chips over the typing bar.
+- Plan chip and Plan mode are left out for now. Plans need a plans table on the server, and server changes need the owner's OK. They come back once that table exists.
+- No mic yet. Speaking needs a native speech add-on, which belongs with the native work in step 5. Until then the send button stays visible, also when the box is empty.
+- A lone water card saves by itself after 650 ms, like Daily Log Next, with Undo on the card for 5 seconds. Every other card still waits for a tap.
+- The whole answer fades in instead of word by word. It looks almost the same and keeps screen readers simple.
+- Parn keeps its own AI on/off consent. Daily Log Next has an admin switch instead, which Parn does not build. So there is no "AI help is off" box at the top: when AI is needed, the answer says so and offers "Turn on AI help", which opens the same consent box as before.
+- "Not medical advice" moves under the greeting on the empty page.
+- AI settings in the menu opens the Settings tab, where the AI switch lives.
+- Chip labels are translated, but the words a chip sends stay in English so the phone's own reader understands them.
+- Tones and starter ideas are not built, because Daily Log Next v3 hides them.
