@@ -2,6 +2,7 @@
 import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
 import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo, editReminder } from '../db/dailyLogs';
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
+import { finishCheckIn } from '../db/checkins';
 import { dayKey } from '../lib/day';
 
 export const SHOT_USER = 'shots-user';
@@ -43,6 +44,8 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
       if (time) await db.run('UPDATE todos SET time = ? WHERE id = ?', [time, row.id]);
     }
     const soon = new Date(now.getTime() + 35 * 60_000);
+    // Daily Log Next's Home pictures were taken after the morning welcome, so it does not cover Home here either.
+    await finishCheckIn(db, u, dayKey(now), now);
     await addReminder(db, u, { title: 'Stand up and stretch', time: `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`, repeat: 'daily' }, now);
   } else {
     await addTodo(db, u, { title: 'Refill the water bottle', due: 'today' }, now);
