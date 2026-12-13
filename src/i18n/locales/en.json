@@ -94,25 +94,6 @@
       "tomorrow": "Tomorrow",
       "week": "This week"
     },
-    "checkin": {
-      "title": {
-        "breakfast": "Breakfast time",
-        "lunch": "Lunch time",
-        "dinner": "Dinner time",
-        "sleep": "Winding down"
-      },
-      "text": {
-        "breakfast": "Had breakfast? Log it so your water plan fits.",
-        "lunch": "Had lunch? Log it so your water plan fits.",
-        "dinner": "Had dinner? Log it so your water plan fits.",
-        "sleep": "How did today feel?"
-      },
-      "skip": "Skip",
-      "logMeal": "Log {{meal}}",
-      "feel": "How I feel",
-      "dayNote": "Today felt {{mood}}.",
-      "saved": "Saved for today."
-    },
     "mood": {
       "low": "Low",
       "meh": "Meh",
@@ -999,6 +980,271 @@
       "sips": "A few sips",
       "glass": "A glass",
       "more": "More"
+    },
+    "deck": {
+      "title": {
+        "wake": "Morning check-in",
+        "breakfast": "Before breakfast",
+        "lunch": "Before lunch",
+        "dinner": "Before dinner",
+        "sleep": "Before sleep"
+      },
+      "titleLower": {
+        "wake": "morning check-in",
+        "breakfast": "before breakfast",
+        "lunch": "before lunch",
+        "dinner": "before dinner",
+        "sleep": "before sleep"
+      },
+      "count": "{{n}} of {{total}}",
+      "doneCount": "Done",
+      "later": "Later",
+      "close": "Close",
+      "skip": "Skip",
+      "next": "Next",
+      "finish": "Finish",
+      "done": "Done",
+      "hint": "Swipe a card to skip it",
+      "dialog": "Check-in",
+      "card": {
+        "sleep": {
+          "eb": "Sleep",
+          "q": "How did you sleep?",
+          "sub": "Poor sleep makes you thirstier, so the plan adds a little water."
+        },
+        "recovery": {
+          "eb": "Recovery",
+          "q": "How recovered do you feel?",
+          "sub": "Tap the battery to match your energy."
+        },
+        "wakeups": {
+          "eb": "Night",
+          "q": "How many times did you wake up?",
+          "sub": "Count the times you got up or lay awake."
+        },
+        "urine": {
+          "eb": "Urine colour",
+          "q": "What colour was your first pee?",
+          "sub": "The easiest sign of how much water you need."
+        },
+        "thirst": {
+          "eb": "Thirst",
+          "q": "How thirsty are you now?"
+        },
+        "activity": {
+          "eb": "Today",
+          "q": "What is planned today?"
+        },
+        "meals": {
+          "eb": "Meal times",
+          "q": "When will you eat today?",
+          "sub": "Your water plan moves around these times."
+        },
+        "meds": {
+          "eb": "Medicines and reminders",
+          "q": "Anything to take today?",
+          "sub": "Tick what you have taken. Your reminders for today are below."
+        },
+        "food": {
+          "eb_breakfast": "Breakfast",
+          "eb_lunch": "Lunch",
+          "eb_dinner": "Dinner",
+          "q_breakfast": "What did you have for breakfast?",
+          "q_lunch": "What did you have for lunch?",
+          "q_dinner": "What did you have for dinner?",
+          "sub": "Tap what you ate, or type it."
+        },
+        "time": {
+          "eb_breakfast": "Breakfast",
+          "eb_lunch": "Lunch",
+          "eb_dinner": "Dinner",
+          "q_breakfast": "Breakfast at {{time}}?",
+          "q_lunch": "Lunch at {{time}}?",
+          "q_dinner": "Dinner at {{time}}?",
+          "sub": "The water plan keeps sips small around meals."
+        },
+        "signals": {
+          "eb": "Right now",
+          "q": "How do you feel?",
+          "sub": "Pick any that fit. The next sip changes to match."
+        },
+        "dayface": {
+          "eb": "Your day",
+          "q": "How was today?",
+          "sub": "One tap. It helps you spot good and bad days later."
+        },
+        "tomorrow": {
+          "eb": "Tomorrow",
+          "q": "Anything for tomorrow?",
+          "sub": "Add it now and it will be on your to-do list in the morning."
+        }
+      },
+      "opt": {
+        "notThirsty": "Not thirsty",
+        "littleThirsty": "A little thirsty",
+        "veryThirsty": "Very thirsty",
+        "rest": "Rest day",
+        "restSub": "Mostly sitting",
+        "light": "Light activity",
+        "lightSub": "Walking, chores",
+        "hard": "Hard activity",
+        "hardSub": "Workout, heat, long walk"
+      },
+      "face": [
+        "Great",
+        "Good",
+        "Okay",
+        "Poor",
+        "Bad"
+      ],
+      "batt": {
+        "levels": [
+          "Drained",
+          "Low",
+          "Half",
+          "Good",
+          "Full"
+        ],
+        "low": "Drained",
+        "high": "Full",
+        "label": "Energy"
+      },
+      "step": {
+        "less": "One less",
+        "more": "One more",
+        "zero": "Not once"
+      },
+      "urine": {
+        "names": [
+          "Clear",
+          "Pale straw",
+          "Light yellow",
+          "Yellow",
+          "Dark yellow",
+          "Amber",
+          "Honey",
+          "Brown"
+        ],
+        "tip": {
+          "0": "Very well hydrated. You can ease off a little.",
+          "1": "Well hydrated. Keep going as planned.",
+          "2": "Good. Keep sipping through the day.",
+          "3": "A little low. Have a glass soon.",
+          "4": "Low. Drink a glass now, the plan adds water.",
+          "5": "Quite low. Drink 300 to 500 ml over the next hour.",
+          "6": "Very low. Drink now and keep sipping.",
+          "7": "Very dark. Drink water, and if it stays this dark, check with a doctor."
+        },
+        "clear": "Clear",
+        "dark": "Dark",
+        "pick": "Tap the closest colour."
+      },
+      "meal": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "earlier": "15 minutes earlier",
+        "later": "15 minutes later",
+        "time_breakfast": "Breakfast time",
+        "time_lunch": "Lunch time",
+        "time_dinner": "Dinner time"
+      },
+      "mealtime": {
+        "onTime": "On time",
+        "later15": "15 min later",
+        "later30": "30 min later",
+        "later60": "An hour later",
+        "earlier": "Earlier",
+        "skipping": "Skipping it"
+      },
+      "food": {
+        "other": "Something else",
+        "otherLabel": "Something else you ate",
+        "add": "Add",
+        "howMuch": "How much",
+        "qty": {
+          "light": "Light",
+          "normal": "Normal",
+          "full": "Full",
+          "skipped": "Skipped"
+        },
+        "word": {
+          "light": "light",
+          "full": "full"
+        }
+      },
+      "sig": {
+        "thirst": "Thirsty",
+        "headache": "Headache",
+        "tired": "Tired or weak",
+        "lips": "Dry lips",
+        "sweat": "Sweaty",
+        "fine": "All good"
+      },
+      "meds": {
+        "none": "No medicines logged yet. Add a daily reminder below if you take one.",
+        "today": "Reminders today",
+        "passed": "passed",
+        "more": "and {{count}} more",
+        "noRems": "No reminders today.",
+        "name": "Medicine name",
+        "time": "Reminder time",
+        "add": "Add",
+        "addLabel": "Add daily reminder",
+        "pickTime": "Pick the reminder time"
+      },
+      "tomorrow": {
+        "placeholder": "Add a to-do for tomorrow",
+        "label": "To-do for tomorrow",
+        "add": "Add"
+      },
+      "doneCard": {
+        "wake": "You are set for today",
+        "wakeName": "You are set for today, {{name}}",
+        "breakfast": "Enjoy your breakfast",
+        "lunch": "Enjoy your lunch",
+        "dinner": "Enjoy your dinner",
+        "sleep": "Good night",
+        "sleepName": "Good night, {{name}}",
+        "saved": "Saved.",
+        "next": "Next check-in: {{slot}}, around {{time}}."
+      },
+      "line": {
+        "meals": "Meals set: breakfast {{b}}, lunch {{l}}, dinner {{d}}.",
+        "logged": "Logged: {{list}}.",
+        "skippedMeal_breakfast": "Noted: you skipped breakfast.",
+        "skippedMeal_lunch": "Noted: you skipped lunch.",
+        "skippedMeal_dinner": "Noted: you skipped dinner.",
+        "mealLogged_breakfast": "Breakfast logged: {{list}}.",
+        "mealLogged_lunch": "Lunch logged: {{list}}.",
+        "mealLogged_dinner": "Dinner logged: {{list}}.",
+        "moved_breakfast": "Breakfast moved to {{time}}. The water plan follows.",
+        "moved_lunch": "Lunch moved to {{time}}. The water plan follows.",
+        "moved_dinner": "Dinner moved to {{time}}. The water plan follows.",
+        "noMeal_breakfast": "Okay, no breakfast. Keep sipping water.",
+        "noMeal_lunch": "Okay, no lunch. Keep sipping water.",
+        "noMeal_dinner": "Okay, no dinner. Keep sipping water.",
+        "sip": "Your next sip changed to match how you feel.",
+        "todos_one": "{{count}} to-do ready for tomorrow.",
+        "todos_other": "{{count}} to-dos ready for tomorrow.",
+        "water": "Water today: {{ml}} ml.",
+        "waterPct": "Water today: {{ml}} ml ({{pct}} from usual).",
+        "waterNext": "Water today: {{ml}} ml. Next sip {{next}} ml at {{time}}.",
+        "waterPctNext": "Water today: {{ml}} ml ({{pct}} from usual). Next sip {{next}} ml at {{time}}."
+      },
+      "home": {
+        "sub_one": "{{count}} quick question. Swipe a card to skip it.",
+        "sub_other": "{{count}} quick questions. Swipe a card to skip it.",
+        "few": "A few quick questions"
+      },
+      "settings": {
+        "wake": "After waking up",
+        "wakeSub": "Sleep, recovery, urine colour, meal times, medicines",
+        "meals": "Before meals",
+        "mealsSub": "What you ate, meal time, how you feel",
+        "sleep": "Before sleep",
+        "sleepSub": "Dinner, your day, to-dos for tomorrow"
+      }
     }
   },
   "scheduled": {

@@ -78,3 +78,4 @@ export const PaletteIcon = make('palette');
 export const Vibrate = make('vibrate');
 export const Timer = make('timer');
 export const Target = make('target');
+export const Bowl = make('bowl');
