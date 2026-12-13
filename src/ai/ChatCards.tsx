@@ -3,7 +3,7 @@
 // several things share one card with rows and an Add all button. A saved card shows its state in a footer.
 import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button, Glyph, KitText, Tappable } from '../components/kit';
@@ -22,19 +22,16 @@ import type { Proposal } from './turn';
 
 export type CardMark = { msg: number; card: number };
 /** A water card that was saved by itself: Undo shows until `until`. */
-export type AutoSaved = { mark: CardMark; until: number };
 
 type Props = {
   msgId: number;
   proposals: Proposal[];
   state?: ChatState;
   goalMl: number;
-  auto: AutoSaved | null;
   onAdd: (marks: CardMark[]) => void;
   onSkip: (mark: CardMark) => void;
   onLink: (mark: CardMark, link: MealLink) => void;
   onEdit: (mark: CardMark, text: string) => void;
-  onAutoUndo: () => void;
 };
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
@@ -165,24 +162,9 @@ function CardText({ p, s }: { p: Proposal; s?: ChatState }) {
   );
 }
 
-function stateLabel(t: TFunction, p: Proposal, autoLive: boolean): string {
-  if (autoLive) return t('ai.page.state.saved');
+function stateLabel(t: TFunction, p: Proposal): string {
   if (p.status === 'added') return t(p.kind === 'change' ? 'ai.page.state.done' : 'ai.page.state.saved');
   return t(`ai.status.${p.status}`);
-}
-
-/** The line under the Undo button that runs out in 5 seconds. */
-function UndoLine({ until }: { until: number }) {
-  const { colors } = useTheme();
-  const moving = useMotionEnabled();
-  const [start] = useState(() => Date.now());
-  const left = Math.max(0, until - start);
-  const k = useSharedValue(1);
-  useEffect(() => {
-    if (moving) k.set(withTiming(0, { duration: left, easing: Easing.linear }));
-  }, [k, left, moving]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scaleX: k.get() }] }));
-  return <Animated.View style={[styles.undoLine, { backgroundColor: colors.accent, transformOrigin: 'left' }, st]} />;
 }
 
 function OneCard({ p, mark, props, multi }: { p: Proposal; mark: CardMark; props: Props; multi: boolean }) {
@@ -191,14 +173,12 @@ function OneCard({ p, mark, props, multi }: { p: Proposal; mark: CardMark; props
   const [played, setPlayed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const [now] = useState(() => Date.now());
   useEffect(() => {
     const id = setTimeout(() => setPlayed(true), motion.fast);
     return () => clearTimeout(id);
   }, []);
   const pending = p.status === 'pending';
   const editText = editableText(p);
-  const autoLive = !!(props.auto && props.auto.mark.msg === mark.msg && props.auto.mark.card === mark.card && p.status === 'added' && now < props.auto.until);
   const id = `${mark.msg}-${mark.card}`;
   const finish = () => {
     setEditing(false);
@@ -259,10 +239,8 @@ function OneCard({ p, mark, props, multi }: { p: Proposal; mark: CardMark; props
     <View style={multi ? styles.row : [styles.foot, { borderTopColor: colors.line, borderTopWidth: StyleSheet.hairlineWidth }]}>
       <View style={[styles.row, styles.grow]} accessibilityLiveRegion="polite">
         {p.status === 'added' ? <Glyph name="check-circle" size={size.iconSm} color={colors.good} weight="fill" /> : null}
-        <KitText size="label" role="bodyBold" tone={p.status === 'added' ? 'good' : 'text2'}>{stateLabel(t, p, autoLive)}</KitText>
+        <KitText size="label" role="bodyBold" tone={p.status === 'added' ? 'good' : 'text2'}>{stateLabel(t, p)}</KitText>
       </View>
-      {autoLive ? <Button variant="ghost" small label={t('ai.undo')} onPress={props.onAutoUndo} testID={`chat-auto-undo-${id}`} /> : null}
-      {autoLive && props.auto ? <UndoLine until={props.auto.until} /> : null}
     </View>
   );
   return (
@@ -334,7 +312,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
   actionsMulti: { marginTop: 0 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginHorizontal: -16, marginBottom: -16, paddingHorizontal: 16, paddingVertical: 8, minHeight: size.tap },
-  undoLine: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4 },
   edit: { marginTop: 4, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, minHeight: size.tap },
   hint: { marginHorizontal: 4 },
   hintMulti: { marginTop: 12 },
