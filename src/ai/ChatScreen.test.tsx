@@ -50,15 +50,17 @@ describe('chat screen', () => {
     expect(screen.getByText('AI')).toBeTruthy();
   });
 
-  it('saves a lone water card by itself, with Undo on the card', async () => {
+  it('waits for Add on a water card like any other card, and undoes it', async () => {
     await show();
     await say('2 glasses of water');
     await waitFor(() => expect(screen.getByText('+500 ml')).toBeTruthy());
-    await waitFor(async () => expect(await todayMl()).toBe(500), { timeout: 3000 });
-    await waitFor(() => expect(screen.getByText('Saved 500 ml of water.')).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(await todayMl()).toBe(0);
+    await fireEvent.press(screen.getByText('Add'));
+    await waitFor(async () => expect(await todayMl()).toBe(500));
+    await waitFor(() => expect(screen.getByText('Undo')).toBeTruthy());
     await fireEvent.press(screen.getByText('Undo'));
     await waitFor(async () => expect(await todayMl()).toBe(0));
-    await waitFor(() => expect(screen.getByText('Undone')).toBeTruthy());
   });
 
   it('shows suggested replies, and Clear chat empties the page', async () => {

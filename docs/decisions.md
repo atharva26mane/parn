@@ -164,7 +164,7 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The chat is now Daily Log Next's AI page: back, AI mark and title, a menu (Clear chat, AI settings), the big mark and greeting when empty, accent bubbles, the ring beside the AI's words, picture cards and suggestion chips over the typing bar.
 - Plan chip and Plan mode are left out for now. Plans need a plans table on the server, and server changes need the owner's OK. They come back once that table exists.
 - No mic yet. Speaking needs a native speech add-on, which belongs with the native work in step 5. Until then the send button stays visible, also when the box is empty.
-- A lone water card saves by itself after 650 ms, like Daily Log Next, with Undo on the card for 5 seconds. Every other card still waits for a tap.
+- Water cards wait for Add like every other card. The owner asked for this on 13 Dec 2026, so Daily Log Next's water auto-save is left out on purpose.
 - The whole answer fades in instead of word by word. It looks almost the same and keeps screen readers simple.
 - Parn keeps its own AI on/off consent. Daily Log Next has an admin switch instead, which Parn does not build. So there is no "AI help is off" box at the top: when AI is needed, the answer says so and offers "Turn on AI help", which opens the same consent box as before.
 - "Not medical advice" moves under the greeting on the empty page.

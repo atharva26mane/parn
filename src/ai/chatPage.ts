@@ -1,7 +1,6 @@
 // Small rules of Daily Log Next's AI page (src/lib/ai/page.ts and src/lib/ai/suggest.ts there):
-// the greeting in an empty chat, the suggested replies over the typing bar, their icons, and when a
-// single water card is saved by itself. Logic only; ChatScreen draws it.
-import type { Proposal } from './turn';
+// the greeting in an empty chat, the suggested replies over the typing bar and their icons.
+// Logic only; ChatScreen draws it.
 
 /** The greeting in the middle of an empty chat: an i18n key for the time of day, with the name when known. */
 export function helloKey(now: Date): 'stillUp' | 'morning' | 'afternoon' | 'evening' {
@@ -59,17 +58,6 @@ export function suggestChips(c: SuggestInput): SuggestChip[] {
   add('plan', 'How is my plan today?');
   add('today', 'What did I log today?');
   return out;
-}
-
-/** Wait this long after the answer, then save a lone water card by itself, with 5 seconds to undo. */
-export const AUTO_WATER_DELAY_MS = 650;
-export const AUTO_WATER_UNDO_MS = 5000;
-
-/** Is this new answer one whose single water card is saved by itself? (Daily Log Next's shouldAutoWater) */
-export function shouldAutoWater(proposals: readonly Proposal[] | undefined, o: { on: boolean; busy: boolean }): boolean {
-  if (!o.on || o.busy || !proposals || proposals.length !== 1) return false;
-  const p = proposals[0];
-  return p.status === 'pending' && p.kind === 'save' && p.op.table === 'water';
 }
 
 /** Meal word for a food card by the hour it was eaten (Daily Log Next's meal()). */

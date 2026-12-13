@@ -1,9 +1,6 @@
-import { foodChips, helloKey, mealOfHour, shouldAutoWater, suggestChips } from './chatPage';
-import type { Proposal } from './turn';
+import { foodChips, helloKey, mealOfHour, suggestChips } from './chatPage';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 13, h, m);
-const water: Proposal = { kind: 'save', op: { table: 'water', ml: 250, at: null }, status: 'pending' } as Proposal;
-const food: Proposal = { kind: 'save', op: { table: 'food', meal: 'lunch', text: 'dal', at: null }, status: 'pending' } as Proposal;
 
 describe('AI page rules', () => {
   it('greets by the time of day', () => {
@@ -32,14 +29,6 @@ describe('AI page rules', () => {
     expect(suggestChips({ now: at(10), pending: [], waterTimes: [9 * 60], empty: true }).map((c) => c.key)).toEqual(['reminder', 'plan', 'today']);
     expect(suggestChips({ now: at(10), pending: [], waterTimes: [7 * 60], empty: true })[0].key).toBe('water');
     expect(suggestChips({ now: at(23), pending: [], waterTimes: [], empty: true })[0].key).toBe('reminder');
-  });
-
-  it('saves a lone pending water card by itself, nothing else', () => {
-    expect(shouldAutoWater([water], { on: true, busy: false })).toBe(true);
-    expect(shouldAutoWater([water, food], { on: true, busy: false })).toBe(false);
-    expect(shouldAutoWater([food], { on: true, busy: false })).toBe(false);
-    expect(shouldAutoWater([{ ...water, status: 'added' }], { on: true, busy: false })).toBe(false);
-    expect(shouldAutoWater([water], { on: true, busy: true })).toBe(false);
   });
 
   it('names the meal by hour and splits food words', () => {
