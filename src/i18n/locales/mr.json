@@ -147,6 +147,7 @@
   },
   "tabs": {
     "home": "मुख्यपृष्ठ",
+    "water": "पाणी",
     "history": "इतिहास",
     "settings": "सेटिंग्ज"
   },
@@ -989,7 +990,13 @@
     "stepsLeft": "3,580 बाकी",
     "heroPct": "50%",
     "meds": "औषध",
-    "mood": "मूड आकार"
+    "mood": "मूड आकार",
+    "search": "शोधा",
+    "searchPlaceholder": "तुमच्या नोंदीत शोधा",
+    "clear": "साफ करा",
+    "tickDone": "झाले: {{title}}",
+    "todoRow": "वीज बिल भरा",
+    "fab": "गोल जोडा बटण"
   },
   "welcome": {
     "lines": [

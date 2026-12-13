@@ -1,6 +1,6 @@
 // Web build only: draws Parn's screens with made-up data so scripts/screens.mjs can take screenshots of
 // each screen in each theme, light and dark. Parn itself is Android only; the phone build uses App.tsx.
-// Open with ?theme=forest|volcano|himalaya&mode=light|dark&screen=app|signin|onboarding|lock.
+// Open with ?theme=forest|volcano|himalaya&mode=light|dark&screen=app|signin|onboarding|lock|gallery.
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { AppTabs } from './src/navigation/AppTabs';
 import { SignInScreen } from './src/screens/SignInScreen';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
 import { LockScreen } from './src/lock/LockScreen';
+import { GalleryScreen } from './src/screens/GalleryScreen';
 import { SHOT_USER, seed } from './src/shots/seed';
 
 const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
@@ -35,6 +36,7 @@ export default function ShotsApp() {
           <PreferencesProvider userId={SHOT_USER} fontsLoaded={fontsLoaded}>
             {screen === 'signin' ? <SignInScreen notice={null} />
               : screen === 'onboarding' ? <OnboardingScreen userId={SHOT_USER} googleName="Asha" initialStep={Number(params.get('step') ?? 0)} onDone={() => undefined} />
+              : screen === 'gallery' ? <GalleryScreen visible onClose={() => undefined} />
               : screen === 'lock' ? <LockScreen mode="unlock" userId={SHOT_USER} onDone={() => undefined} onCancel={() => undefined} onForgot={async () => false} />
               : <AppTabs name="Asha" userId={SHOT_USER} restoreFailed={false} recoveryWaiting={false} recoveryNotice={false} onBeforeSignOut={() => undefined} />}
           </PreferencesProvider>

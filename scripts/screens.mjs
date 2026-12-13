@@ -35,6 +35,8 @@ const SHOTS = [
   { name: '07-settings', screen: 'app', tap: tab('Settings') },
   { name: '08-lock', screen: 'lock' },
   { name: '09-morning-check-in', screen: 'app', time: MORNING },
+  // The design kit: every part on one tall page, so the whole Gallery is in one picture.
+  { name: '10-gallery', screen: 'gallery', viewport: { width: 393, height: 5600 } },
 ];
 
 const browser = await chromium.launch();
@@ -44,7 +46,7 @@ for (const theme of THEMES) {
     const dir = path.join(out, `${theme}-${mode}`);
     fs.mkdirSync(dir, { recursive: true });
     for (const shot of SHOTS) {
-      const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, timezoneId: 'Asia/Kolkata', locale: 'en-IN', colorScheme: mode, reducedMotion: 'reduce' });
+      const ctx = await browser.newContext({ viewport: shot.viewport ?? { width: 393, height: 852 }, deviceScaleFactor: 1, timezoneId: 'Asia/Kolkata', locale: 'en-IN', colorScheme: mode, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
       await page.clock.install({ time: shot.time ?? AFTERNOON });
       await page.clock.resume();

@@ -4,8 +4,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
-  AIInputBar, Alert, BottomSheet, Button, Card, Chip, CountDot, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, KitText, PageHeader,
-  MoodPicker, RowCard, SegmentedControl, SettingsGroup, SettingsRow, Slider, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast,
+  AIInputBar, Alert, BottomSheet, Button, Card, Chip, CountDot, Divider, EmptyState, Fab, Glyph, HeroCard, IconButton, Icons, KitText, PageHeader,
+  MoodPicker, RowCard, SearchField, SegmentedControl, SettingsGroup, SettingsRow, Slider, Stepper, SwipeRow, Switch, TabBar, TextField, Tick, TileGrid, ToastProvider, useToast,
   WeekStrip, type IconName, type TabKey,
 } from '../components/kit';
 import { ICONS } from '../components/kit/iconData';
@@ -63,6 +63,8 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
   const [alerts, setAlerts] = useState(['water', 'good', 'warn', 'bad']);
   const [amount, setAmount] = useState(1250);
   const [tab, setTab] = useState<TabKey>('Home');
+  const [query, setQuery] = useState('');
+  const [done, setDone] = useState(false);
   const days = useMemo(() => weekStrip('2026-12-10', { '2026-12-07': 2500, '2026-12-08': 1800, '2026-12-09': 900, '2026-12-10': 1250 }, 2500), []);
   const tile = (key: string, icon: Icons.Icon, color: 'catWater' | 'catFood' | 'catSleep' | 'catMood' | 'catMeds' | 'accent') => ({ key, label: t(`gallery.${key}`), icon, color, onPress: () => toast({ message: t(`gallery.${key}`) }) });
   const dismiss = (k: string) => setAlerts((a) => a.filter((x) => x !== k));
@@ -99,6 +101,7 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
             <IconButton icon={Icons.Bell} label={t('gallery.switchLabel')} onPress={() => undefined} badge={<CountDot count={3} />} />
             <IconButton icon={Icons.PencilSimple} label={t('kit.edit')} variant="plain" onPress={() => undefined} />
             <IconButton icon={Icons.Plus} label={t('add.open')} variant="accent" onPress={() => undefined} />
+            <Fab testID="gallery-fab" label={t('gallery.fab')} expanded={sheet} onPress={() => setSheet(true)} />
           </View>
         </Section>
 
@@ -144,6 +147,7 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
 
         <Section title={t('gallery.fields')}>
           <AIInputBar onSend={(v) => toast({ message: v })} />
+          <SearchField testID="gallery-search" label={t('gallery.search')} placeholder={t('gallery.searchPlaceholder')} clearLabel={t('gallery.clear')} value={query} onChange={setQuery} />
           <TextField label={t('gallery.fieldLabel')} value={text} onChangeText={setText} help={t('gallery.fieldHelp')} maxLength={120} />
           <TextField label={t('gallery.fieldLabel')} value="" onChangeText={() => undefined} error={t('gallery.fieldError')} />
         </Section>
@@ -173,6 +177,11 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
           <SwipeRow label={t('gallery.swipeItem')} onEdit={() => toast({ message: t('kit.edit') })} onDelete={() => toast({ message: t('kit.delete'), actionLabel: t('gallery.undo'), onAction: () => undefined, kind: 'warning' })}>
             <View style={styles.swipe}><KitText>{t('gallery.swipeItem')}</KitText></View>
           </SwipeRow>
+          <Divider />
+          <View style={[styles.swipe, styles.todo]}>
+            <Tick testID="gallery-tick" label={t('gallery.tickDone', { title: t('gallery.todoRow') })} checked={done} onChange={setDone} />
+            <KitText tone={done ? 'text3' : 'text'} style={[styles.grow, done ? styles.struck : null]}>{t('gallery.todoRow')}</KitText>
+          </View>
           </View>
         </Section>
 
@@ -193,7 +202,7 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
         </Section>
 
         <Section title={t('gallery.tabs')}>
-          <TabBar current={tab} onTab={setTab} plusOpen={sheet} onPlus={() => setSheet(true)} plusLabel={t('add.open')} badges={{ History: 2 }} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
+          <TabBar current={tab} onTab={setTab} plusOpen={sheet} onPlus={() => setSheet(true)} plusLabel={t('add.open')} badges={{ History: 2 }} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'Water', label: t('tabs.water') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
         </Section>
       </ScrollView>
       <BottomSheet visible={sheet} onClose={() => setSheet(false)} title={t('gallery.sheetTitle')}>
@@ -212,4 +221,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swipe: { paddingHorizontal: 16 },
   swipeList: { overflow: 'hidden' },
+  todo: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  grow: { flex: 1 },
+  struck: { textDecorationLine: 'line-through' },
 });
