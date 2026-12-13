@@ -110,7 +110,6 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onStartMorning={() => onStartMorning?.()} onAdd={(target) => onAdd?.(target)} /> : null}
       <TodayTodosCard
         view={todoView}
-        now={now}
         onTick={(id, on) => void tick(id, on)}
         onEdit={(id) => setTodos({ open: true, editId: id })}
         onDelete={(id) => void remove(id)}

@@ -131,3 +131,6 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Today's to-dos: up to 6 open (earlier days first, then by time) and 2 done today; "See all" or "See all N" opens the full to-do list in a sheet with the add field (today, tomorrow, this week). Swipe right edits in that sheet, swipe left deletes with Undo. The grouped to-do sheet (groups, Show done, Alert at) comes with the to-do work in a later step.
 - The week card's rings are the water colour until the goal is met, then green, as in Daily Log Next. Tapping a day opens that day's sheet, as before.
 - Two Home parts come with their own steps: the morning line and "Log last night's sleep" card with Morning welcome, and the Sunday evening weekly card with History and Insights.
+- Week card, as Daily Log Next's kit strip: short day names ("Mon"), the date inside every ring (a met day's ring turns green, no check mark), and today has the soft fill until another day is picked.
+- Today's to-dos sit edge to edge on one card with a line between rows, and show times as Daily Log Next does there: "9:00 am". The rest of Parn keeps 24-hour times, as Daily Log Next does outside its to-do list.
+- The morning card on Home ("Good morning, Start") only opens the morning welcome, so it goes once today's welcome is answered or skipped. Before, it stayed until "Not today" was tapped.

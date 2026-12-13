@@ -10,6 +10,7 @@ const mockLog = jest.fn(async (_u: string, ml: number) => ({ log: { id: 'w1' }, 
 const mockTodos = jest.fn(async (): Promise<unknown[]> => []);
 const mockReminders = jest.fn(async (): Promise<unknown[]> => []);
 const mockDone = jest.fn(async () => undefined);
+const mockCheckIn = jest.fn(async (): Promise<unknown> => null);
 jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => undefined },
   useTranslation: () => ({ t: (key: string, o?: { returnObjects?: boolean }) => (o?.returnObjects && key === 'home.proverbs' ? ['Proverb one', 'Proverb two'] : key), i18n: { language: 'en' } }),
@@ -29,6 +30,7 @@ jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}
 jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
+  getCheckIn: () => mockCheckIn(),
   canEdit: () => false,
   dayTotalsBetween: async () => ({}),
   getDailyGoal: async () => 2500,
@@ -81,6 +83,23 @@ describe('Home', () => {
     expect(screen.queryByText('home.waterToday')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-next-drank'));
     await waitFor(() => expect(mockLog).toHaveBeenCalledWith('u1', 250));
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  it('shows the morning card until the morning welcome is answered or skipped today', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 8, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    const first = await renderHome();
+    expect(await screen.findByText('home.checkin.start')).toBeTruthy();
+    first.unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    mockCheckIn.mockResolvedValue({ status: 'done' });
+    await renderHome();
+    expect(await screen.findByText('home.hero.greet.morning')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('home-next-drank')).toBeTruthy());
+    expect(screen.queryByText('home.checkin.start')).toBeNull();
+    mockCheckIn.mockResolvedValue(null);
     jest.useRealTimers();
     warn.mockRestore();
   });

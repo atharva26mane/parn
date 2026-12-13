@@ -34,3 +34,10 @@ export function todayTodos(todos: readonly Pick<Todo, 'id' | 'title' | 'due_day_
   const total = open.length + done.length;
   return { rows, total, more: total - rows.length };
 }
+
+/** A to-do's time as Daily Log Next shows it on Home: "9:00 am", "3:30 pm" (from minutes in the day). */
+export function todoClock(min: number): string {
+  const h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}

@@ -1,4 +1,4 @@
-import { todayTodos } from './todayTodos';
+import { todoClock, todayTodos } from './todayTodos';
 
 const now = new Date(2026, 11, 13, 10, 0);
 const td = (id: string, extra: Partial<{ due_day_key: string; done: number; done_at: string | null; time: string | null; daily_id: string | null }> = {}) => ({ id, title: id, due_day_key: '2026-12-13', done: 0, done_at: null, time: null, daily_id: null, ...extra });
@@ -29,5 +29,12 @@ describe("Today's to-dos", () => {
 
   it('a to-do done on another day is left out', () => {
     expect(todayTodos([td('x', { done: 1, done_at: new Date(2026, 11, 12, 20).toISOString() })], '2026-12-13', now)).toBeNull();
+  });
+
+  test('to-do times read as in Daily Log Next: 12-hour with am or pm', () => {
+    expect(todoClock(9 * 60)).toBe('9:00 am');
+    expect(todoClock(0)).toBe('12:00 am');
+    expect(todoClock(12 * 60 + 5)).toBe('12:05 pm');
+    expect(todoClock(17 * 60 + 30)).toBe('5:30 pm');
   });
 });
