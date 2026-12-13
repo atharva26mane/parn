@@ -1,0 +1,57 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import '../i18n';
+import { ToastProvider } from '../components/kit';
+import { addLog } from '../db/logs';
+import { saveSleepRecord } from '../db/wellbeing';
+import { createTestDb } from '../db/testDb';
+import type { Db } from '../db/types';
+import { dayKey } from '../lib/day';
+import { keyToDate, shiftKey } from '../logic/dates';
+import { buildTheme, ThemeProvider } from '../theme/core';
+import { MotionProvider } from '../theme/motion';
+import { InsightsSheet } from './InsightsSheet';
+
+let mockDb: Db;
+jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('../lib/id', () => {
+  let n = 0;
+  return { newId: () => `id-${++n}` };
+});
+const copied: string[] = [];
+jest.mock('expo-clipboard', () => ({ setStringAsync: async (text: string) => { copied.push(text); return true; } }));
+
+const U = 'user-i';
+const today = dayKey(new Date());
+const at = (key: string, h: number) => { const d = keyToDate(key); d.setHours(h, 0, 0, 0); return d; };
+
+it('shows streaks, the 7 days, the 5 weeks and sleep, opens a day and copies the week', async () => {
+  mockDb = await createTestDb();
+  for (const k of [shiftKey(today, -2), shiftKey(today, -1)]) await addLog(mockDb, U, { drinkType: 'water', amountMl: 2500, loggedAt: at(k, 12) }, at(k, 12));
+  await saveSleepRecord(mockDb, U, { dayKey: shiftKey(today, -1), bed: '23:00', wake: '06:30', src: 'welcome' }, at(shiftKey(today, -1), 8));
+  const opened: string[] = [];
+  const onClose = jest.fn();
+  await render(
+    <MotionProvider enabled={false}>
+      <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+        <ToastProvider>
+          <InsightsSheet visible onClose={onClose} userId={U} goal={2500} today={today} onOpenDay={(k) => opened.push(k)} />
+        </ToastProvider>
+      </ThemeProvider>
+    </MotionProvider>,
+  );
+  expect(await screen.findByText('7h 30m')).toBeTruthy();
+  expect(screen.getByText('Day streak')).toBeTruthy();
+  expect(screen.getAllByText('2').length).toBeGreaterThanOrEqual(2); // streak and best streak
+  expect(screen.getByText('2500')).toBeTruthy(); // average on logged days
+  expect(screen.getByText('2/7')).toBeTruthy();
+  expect(screen.getByText('2 of 7 days logged. Goal met on 2 days. Average 2500 ml on days with water.')).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId(`ins-bar-${shiftKey(today, -1)}`));
+  expect(opened).toEqual([shiftKey(today, -1)]);
+  expect(onClose).toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByTestId('insights-copy'));
+  await waitFor(() => expect(copied[0]).toMatch(/^WEEK SUMMARY: /));
+  expect(await screen.findByText('Copied your week!')).toBeTruthy();
+});
