@@ -163,8 +163,8 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
                 <View style={styles.askTop}>
                   <AiMark />
                   <View style={styles.askText}>
-                    <KitText size="heading" role="bodyBold" header>{t('add.ask.title')}</KitText>
-                    <KitText size="subhead" tone="text2">{t('add.ask.text')}</KitText>
+                    <KitText size="subhead" role="bodyBold" header>{t('add.ask.title')}</KitText>
+                    <KitText size="label" tone="text2">{t('add.ask.text')}</KitText>
                   </View>
                 </View>
                 <AIInputBar onSend={(v) => { onClose(); onOpenChat(v); }} onEmptySend={then(() => onOpenChat())} placeholder={t('add.ask.placeholder')} testID="add-ask" />
@@ -174,9 +174,9 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
               </View>
             ) : null}
             <RowCard title={t('add.track.title')} subtitle={t('add.track.sub')} icon={Icons.Thermometer} iconColor="catBody" onPress={() => setOpen({ panel: 'signal' })} testID="add-track" />
-            <KitText size="subhead" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
+            <KitText size="label" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
             <TileGrid tiles={tiles} />
-            <KitText size="subhead" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
+            <KitText size="label" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
             <View style={styles.chips}>
               {visibleCategories(st).map((c) => (
                 <Chip key={c.id} label={catName(t, c)} dotColor={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id })} testID={`add-cat-${c.id}`} />
