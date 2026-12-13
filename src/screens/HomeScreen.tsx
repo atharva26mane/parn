@@ -43,9 +43,11 @@ type Props = {
   onOpenReminders?: () => void;
   /** Goes up by one each time the + sheet's To-do tile asks Home to open the to-do sheet. */
   todosSignal?: number;
+  /** Goes up by one each time the Water tab's bell asks Home to open Updates. */
+  updatesSignal?: number;
 };
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders, todosSignal = 0 }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -61,6 +63,11 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   if (todosSignal !== lastSignal) {
     setLastSignal(todosSignal);
     if (todosSignal) setTodos({ open: true, editId: null });
+  }
+  const [lastUpdates, setLastUpdates] = useState(updatesSignal);
+  if (updatesSignal !== lastUpdates) {
+    setLastUpdates(updatesSignal);
+    if (updatesSignal) setUpdatesOpen(true);
   }
 
   // The plan is built at the last load; planAt only moves the time forward.

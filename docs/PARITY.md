@@ -6,12 +6,12 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 
 | Status | Items | Meaning |
 |---|---|---|
-| Same | 114 | Parn already does this the Daily Log way (some rows say what to double-check). |
-| Different | 112 | Parn has it, but it works or looks different. "What to do" says the change. |
-| Missing | 119 | Parn does not have it yet. |
-| Not needed | 82 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
+| Same | 130 | Parn already does this the Daily Log way (some rows say what to double-check). |
+| Different | 110 | Parn has it, but it works or looks different. "What to do" says the change. |
+| Missing | 106 | Parn does not have it yet. |
+| Not needed | 81 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
 
-In scope: 345 items (114 same, 112 different, 119 missing). Updated after step 4 + sheet (13 Dec 2026). Every "not needed" row says why.
+In scope: 346 items (130 same, 110 different, 106 missing). Updated after step 4 Water (13 Dec 2026). Every "not needed" row says why.
 
 ## Screens
 
@@ -19,14 +19,14 @@ In scope: 345 items (114 same, 112 different, 119 missing). Updated after step 4
 |---|---|---|
 | Tab bar: Home, Water, +, History, Settings | Same | Done in step 4 Home |
 | Home (hero, bell and updates panel, week, Next up, morning card, check-in, weekly card, Today's to-dos) | Hero, bell and Updates, week, Next up, check-in, Today's to-dos | Done in step 4 Home; morning card with Morning welcome, weekly card with History and Insights |
-| Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Water screen over Home | Step 4 Water |
+| Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Same, except the nudge banner (row 60) | Done in step 4 Water; the nudge comes with the plan on/off switch in step 4 Settings |
 | + quick sheet (Ask AI card, chips, Quick grid, Log by category) | Same (mic with Talk to AI) | Done in step 4 + sheet |
 | Add / Edit entry sheet (text, category, time, Again chips) | Same Add entry; lines edited in History | Done in step 4 + sheet |
 | To-do sheet (groups, Show done, Alert at) | To-do card on Home only | Step 4 Home |
 | Reminders sheet (own reminders with days, water reminders) | Settings rows and Scheduled reminders list | Step 4 Reminders |
 | Plans sheet (list, detail, steps) | None | Step 4 after the DB OK |
-| Water plan sheet and setup sheet (v1) | Plan card and timeline (v2 only) | Step 4 Water |
-| "Your day" pull-down and "Today's water plan" sheet | Timeline on the Water screen | Step 4 Water |
+| Water plan sheet and setup sheet (v1) | Plan card and timeline (v2 only) | Step 4 Settings, with the dynamic plan on/off switch (v1 is used only when it is off) |
+| "Your day" pull-down and "Today's water plan" sheet | Same: day bar on the plan card and the full-day sheet | Done in step 4 Water |
 | Bottle sheets (size, finish) | Bottle sheet | Step 4 Water |
 | Track signal sheet and result | How I feel panel | Step 4 Water |
 | Talk to AI page (menu, plan mode, AI settings, memory) | Chat screen | Step 4 Talk to AI |
@@ -173,11 +173,11 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 53 | Swipe an entry | same | SwipeRow. Check 88 px arm and 150 px max. |
 | 54 | New entry highlight | missing | Flash the new row. |
 | 55 | Morning card | missing | "Log last night's sleep" card and the morning line come with step 4 Morning welcome. |
-| 56 | Crab on the shore | missing | Crab on the shore. |
-| 57 | Shore with 7 shells (last 7 days) | not needed | Daily Log Next's new Home hides the shore (body.hx-home #shore) and shows the week card with goal rings, which Parn matches. |
+| 56 | Crab on the shore | same | The crab pal sits on the water tank, as on Daily Log Next's Water tab (its shore scene is gone there too). src/water/Crab.tsx. |
+| 57 | Shore with 7 shells (last 7 days) | same | "Your week on the shore" card on the Water tab: 7 shells, filled when the target was reached, tap opens that day in History. src/water/Shore.tsx. |
 | 58 | Forest header and sea fun | missing | Forest header layers, taps and motion (still when reduced motion is on). |
 | 59 | Sky follows real time | missing | Sky follows the real time. |
-| 60 | Water nudge banner | missing | Water nudge banner (shows only when the water plan is off). |
+| 60 | Water nudge banner | missing | Water nudge banner. It shows only when the water plan is off, so it comes with the plan on/off switch (row 302) in step 4 Settings. |
 
 
 ### 4. + sheet (quick add) and Add entry / 4a. Quick sheet (the + tab)
@@ -221,19 +221,19 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 81 | Tank | same | Check count-up and done style. |
-| 82 | Quick water buttons | different | Parn shows 3 quick buttons. Show 4: 100, 200, 250, 500. |
-| 83 | Goal reached celebration once per day | missing | Once-a-day goal celebration. |
-| 84 | "Since last water" timer | missing | "Since last water" timer. |
+| 82 | Quick water buttons | same | 4 quick buttons in the tank: 100, 200, 250, 500. |
+| 83 | Goal reached celebration once per day | same | Crossing the goal: success vibration, a toast with Undo, and the crab dances. Fireflies are row 93. |
+| 84 | "Since last water" timer | same | "Since last water HH:MM:SS" on the tank, every second. |
 | 85 | Water amount from text (`extractWaterMl`) | same | src/logic/waterParse.ts. |
 | 86 | Daily total | same | Parn sums water records. |
 | 87 | Water amount check (`parseWaterAmount`) | same | src/logic/waterParse.ts. |
 | 88 | Water sizes | same | Water units sheet. Check the toasts and bottle size. |
 | 89 | Custom quick buttons | missing | Long-press a quick button to change it. |
 | 90 | Pour to log (drag to pour) | same | src/water/pour.ts. |
-| 91 | Tilt and live water | missing | Tilt and live water (reduced motion: still). |
-| 92 | Water sound | missing | Water sound switch (needs a small sound file and expo-audio). |
-| 93 | Fireflies | missing | Fireflies. |
-| 94 | Pull-down day timeline ("Your day") | missing | Pull-down "Your day" timeline on Home. |
+| 91 | Tilt and live water | missing | Tilt and live water (reduced motion: still). Step 5 native finish (needs expo-sensors). |
+| 92 | Water sound | missing | Water sound switch (needs a small sound file and expo-audio). Step 5 native finish, switch in step 4 Settings. |
+| 93 | Fireflies | missing | Fireflies when the goal is reached. Step 5 native finish. |
+| 94 | Pull-down day timeline ("Your day") | same | Daily Log Next moved "Your day" to the Water tab: the day bar on the plan card and the full-day sheet from the water walk. |
 
 
 ### 6. Talk to AI (chat) / 6a. AI layer and safety
@@ -514,10 +514,10 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 261 | Forest stats | not needed | Your forest is v2 (tree count and streaks shown in the forest). |
 | 262 | Forest sheet | not needed | Your forest is v2. |
 | 263 | Forest strip on Home | not needed | Your forest is v2. No Home strip, so no dead button. |
-| 264 | Ghost race ("Best you") | missing | Ghost race line on the tank. |
-| 265 | Crab pal moods | missing | Crab moods. |
-| 266 | Crab speech bubble on tap | missing | Crab speech bubble. |
-| 267 | Redraw | different | Crab redraws; the forest part is v2. |
+| 264 | Ghost race ("Best you") | same | "Best you" line on the tank: your best day of the last 30. src/water/tankText.ts. |
+| 265 | Crab pal moods | same | Asleep, party, happy after a sip, sleepy when behind, ok. src/water/crab.ts. |
+| 266 | Crab speech bubble on tap | same | Tap the crab: it hops and a bubble says how the day is going for 3.2 s. |
+| 267 | Redraw | same | The crab redraws with the water and the time; the forest part is v2. |
 
 ### 25. History (calendar, search, best and worst)
 
@@ -589,7 +589,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 |---|---|---|---|
 | 302 | On/off | missing | Dynamic water plan on/off switch. |
 | 303 | Input from the diary | different | Add meal times as input. |
-| 304 | Home plan card (in the tank) | different | Match the plan card inside the tank. |
+| 304 | Home plan card (in the tank) | same | Plan card under the tank: due pill, big ml, cup words, Log button, Your day bar, coming up, rule. |
 | 305 | Body signals card | same | SignalsCard. |
 | 306 | Signals from the phone widget | missing | Signals from the widget. |
 | 307 | Old morning check-in (fallback) | not needed | Not wired in Daily Log Next either. |
@@ -654,12 +654,12 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 344 | Water walk card | missing | Water walk card. |
-| 345 | Ideal curve | missing |  |
-| 346 | Person state | missing |  |
-| 347 | Status text | missing |  |
-| 348 | Animation loop | missing |  |
-| 349 | Full-day sheet "Today's water plan" | missing | Full-day "Today's water plan" sheet. |
+| 344 | Water walk card | same | "Today's water walk" card under the bottle card. src/water/WaterWalk.tsx. |
+| 345 | Ideal curve | same | Parn plans by sips, not hours, so the ideal is a straight ramp from wake to the last drinking time (docs/decisions.md). |
+| 346 | Person state | same | Jogging ahead, walking steady, slowing down, out of breath, having a meal, goal reached; same 25 and 70 minute limits. |
+| 347 | Status text | same | "180 ml behind · 500 of 2,500 ml · next sip 10:18". |
+| 348 | Animation loop | different | Same scene, colours and walker. The walker bobs and leans by state; Daily Log Next also swings arms and legs frame by frame. Kept simpler (docs/decisions.md). |
+| 349 | Full-day sheet "Today's water plan" | same | "Today's water plan" sheet: total and state pill, why, wake, each hour drunk or missed, next sip with Log, planned sips, meals, sleep, footer with Log. |
 
 ### 3b. Home hero and to-do cheer (`window.__hero`)
 

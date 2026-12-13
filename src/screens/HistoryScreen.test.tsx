@@ -32,13 +32,13 @@ const today = dayKey(new Date());
 const yesterday = shiftKey(today, -1);
 const noon = (key: string) => { const d = keyToDate(key); d.setHours(12, 0, 0, 0); return d; };
 
-const show = () =>
+const show = (openDaySignal?: { key: string; n: number }) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <HistoryScreen userId={U} />
+            <HistoryScreen userId={U} openDaySignal={openDaySignal} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -68,6 +68,11 @@ describe('History', () => {
     await fireEvent.press(screen.getByText('Undo'));
     await waitFor(async () => expect((await listFoodForDay(mockDb, U, yesterday))[0].text).toBe('dal rice'));
     await act(async () => undefined);
+  });
+
+  it('opens the day a shell on the Water tab asked for', async () => {
+    await show({ key: yesterday, n: 1 });
+    expect(await screen.findByText('Lunch: dal rice')).toBeTruthy();
   });
 
   it('finds past logs and opens their day; days past 30 are view only', async () => {

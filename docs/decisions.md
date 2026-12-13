@@ -145,3 +145,16 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Again chips: your 6 most used lines from the last 30 days that have any, from every record (water shows as "water 300 ml").
 - Category lines show in History's day list with their category name, and can be changed (words and time) or deleted with the 5-second undo, so every log stays editable. History's own redesign comes with its step.
 - Sorting a line with the AI on Save waits for the Talk to AI step; for now the words decide. Your own renamed, hidden and added categories come with the Settings categories step.
+
+## Water tab matched to Daily Log Next (13 Dec 2026, parity step 4 Water)
+- Order as in Daily Log Next: header with the bell, tank, water plan, bottle, water walk, your week. Parn keeps the body signals card (urine quick log) under them, because the owner's catch-up and urine file asked for it.
+- The eyebrow above "Today's water" is "Water" in sentence case; Daily Log Next shows it in capitals, which the kit rules do not allow.
+- The bell opens the Updates panel on Home, the same panel as Home's bell, so there is no second copy.
+- The tank shows "N ml to go of goal", "Since last water HH:MM:SS" (every second), the "Best you" line from your best day of the last 30, and the crab pal. The pour tip shows while you pour, in the crab's place.
+- The crab uses Daily Log Next's own colours in every theme, as Daily Log Next does. It dances when the goal is reached and is happy for 5 seconds after a sip. Reduced motion: no hop.
+- Parn plans by sips, not by hour slots, so the day bar and the walk use one block per plan slot made from the logs and the planned sips.
+- The water walk compares you with a straight ramp from wake to the last drinking time. Daily Log Next's ramp comes from its hourly plan, which Parn does not have; the limits (25 and 70 minutes) are the same. The scene uses Daily Log Next's own drawing and colours in every theme: a sky that changes with the time of day, sun, clouds, two hills, seven trees, the path, a sign for each meal and the walker in its coloured clothes. These are picture colours, like the crab's, so they do not follow the theme. The walker leans by state and bobs while walking; it is still with reduced motion. Daily Log Next also swings arms and legs frame by frame; Parn does not (PARITY 348).
+- Its colours come from the theme: the status dot is good, accent, warn or bad. Daily Log Next uses fixed colours there.
+- "Your week" counts water only: a day with no water shows a faded shell and "-". Daily Log Next also counts other entries for "nothing logged". Past days use today's goal, as Daily Log Next does.
+- A shell opens that day in History, because Parn's Water tab shows today only (Daily Log Next switches its Water tab to that day).
+- Left for later, with a step: the nudge banner (only shown when the plan is off) with the plan on/off switch in step 4 Settings; tilt, water sound and fireflies in step 5.

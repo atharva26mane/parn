@@ -1429,6 +1429,137 @@
       "removed": "Urine log removed",
       "whySooner": "Moved sooner: darker urine at {{time}}",
       "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
+    },
+    "eyebrow": "Water",
+    "heading": "Today's water",
+    "tank": {
+      "toGo": "{{left}} ml to go of {{goal}}",
+      "reached": "Target reached ({{goal}} ml)",
+      "since": "Since last water {{time}}",
+      "none": "No water logged yet today"
+    },
+    "ghost": {
+      "started": "Best you started at {{time}}",
+      "doneAt": "Goal done. Best you got there at {{time}}",
+      "doneHad": "Goal done. Best you had {{ml}} ml",
+      "ahead": "Ahead of best you by {{ml}} ml",
+      "behind": "Best you had {{ml}} ml by now",
+      "even": "Neck and neck with best you"
+    },
+    "plan": {
+      "title": "Water plan",
+      "total": "{{ml}} / {{goal}} ml",
+      "dueNow": "Due now",
+      "nextAt": "Next sip at {{time}}",
+      "log": "Log {{ml}} ml",
+      "logHint": "Logs {{ml}} ml of water",
+      "done": "Goal reached",
+      "closed": "No more sips planned today",
+      "nothing": "Nothing planned right now",
+      "bottlePause": "Your bottle plan is on. Follow its steps on the bottle card.",
+      "yourDay": "Your day",
+      "bottleSteps": "Your bottle steps",
+      "wake": "Wake {{time}}",
+      "sleep": "Sleep {{time}}",
+      "barLabel": "Your day from {{from}} to {{to}} with breakfast, lunch and dinner marked",
+      "legendDrunk": "Drunk",
+      "legendNext": "Next",
+      "legendPlanned": "Planned",
+      "legendNow": "Now",
+      "comingUp": "Coming up",
+      "tagNow": "Now",
+      "tagNext": "Next",
+      "rule_one": "A little every hour, only sips around meals, and no planned drinks in the last hour before sleep.",
+      "rule_other": "A little every hour, only sips around meals, and no planned drinks in the last {{count}} hours before sleep.",
+      "meal": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
+      "around": {
+        "breakfast": "around breakfast",
+        "lunch": "around lunch",
+        "dinner": "around dinner"
+      }
+    },
+    "cup": {
+      "sip": "a sip or two",
+      "sips": "2 to 3 sips",
+      "mouthfuls": "2 to 3 mouthfuls",
+      "half": "half a glass",
+      "small": "a small glass",
+      "glass": "a glass",
+      "big": "a big glass"
+    },
+    "walk": {
+      "title": "Today's water walk",
+      "fullDay": "Full day",
+      "aria": "Water walk. {{status}}. {{sub}}. Opens the full day.",
+      "sceneLabel": "A walker crossing your day from {{from}} to {{to}}",
+      "k": {
+        "run": "Jogging ahead",
+        "walk": "Walking steady",
+        "slow": "Slowing down, getting thirsty",
+        "tired": "Out of breath, needs water",
+        "done": "Goal reached, strolling home"
+      },
+      "eat": "Having {{meal}}",
+      "lead": {
+        "done": "All {{ml}} ml done",
+        "closed": "No more sips planned today",
+        "behind": "{{ml}} ml behind",
+        "ahead": "{{ml}} ml ahead",
+        "on": "On plan"
+      },
+      "of": "{{ml}} of {{goal}} ml",
+      "nextSip": "next sip {{time}}",
+      "sheetTitle": "Today's water plan",
+      "pill": {
+        "run": "Ahead",
+        "walk": "On track",
+        "slow": "A little behind",
+        "tired": "Behind",
+        "done": "Goal reached"
+      },
+      "why": {
+        "behind": "Your water matches the plan at {{time}}. One glass now gets you back on track.",
+        "ahead": "You are ahead of the plan. Take the next sip when it is due.",
+        "steady": "Spaced evenly between {{from}} and {{to}}, with smaller sips around meals."
+      },
+      "left": "{{ml}} ml left today",
+      "nothing": "Nothing planned",
+      "wake": "Wake up",
+      "sleep": "Sleep",
+      "planned": "Planned {{ml}} ml",
+      "extra": "Extra water",
+      "missed": "Missed",
+      "next": "Next sip",
+      "log": "Log"
+    },
+    "shore": {
+      "titleForest": "Your week on the shore",
+      "title": "Your week",
+      "sub": {
+        "forest": "A filled shell means you reached your water target that day. Tap a shell to open the day.",
+        "himalaya": "A filled shell means you reached your water target that day. Tap one to open that day.",
+        "volcano": "A glowing shell means you reached your water target that day. Tap one to open that day."
+      },
+      "nothing": "nothing logged",
+      "met": "{{ml}} ml water, target reached",
+      "ml": "{{ml}} ml water",
+      "hint": "Opens this day in History"
+    },
+    "crab": {
+      "label": "Crab: {{line}}",
+      "asleep": "Shh. Sleeping. See you in the morning.",
+      "party": "We did it! {{ml}} ml today.",
+      "happy": "Ahh, that felt good.",
+      "sleepy": "I am drying out... a glass with me?",
+      "sleepyNext": "I am drying out... {{next}}?",
+      "ok": "{{ml}} ml so far. {{left}} ml to go.",
+      "okNext": "{{ml}} ml so far. Next: {{next}}.",
+      "nextNow": "{{ml}} ml now",
+      "nextAt": "{{ml}} ml at {{time}}"
     }
   },
   "ai": {
