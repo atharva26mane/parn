@@ -20,6 +20,13 @@ export function GalleryScreen({ visible, onClose }: { visible: boolean; onClose:
   const { i18n } = useTranslation();
   const [name, setName] = useState<ThemeName>(outer.name);
   const [dark, setDark] = useState(outer.dark);
+  // Follow the app's theme when it changes (saved settings load a moment after start).
+  const [seen, setSeen] = useState({ name: outer.name, dark: outer.dark });
+  if (seen.name !== outer.name || seen.dark !== outer.dark) {
+    setSeen({ name: outer.name, dark: outer.dark });
+    setName(outer.name);
+    setDark(outer.dark);
+  }
   const theme = useMemo(() => {
     const base = buildTheme({ name, dark, language: i18n.language, fontsLoaded: outer.text('body').fontFamily !== undefined });
     // Keep the user's text size: scale the gallery's sizes the same way.
