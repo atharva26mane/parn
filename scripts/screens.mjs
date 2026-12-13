@@ -41,6 +41,16 @@ const openWaterAt = (testId) => async (page) => {
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
+// Opens History, does a step first if given, then scrolls to a card.
+const historyAt = (testId, first) => async (page) => {
+  await page.getByTestId('tab-History').click();
+  await page.waitForTimeout(1200);
+  if (first) {
+    await first(page);
+    await page.waitForTimeout(600);
+  }
+  await page.getByTestId(testId).scrollIntoViewIfNeeded();
+};
 // Opens Talk to AI from the + sheet, with words to send first (empty opens it with nothing said).
 const askAi = (words) => async (page) => {
   await openAdd(page);
@@ -93,6 +103,16 @@ const SHOTS = [
   { name: '33-ai-water', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('Drank 500 ml water') },
   { name: '34-ai-change', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('set wake time to 6:30') },
   { name: '35-ai-off', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('How is my day going?') },
+  // History and Insights as in Daily Log Next's pictures (390x844): six weeks of days, today light.
+  { name: '36-history-top', screen: 'app', query: '&history=1', viewport: PHONE, tap: tab('History') },
+  { name: '37-history-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => page.getByTestId('day-2026-12-10').click()) },
+  { name: '38-history-search', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-search', async (page) => page.getByTestId('search-text').fill('banana')) },
+  { name: '39-history-best-worst', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-bestworst', async (page) => page.getByTestId('bw-lastmonth').click()) },
+  { name: '40-history-all-days', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-alldays') },
+  { name: '41-history-week', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-weekly', async (page) => page.getByTestId('history-see-week').click()) },
+  { name: '42-past-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => { await page.getByTestId('day-2026-12-09').click(); await page.getByTestId('history-open-day').click(); }) },
+  { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); } },
+  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
 ];
 
 const browser = await chromium.launch();

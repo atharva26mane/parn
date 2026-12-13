@@ -171,3 +171,15 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - AI settings in the menu opens the Settings tab, where the AI switch lives.
 - Chip labels are translated, but the words a chip sends stay in English so the phone's own reader understands them.
 - Tones and starter ideas are not built, because Daily Log Next v3 hides them.
+
+## History and Insights matched to Daily Log Next (13 Dec 2026, parity step 4 History)
+
+- History now follows Daily Log Next: "Tap a day to open it" with a Today button, the month calendar, the picked day with its entries and Open day, search, best and worst day, the weekly summary card and every day with entries.
+- This week's card and the streak and badges card are gone from the top of History, because Daily Log Next does not show them there. The numbers moved to the Weekly summary sheet (See my week) and to Insights.
+- Open day shows the day as its own full page (History, Today, water that day, Copy this day and the entries, changeable for 30 days). Daily Log Next draws a past day on Home with the tree photo; Parn keeps Home for today only, so a past day is never mixed with today's plan and reminders.
+- Search uses a category picker sheet and From/To date pickers, the phone's own date picker, in place of the web select and date inputs.
+- Insights opens from a tile at the top of Settings, as in Daily Log Next. The full Settings tile row comes with the Settings step.
+- Trends show sleep only. Weight and stool need their own records on the server, which needs the owner's OK, so they come later.
+- Copy buttons use expo-clipboard (added for this: the phone has no other way to copy text). The copied text is Daily Log Next's own day and week format.
+- Calendar months change with the arrows only. A sideways swipe on the calendar fights the page's up and down scroll on a phone.
+- The weekly summary uses Parn's own week numbers (average over days since the first log), the same rule as Daily Log Next.

@@ -31,7 +31,7 @@ In scope: 346 items (130 same, 110 different, 106 missing). Updated after step 4
 | Track signal sheet and result | How I feel panel | Step 4 Water |
 | Talk to AI page (menu, plan mode, AI settings, memory) | Chat screen | Step 4 Talk to AI |
 | History (tree header, calendar, day panel, search, best and worst, all days) | History | Step 4 History |
-| Insights sheet (streaks, 7-day bars, heat map, trends) and Weekly summary sheet | Streak, badges and week inside History | Step 4 History |
+| Insights sheet (streaks, 7-day bars, heat map, trends) and Weekly summary sheet | Insights in Settings (streaks, bars, heat map, sleep trend), Weekly summary from History | Done in step 4 History; weight and stool trends need their records (DB OK) |
 | Morning welcome (sleep faces, bed and wake) | Morning welcome | Step 4 morning welcome |
 | Check-in cards (wake, meals, sleep) | Morning check-in (4 questions) and Home check-in cards | Step 4 check-ins |
 | Lock screen and Lock sheet | Lock screen and Lock sheet | Step 4 Lock |
@@ -141,7 +141,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 26 | Hidden old top icons still exist as openers | different | Parn opens screens through navigation and overlays. Keep, but every opener in Daily Log Next must have a route. |
 | 27 | Updates bell on Home | same | On the hero; counts reminders due within 60 min (snippets are v2). |
 | 28 | Toasts | different | Check toast time is 2.2 s and only one shows at a time. |
-| 29 | Past day mode | different | Parn shows a past day in a History sheet. Show it on Home in past day mode with Back to history, Today, Copy this day. |
+| 29 | Past day mode | different | Open day shows the past day as a full page with History, Today, water that day, Copy this day and the day's entries (changeable for 30 days). Daily Log Next draws it on Home with the tree photo; Parn keeps Home for today so it never mixes the two. |
 | 30 | Deep links / router | different | Add every in-scope target (water, todo, reminders, waterplan, bottle, plans, settings, add, checkin, chat) to Parn's parn:// links. |
 | 31 | Onboarding (first run) | different | Parn's setup steps differ. Match Daily Log's steps (see section 21) and keep language, privacy and notifications. |
 
@@ -426,20 +426,20 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 205 | Streaks | same | waterStreak. |
-| 206 | Average and days logged | different | Shown in the weekly summary only. Add to Insights. |
-| 207 | 7-day bar chart | missing | 7-day bar chart. |
-| 208 | 5-week heat map | missing | 5-week heat map. |
-| 209 | Weekly note and "Copy last 7 days" | missing | Weekly note and Copy last 7 days. |
+| 206 | Average and days logged | same | Insights sheet (Settings > Insights). |
+| 207 | 7-day bar chart | same | Insights sheet, dashed goal line, tap a bar to open the day. |
+| 208 | 5-week heat map | same | Insights sheet, four levels and legend. |
+| 209 | Weekly note and "Copy last 7 days" | same | Insights sheet, copies to the clipboard (expo-clipboard). |
 | 210 | Weight trend | missing | Weight trend (needs weight records, DB OK). |
-| 211 | Sleep trend | missing | Sleep trend (sleep records exist). |
+| 211 | Sleep trend | same | Insights sheet, from sleep records, last 14 nights. |
 | 212 | Stool trend | missing | Stool trend (needs stool entries, DB OK). |
 
 ### 19. Copy
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 213 | Day text format | missing | Day text format. |
-| 214 | Copy today / Last 3 days / Copy viewed day | missing | Copy today, last 3 days, viewed day (needs expo-clipboard). |
+| 213 | Day text format | same | formatDayForCopy from the Daily Log Next port. |
+| 214 | Copy today / Last 3 days / Copy viewed day | different | Copy this day is on the past day page. Copy today and Last 3 days come with the Copy buttons switch (216) in the Settings step. |
 | 215 | Clipboard fallback | not needed | Web fallback for browsers that cannot copy. The phone always has a clipboard. |
 | 216 | Copy buttons switch | missing | Copy buttons switch. |
 
@@ -525,11 +525,11 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 |---|---|---|---|
 | 268 | 30-day edit limit | same |  |
 | 269 | Done-to-do log | same | syncDoneLog. |
-| 270 | Calendar | different | Check category dots, swipe months, legend. |
-| 271 | Selected day panel | different | Match the selected day panel and Open day. |
-| 272 | Search | different | Parn has fixed ranges. Add from/to dates and category filter like Daily Log. |
-| 273 | Best and worst day | same |  |
-| 274 | Old history list | same | All days list. |
+| 270 | Calendar | different | Same look, dots and legend. Months change with the arrows; swiping between months is not added because the History page scrolls up and down and a sideways swipe on the calendar fights it on a phone. |
+| 271 | Selected day panel | same | Day title, entries with time and category, view-only note, Open day. |
+| 272 | Search | same | Words, category picker, From and To dates, result count, Clear search. |
+| 273 | Best and worst day | same | Score pills and the score rule text. |
+| 274 | Old history list | same | Every day with entries, newest first, with water bar and entry count. |
 | 275 | Hooks | different | Internal hooks. Nothing to show. |
 
 ### 26. Badges and weekly summary (`window.__rewards`)
@@ -539,10 +539,10 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 276 | Three badges | same |  |
 | 277 | Badge storage and merge | different | Check earliest date wins and comeback only goes up. |
 | 278 | Badge celebration | missing | Badge toast and happy crab. |
-| 279 | Badge list | different | List lives in History (Forest is v2). |
+| 279 | Badge list | not needed | Daily Log Next lists badges in Your forest, which is v2. Badges still show in the weekly summary. |
 | 280 | Weekly summary card on Home | missing | Weekly card on Home on Sunday evening (logic exists). |
-| 281 | Weekly summary sheet | different | Add This week / Last week toggle. |
-| 282 | Weekly text for pasting into an AI | missing | Weekly text to paste into an AI. |
+| 281 | Weekly summary sheet | same | This week / Last week, four numbers, best day, badges, Copy summary. |
+| 282 | Weekly text for pasting into an AI | same | Copy summary ends with the line asking an AI to read the week. |
 | 283 | Redraw | same |  |
 
 ### 27. PIN lock (`window.__lock`)
