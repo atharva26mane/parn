@@ -2,15 +2,17 @@
 // Ported from Daily Log's Home (home-next: items, nextCard, row). Pure: the screen passes in today's data.
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
 import type { Plan } from '../plan/engine';
+import type { MealReason } from '../reminders/mealLink';
 
 export type HomeTodo = { id: string; title: string; due_day_key: string; done: number; time?: string | null };
-export type HomeReminder = { id: string; title: string; time: string; repeat: 'once' | 'daily'; once_day_key: string | null };
+/** `why` is set for a reminder tied to a meal: today's time from the logged meal or the usual time. */
+export type HomeReminder = { id: string; title: string; time: string; repeat: 'once' | 'daily'; once_day_key: string | null; why?: MealReason | null };
 
 /** `at` is in day minutes (after midnight counts on, so 00:30 is 1470); null means any time today. */
 export type HomeItem =
   | { kind: 'water'; key: string; at: number; ml: number; due: boolean }
   | { kind: 'todo'; key: string; id: string; text: string; at: number | null }
-  | { kind: 'reminder'; key: string; id: string; text: string; at: number };
+  | { kind: 'reminder'; key: string; id: string; text: string; at: number; why?: MealReason | null };
 
 export type LateTodo = { id: string; text: string; why: 'earlierDay' | 'wasDue'; at: number | null };
 
@@ -51,8 +53,9 @@ export function homeModel(input: { now: Date; today: string; plan: Plan | null; 
 
   for (const r of reminders) {
     if (r.repeat === 'once' && r.once_day_key !== today) continue;
-    const at = dayMinutes(r.time);
-    if (at !== null && at >= nowMin) items.push({ kind: 'reminder', key: `r${r.id}`, id: r.id, text: r.title, at });
+    if (r.why?.skipped) continue;
+    const at = r.why?.at ? toDayMin(r.why.at) : dayMinutes(r.time);
+    if (at !== null && at >= nowMin) items.push({ kind: 'reminder', key: `r${r.id}`, id: r.id, text: r.title, at, ...(r.why ? { why: r.why } : {}) });
   }
 
   const timed = items.filter((x) => x.at !== null).sort((a, b) => (a.at as number) - (b.at as number) || kindOrder(a) - kindOrder(b));

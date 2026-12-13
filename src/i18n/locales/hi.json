@@ -190,7 +190,11 @@
       "activity": "{{kind}}, {{minutes}} मिनट",
       "reminder": {
         "once": "आज {{time}} बजे",
-        "daily": "रोज़ {{time}} बजे"
+        "daily": "रोज़ {{time}} बजे",
+        "meal": {
+          "once": "एक बार, {{when}}",
+          "daily": "रोज़, {{when}}"
+        }
       },
       "slept": "{{h}} घंटे {{m}} मिनट सोए",
       "sleepTimes": "{{bed}} से {{wake}}",
@@ -723,6 +727,39 @@
       "title": "आपकी बोतल",
       "body": "बोतल का अगला हिस्सा: लगभग {{ml}} ml।",
       "last": "बोतल का आख़िरी हिस्सा: लगभग {{ml}} ml।"
+    },
+    "meal": {
+      "before": "{{meal}} से {{gap}} मिनट पहले",
+      "after": "{{meal}} के {{gap}} मिनट बाद",
+      "meals": {
+        "breakfast": "नाश्ते",
+        "lunch": "दोपहर के खाने",
+        "dinner": "रात के खाने"
+      },
+      "mealsCap": {
+        "breakfast": "नाश्ता",
+        "lunch": "दोपहर",
+        "dinner": "रात"
+      },
+      "sideCap": {
+        "before": "पहले",
+        "after": "बाद में"
+      },
+      "mealLabel": "खाना",
+      "sideLabel": "पहले या बाद में",
+      "gapLabel": "कितनी देर",
+      "gapValue": "{{gap}} मिनट",
+      "moved": {
+        "after": "{{meal}} के बाद · {{time}} पर किया गया",
+        "before": "{{meal}} से पहले · {{time}} पर किया गया"
+      },
+      "notify": "{{title}} · {{when}}",
+      "usual": {
+        "breakfast": "नाश्ते का आम समय",
+        "lunch": "दोपहर के खाने का आम समय",
+        "dinner": "रात के खाने का आम समय"
+      },
+      "usualHelp": "खाना दर्ज न होने पर इस खाने से जुड़े रिमाइंडर यही समय लेते हैं"
     }
   },
   "checkin": {

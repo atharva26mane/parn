@@ -3,6 +3,8 @@ import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
 import { enqueue } from './queue';
 import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+import { getProfile } from './profile';
+import { plainTime, usualMeals, validLink, type MealLink } from '../reminders/mealLink';
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -116,8 +118,15 @@ export function listActivityForDay(db: Db, userId: string, key: string): Promise
   return db.all<ActivityLog>('SELECT * FROM activity_logs WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY logged_at', [userId, key]);
 }
 
-export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat }, now: Date = new Date()): Promise<CustomReminder> {
+/**
+ * Saves a reminder. With a meal link ("after lunch, 20 min") the stored time is the usual meal time plus or minus the
+ * gap (older app builds fire then); this build moves it each day from the logged meal.
+ */
+export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat; link?: MealLink | null }, now: Date = new Date()): Promise<CustomReminder> {
   const title = cleanText(input.title, LIMITS.todo) as string;
+  const link = input.link ?? null;
+  if (link && !validLink(link)) throw new DailyLogError('invalid');
+  if (link) input = { ...input, time: plainTime(link, usualMeals(await getProfile(db, userId))[link.meal]) };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) || !['once', 'daily'].includes(input.repeat)) throw new DailyLogError('invalid');
   const stamp = now.toISOString();
   let onceDay: string | null = null;
@@ -129,7 +138,7 @@ export async function addReminder(db: Db, userId: string, input: { title: string
     if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
     onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
   }
-  return insert<CustomReminder>(db, userId, 'reminders', { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  return insert<CustomReminder>(db, userId, 'reminders', { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, meal: link?.meal ?? null, meal_side: link?.side ?? null, meal_gap_min: link?.gap ?? null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
 }
 
 export function listReminders(db: Db, userId: string): Promise<CustomReminder[]> {

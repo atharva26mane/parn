@@ -8,6 +8,8 @@ import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
 import { nowDayMinutes } from '../logic/checkinSlots';
 import { minutesToDate, untilParts, type HomeItem, type HomeModel } from './model';
+import { mealWhen } from '../add/describe';
+import type { MealReason } from '../reminders/mealLink';
 
 type Props = {
   model: HomeModel;
@@ -37,6 +39,12 @@ export function LateTodos({ model, now, onDone }: Pick<Props, 'model' | 'now' | 
   );
 }
 
+/** "After lunch · moved to 13:52" when a logged meal moved it, otherwise "20 min after lunch". */
+export function mealLine(t: TFunction, why: MealReason): string {
+  if (why.moved && why.at) return t(`reminders.meal.moved.${why.side}`, { meal: t(`reminders.meal.meals.${why.meal}`), time: formatTime(why.at) });
+  return mealWhen(t, why);
+}
+
 function what(t: TFunction, x: HomeItem): string {
   return x.kind === 'water' ? t('home.drink', { ml: x.ml }) : x.text;
 }
@@ -62,7 +70,7 @@ export function NextUpCard({ model, now, onLog, onDone, onOpenWater }: Omit<Prop
         {until && !due && until.key !== 'now' ? <KitText size="label" tone="text2">{t(`home.until.${until.key}`, { h: until.h, m: until.m })}</KitText> : null}
       </View>
       <KitText size="title" role="display" header>{what(t, x)}</KitText>
-      <KitText tone="text2">{t(`home.kind.${x.kind}`)}</KitText>
+      <KitText tone="text2">{x.kind === 'reminder' && x.why ? mealLine(t, x.why) : t(`home.kind.${x.kind}`)}</KitText>
       <View style={styles.acts}>
         {x.kind === 'water' ? (
           <>
@@ -93,7 +101,7 @@ export function LaterCard({ model, now, onDone, onSeeDay }: Pick<Props, 'model' 
               <KitText size="label" role="bodyBold" tone="text2" tabular style={styles.time}>{time}</KitText>
               <View style={styles.grow}>
                 <KitText>{what(t, x)}</KitText>
-                <KitText size="caption" tone="text2">{t(`home.kindShort.${x.kind}`)}</KitText>
+                <KitText size="caption" tone="text2">{x.kind === 'reminder' && x.why ? mealLine(t, x.why) : t(`home.kindShort.${x.kind}`)}</KitText>
               </View>
               {x.kind === 'todo' ? (
                 <Tappable label={t('home.markDoneHint', { title: x.text })} onPress={() => onDone(x.id)} hapticKind="success" pressedStyle={{ backgroundColor: colors.surface2 }} style={[styles.check, { borderRadius: radius.pill }]}>

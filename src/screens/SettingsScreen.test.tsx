@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
 import { ToastProvider } from '../components/kit';
+import { saveProfile } from '../db/profile';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
@@ -69,6 +70,14 @@ describe('Settings', () => {
     expect(screen.getByTestId('set-lock')).toBeTruthy();
     expect(screen.queryByTestId('set-goal')).toBeNull();
     expect(screen.queryByTestId('set-group-water')).toBeNull();
+  });
+
+  it('shows the usual meal times used by meal reminders, from the profile or the defaults', async () => {
+    await saveProfile(mockDb, 'u1', { lunch_time: '12:40' });
+    await show(async () => 'ok');
+    await waitFor(() => expect(screen.getByTestId('set-meal-lunch')).toHaveTextContent(/12:40/));
+    expect(screen.getByTestId('set-meal-breakfast')).toHaveTextContent(/08:30/);
+    expect(screen.getByTestId('set-meal-dinner')).toHaveTextContent(/20:30/);
   });
 
   it('deletes the account only with the right code and signs out when the server has the request', async () => {

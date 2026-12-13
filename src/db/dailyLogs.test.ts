@@ -1,5 +1,6 @@
 import { editEntry, addReminder, listReminders, listPlanTodos, groupTodosByDay, addBodySignals as bodyAdd, listBodySignalsForDay as bodyList, addActivity, listActivityForDay, addFood, addNote, addSupplement, addTodo, deleteEntry, dueDayKey, listFoodForDay, listPresets, listTodosForToday, removePreset, restoreEntry, setTodoDone, DailyLogError } from './dailyLogs';
 import { listQueue } from './queue';
+import { getProfile, saveProfile } from './profile';
 import { createTestDb } from './testDb';
 import type { Db } from './types';
 
@@ -120,6 +121,29 @@ describe('custom reminders', () => {
     expect(r2.once_day_key).toBe('2026-11-10');
     await expect(addReminder(db, U, { title: 'x', time: '25:00', repeat: 'daily' }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
     expect((await listReminders(db, U)).map((x) => x.time)).toEqual(['08:00', '21:00']);
+  });
+
+  it('a meal-linked reminder takes its time from the usual meal plus or minus the gap and stores the link', async () => {
+    const r = await addReminder(db, U, { title: 'Pill', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 20 } }, at(10, 9));
+    expect(r).toMatchObject({ time: '13:35', meal: 'lunch', meal_side: 'after', meal_gap_min: 20 });
+    const [q] = (await listQueue(db, U)).filter((x) => x.row_id === r.id);
+    expect(JSON.parse(q.payload)).toMatchObject({ meal: 'lunch', meal_side: 'after', meal_gap_min: 20 });
+    await saveProfile(db, U, { breakfast_time: '07:45' }, at(10, 9));
+    const b = await addReminder(db, U, { title: 'Pill', time: '', repeat: 'daily', link: { meal: 'breakfast', side: 'before', gap: 15 } }, at(10, 9));
+    expect(b.time).toBe('07:30');
+    const plain = await addReminder(db, U, { title: 'Call', time: '18:00', repeat: 'daily' }, at(10, 9));
+    expect(plain).toMatchObject({ meal: null, meal_side: null, meal_gap_min: null });
+  });
+
+  it('rejects a meal link with a gap that is not offered', async () => {
+    await expect(addReminder(db, U, { title: 'x', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 45 } }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+    await expect(addReminder(db, U, { title: 'x', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'before', gap: 20 } }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+  });
+
+  it('saves usual meal times on the profile and rejects bad ones', async () => {
+    await saveProfile(db, U, { lunch_time: '12:30' }, at(10, 9));
+    expect(await getProfile(db, U)).toMatchObject({ lunch_time: '12:30', breakfast_time: null });
+    await expect(saveProfile(db, U, { dinner_time: '25:00' }, at(10, 9))).rejects.toThrow('invalid meal time');
   });
 });
 

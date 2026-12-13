@@ -87,3 +87,23 @@ describe('migrate from schema version 2', () => {
     }
   });
 });
+
+describe('migrate from schema version 10', () => {
+  it('keeps old reminders and the profile, and adds empty meal fields', async () => {
+    const db = await createTestDb(false);
+    await db.exec(V2_SCHEMA);
+    // Version 10 phones have the reminders table without the meal columns.
+    await db.exec(`CREATE TABLE reminders (
+      id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL, title TEXT NOT NULL, time TEXT NOT NULL, repeat TEXT NOT NULL,
+      once_day_key TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT)`);
+    await db.exec('PRAGMA user_version = 10');
+    await db.run("INSERT INTO profile (user_id, name, language, wake_time, daily_goal_ml, preferred_unit, created_at, updated_at) VALUES ('u', 'Asha', 'en', '06:30', 2500, 'ml', 't', 't')");
+    await db.run("INSERT INTO reminders (id, user_id, title, time, repeat, created_at, updated_at) VALUES ('r1', 'u', 'Vitamin D', '09:00', 'daily', 't', 't')");
+
+    await migrate(db);
+    await migrate(db);
+
+    expect(await db.first('SELECT id, title, time, repeat, meal, meal_side, meal_gap_min FROM reminders')).toEqual({ id: 'r1', title: 'Vitamin D', time: '09:00', repeat: 'daily', meal: null, meal_side: null, meal_gap_min: null });
+    expect(await db.first('SELECT name, wake_time, breakfast_time, lunch_time, dinner_time FROM profile')).toEqual({ name: 'Asha', wake_time: '06:30', breakfast_time: null, lunch_time: null, dinner_time: null });
+  });
+});

@@ -2,6 +2,7 @@
 import type { TFunction } from 'i18next';
 import type { SaveOp } from '../home/cardSave';
 import type { NotSureWhy } from '../logic/localParse';
+import type { MealLink } from '../reminders/mealLink';
 import { BODY_ROWS, MIND_ROWS, MOODS, signalWords, type SignalAnswers } from '../logic/trackSignal';
 import { formatTime } from '../lib/water';
 import { sleptMinutes, sleptParts } from '../logic/welcome';
@@ -29,8 +30,14 @@ export function describeOp(t: TFunction, op: SaveOp): { title: string; sub: stri
     case 'todo':
       return { title: op.title, sub: t(`home.due.${op.due}`) };
     case 'reminder':
+      if (op.link) return { title: op.title, sub: t(`add.confirm.reminder.meal.${op.repeat}`, { when: mealWhen(t, op.link) }) };
       return { title: op.title, sub: t(`add.confirm.reminder.${op.repeat}`, { time: op.time }) };
   }
+}
+
+/** "20 min after lunch", "30 min before breakfast". */
+export function mealWhen(t: TFunction, link: MealLink): string {
+  return t(`reminders.meal.${link.side}`, { gap: link.gap, meal: t(`reminders.meal.meals.${link.meal}`) });
 }
 
 const NOT_SURE: NotSureWhy[] = ['empty', 'long', 'question', 'feeling', 'command', 'otherDay', 'timeUnclear', 'compound', 'reminderNoTime', 'reminderNoName', 'todoNoName', 'negation', 'manyCategories', 'noKeyword', 'water', 'weight'];

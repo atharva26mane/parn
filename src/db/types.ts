@@ -40,6 +40,10 @@ export type Profile = {
   sleep_time: string | null;
   daily_goal_ml: number;
   preferred_unit: 'ml' | 'glass' | 'cup' | 'katori';
+  /** Usual meal times ('HH:MM') for meal-linked reminders; null means the app default. */
+  breakfast_time?: string | null;
+  lunch_time?: string | null;
+  dinner_time?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -81,7 +85,16 @@ export type BodySignalName = 'energy' | 'headache' | 'stomach' | 'thirst' | 'lip
 export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; level: number; logged_at: string };
 
 export type ReminderRepeat = 'once' | 'daily';
-export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null };
+/** A reminder tied to a meal has all three meal fields; a plain one has none. `time` is the usual-day time either way. */
+export type CustomReminder = Stamped & {
+  title: string;
+  time: string;
+  repeat: ReminderRepeat;
+  once_day_key: string | null;
+  meal?: 'breakfast' | 'lunch' | 'dinner' | null;
+  meal_side?: 'before' | 'after' | null;
+  meal_gap_min?: number | null;
+};
 
 export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';

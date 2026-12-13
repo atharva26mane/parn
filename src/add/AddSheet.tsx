@@ -17,6 +17,7 @@ import { describeOp, notSureText } from './describe';
 import { WaterPanel } from './WaterPanel';
 import { ActivityPanel, FoodPanel, MedicinePanel, NotePanel, SleepPanel, TodoPanel } from './FormPanels';
 import { SignalPanel } from './SignalPanel';
+import { MealLinkEdit } from '../reminders/MealLinkEdit';
 
 export type AddPanel = 'water' | 'food' | 'meds' | 'activity' | 'sleep' | 'signal' | 'note' | 'todo';
 export type AddTarget = { panel: AddPanel; meal?: Meal };
@@ -87,7 +88,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, targe
 
   const ask = (text: string) => {
     setAsked(text);
-    const r = localParse(text, { today, units: waterUnits(units) });
+    const r = localParse(text, { today, units: waterUnits(units), now: new Date() });
     setFailed(false);
     if (r.sure) {
       setNotSure(null);
@@ -174,6 +175,9 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, targe
                           {d.sub ? <KitText size="caption" tone="text2">{d.sub}</KitText> : null}
                         </View>
                       </View>
+                      {op.table === 'reminder' && op.link ? (
+                        <MealLinkEdit link={op.link} onChange={(link) => setOps(ops.map((o, j) => (j === i && o.table === 'reminder' ? { ...o, link } : o)))} testID={`add-meal-link-${i}`} />
+                      ) : null}
                     </View>
                   );
                 })}

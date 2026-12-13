@@ -20,6 +20,9 @@ import type { Plan } from '../plan';
 import type { ReasonCode } from '../plan/reason';
 import { getSlots, lineOfDay } from './prefs';
 import { getSleepRecord, listFeelForDay, type FeelRow, type SleepRecord } from '../db/wellbeing';
+import { loadMealCtx } from '../reminders/mealCtx';
+import { mealToday } from '../reminders/custom';
+import type { MealReason } from '../reminders/mealLink';
 
 export type HomeData = {
   ready: boolean;
@@ -32,7 +35,7 @@ export type HomeData = {
   activity: ActivityLog[];
   notes: Note[];
   todos: TodoRow[];
-  reminders: CustomReminder[];
+  reminders: (CustomReminder & { why?: MealReason | null })[];
   week: Record<string, number>;
   plan: Plan | null;
   reason: ReasonCode;
@@ -77,8 +80,11 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       getSleepRecord(db, userId, today),
       listFeelForDay(db, userId, today),
     ]);
+    // Meal-linked reminders follow today's logged meals.
+    const meal = (await loadMealCtx(db, userId, current)).ctx;
+    const withWhy = reminders.map((r) => ({ ...r, why: mealToday(r, meal, current) }));
     setData({
-      ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders,
+      ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
       routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, feel,
     });

@@ -21,7 +21,7 @@ const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENE
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
 // and JSON columns as text.
 const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; json?: string[] }> = {
-  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key'], bools: [] },
+  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'meal', 'meal_side', 'meal_gap_min'], bools: [] },
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
@@ -133,11 +133,12 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     );
   } else {
     await tx.run(
-      `INSERT INTO profile (user_id, name, age, language, wake_time, sleep_time, daily_goal_ml, preferred_unit, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO profile (user_id, name, age, language, wake_time, sleep_time, daily_goal_ml, preferred_unit, breakfast_time, lunch_time, dinner_time, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, age = excluded.age, language = excluded.language,
          wake_time = excluded.wake_time, sleep_time = excluded.sleep_time, daily_goal_ml = excluded.daily_goal_ml,
-         preferred_unit = excluded.preferred_unit, updated_at = excluded.updated_at`,
+         preferred_unit = excluded.preferred_unit, breakfast_time = excluded.breakfast_time, lunch_time = excluded.lunch_time,
+         dinner_time = excluded.dinner_time, updated_at = excluded.updated_at`,
       [
         userId,
         row.name ?? null,
@@ -147,6 +148,9 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
         row.sleep_time ?? null,
         row.daily_goal_ml ?? 2500,
         row.preferred_unit ?? 'ml',
+        row.breakfast_time ?? null,
+        row.lunch_time ?? null,
+        row.dinner_time ?? null,
         iso(row.created_at ?? row.updated_at),
         remoteUpdated,
       ],

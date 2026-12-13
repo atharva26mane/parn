@@ -76,3 +76,12 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 ## Migration 0012 (13 Dec 2026, owner's OK)
 - Run on Parn's Supabase in one step: new tables entries, category_prefs, plans and ai_memory (same privacy rules and newest-wins trigger as the others), to-dos allow "2weeks" and "month" and 140 letters, reminders get week days and an on/off switch. Checked after: all 4 tables have their 3 privacy rules and trigger, existing rows untouched (50 water, 7 check-ins).
 - The phone side (local tables and sync) is added with the screen that first uses each table: entries with Add entry, plans with Plans, ai_memory with Talk to AI, category_prefs with Settings, reminder days with Reminders. Why: each part ships with the screen and tests that use it.
+
+## Meal-linked reminders (13 Dec 2026, "Bottle plan and meal reminders" section 2)
+- Migration 0013 ran on Parn's Supabase with the owner's OK: reminders get meal, meal_side and meal_gap_min (all three or none; gaps after 15/20/30, before 15/30/45), profiles get breakfast_time, lunch_time and dinner_time. Existing rows were checked unchanged.
+- Words like "after lunch", "post breakfast" or "khane ke baad" link a reminder to a meal. A typed clock time wins over a meal word ("at 2 after lunch" stays a plain 2:00 reminder), because the person said the time.
+- The meal time comes from that day's first logged food entry for the meal. Parn has no check-in follow-up card yet, so that source is added when the check-in screens are built.
+- Without a logged meal, the usual times in Settings are used (defaults 08:30, 13:15, 20:30). The reminder's stored time is the usual-day time, so older app versions and the server still see a sensible time.
+- A daily meal reminder is set one day at a time for 7 days ahead, because each day's meal time can differ. The plan is redone when food is logged or a usual time changes.
+- A "before" reminder fires only once a day: the phone keeps the planned times per day, and a past one counts as fired. If the meal is logged early, it fires within a few seconds unless it already fired or the meal ended more than 30 minutes ago; then it is skipped.
+- The reason line ("After lunch · moved to 13:52") shows on Home's Next up and Later now, and in the notification. Parn has no list screen for the person's own reminders yet, so the line is added there when the Reminders screen is built (parity step 4).

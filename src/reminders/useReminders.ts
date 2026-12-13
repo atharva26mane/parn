@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
+import { onDayChanged } from '../lib/dayEvents';
 import { onRemindersChanged } from './events';
 import { ACTIONS_OPEN_APP } from './setup';
 import { resyncCustomReminders } from './customSync';
@@ -37,7 +38,10 @@ export function useReminders(userId: string, language: string, openHome: () => v
         run();
       }
     }, 60_000);
+    // A logged or removed meal moves meal-linked reminders.
+    const offDay = onDayChanged(() => void resyncCustomReminders(userId).catch(() => undefined));
     return () => {
+      offDay();
       offWater();
       offSettings();
       app.remove();

@@ -35,6 +35,13 @@ describe('homeModel', () => {
     expect(m.late).toEqual([{ id: 'old', text: 'old', why: 'earlierDay', at: null }, { id: 'missed', text: 'missed', why: 'wasDue', at: 540 }]);
     expect(m.next).toBeNull();
   });
+  it('places a meal reminder at its moved time and drops one skipped for today', () => {
+    const moved = { meal: 'lunch' as const, side: 'after' as const, gap: 20, moved: true, skipped: false, at: at(13, 52) };
+    const skipped = { meal: 'lunch' as const, side: 'before' as const, gap: 30, moved: true, skipped: true, at: null };
+    const m = homeModel({ now: at(12), today: day, plan: null, todos: [], reminders: [rem('pill', '13:35', { why: moved }), rem('gone', '12:45', { why: skipped })] });
+    expect(m.next).toMatchObject({ kind: 'reminder', id: 'pill', at: 13 * 60 + 52, why: moved });
+    expect(m.later).toEqual([]);
+  });
   it('skips past reminders and one-time reminders for another day', () => {
     const m = homeModel({ now: at(13), today: day, plan: null, todos: [], reminders: [rem('past', '09:00'), rem('tomorrow', '18:00', { repeat: 'once', once_day_key: '2026-12-13' }), rem('today', '18:00', { repeat: 'once', once_day_key: day })] });
     expect(m.next).toMatchObject({ id: 'today' });

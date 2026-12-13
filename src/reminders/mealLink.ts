@@ -96,3 +96,47 @@ export function mealFire(input: { link: MealLink; usual: string; day: Date; logg
   if (fired || now.getTime() >= loggedAt.getTime() + MEAL_OVER_MS) return { kind: 'skip' };
   return { kind: 'now', at: now, moved: true };
 }
+
+/** The meal link saved on a reminder row, or null for a plain reminder (or a row with a bad link). */
+export function reminderLink(r: { meal?: string | null; meal_side?: string | null; meal_gap_min?: number | null }): MealLink | null {
+  const l = { meal: r.meal as LinkMeal, side: r.meal_side as MealSide, gap: Number(r.meal_gap_min) };
+  return validLink(l) ? l : null;
+}
+
+export type UsualMeals = Record<LinkMeal, string>;
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The usual meal times from the profile, with the defaults for any that are not set. */
+export function usualMeals(p: { breakfast_time?: string | null; lunch_time?: string | null; dinner_time?: string | null } | null | undefined): UsualMeals {
+  const pick = (v: string | null | undefined, d: string) => (v && HHMM.test(v) ? v : d);
+  return {
+    breakfast: pick(p?.breakfast_time, DEFAULT_MEAL_TIMES.breakfast),
+    lunch: pick(p?.lunch_time, DEFAULT_MEAL_TIMES.lunch),
+    dinner: pick(p?.dinner_time, DEFAULT_MEAL_TIMES.dinner),
+  };
+}
+
+/** When each meal was first logged on a day, from that day's food logs (snacks do not count). */
+export function mealTimesFrom(foods: { meal: string; logged_at: string; deleted_at?: string | null }[]): Partial<Record<LinkMeal, Date>> {
+  const out: Partial<Record<LinkMeal, Date>> = {};
+  for (const f of foods) {
+    if (f.deleted_at || !LINK_MEALS.includes(f.meal as LinkMeal)) continue;
+    const at = new Date(f.logged_at);
+    const m = f.meal as LinkMeal;
+    if (!Number.isNaN(at.getTime()) && (!out[m] || at.getTime() < (out[m] as Date).getTime())) out[m] = at;
+  }
+  return out;
+}
+
+export type MealReason = { meal: LinkMeal; side: MealSide; gap: number; moved: boolean; skipped: boolean; at: Date | null };
+
+/** Today's fire time and the small reason line for a meal reminder, from the day's logged meals and the usual times. */
+export function mealReminderDay(input: { link: MealLink; usual: UsualMeals; day: Date; logged: Partial<Record<LinkMeal, Date>>; now: Date; fired: boolean }): MealReason {
+  const { link } = input;
+  const f = mealFire({ link, usual: input.usual[link.meal], day: input.day, loggedAt: input.logged[link.meal] ?? null, now: input.now, fired: input.fired });
+  if (f.kind === 'skip') return { meal: link.meal, side: link.side, gap: link.gap, moved: true, skipped: true, at: null };
+  return { meal: link.meal, side: link.side, gap: link.gap, moved: f.moved, skipped: false, at: f.at };
+}
+
+export const hhmmOf = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

@@ -7,6 +7,7 @@ import type { SleepSrc } from '../db/wellbeing';
 import type { ActivityKind, Meal, ReminderRepeat, TodoDue } from '../db/types';
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
 import { minutesToDate } from './model';
+import type { MealLink } from '../reminders/mealLink';
 
 export type SaveOp =
   | { table: 'water'; ml: number; at: Date | null }
@@ -17,7 +18,7 @@ export type SaveOp =
   | { table: 'sleep'; dayKey: string; bed: string | null; wake: string | null; quality: number | null; skipped?: boolean; src: SleepSrc }
   | { table: 'feel'; answers: SignalAnswers; at: Date | null }
   | { table: 'todo'; title: string; due: TodoDue }
-  | { table: 'reminder'; title: string; time: string; repeat: ReminderRepeat };
+  | { table: 'reminder'; title: string; time: string; repeat: ReminderRepeat; link?: MealLink };
 
 /** A typed time earlier today, or null for now. A time still to come is not allowed for a log, so it means now. */
 export function timeToday(hhmm: string | null, now: Date): Date | null {
@@ -54,7 +55,7 @@ const DUE: Record<string, TodoDue> = { today: 'today', daily: 'today', tomorrow:
 
 export function saveOp(card: Card, now: Date): SaveOp {
   if (card.kind === 'todo') return { table: 'todo', title: card.text, due: DUE[card.when] ?? 'today' };
-  if (card.kind === 'reminder') return { table: 'reminder', title: card.text, time: card.time, repeat: card.repeat === 'daily' ? 'daily' : 'once' };
+  if (card.kind === 'reminder') return { table: 'reminder', title: card.text, time: card.time, repeat: card.repeat === 'daily' ? 'daily' : 'once', ...(card.link ? { link: card.link } : {}) };
   const at = timeToday(card.time, now);
   const when = at ?? now;
   switch (card.cat) {

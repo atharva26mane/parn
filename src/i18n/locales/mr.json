@@ -190,7 +190,11 @@
       "activity": "{{kind}}, {{minutes}} मिनिटं",
       "reminder": {
         "once": "आज {{time}} वाजता",
-        "daily": "रोज {{time}} वाजता"
+        "daily": "रोज {{time}} वाजता",
+        "meal": {
+          "once": "एकदा, {{when}}",
+          "daily": "रोज, {{when}}"
+        }
       },
       "slept": "{{h}} तास {{m}} मिनिटे झोप",
       "sleepTimes": "{{bed}} ते {{wake}}",
@@ -723,6 +727,39 @@
       "title": "तुमची बाटली",
       "body": "बाटलीचा पुढचा भाग: सुमारे {{ml}} ml.",
       "last": "बाटलीचा शेवटचा भाग: सुमारे {{ml}} ml."
+    },
+    "meal": {
+      "before": "{{meal}} आधी {{gap}} मिनिटे",
+      "after": "{{meal}} नंतर {{gap}} मिनिटांनी",
+      "meals": {
+        "breakfast": "नाश्त्याच्या",
+        "lunch": "दुपारच्या जेवणाच्या",
+        "dinner": "रात्रीच्या जेवणाच्या"
+      },
+      "mealsCap": {
+        "breakfast": "नाश्ता",
+        "lunch": "दुपार",
+        "dinner": "रात्री"
+      },
+      "sideCap": {
+        "before": "आधी",
+        "after": "नंतर"
+      },
+      "mealLabel": "जेवण",
+      "sideLabel": "आधी की नंतर",
+      "gapLabel": "किती वेळ",
+      "gapValue": "{{gap}} मिनिटे",
+      "moved": {
+        "after": "{{meal}} नंतर · {{time}} वर हलवले",
+        "before": "{{meal}} आधी · {{time}} वर हलवले"
+      },
+      "notify": "{{title}} · {{when}}",
+      "usual": {
+        "breakfast": "नाश्त्याची नेहमीची वेळ",
+        "lunch": "दुपारच्या जेवणाची नेहमीची वेळ",
+        "dinner": "रात्रीच्या जेवणाची नेहमीची वेळ"
+      },
+      "usualHelp": "जेवण नोंदवले नसेल तेव्हा या जेवणाशी जोडलेले रिमाइंडर ही वेळ वापरतात"
     }
   },
   "checkin": {

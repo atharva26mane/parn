@@ -190,7 +190,11 @@
       "activity": "{{kind}}, {{minutes}} min",
       "reminder": {
         "once": "Today at {{time}}",
-        "daily": "Every day at {{time}}"
+        "daily": "Every day at {{time}}",
+        "meal": {
+          "once": "Once, {{when}}",
+          "daily": "Every day, {{when}}"
+        }
       },
       "slept": "Slept {{h}} h {{m}} min",
       "sleepTimes": "{{bed}} to {{wake}}",
@@ -723,6 +727,39 @@
       "title": "Your bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
       "last": "Last part of your bottle: about {{ml}} ml."
+    },
+    "meal": {
+      "before": "{{gap}} min before {{meal}}",
+      "after": "{{gap}} min after {{meal}}",
+      "meals": {
+        "breakfast": "breakfast",
+        "lunch": "lunch",
+        "dinner": "dinner"
+      },
+      "mealsCap": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
+      "sideCap": {
+        "before": "Before",
+        "after": "After"
+      },
+      "mealLabel": "Meal",
+      "sideLabel": "Before or after",
+      "gapLabel": "How long",
+      "gapValue": "{{gap}} min",
+      "moved": {
+        "after": "After {{meal}} · moved to {{time}}",
+        "before": "Before {{meal}} · moved to {{time}}"
+      },
+      "notify": "{{title}} · {{when}}",
+      "usual": {
+        "breakfast": "Usual breakfast time",
+        "lunch": "Usual lunch time",
+        "dinner": "Usual dinner time"
+      },
+      "usualHelp": "Reminders tied to this meal use it when the meal is not logged"
     }
   },
   "checkin": {

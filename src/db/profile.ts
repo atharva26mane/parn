@@ -26,17 +26,26 @@ export async function saveProfile(
       sleep_time: null,
       daily_goal_ml: 2500,
       preferred_unit: 'ml',
+      breakfast_time: null,
+      lunch_time: null,
+      dinner_time: null,
       created_at: stamp,
       updated_at: stamp,
     };
     const next: Profile = { ...base, ...changes, updated_at: stamp };
     if (!Number.isInteger(next.daily_goal_ml) || next.daily_goal_ml <= 0) throw new RangeError('invalid goal');
+    for (const k of ['breakfast_time', 'lunch_time', 'dinner_time'] as const) {
+      const v = next[k] ?? null;
+      if (v !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new RangeError('invalid meal time');
+      next[k] = v;
+    }
     await tx.run(
-      `INSERT INTO profile (user_id, name, age, language, wake_time, sleep_time, daily_goal_ml, preferred_unit, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO profile (user_id, name, age, language, wake_time, sleep_time, daily_goal_ml, preferred_unit, breakfast_time, lunch_time, dinner_time, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, age = excluded.age, language = excluded.language,
          wake_time = excluded.wake_time, sleep_time = excluded.sleep_time, daily_goal_ml = excluded.daily_goal_ml,
-         preferred_unit = excluded.preferred_unit, updated_at = excluded.updated_at`,
+         preferred_unit = excluded.preferred_unit, breakfast_time = excluded.breakfast_time, lunch_time = excluded.lunch_time,
+         dinner_time = excluded.dinner_time, updated_at = excluded.updated_at`,
       [
         next.user_id,
         next.name,
@@ -46,6 +55,9 @@ export async function saveProfile(
         next.sleep_time,
         next.daily_goal_ml,
         next.preferred_unit,
+        next.breakfast_time,
+        next.lunch_time,
+        next.dinner_time,
         next.created_at,
         next.updated_at,
       ],

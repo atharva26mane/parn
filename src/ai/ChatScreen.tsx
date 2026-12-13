@@ -21,6 +21,8 @@ import { describeProposal, proposalSummary } from './describe';
 import { loadChatState } from './loadState';
 import type { ChatState } from './state';
 import type { HistoryItem } from './prompt';
+import { MealLinkEdit } from '../reminders/MealLinkEdit';
+import type { MealLink } from '../reminders/mealLink';
 import { runTurn, type AiMsg, type CardStatus, type Proposal, type Say } from './turn';
 
 export type ChatUi = { values: Record<UiSettingKey, string>; setUi: (key: UiSettingKey, value: string) => void };
@@ -162,6 +164,13 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     setCards(marks, 'undone');
   };
 
+  // The meal and gap on a meal-linked reminder card can be changed before it is added.
+  const setLink = (m: { msg: number; card: number }, link: MealLink) => {
+    put(itemsRef.current.map((it) => {
+      if (it.role !== 'ai' || it.id !== m.msg || !it.msg.proposals) return it;
+      return { ...it, msg: { ...it.msg, proposals: it.msg.proposals.map((p, i) => (i === m.card && p.kind === 'save' && p.op.table === 'reminder' ? { ...p, op: { ...p.op, link } } : p)) } };
+    }));
+  };
   const skip = (m: { msg: number; card: number }) => { haptic.tap(); setCards([m], 'skipped'); };
 
   const send = async (text: string) => {
@@ -227,6 +236,9 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
               <View style={styles.card}>
                 <KitText size="subhead" role="bodySemi">{d.title}</KitText>
                 {d.lines.map((l, j) => <KitText key={j} size="caption" tone="text2">{l}</KitText>)}
+                {p.status === 'pending' && p.kind === 'save' && p.op.table === 'reminder' && p.op.link ? (
+                  <MealLinkEdit link={p.op.link} onChange={(link) => setLink(mark, link)} testID={`chat-meal-link-${it.id}-${i}`} />
+                ) : null}
                 {p.status === 'pending' ? (
                   <View style={styles.row}>
                     <Button small label={p.kind === 'save' ? t('ai.add') : t('ai.apply')} onPress={() => void applyMany([mark])} testID={`chat-apply-${it.id}-${i}`} />
