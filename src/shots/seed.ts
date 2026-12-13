@@ -8,7 +8,8 @@ export const SHOT_USER = 'shots-user';
 
 const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
 
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean }): Promise<void> {
+/** `meal`: two meal-linked reminders, one moved by today's logged lunch, for the meal reminder pictures. */
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -34,6 +35,10 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
   await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
   await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
+  if (opts.meal) {
+    await addReminder(db, u, { title: 'Take my iron tablet', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } }, now);
+    await addReminder(db, u, { title: 'Take my evening pill', time: '', repeat: 'daily', link: { meal: 'dinner', side: 'before', gap: 15 } }, now);
+  }
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
   if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
