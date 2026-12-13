@@ -157,7 +157,8 @@ export function DeleteButton({ onDelete, testID }: { onDelete: () => void; testI
 const styles = StyleSheet.create({
   block: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  days: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
+  // Seven 44-wide days need 308; the row reaches 8 into the card's padding so they fit a 360-wide phone too.
+  days: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
   day: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center' },
   time: { minHeight: size.control, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
   grow: { flex: 1 },
