@@ -11,6 +11,7 @@ import { size } from '../../theme/tokens';
 import { IconButton } from './IconButton';
 import { X } from './icons';
 import { KitText } from './KitText';
+import { ToastProvider } from './Toast';
 
 const CLOSE_DRAG = 120;
 
@@ -19,7 +20,7 @@ const CLOSE_DRAG = 120;
  * Drag it down, tap outside, press the close button or use the back button to close.
  * With reduced motion or battery saver it only fades (Daily Log rule 6).
  */
-export function BottomSheet({ visible, onClose, title, children, testID }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string }) {
+export function BottomSheet({ visible, onClose, title, children, testID, toasts }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string; toasts?: boolean }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -68,6 +69,7 @@ export function BottomSheet({ visible, onClose, title, children, testID }: { vis
           <Pressable accessibilityRole="button" accessibilityLabel={t('kit.close')} style={styles.fill} onPress={onClose} />
         </Animated.View>
         <Animated.View testID={testID} accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: insets.bottom + 24, maxHeight: height * 0.92 }, theme.shadow(2), sheet]}>
+          <SheetToasts on={!!toasts}>
           <GestureDetector gesture={drag}>
             <View>
               <View style={styles.grab} accessibilityLabel={t('kit.dragToClose')}>
@@ -82,10 +84,17 @@ export function BottomSheet({ visible, onClose, title, children, testID }: { vis
             </View>
           </GestureDetector>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          </SheetToasts>
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );
+}
+
+/** With `toasts`, the sheet shows its own toasts near its bottom edge (a toast from the page below would be hidden by it).
+ * They sit inside the sheet, so screen readers that keep to the sheet still reach them. */
+function SheetToasts({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <ToastProvider bottomOffset={24}>{children}</ToastProvider> : <>{children}</>;
 }
 
 const styles = StyleSheet.create({

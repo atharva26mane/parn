@@ -1,5 +1,5 @@
 import { addLog, deleteLog, editLog, listLogsForDay } from '../db/logs';
-import { addReminder, listReminders } from '../db/dailyLogs';
+import { addReminder, editReminder, listReminders } from '../db/dailyLogs';
 import { getProfile, saveProfile } from '../db/profile';
 import { pendingCount } from '../db/queue';
 import { createTestDb } from '../db/testDb';
@@ -161,6 +161,22 @@ describe('pull and restore', () => {
     expect((await restoreIfNeeded(phone2, remote, U)).ok).toBe(true);
     expect((await getProfile(phone2, U))?.lunch_time).toBe('12:45');
     expect(await listReminders(phone2, U)).toEqual([expect.objectContaining({ title: 'Pill', time: '13:15', meal: 'lunch', meal_side: 'after', meal_gap_min: 30 })]);
+  });
+
+  it('carries a reminder\'s week days and switch to a new phone, as a real boolean on the server', async () => {
+    const r = await addReminder(db, U, { title: 'Stretch', time: '18:30', repeat: 'daily', days: [5, 1, 3] }, NOW);
+    await editReminder(db, U, r.id, { on: false }, NOW);
+    await syncNow(db, remote, U);
+    expect(remote.rows.get(`reminders:${r.id}`)).toEqual(expect.objectContaining({ days: '1,3,5', is_on: false }));
+    const phone2 = await createTestDb();
+    expect((await restoreIfNeeded(phone2, remote, U)).ok).toBe(true);
+    expect(await listReminders(phone2, U)).toEqual([expect.objectContaining({ title: 'Stretch', days: '1,3,5', is_on: 0 })]);
+  });
+
+  it('a server reminder with no switch value comes down switched on', async () => {
+    remote.rows.set('reminders:old', { id: 'old', user_id: U, title: 'Vitamins', time: '09:00', repeat: 'daily', once_day_key: null, created_at: NOW.toISOString(), updated_at: NOW.toISOString(), deleted_at: null });
+    expect((await pull(db, remote, U)).ok).toBe(true);
+    expect(await listReminders(db, U)).toEqual([expect.objectContaining({ id: 'old', days: null, is_on: 1 })]);
   });
 
   it('accepts server timestamps in +00:00 form', async () => {

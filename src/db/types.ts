@@ -88,7 +88,8 @@ export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; le
 
 export type ReminderRepeat = 'once' | 'daily';
 /** A reminder tied to a meal has all three meal fields; a plain one has none. `time` is the usual-day time either way.
- * alert_style: 'call' or 'normal'; null follows Settings → Alerts → Reminders. */
+ * alert_style: 'call' or 'normal'; null follows Settings → Alerts → Reminders.
+ * days: week days it rings on ('1,3,5', 0 = Sunday); null means every day. is_on: 0 when switched off (1, or missing, is on). */
 export type CustomReminder = Stamped & {
   title: string;
   time: string;
@@ -98,6 +99,8 @@ export type CustomReminder = Stamped & {
   meal_side?: 'before' | 'after' | null;
   meal_gap_min?: number | null;
   alert_style?: 'call' | 'normal' | null;
+  days?: string | null;
+  is_on?: number | boolean | null;
 };
 
 export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries';

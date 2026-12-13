@@ -75,6 +75,8 @@ describe('water screen', () => {
   });
 
   it('sets up a bottle, starts it and logs it when finished', async () => {
+    // Midday, so a run late in the evening (the 2 hours before bed have no bottle steps) does not fail.
+    jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     await show();
     await waitFor(() => expect(screen.getByTestId('bottle-setup')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('bottle-setup'));

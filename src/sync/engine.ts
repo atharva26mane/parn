@@ -21,7 +21,7 @@ const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENE
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
 // and JSON columns as text.
 const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; json?: string[] }> = {
-  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'meal', 'meal_side', 'meal_gap_min', 'alert_style'], bools: [] },
+  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'meal', 'meal_side', 'meal_gap_min', 'alert_style', 'days', 'is_on'], bools: ['is_on'] },
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
@@ -80,6 +80,8 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     const { cols, bools, json = [] } = GENERIC_COLUMNS[table as GenericTable];
     const all = [...cols, 'user_id', 'created_at', 'updated_at', 'deleted_at'];
     const local = (c: string) => {
+      // A reminder with no switch value (a row from before migration 0015) is on.
+      if (c === 'is_on' && row[c] == null) return 1;
       if (bools.includes(c)) return row[c] === true || row[c] === 1 ? 1 : 0;
       if (json.includes(c) && row[c] != null && typeof row[c] !== 'string') return JSON.stringify(row[c]);
       return row[c] ?? null;

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS reminders (
   meal_side TEXT,
   meal_gap_min INTEGER,
   alert_style TEXT,
+  days TEXT,
+  is_on INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   deleted_at TEXT
@@ -248,6 +250,9 @@ export async function migrate(db: Db): Promise<void> {
     }
     // Version 12 added each reminder's alert style: 'call', 'normal', or NULL to follow Settings → Alerts (server migration 0014).
     if (!remCols.some((c) => c.name === 'alert_style')) await tx.exec('ALTER TABLE reminders ADD COLUMN alert_style TEXT');
+    // Version 14 added each reminder's week days and its on/off switch (server migration 0015).
+    if (!remCols.some((c) => c.name === 'days')) await tx.exec('ALTER TABLE reminders ADD COLUMN days TEXT');
+    if (!remCols.some((c) => c.name === 'is_on')) await tx.exec('ALTER TABLE reminders ADD COLUMN is_on INTEGER NOT NULL DEFAULT 1');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

@@ -24,6 +24,7 @@ import { getSlots, lineOfDay } from './prefs';
 import { getSleepRecord, listFeelForDay, type FeelRow, type SleepRecord } from '../db/wellbeing';
 import { loadMealCtx } from '../reminders/mealCtx';
 import { mealToday } from '../reminders/custom';
+import { firesOn, reminderOn } from '../reminders/sheet';
 import type { MealReason } from '../reminders/mealLink';
 import { loadBottle, type BottleData } from '../water/bottleStore';
 import { welcomeOpen } from '../welcome/rules';
@@ -99,9 +100,9 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     ]);
     const base = await routineAndContext(userId, current);
     const checkin: CheckinBase = { routine: base.routine, slots: base.slots, enabled: base.enabled, welcomeAnswered: base.ctx.welcomeAnswered, eaten: { breakfast: base.ctx.eaten('breakfast'), lunch: base.ctx.eaten('lunch'), dinner: base.ctx.eaten('dinner') } };
-    // Meal-linked reminders follow today's logged meals.
+    // Meal-linked reminders follow today's logged meals. Switched-off reminders, and ones whose days skip today, are left out.
     const meal = (await loadMealCtx(db, userId, current)).ctx;
-    const withWhy = reminders.map((r) => ({ ...r, why: mealToday(r, meal, current) }));
+    const withWhy = reminders.filter((r) => r.repeat === 'once' ? reminderOn(r) : firesOn(r, current)).map((r) => ({ ...r, why: mealToday(r, meal, current) }));
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,

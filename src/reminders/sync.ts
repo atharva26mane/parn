@@ -33,6 +33,11 @@ export async function notificationsAllowed(): Promise<boolean> {
   return (await Notifications.getPermissionsAsync()).granted;
 }
 
+/** Asks Android once for notifications. After a "no", Android stops asking and this returns false at once. */
+export async function askNotifications(): Promise<boolean> {
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
+
 // One resync at a time, so two triggers close together can never leave a duplicate.
 let chain: Promise<unknown> = Promise.resolve();
 

@@ -32,7 +32,7 @@ import { emitDayChanged } from '../lib/dayEvents';
 import { DEFAULT_MEAL_TIMES, LINK_MEALS, usualMeals, type LinkMeal, type UsualMeals } from '../reminders/mealLink';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
-import { cancelWaterReminders, emitRemindersChanged, getAlarmStyle, getRemindersEnabled, sendTestReminder, setAlarmStyle, setRemindersEnabled, useNotificationPermission } from '../reminders';
+import { emitRemindersChanged, getAlarmStyle, setAlarmStyle, useNotificationPermission } from '../reminders';
 import { validateSchedule, type PlanSettings, type ScheduleError, SLOT_OPTIONS } from '../plan';
 import { hasPin } from '../lock/pinStore';
 import { LockScreen, type LockMode } from '../lock/LockScreen';
@@ -43,7 +43,7 @@ import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'water' | 'reminders' | 'checkin' | 'app' | 'about';
 const GROUPS: Group[] = ['account', 'water', 'reminders', 'checkin', 'app', 'about'];
 type Row = { group: Group; key: string; title: string; description?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
@@ -76,7 +76,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, deleteAccount = deleteMyAccount }: Props) {
+export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpenReminders, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -97,7 +97,6 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
   const [lockOn, setLockOn] = useState(false);
   const [lockMode, setLockMode] = useState<Exclude<LockMode, 'unlock'> | null>(null);
   const [del, setDel] = useState({ open: false, code: '' });
-  const [remindersOn, setRemindersOn] = useState(true);
   const [alarmOn, setAlarmOn] = useState(false);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
@@ -121,7 +120,6 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     void hasPin(userId).then(setLockOn, () => setLockOn(false));
     void getDb().then(async (db) => {
       setUnits(await getWaterUnits(db, userId));
-      setRemindersOn(await getRemindersEnabled(db, userId));
       setAlarmOn(await getAlarmStyle(db, userId));
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
@@ -171,14 +169,6 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     await saveProfile(await getDb(), userId, { [`${meal}_time`]: time });
     emitRemindersChanged();
     emitDayChanged();
-  }
-
-  async function toggleReminders(next: boolean) {
-    setRemindersOn(next);
-    const db = await getDb();
-    await setRemindersEnabled(db, userId, next);
-    if (!next) await cancelWaterReminders();
-    emitRemindersChanged();
   }
 
   // Vibrate on silent: each reminder also gets a quiet alarm that vibrates when the phone is on silent.
@@ -254,11 +244,10 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
       void savePlan({ ...schedule, stopHours: schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1 });
     } },
     { group: 'water', key: 'units', kind: 'link', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
-    { group: 'reminders', key: 'remOn', kind: 'switch', title: t('reminders.switch.title'), description: t('reminders.switch.help'), icon: Icons.Bell, checked: remindersOn, onChange: (next) => void toggleReminders(next) },
+    { group: 'reminders', key: 'remSheet', kind: 'link', title: t('remSheet.title'), value: t('remSheet.rowValue'), description: t('remSheet.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => onOpenReminders?.() },
     { group: 'reminders', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, onPress: () => setSheet('alerts') },
     { group: 'reminders', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
     ...LINK_MEALS.map((m): Row => ({ group: 'reminders', key: `meal-${m}`, kind: 'link', title: t(`reminders.meal.usual.${m}`), description: t('reminders.meal.usualHelp'), value: meals[m], icon: Icons.ForkKnife, iconColor: 'catFood', onPress: () => setPicker(m) })),
-    { group: 'reminders', key: 'remTest', kind: 'link', title: t('reminders.test.title'), description: t('reminders.test.help'), icon: Icons.PaperPlaneRight, onPress: () => void sendTestReminder(userId).then(() => toast({ message: t('reminders.test.sent'), kind: 'success' })) },
     { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, onPress: () => setListOpen(true) },
     { group: 'reminders', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), icon: Icons.Info },
     { group: 'checkin', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
@@ -278,7 +267,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'about', key: 'version', kind: 'link', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, onPress: tapVersion },
-  ], [name, t, onBeforeSignOut, schedule, meals, units, remindersOn, alarmOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [name, t, onBeforeSignOut, schedule, meals, units, alarmOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;

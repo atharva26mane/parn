@@ -17,6 +17,33 @@ describe('planCustom', () => {
   });
 });
 
+describe('planCustom with week days and the switch', () => {
+  // now: Saturday 5 Dec 2026, 15:00
+  it('drops a switched-off reminder', () => {
+    const rows: CustomReminder[] = [{ ...base, id: 'a', title: 'Vitamins', time: '09:00', repeat: 'daily', once_day_key: null, is_on: 0 }];
+    expect(planCustom(rows, now)).toEqual([]);
+  });
+
+  it('sets a reminder with picked days on those days only, for two weeks', () => {
+    const rows: CustomReminder[] = [{ ...base, id: 's', title: 'Stretch', time: '18:30', repeat: 'daily', once_day_key: null, days: '1,3,5' }];
+    const plan = planCustom(rows, now);
+    expect(plan).toHaveLength(6);
+    expect(plan.map((p) => (p.kind === 'date' ? p.at.getDay() : -1))).toEqual([1, 3, 5, 1, 3, 5]);
+    expect(plan[0]).toMatchObject({ id: 'custom:s:2026-12-07', kind: 'date', at: new Date(2026, 11, 7, 18, 30) });
+  });
+
+  it('skips today when today is picked but the time has passed', () => {
+    const rows: CustomReminder[] = [{ ...base, id: 'w', title: 'Walk', time: '09:00', repeat: 'daily', once_day_key: null, days: '6' }];
+    expect(planCustom(rows, now).map((p) => p.id)).toEqual(['custom:w:2026-12-12']);
+  });
+
+  it('a meal reminder with picked days rings only on those days', () => {
+    const rows: CustomReminder[] = [{ ...base, id: 'm', title: 'Pill', time: '13:35', repeat: 'daily', once_day_key: null, meal: 'lunch', meal_side: 'after', meal_gap_min: 20, days: '1' }];
+    const ctx: MealCtx = { usual: { breakfast: '08:30', lunch: '13:15', dinner: '20:30' }, logged: () => ({}), fired: () => false };
+    expect(planCustom(rows, new Date(2026, 11, 5, 9, 0), ctx).map((p) => p.id)).toEqual(['custom:m:2026-12-07']);
+  });
+});
+
 describe('planCustom with meal-linked reminders', () => {
   const usual = { breakfast: '08:30', lunch: '13:15', dinner: '20:30' };
   const ctx = (logged: Record<string, Partial<Record<'breakfast' | 'lunch' | 'dinner', Date>>> = {}, fired: string[] = []): MealCtx => ({
