@@ -51,7 +51,7 @@ const SHOTS = [
   { name: '10-gallery', screen: 'gallery', viewport: { width: 393, height: 5600 } },
   // Meal-linked reminders: the reason line on Home, the confirm card's meal and gap, and the usual meal times. 390x844.
   { name: '14-home-meal-reminder', screen: 'app', query: '&meal=1', viewport: PHONE },
-  { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take my iron tablet after lunch every day') },
+  { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take iron after lunch every day') },
   { name: '16-settings-meal-times', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
 ];
 
