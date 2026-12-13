@@ -1,12 +1,13 @@
+// Home, matched to Daily Log Next (src/features/today/HomeNext.tsx): the hero with the proverb, greeting and bell,
+// the week, Next up, the check-in of the moment and Today's to-dos. Today's logs are one tap away in History.
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDb, setTodoDone, type WaterLog } from '../db';
+import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
 import { SyncDot } from '../components/SyncDot';
-import { EditLogSheet } from '../components/EditLogSheet';
 import { DayDetailSheet } from '../components/DayDetailSheet';
-import { Alert, Chip, HeroCard, Icons, KitText, PageHeader, WeekStrip, useToast } from '../components/kit';
+import { Alert, Card, WeekStrip, useToast } from '../components/kit';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
 import { emitDayChanged } from '../lib/dayEvents';
@@ -14,17 +15,20 @@ import { logWater, type LoggedResult } from '../lib/waterActions';
 import { weekStrip } from '../logic/weekStrip';
 import { slotNow } from '../logic/checkinSlots';
 import { planAt } from '../plan';
-import { homeBottleStep, homeModel, greetingKey } from '../home/model';
+import { homeBottleStep, homeModel } from '../home/model';
 import { useHomeData } from '../home/useHomeData';
-import { LaterCard, LateTodos, NextUpCard } from '../home/NextUp';
-import { TodosCard } from '../home/TodosCard';
+import { NextUpCard } from '../home/NextUp';
+import { TodayTodosCard } from '../home/TodayTodosCard';
+import { TodosSheet } from '../home/TodosSheet';
+import { todayTodos } from '../home/todayTodos';
+import { Hero, UpdatesSheet } from '../home/Hero';
+import { bellCount, dueSoon, seenNow } from '../home/updates';
 import { CheckInCard, type AddTarget } from '../home/CheckInCard';
-import { LoggedCard, loggedRows } from '../home/LoggedCard';
 
 export type { AddTarget };
 
 type Props = {
-  name: string;
+  name?: string;
   userId: string;
   restoreFailed: boolean;
   recoveryWaiting?: boolean;
@@ -33,97 +37,94 @@ type Props = {
   /** Opens the + sheet, on a panel when given (for example Food for lunch). */
   onAdd?: (target?: AddTarget | { panel: 'water' }) => void;
   onStartMorning?: () => void;
-  /** Opens the Water screen: the tank, the day's plan, the bottle and body signals. */
+  /** Opens the Water tab: the tank, the day's plan, the bottle and body signals. */
   onOpenWater?: () => void;
+  /** Opens where reminders are set (Next up's Reminders button). */
+  onOpenReminders?: () => void;
 };
 
-export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater }: Props) {
-  const { t, i18n } = useTranslation();
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders }: Props) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const today = useTodayKey();
-  const lines = t('welcome.lines', { returnObjects: true }) as unknown;
-  const lineCount = Array.isArray(lines) ? lines.length : 0;
-  const { data, now } = useHomeData(userId, today, lineCount);
-  const [editing, setEditing] = useState<WaterLog | null>(null);
+  const { data, now } = useHomeData(userId, today, 0);
   const [day, setDay] = useState<string | null>(null);
-  const [wholeDay, setWholeDay] = useState(false);
+  const [updatesOpen, setUpdatesOpen] = useState(false);
+  // Reminders counted when Updates was last opened today; the bell clears on open.
+  const [seen, setSeen] = useState<{ day: string; ids: string[] }>({ day: '', ids: [] });
+  const [todos, setTodos] = useState<{ open: boolean; editId: string | null }>({ open: false, editId: null });
 
   // The plan is built at the last load; planAt only moves the time forward.
   const plan = data.plan && data.plan.dayKey === today ? planAt(data.plan, now) : data.plan;
   const bottle = useMemo(() => homeBottleStep(data.bottle.open, data.bottle.loggedMl, now), [data.bottle, now]);
-  const model = useMemo(() => homeModel({ now, today, plan, todos: data.todos, reminders: data.reminders, all: wholeDay, bottle }), [now, today, plan, data.todos, data.reminders, wholeDay, bottle]);
+  const glass = useMemo(() => ({ total: data.total, goal: data.goal, wake: data.routine.wake, bed: data.routine.bed, glass: data.units.glass }), [data.total, data.goal, data.routine, data.units.glass]);
+  const model = useMemo(() => homeModel({ now, today, plan, todos: data.todos, reminders: data.reminders, bottle, glass: data.ready ? glass : undefined }), [now, today, plan, data.todos, data.reminders, bottle, glass, data.ready]);
   const week = useMemo(() => weekStrip(today, data.week, data.goal), [today, data.week, data.goal]);
+  const due = useMemo(() => dueSoon(data.reminders, today, now), [data.reminders, today, now]);
+  const todoView = useMemo(() => todayTodos(data.todos, today, now), [data.todos, today, now]);
   const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, data.slots);
   // A meal check-in is not needed once that meal is logged.
   const showSlot = slot && !(slot !== 'wake' && slot !== 'sleep' && data.food.some((f) => f.meal === slot));
-  const rows = useMemo(() => loggedRows(t, data), [t, data]);
 
   const log = useCallback(async (ml: number) => {
     const result = await logWater(userId, ml);
     onLogged?.(result);
   }, [onLogged, userId]);
 
-  const done = useCallback(async (id: string) => {
+  const tick = useCallback(async (id: string, on: boolean) => {
     const db = await getDb();
     const row = data.todos.find((x) => x.id === id);
-    await setTodoDone(db, userId, id, true);
+    await setTodoDone(db, userId, id, on);
     emitDayChanged();
-    toast({ message: t('home.todoDone', { title: row?.title ?? '' }), kind: 'success', actionLabel: t('home.undo'), onAction: () => void setTodoDone(db, userId, id, false).then(emitDayChanged) });
+    if (on) toast({ message: t('home.todoDone', { title: row?.title ?? '' }), kind: 'success', actionLabel: t('home.undo'), onAction: () => void setTodoDone(db, userId, id, false).then(emitDayChanged) });
   }, [data.todos, toast, t, userId]);
 
-  const left = Math.max(0, data.goal - data.total);
-  const pct = data.goal > 0 ? Math.min(1, data.total / data.goal) : 0;
-  const amounts = [...new Set([data.units.cup, data.units.glass, 500])].sort((a, b) => a - b);
-  const line = Array.isArray(lines) ? String(lines[data.line] ?? '') : '';
-  const dateText = now.toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
+  const remove = useCallback(async (id: string) => {
+    const db = await getDb();
+    await deleteEntry(db, userId, 'todos', id);
+    emitDayChanged();
+    toast({ message: t('home.todoDeleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, 'todos', id).then(emitDayChanged) });
+  }, [toast, t, userId]);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]}>
-      <PageHeader title={t(`home.greeting.${greetingKey(now)}`, { name })} subtitle={dateText} right={<SyncDot status={data.status} now={now.getTime()} />} />
-      {line ? (
-        <View style={styles.line}>
-          <KitText size="caption" role="bodyBold" tone="text2">{t('home.lineLabel')}</KitText>
-          <KitText size="subhead" role="bodyMedium">{line}</KitText>
-        </View>
-      ) : null}
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 12 }]}>
+      <Hero now={now} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
       {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
       {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
       {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
 
-      <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} />
-      <LateTodos model={model} now={now} onDone={(id) => void done(id)} />
-      <NextUpCard model={model} now={now} onLog={(ml) => void log(ml)} onDone={(id) => void done(id)} onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))} />
-
-      <HeroCard
-        label={t('home.waterToday')}
-        value={data.total.toLocaleString(i18n.language)}
-        unit={t('home.ml')}
-        caption={left > 0 ? t('home.toGo', { ml: left.toLocaleString(i18n.language) }) : t('home.goalMet')}
-        pct={pct}
-        ringColor="water"
-        ringLabel={t('home.ringLabel', { pct: Math.round(pct * 100) })}
-        ringText={`${Math.round(pct * 100)}%`}
-      >
-        {amounts.map((ml) => (
-          <Chip key={ml} variant="amount" icon={Icons.Plus} label={String(ml)} onPress={() => void log(ml)} testID={`home-add-${ml}`} />
-        ))}
-        {onOpenWater ? <Chip icon={Icons.Drop} label={t('home.openWater')} onPress={onOpenWater} testID="home-open-water" /> : null}
-      </HeroCard>
-
+      <Card style={styles.week} testID="home-week">
+        <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
+      </Card>
+      <NextUpCard
+        model={model}
+        now={now}
+        onLog={(ml) => void log(ml)}
+        onDone={(id) => void tick(id, true)}
+        onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))}
+        onOpenTodos={() => setTodos({ open: true, editId: null })}
+        onOpenReminders={() => onOpenReminders?.()}
+      />
       {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onStartMorning={() => onStartMorning?.()} onAdd={(target) => onAdd?.(target)} /> : null}
-      <LaterCard model={model} now={now} onDone={(id) => void done(id)} onSeeDay={() => setWholeDay(true)} />
-      <TodosCard userId={userId} todos={data.todos} />
-      <LoggedCard userId={userId} rows={rows} onEditWater={setEditing} />
+      <TodayTodosCard
+        view={todoView}
+        now={now}
+        onTick={(id, on) => void tick(id, on)}
+        onEdit={(id) => setTodos({ open: true, editId: id })}
+        onDelete={(id) => void remove(id)}
+        onSeeAll={() => setTodos({ open: true, editId: null })}
+      />
 
-      <EditLogSheet log={editing} userId={userId} onClose={() => setEditing(null)} onChanged={() => emitDayChanged()} />
+      <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
+      <TodosSheet visible={todos.open} editId={todos.editId} onClose={() => setTodos({ open: false, editId: null })} userId={userId} todos={data.todos} />
       <DayDetailSheet dayKey={day} userId={userId} goal={data.goal} total={day ? data.week[day] ?? 0 : 0} onClose={() => setDay(null)} onChanged={() => emitDayChanged()} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 48, gap: 16 },
-  line: { gap: 4 },
+  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
+  week: { padding: 8 },
 });

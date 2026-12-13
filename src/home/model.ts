@@ -12,7 +12,7 @@ export type HomeReminder = { id: string; title: string; time: string; repeat: 'o
 
 /** `at` is in day minutes (after midnight counts on, so 00:30 is 1470); null means any time today. */
 export type HomeItem =
-  | { kind: 'water'; key: string; at: number; ml: number; due: boolean; why?: UrineNudge | null }
+  | { kind: 'water'; key: string; at: number; ml: number; due: boolean; why?: UrineNudge | null; src?: 'first' | 'glass' }
   | { kind: 'bottle'; key: string; at: number; ml: number; mark: number; due: boolean }
   | { kind: 'todo'; key: string; id: string; text: string; at: number | null }
   | { kind: 'reminder'; key: string; id: string; text: string; at: number; why?: MealReason | null };
@@ -43,7 +43,7 @@ const kindOrder = (x: HomeItem) => (x.kind === 'water' || x.kind === 'bottle' ? 
  * `all` shows the whole day (See the whole day) instead of the short list. While a bottle is open, its next
  * step is the one thing Next up shows and the regular sips stay off Home until it is finished or stopped.
  */
-export function homeModel(input: { now: Date; today: string; plan: Plan | null; todos: HomeTodo[]; reminders: HomeReminder[]; all?: boolean; bottle?: HomeBottleStep | null }): HomeModel {
+export function homeModel(input: { now: Date; today: string; plan: Plan | null; todos: HomeTodo[]; reminders: HomeReminder[]; all?: boolean; bottle?: HomeBottleStep | null; glass?: GlassInput }): HomeModel {
   const { now, today, plan, todos, reminders, all: whole, bottle } = input;
   const nowMin = nowDayMinutes(now);
   const items: HomeItem[] = [];
@@ -81,11 +81,45 @@ export function homeModel(input: { now: Date; today: string; plan: Plan | null; 
   const bottleItem: HomeItem | null = bottle
     ? { kind: 'bottle', key: `b${bottle.at.getTime()}`, at: bottle.due ? nowMin : toDayMin(bottle.at), ml: bottle.ml, mark: bottle.mark, due: bottle.due }
     : null;
-  const next = bottleItem ?? all[0] ?? null;
-  const rest = bottleItem ? all : all.slice(1);
+  const planSip = items.some((x) => x.kind === 'water');
+  const fb = !bottleItem && !planSip && input.glass ? fallbackGlass(input.glass, nowMin, all.length > 0) : null;
+  const first = all[0] ?? null;
+  const useFb = !!fb && (!first || !(first.kind === 'water' && first.due));
+  const next = bottleItem ?? (useFb ? fb : first);
+  const rest = bottleItem || useFb ? all : all.slice(1);
   let sips = 0;
   const shown = whole ? rest : rest.filter((x) => x.kind !== 'water' || ++sips <= LATER_SIPS).slice(0, LATER_MAX);
   return { next, later: shown, hidden: rest.length - shown.length, late };
+}
+
+/** What the fallback glass needs: today's water so far, the goal, wake and bed times and the glass size. */
+export type GlassInput = { total: number; goal: number; wake: string | null; bed: string | null; glass: number };
+
+/**
+ * With no water plan sip today, the first glass of the morning is still due now, and while today's goal is open
+ * there is always a next glass, so "All set" only shows when nothing is left (Daily Log Next fallbackSip).
+ */
+export function fallbackGlass(g: GlassInput, nowMin: number, hasItems: boolean): HomeItem | null {
+  if (g.total >= g.goal) return null;
+  const wake = dayMinutes(g.wake) ?? 390;
+  const bed = dayMinutes(g.bed) ?? 1380;
+  if (nowMin < wake - 30 || nowMin > bed) return null;
+  const ml = g.glass > 0 ? g.glass : 250;
+  if (g.total === 0 && nowMin < 12 * 60) return { kind: 'water', key: 'wfirst', at: nowMin, ml, due: true, src: 'first' };
+  if (!hasItems) return { kind: 'water', key: 'wglass', at: nowMin, ml, due: true, src: 'glass' };
+  return null;
+}
+
+/** DLN sipText: the size of a sip in words, as a key under home.glassWords. */
+export function glassWord(ml: number): 'sip' | 'sips' | 'mouthfuls' | 'half' | 'small' | 'glass' | 'big' | null {
+  if (ml <= 0) return null;
+  if (ml <= 20) return 'sip';
+  if (ml <= 45) return 'sips';
+  if (ml <= 80) return 'mouthfuls';
+  if (ml <= 140) return 'half';
+  if (ml <= 210) return 'small';
+  if (ml <= 300) return 'glass';
+  return 'big';
 }
 
 /** "in 25 min", "in 1 h 10 min" as i18n parts; 0 or less is now. */

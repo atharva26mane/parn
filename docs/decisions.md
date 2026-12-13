@@ -117,3 +117,17 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Button presses are saved by the phone and run by a background task (ParnCallAction), or when the app next opens, each once. Calls are kept after a reboot or an app update.
 - To-dos with a time now get an alert at that time (Done ticks it, Snooze 10 min), call-like by default.
 - New dependency: the parn-alarm module now compiles against react-android, for the background task service that runs button presses with the app closed. It is already part of the app; nothing new is downloaded.
+
+## Home matched to Daily Log Next (13 Dec 2026, parity step 4 Home)
+- Order on Home, as in Daily Log Next's HomeNext: hero, week, Next up, check-in of the moment, Today's to-dos. The old greeting with the name, the "For today" line, the water card with amount chips, Later today, Logged today and the late to-do alerts are gone from Home. Today's logs stay one tap away in History, which opens on today.
+- Water is a tab now: Home, Water, +, History, Settings. Next up's Water plan and Bottle plan open it.
+- Hero: the same SVG scene per theme and part of day, drawn with react-native-svg. Its small CSS animations (stars, mist, smoke) do not run in react-native-svg, so the scene stands still. That also suits reduced motion.
+- Proverb of the day: Daily Log Next's 40 proverbs, picked by the same day number, so both apps show the same one on the same day. Hindi and Marathi have their own wording of each. It changes at 5 AM, as in Daily Log Next.
+- The sync dot sits next to the date on the hero, since the page header is gone.
+- Bell and Updates: snippets are v2, so the bell counts reminders due within the next 60 minutes, "9+" above nine. Opening Updates clears the count until another reminder comes within the hour. The sheet lists up to 5 of today's coming reminders; tapping one opens where reminders are set.
+- Next up's Reminders button and a tap in Updates open the Settings tab for now, because the Reminders screen is a later step (step 4 Reminders). They will open that screen once it exists.
+- Next up with no plan sip: Daily Log Next's fallback glass. Before noon with nothing drunk, "Your first glass of the day" is due now; later, "A glass of water" shows only when nothing else is left today. Between wake minus 30 minutes and bedtime, and only while the goal is open. The glass is the glass size from Settings.
+- Next up shows an untimed to-do as "Any time", not Daily Log Next's "12:00 am, now" (an old bug the parity map lists as not copied).
+- Today's to-dos: up to 6 open (earlier days first, then by time) and 2 done today; "See all" or "See all N" opens the full to-do list in a sheet with the add field (today, tomorrow, this week). Swipe right edits in that sheet, swipe left deletes with Undo. The grouped to-do sheet (groups, Show done, Alert at) comes with the to-do work in a later step.
+- The week card's rings are the water colour until the goal is met, then green, as in Daily Log Next. Tapping a day opens that day's sheet, as before.
+- Two Home parts come with their own steps: the morning line and "Log last night's sleep" card with Morning welcome, and the Sunday evening weekly card with History and Insights.

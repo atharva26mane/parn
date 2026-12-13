@@ -13,8 +13,9 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures.
  * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
  * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
+ * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -36,9 +37,18 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await addSupplement(db, u, { name: 'Vitamin D', dose: '1 tablet', loggedAt: at(now, 0, 9, 5) }, now);
   await addActivity(db, u, { kind: 'walk', minutes: 25, loggedAt: at(now, 0, 7, 40) }, now);
   await addNote(db, u, { text: 'Felt fresh after the walk.', loggedAt: at(now, 0, 8, 0) }, now);
-  await addTodo(db, u, { title: 'Refill the water bottle', due: 'today' }, now);
-  await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
-  await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
+  if (opts.home) {
+    for (const [title, time] of [['Pay electricity bill', '09:00'], ['Call the bank', '11:00'], ['Gym bag ready', '17:00'], ['Buy socks', null]] as const) {
+      const row = await addTodo(db, u, { title, due: 'today' }, now);
+      if (time) await db.run('UPDATE todos SET time = ? WHERE id = ?', [time, row.id]);
+    }
+    const soon = new Date(now.getTime() + 35 * 60_000);
+    await addReminder(db, u, { title: 'Stand up and stretch', time: `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`, repeat: 'daily' }, now);
+  } else {
+    await addTodo(db, u, { title: 'Refill the water bottle', due: 'today' }, now);
+    await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
+    await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
+  }
   await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
   if (opts.meal) {
     await addReminder(db, u, { title: 'Take my iron tablet', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } }, now);

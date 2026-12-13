@@ -12,6 +12,8 @@ const THEMES = ['forest', 'volcano', 'himalaya'];
 const MODES = ['light', 'dark'];
 const AFTERNOON = new Date('2026-12-12T13:30:00+05:30');
 const MORNING = new Date('2026-12-12T08:00:00+05:30');
+// The time of Daily Log Next's Home pictures: Friday 11 December, mid-morning.
+const DLN_HOME = new Date('2026-12-11T10:15:00+05:30');
 
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.ttf': 'font/ttf', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css' };
 const server = http.createServer((req, res) => {
@@ -69,6 +71,10 @@ const SHOTS = [
   { name: '14-home-meal-reminder', screen: 'app', query: '&meal=1', viewport: PHONE },
   { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take iron after lunch every day') },
   { name: '16-settings-meal-times', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
+  // Home as in Daily Log Next's pictures (390x844): the top, then scrolled to Today's to-dos, then the Updates sheet.
+  { name: '23-home-top', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME },
+  { name: '24-home-bottom', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await page.getByTestId('home-todos').scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 400); } },
+  { name: '25-home-updates', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await page.getByTestId('home-bell').click(); } },
 ];
 
 const browser = await chromium.launch();

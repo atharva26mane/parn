@@ -81,7 +81,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       loadPlan(db, userId, current, today),
       getProfile(db, userId),
       getSlots(db, userId, today),
-      lineOfDay(db, userId, today, lineCount),
+      lineCount > 0 ? lineOfDay(db, userId, today, lineCount) : Promise.resolve(0),
       getSleepRecord(db, userId, today),
       listFeelForDay(db, userId, today),
       loadBottle(db, userId, current.getTime()),

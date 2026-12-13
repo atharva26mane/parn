@@ -1,4 +1,4 @@
-import { bellBadge, bellCount, dueSoon } from './updates';
+import { bellBadge, bellCount, dueSoon, seenNow } from './updates';
 import type { HomeReminder } from './model';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 13, h, m);
@@ -29,5 +29,13 @@ describe('bell and Updates sheet', () => {
     expect(bellBadge(0)).toEqual({ hidden: true, text: '0' });
     expect(bellBadge(3)).toEqual({ hidden: false, text: '3' });
     expect(bellBadge(12)).toEqual({ hidden: false, text: '9+' });
+  });
+
+  it('opening Updates clears the bell until another reminder comes within the hour', () => {
+    const at10 = dueSoon([rem('a', '10:20'), rem('b', '11:30')], '2026-12-13', at(10));
+    const seen = seenNow(at10);
+    expect(bellCount(at10, seen)).toBe(0);
+    const at1040 = dueSoon([rem('a', '10:20'), rem('b', '11:30')], '2026-12-13', at(10, 40));
+    expect(bellCount(at1040, seen)).toBe(1);
   });
 });

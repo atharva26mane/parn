@@ -11,9 +11,9 @@ import { Tappable } from './Tappable';
 /**
  * Daily Log's .ds-week: seven days, each a short name over a small ring with the date.
  * Today is in the theme colour with a dot under it; the picked day has a soft fill; a met day has a green ring and a check;
- * future days are faded.
+ * future days are faded. Home draws the rings in the water colour until the goal is met (ringColor water).
  */
-export function WeekStrip({ days, selected, onPick }: { days: StripDay[]; selected?: string; onPick?: (key: string) => void }) {
+export function WeekStrip({ days, selected, onPick, ringColor = 'accent' }: { days: StripDay[]; selected?: string; onPick?: (key: string) => void; ringColor?: 'accent' | 'water' }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (
@@ -25,7 +25,7 @@ export function WeekStrip({ days, selected, onPick }: { days: StripDay[]; select
         return (
           <Tappable key={d.key} label={`${t(`kit.weekdayLong.${d.weekday}`)} ${d.date}, ${status}`} state={{ selected: picked }} disabled={d.future || !onPick} onPress={() => onPick?.(d.key)} hapticKind="tick" style={[styles.day, { borderRadius: radius.md, backgroundColor: picked ? colors.accentSoft : 'transparent' }, d.future ? styles.future : null]}>
             <KitText size="caption" role={d.today ? 'display' : 'bodySemi'} tone={d.today ? 'accent' : picked ? 'text' : 'text3'} align="center">{name}</KitText>
-            <Ring pct={d.future ? 0 : d.pct} size={size.dayRing} stroke={4} color={d.met ? 'good' : 'accent'}>
+            <Ring pct={d.future ? 0 : d.pct} size={size.dayRing} stroke={4} color={d.met ? 'good' : ringColor}>
               {d.met ? <Check size={14} color={colors.good} /> : <KitText size="label" role={d.today ? 'display' : 'bodyBold'} tone={d.today ? 'accent' : 'text'} align="center" tabular>{String(d.date)}</KitText>}
             </Ring>
             {d.today ? <View style={[styles.todayDot, { backgroundColor: colors.accent, borderRadius: radius.pill }]} /> : <View style={styles.todayDot} />}

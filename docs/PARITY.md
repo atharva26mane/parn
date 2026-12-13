@@ -6,19 +6,19 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 
 | Status | Items | Meaning |
 |---|---|---|
-| Same | 95 | Parn already does this the Daily Log way (some rows say what to double-check). |
-| Different | 127 | Parn has it, but it works or looks different. "What to do" says the change. |
-| Missing | 126 | Parn does not have it yet. |
-| Not needed | 79 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push) and old bugs that are not copied. |
+| Same | 104 | Parn already does this the Daily Log way (some rows say what to double-check). |
+| Different | 120 | Parn has it, but it works or looks different. "What to do" says the change. |
+| Missing | 121 | Parn does not have it yet. |
+| Not needed | 82 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
 
-In scope: 348 items (95 same, 127 different, 126 missing). Every "not needed" row says why.
+In scope: 345 items (104 same, 120 different, 121 missing). Updated after step 4 Home (13 Dec 2026). Every "not needed" row says why.
 
 ## Screens
 
 | Daily Log Next screen | Parn now | Plan |
 |---|---|---|
-| Tab bar: Home, Water, +, History, Settings | Home, History, +, Settings | Step 4 Home: switch to Daily Log's five tabs |
-| Home (hero, bell and updates panel, Next up, Later today, morning card, category cards, strips, shore, weekly card) | Home (greeting, week strip, Next up, water card, to-dos, check-in card) | Step 4 Home |
+| Tab bar: Home, Water, +, History, Settings | Same | Done in step 4 Home |
+| Home (hero, bell and updates panel, week, Next up, morning card, check-in, weekly card, Today's to-dos) | Hero, bell and Updates, week, Next up, check-in, Today's to-dos | Done in step 4 Home; morning card with Morning welcome, weekly card with History and Insights |
 | Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Water screen over Home | Step 4 Water |
 | + quick sheet (Ask AI card, chips, Quick grid, Log by category) | + sheet (Ask AI, How I feel, 8 kind tiles) | Step 4 + sheet |
 | Add / Edit entry sheet (text, category, time, Again chips) | One form per kind, Edit entry sheet | Step 4 + sheet |
@@ -130,8 +130,8 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 18 | Bottom tab bar (5 tabs) | different | Parn has Home, History, +, Settings; Water opens over Home. Switch to Home, Water, +, History, Settings. |
-| 19 | Home and Water are two views of the same today page | different | Make Water a tab that shares Home's day; switching goes back to today. |
+| 18 | Bottom tab bar (5 tabs) | same | Home, Water, +, History, Settings (step 4 Home). |
+| 19 | Home and Water are two views of the same today page | same | Water is a tab on the same day's data (step 4 Home). |
 | 20 | + tab opens the quick sheet | same |  |
 | 21 | History tab | same |  |
 | 22 | Settings tab is a full page | different | Settings is a tab page already. Add: tapping Settings again closes it, scroll resets on open. |
@@ -139,7 +139,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 24 | Tab bar hides while typing | missing | Hide the tab bar while the keyboard is open. |
 | 25 | Copy buttons moved into Home | missing | Copy today / Last 3 days / Copy this day bars on Home (see Copy). |
 | 26 | Hidden old top icons still exist as openers | different | Parn opens screens through navigation and overlays. Keep, but every opener in Daily Log Next must have a route. |
-| 27 | Updates bell on Home | missing | Updates bell on Home. Snippets are v2, so it counts reminders due within 60 min only. |
+| 27 | Updates bell on Home | same | On the hero; counts reminders due within 60 min (snippets are v2). |
 | 28 | Toasts | different | Check toast time is 2.2 s and only one shows at a time. |
 | 29 | Past day mode | different | Parn shows a past day in a History sheet. Show it on Home in past day mode with Back to history, Today, Copy this day. |
 | 30 | Deep links / router | different | Add every in-scope target (water, todo, reminders, waterplan, bottle, plans, settings, add, checkin, chat) to Parn's parn:// links. |
@@ -149,19 +149,19 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 32 | Proverb of the day | different | Parn shows its own "For today" line. Use the 40 proverbs, one a day. |
-| 33 | Greeting line | different | Match the short greeting line on the hero. |
-| 34 | Old greeting with name | different | Match the time-based greeting pairs with the name. |
-| 35 | "Late" to-dos at the top | same |  |
-| 36 | Next up card | same | Check reminder items have no button and the empty text matches. |
-| 37 | Open bottle replaces the plan sips | missing | Open bottle steps replace plan sips in Next up. |
-| 38 | Later today list | same | Check only 2 water rows show. |
+| 32 | Proverb of the day | same | The 40 proverbs, same one each day, in English, Hindi and Marathi; changes at 5 AM. |
+| 33 | Greeting line | same | "Good morning" on the hero, with the short date. |
+| 34 | Old greeting with name | not needed | Daily Log Next's new Home shows the greeting without the name (row 33). |
+| 35 | "Late" to-dos at the top | same | Shown in Today's to-dos in red ("Overdue, was due at 9:00 am"), as Daily Log Next's new Home does. |
+| 36 | Next up card | same | Caption on the right, icon badge, Drank it / Water plan, Mark done / To-do list, Reminders, All set. First glass and next glass when there is no plan sip. |
+| 37 | Open bottle replaces the plan sips | same | Drank it / Bottle plan. |
+| 38 | Later today list | not needed | Daily Log Next's new Home has no Later today list (its CSS hides it); the day's plan is on the Water tab and the bell lists reminders. |
 | 39 | Mark done from Home | same |  |
 | 40 | Home redraws | same | Check the 30 s redraw and redraw on return. |
 | 41 | Cards rise in once | different | Cards rise in once when a tab opens, not on refresh. |
 | 42 | Water-only parts | different | Follows the Water tab switch. |
 | 43 | Theme colours turned off on Home/Water cards | different | Match how theme colours apply to Home and Water cards versus sheets. |
-| 44 | Home hero scene | missing | Hero scene per theme and part of day, made with react-native-svg. |
+| 44 | Home hero scene | same | Same SVG per theme and part of day (react-native-svg). Its small animations do not run, so the scene stands still. |
 | 45 | To-do sparkle and cheer | missing | Sparkle on tick and cheer when the last to-do is done. |
 | 46 | Friends card | not needed | Friends is v2. |
 | 47 | Strips under the cards | missing | To-do strip and Plans strip. Snippets and Forest strips are v2. |
@@ -172,9 +172,9 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 52 | "Add to another category" chips | missing | "Add to another category" chips. |
 | 53 | Swipe an entry | same | SwipeRow. Check 88 px arm and 150 px max. |
 | 54 | New entry highlight | missing | Flash the new row. |
-| 55 | Morning card | missing | Morning card on Home (Parn has the full-screen morning welcome, which stays). |
+| 55 | Morning card | missing | "Log last night's sleep" card and the morning line come with step 4 Morning welcome. |
 | 56 | Crab on the shore | missing | Crab on the shore. |
-| 57 | Shore with 7 shells (last 7 days) | different | Parn shows a week strip with goal rings. Replace with the 7-shell shore. |
+| 57 | Shore with 7 shells (last 7 days) | not needed | Daily Log Next's new Home hides the shore (body.hx-home #shore) and shows the week card with goal rings, which Parn matches. |
 | 58 | Forest header and sea fun | missing | Forest header layers, taps and motion (still when reduced motion is on). |
 | 59 | Sky follows real time | missing | Sky follows the real time. |
 | 60 | Water nudge banner | missing | Water nudge banner (shows only when the water plan is off). |
@@ -310,7 +310,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 137 | "every day / daily / roz" words | same |  |
 | 138 | Text limit | different | Parn caps at 120. 140 needs DB OK. |
 | 139 | Clean up | different | Logic exists (pruneDone). Run it on the stored to-dos. |
-| 140 | Home to-do card | different | Match the Home to-do card (progress bar, 4 open, +N more). |
+| 140 | Home to-do card | same | Today's to-dos: up to 6 open then 2 done, See all / See all N, time on the right. |
 | 141 | Strip chips | missing | Strip chips. |
 | 142 | To-do sheet groups | missing | To-do sheet with groups, Show done, move, Alert at. |
 | 143 | Tick a to-do | different | Add the "All done for today" toast. |
@@ -359,8 +359,8 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 |---|---|---|---|
 | 167 | Snippets strip on Home | not needed | Snippets is v2. |
 | 168 | Feed loading | not needed | Snippets is v2 (this loads the snippets feed and groups). |
-| 169 | Bell badge | missing | Keep for reminders and other updates. Add the bell on Home: count reminders due within 60 minutes, "9+" above 9, refresh every 30 s, clear on open. Only the snippets and reactions parts of the count are v2. |
-| 170 | Updates panel | missing | Keep for reminders and other updates. Add the updates panel under the bell: Reminders today (up to 5), "All caught up" when empty, tap opens Reminders. Only the New snippets and On your snippets sections are v2. |
+| 169 | Bell badge | same | Keep for reminders and other updates. Add the bell on Home: count reminders due within 60 minutes, "9+" above 9, refresh every 30 s, clear on open. Only the snippets and reactions parts of the count are v2. |
+| 170 | Updates panel | same | Keep for reminders and other updates. Add the updates panel under the bell: Reminders today (up to 5), "All caught up" when empty, tap opens Reminders. Only the New snippets and On your snippets sections are v2. |
 | 171 | Tray view | not needed | Snippets is v2 (pile of photo snippets). |
 | 172 | Camera eject animation | not needed | Snippets is v2 (animation for new photo snippets). |
 | 173 | Add a snippet | not needed | Snippets is v2. |

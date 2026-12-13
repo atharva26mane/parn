@@ -21,9 +21,14 @@ export function dueSoon(reminders: readonly HomeReminder[], today: string, now: 
   return out.sort((a, b) => a.mins - b.mins);
 }
 
-/** The number on the bell: reminders due within the hour. */
-export function bellCount(due: readonly DueSoon[]): number {
-  return due.filter((x) => x.soon).length;
+/** The number on the bell: reminders due within the hour that were not there when Updates was last opened. */
+export function bellCount(due: readonly DueSoon[], seen: readonly string[] = []): number {
+  return due.filter((x) => x.soon && !seen.includes(x.id)).length;
+}
+
+/** Opening Updates clears the bell: the reminders it counted now are seen. */
+export function seenNow(due: readonly DueSoon[]): string[] {
+  return due.filter((x) => x.soon).map((x) => x.id);
 }
 
 /** "9+" above nine; hidden at zero. */
