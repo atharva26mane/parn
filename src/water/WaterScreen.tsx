@@ -17,7 +17,7 @@ import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { BottleCard } from './BottleCard';
 import { BottleSheet, type BottleSheetMode } from './BottleSheet';
-import { finishBottle, finishIn, planRate, saveBottleSize, saveOpen, startBottleNow, tickOpen, undoBottle } from './bottleStore';
+import { finishBottle, finishIn, planRate, saveBottleSize, saveOpen, startBottleNow, undoBottle } from './bottleStore';
 import { PlanCard } from './PlanCard';
 import { SignalsCard } from './SignalsCard';
 import { Tank } from './Tank';
@@ -90,7 +90,6 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
   };
 
   const start = () => withDb(async (db) => { haptic.success(); await startBottleNow(db, userId, data.bottle.size, Date.now(), rate()); }, t('waterScreen.bottle.startedToast', { time: formatTime(new Date()) }));
-  const done = (open: OpenBottle) => withDb(async (db) => { haptic.success(); await tickOpen(db, userId, open, Date.now()); });
   const by = (open: OpenBottle, choice: FinishChoice) => withDb((db) => finishIn(db, userId, open, choice, Date.now(), rate()));
   const saveSize = (size: number, thenStart: boolean) => {
     setSheet(null);
@@ -106,6 +105,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
       const last = await finishBottle(db, userId, { ...input, day: today, now: new Date() });
       emitWaterChanged();
       haptic.success();
+      if (!last) { toast({ message: t('waterScreen.bottle.closed'), kind: 'success' }); return; }
       toast({ message: t('waterScreen.bottle.logged', { ml: fmt(last.ml), count: last.parts }), kind: 'success', actionLabel: t('water.undo'), onAction: () => void withDb(async (d) => { await undoBottle(d, userId, last); emitWaterChanged(); }, t('waterScreen.bottle.removed')) });
     });
   };
@@ -132,7 +132,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
         </Animated.View>
         {plan ? (
           <Animated.View entering={enter(1)}>
-            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} onLog={(ml) => void log(ml)} />
+            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} onLog={(ml) => void log(ml)} />
           </Animated.View>
         ) : null}
         <Animated.View entering={enter(2)}>
@@ -142,7 +142,7 @@ function Water({ userId, onClose, onTrackSignal }: Props) {
             now={now}
             onSetup={() => setSheet(data.bottle.size ? 'size' : 'sizeThenStart')}
             onStart={() => void start()}
-            onDone={(o) => void done(o)}
+            onDone={(ml) => void log(ml)}
             onFinishIn={(o, c) => void by(o, c)}
             onFinish={() => setSheet('finish')}
             onUndo={undoLast}

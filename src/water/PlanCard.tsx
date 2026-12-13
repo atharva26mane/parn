@@ -9,10 +9,11 @@ import { size } from '../theme/tokens';
 import type { PaceStatus, WaterTimeline } from './timeline';
 import { inText, sipsText } from './words';
 
-type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; onLog: (ml: number) => void };
+/** `bottleOpen`: the bottle sets the next sip, so this card shows no next sip of its own. */
+type Props = { plan: Plan; reason: ReasonCode; timeline: WaterTimeline | null; now: Date; bottleOpen?: boolean; onLog: (ml: number) => void };
 
 /** The day's plan, from Daily Log's plan card and timeline: the next sip with "Drank it", the strip, and the next three sips. */
-export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
+export function PlanCard({ plan, reason, timeline, now, bottleOpen, onLog }: Props) {
   const { t, i18n } = useTranslation();
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const sip = plan.nextSip;
@@ -28,7 +29,12 @@ export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
   } else if (plan.state === 'beforeWake') { title = t('plan.firstSip', { time: formatTime(sip.at) }); sub = `${fmt(sip.ml)} ${t('home.ml')}, ${sipsText(t, sip.ml)}`; }
   else if (due) { title = t('waterScreen.drinkNow', { ml: fmt(sip.ml) }); sub = t('waterScreen.dueAt', { sips: sipsText(t, sip.ml), time: formatTime(sip.at) }); }
   else { title = t('waterScreen.next', { ml: fmt(sip.ml), time: formatTime(sip.at) }); sub = `${sipsText(t, sip.ml)}, ${inText(t, sip.at.getTime() - now.getTime())}`; }
-  const canLog = !!sip && (plan.state === 'active' || plan.state === 'beforeWake');
+  let canLog = !!sip && (plan.state === 'active' || plan.state === 'beforeWake');
+  if (bottleOpen && canLog) {
+    title = t('waterScreen.bottleSets');
+    sub = t('waterScreen.bottleSetsHelp');
+    canLog = false;
+  }
 
   return (
     <Card title={t('waterScreen.planTitle')} right={timeline ? <Pace status={timeline.status} /> : undefined} testID="water-plan">
@@ -42,7 +48,7 @@ export function PlanCard({ plan, reason, timeline, now, onLog }: Props) {
         <>
           <Divider />
           <Strip timeline={timeline} />
-          {timeline.comingUp.length ? (
+          {timeline.comingUp.length && !bottleOpen ? (
             <View style={styles.list} accessibilityLabel={t('waterScreen.comingUp')}>
               <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{t('waterScreen.comingUp')}</KitText>
               {timeline.comingUp.map((s, i) => (

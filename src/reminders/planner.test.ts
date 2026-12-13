@@ -119,3 +119,14 @@ describe('day rollover and midnight', () => {
 it('snooze ids are separate from slot ids', () => {
   expect(snoozeId('water:2026-03-10:1400')).toBe('water:snooze:water:2026-03-10:1400');
 });
+
+describe('while a bottle is open', () => {
+  it('no regular sip reminder until the bottle ends, then they come back', () => {
+    const quietUntil = at('12:00');
+    const r = planReminders({ now: at('09:00'), settings: base, logs: [], enabled: true, quietUntil });
+    const t = today(r.reminders);
+    expect(t.length).toBeGreaterThan(0);
+    expect(t.every((x) => x.at.getTime() > quietUntil.getTime())).toBe(true);
+    expect(today(run('09:00').reminders).some((x) => x.at.getTime() <= quietUntil.getTime())).toBe(true);
+  });
+});

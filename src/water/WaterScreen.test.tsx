@@ -10,7 +10,7 @@ import { dayKey } from '../lib/day';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { WaterScreen } from './WaterScreen';
-import { loadBottle } from './bottleStore';
+import { loadBottle, saveBottleSize, startBottleNow } from './bottleStore';
 
 let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
@@ -88,6 +88,27 @@ describe('water screen', () => {
     await fireEvent.press(screen.getByTestId('bottle-part-50'));
     await fireEvent.press(screen.getByTestId('bottle-log'));
     await waitFor(async () => expect(await todayMl()).toBe(250));
+    expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
+  });
+
+  it('with a bottle open, its step logs water, the plan shows no next sip of its own, and Finish logs only the rest', async () => {
+    await saveBottleSize(mockDb, U, 500, null);
+    // Started a few minutes ago (never before today), so the finish times are in order.
+    await startBottleNow(mockDb, U, 500, Math.max(Date.now() - 5 * 60000, new Date().setHours(0, 1, 0, 0)), 0);
+    await show();
+    await waitFor(() => expect(screen.getByTestId('bottle-done')).toBeTruthy());
+    expect(screen.queryByTestId('water-drank')).toBeNull();
+    expect(screen.getByText('Your bottle sets the next sip')).toBeTruthy();
+    expect(screen.getByText(/Drink to mark 1 by/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('bottle-done'));
+    await waitFor(async () => expect(await todayMl()).toBeGreaterThan(0));
+    const first = await todayMl();
+    expect((await loadBottle(mockDb, U, Date.now())).loggedMl).toBe(first);
+
+    await fireEvent.press(screen.getAllByTestId('bottle-finish')[0]);
+    await waitFor(() => expect(screen.getByTestId('bottle-log')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('bottle-log'));
+    await waitFor(async () => expect(await todayMl()).toBe(500));
     expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { autoMinutes, bottleState, bottleSteps, isOpen, setFinishBy, sips, splitDrink, startBottle, tickBottle, validSize } from './bottle';
+import { autoMinutes, bottleState, bottleSteps, catchUp, isOpen, setFinishBy, sips, splitDrink, startBottle, tickBottle, validSize } from './bottle';
 
 const MIN = 60000;
 const T0 = 1_000 * MIN;
@@ -48,5 +48,99 @@ describe('bottle', () => {
     expect(parts.reduce((a, p) => a + p.ml, 0)).toBe(500);
     expect(parts[4].at).toBe(T0 + 100 * MIN);
     expect(splitDrink(100, T0, T0 + 100 * MIN, 0)).toEqual([{ ml: 100, at: T0 + 100 * MIN }]);
+  });
+});
+
+describe('bottle plan drives the day', () => {
+  it('never asks for more than 500 ml in one step', () => {
+    const o = { ...startBottle(3000, T0, 0), by: T0 + 45 * MIN };
+    const st = bottleSteps(o);
+    expect(st.every((s) => s.ml <= 500)).toBe(true);
+    expect(st.reduce((a, s) => a + s.ml, 0)).toBe(3000);
+    expect(st[st.length - 1].mark).toBe(3000);
+  });
+
+  it('counts water logged since the start toward the steps', () => {
+    const o = startBottle(600, T0, 0);
+    const st = bottleSteps(o);
+    const s = bottleState(o, T0 + 20 * MIN, st[1].mark);
+    expect(s.steps.filter((x) => x.done)).toHaveLength(2);
+    expect(s.drunkMl).toBe(st[1].mark);
+    expect(s.leftMl).toBe(600 - st[1].mark);
+    expect(s.target?.i).toBe(2);
+  });
+
+  it('asks for what is left to reach the due mark, after a part sip', () => {
+    const o = startBottle(600, T0, 0);
+    const st = bottleSteps(o);
+    const s = bottleState(o, T0 + 21 * MIN, 40);
+    expect(s.target?.i).toBe(1);
+    expect(s.targetMl).toBe(st[1].mark - 40);
+  });
+
+  it('is finished once the whole bottle is logged', () => {
+    const o = startBottle(500, T0, 0);
+    expect(bottleState(o, T0 + 5 * MIN, 500).finished).toBe(true);
+    expect(bottleState(o, T0 + 5 * MIN, 500).target).toBeNull();
+  });
+
+  it('keeps steps ticked before logging counted (old saved bottles)', () => {
+    const old = { start: T0, size: 600, by: T0 + 90 * MIN, byAuto: true, done: 3 };
+    const s = bottleState(old, T0 + 50 * MIN);
+    expect(s.steps.filter((x) => x.done)).toHaveLength(3);
+    expect(s.drunkMl).toBe(s.steps[2].mark);
+    expect(s.next?.i).toBe(3);
+  });
+
+  it('does nothing when the next step is not 15 minutes late', () => {
+    const o = startBottle(600, T0, 0);
+    expect(catchUp(o, T0 + 25 * MIN, bottleSteps(o)[0].mark, null)).toBe(o);
+  });
+
+  it('spreads what is left until the finish time when behind', () => {
+    const o = startBottle(1000, T0, 0);
+    const now = T0 + 60 * MIN;
+    const drunk = bottleSteps(o)[0].mark;
+    const c = catchUp(o, now, drunk, null);
+    expect(c.re).toEqual({ at: now, to: o.by, base: drunk, kept: 1 });
+    const s = bottleState(c, now, drunk);
+    const ahead = s.steps.filter((x) => !x.done);
+    expect(ahead.reduce((a, x) => a + x.ml, 0)).toBe(1000 - drunk);
+    expect(ahead.every((x) => x.at > now && x.at <= o.by && x.ml <= 500)).toBe(true);
+    expect(ahead[ahead.length - 1].at).toBe(o.by);
+    expect(s.behind).toBe(false);
+  });
+
+  it('ends the catch-up at bedtime when that is sooner', () => {
+    const o = startBottle(800, T0, 0);
+    const now = T0 + 40 * MIN;
+    const bed = T0 + 70 * MIN;
+    const c = catchUp(o, now, 0, bed);
+    expect(c.re?.to).toBe(bed);
+    const s = bottleState(c, now, 0);
+    expect(s.steps[s.steps.length - 1].at).toBe(bed);
+  });
+
+  it('splits a big catch-up into more steps so none is over 500 ml', () => {
+    const o = { ...startBottle(2000, T0, 0), by: T0 + 60 * MIN };
+    const now = T0 + 40 * MIN;
+    const c = catchUp(o, now, 0, null);
+    expect(c.re?.to).toBe(now + 20 * MIN);
+    const ahead = bottleState(c, now, 0).steps.filter((x) => !x.done);
+    expect(ahead.length).toBeGreaterThanOrEqual(5);
+    expect(ahead.every((x) => x.ml <= 500)).toBe(true);
+    expect(ahead.reduce((a, x) => a + x.ml, 0)).toBe(2000);
+  });
+
+  it('keeps a catch-up at least 15 minutes ahead after the finish time', () => {
+    const o = startBottle(500, T0, 0);
+    const now = o.by + 30 * MIN;
+    expect(catchUp(o, now, 0, null).re?.to).toBe(now + 15 * MIN);
+  });
+
+  it('drops the catch-up plan when the finish time changes', () => {
+    const o = catchUp(startBottle(600, T0, 0), T0 + 60 * MIN, 0, null);
+    expect(o.re).toBeDefined();
+    expect(setFinishBy(o, 180, T0 + 60 * MIN, 0).re).toBeUndefined();
   });
 });

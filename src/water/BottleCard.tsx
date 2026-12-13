@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip, KitText } from '../components/kit';
+import { Button, Card, Chip, Icons, KitText } from '../components/kit';
 import { formatTime } from '../lib/water';
 import { bottleState, FINISH_CHOICES, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
@@ -34,13 +34,17 @@ type Props = {
   now: Date;
   onSetup: () => void;
   onStart: () => void;
-  onDone: (open: OpenBottle) => void;
+  /** Logs this much water: what is left to reach the step's mark. */
+  onDone: (ml: number) => void;
   onFinishIn: (open: OpenBottle, choice: FinishChoice) => void;
   onFinish: () => void;
   onUndo: () => void;
 };
 
-/** The water bottle, from Daily Log: start it, sip it in steps until the finish-by time, then log it once. */
+/**
+ * The water bottle, from Daily Log: start it and drink it in steps until the finish-by time. Each step logs its
+ * water, and Finish logs whatever is still missing. Home and the widget show the same next step.
+ */
 export function BottleCard({ bottle, day, now, onSetup, onStart, onDone, onFinishIn, onFinish, onUndo }: Props) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
@@ -77,42 +81,45 @@ export function BottleCard({ bottle, day, now, onSetup, onStart, onDone, onFinis
     );
   }
 
-  const s = bottleState(open, t0);
+  const s = bottleState(open, t0, bottle.loggedMl);
   const span = Math.round((open.by - open.start) / MIN);
   const pick: FinishChoice = open.byAuto ? 'plan' : (FINISH_CHOICES.find((c) => c === span) ?? 'plan');
-  const dueMl = s.dueCount > 1 ? s.steps.slice(open.done, open.done + s.dueCount).reduce((a, x) => a + x.ml, 0) : s.next?.ml ?? 0;
-  const due = !!s.next && s.next.at <= t0 + MIN;
+  const target = s.target;
+  const due = !!target && target.at <= t0 + MIN;
+  const doneCount = s.steps.filter((x) => x.done).length;
   return (
     <Card title={t('waterScreen.bottle.openTitle', { ml: fmt(open.size) })} testID="water-bottle">
       <View style={styles.row}>
         <BottleArt left={s.leftMl / (open.size || 1)} />
         <View style={styles.grow} accessibilityLiveRegion="polite">
-          {s.finished ? (
+          {s.finished || !target ? (
             <>
               <KitText role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
               <KitText size="label" tone="text2">{t('waterScreen.bottle.allDoneHelp', { ml: fmt(open.size) })}</KitText>
             </>
           ) : (
             <>
-              <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{due ? t('waterScreen.now') : t('waterScreen.bottle.nextAt', { time: formatTime(new Date(s.next!.at)) })}</KitText>
-              <KitText size="subhead" role="bodyBold">{`${sipsText(t, dueMl)}, ${fmt(dueMl)} ${t('home.ml')}`}</KitText>
-              <KitText size="label" tone="text2">{t('waterScreen.bottle.finishBy', { time: formatTime(new Date(open.by)), ml: fmt(s.leftMl) })}</KitText>
+              <KitText size="caption" role="bodyBold" tone="text2" style={styles.upper}>{due ? t('waterScreen.now') : t('waterScreen.bottle.nextAt', { time: formatTime(new Date(target.at)) })}</KitText>
+              <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.toMark', { mark: target.i + 1, time: formatTime(new Date(target.at)) })}</KitText>
+              <KitText size="label" tone="text2">{`${fmt(s.targetMl)} ${t('home.ml')}, ${sipsText(t, s.targetMl)}`}</KitText>
+              <KitText size="label" tone="text2">{t('waterScreen.bottle.finishBy', { time: formatTime(new Date(open.re ? open.re.to : open.by)), ml: fmt(s.leftMl) })}</KitText>
+              {open.re ? <KitText size="caption" tone="text3">{t('waterScreen.bottle.respread')}</KitText> : null}
             </>
           )}
           <KitText size="caption" tone="text3">{t('waterScreen.bottle.since', { time: formatTime(new Date(open.start)), span: spanText(t, t0 - open.start) })}</KitText>
         </View>
       </View>
-      <View style={styles.dots} accessible accessibilityLabel={t('waterScreen.bottle.stepsLabel', { done: open.done, total: s.steps.length })}>
+      <View style={styles.dots} accessible accessibilityLabel={t('waterScreen.bottle.stepsLabel', { done: doneCount, total: s.steps.length })}>
         {s.steps.map((x) => (
           <View key={x.i} style={[styles.dot, { borderRadius: radius.pill, backgroundColor: x.done ? colors.water : x.at <= t0 + MIN ? colors.accent : colors.surface2 }]} />
         ))}
       </View>
-      {s.finished ? (
+      {s.finished || !target ? (
         <Button full label={t('waterScreen.bottle.finish')} onPress={onFinish} testID="bottle-finish" />
       ) : (
         <>
           <View style={styles.actions}>
-            <Button label={t('waterScreen.bottle.done')} hint={t('waterScreen.bottle.doneHint', { ml: dueMl })} variant={due ? 'primary' : 'secondary'} onPress={() => onDone(open)} testID="bottle-done" />
+            <Button icon={Icons.Drop} label={t('waterScreen.bottle.logMl', { ml: fmt(s.targetMl) })} hint={t('waterScreen.bottle.doneHint', { ml: s.targetMl })} onPress={() => onDone(s.targetMl)} testID="bottle-done" />
             <Button variant="ghost" label={t('waterScreen.bottle.finish')} onPress={onFinish} testID="bottle-finish" />
           </View>
           <View style={styles.finishIn} accessibilityRole="radiogroup" accessibilityLabel={t('waterScreen.bottle.finishIn')} testID="bottle-finish-in">

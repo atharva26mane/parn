@@ -24,6 +24,8 @@ export type PlanReminderInputs = {
   /** Today's check-in and other extras, so reminders follow the same plan Home shows. */
   extras?: PlanExtras;
   enabled: boolean;
+  /** While a bottle is open its steps remind instead: no regular sip reminder up to this time. */
+  quietUntil?: Date | null;
 };
 
 export type ReminderPlan = {
@@ -50,7 +52,7 @@ function tomorrowStart(key: string): Date {
   return new Date(y, m - 1, d + 1, 4, 0, 0, 0);
 }
 
-export function planReminders({ now, settings, logs, extras, enabled }: PlanReminderInputs): ReminderPlan {
+export function planReminders({ now, settings, logs, extras, enabled, quietUntil }: PlanReminderInputs): ReminderPlan {
   if (!enabled) return { reminders: [], keepSnoozes: false };
   const today = buildPlan({ now, settings, logs, extras });
   if (today.state === 'invalid') return { reminders: [], keepSnoozes: false };
@@ -61,6 +63,7 @@ export function planReminders({ now, settings, logs, extras, enabled }: PlanRemi
     for (const slot of slots) {
       if (slot.ml <= 0 || slot.at.getTime() <= now.getTime()) continue;
       if (notAfter && slot.at.getTime() > notAfter.getTime()) continue;
+      if (quietUntil && slot.at.getTime() <= quietUntil.getTime()) continue;
       reminders.push({ id: slotId(key, slot.at), at: slot.at, ml: slot.ml, dayKey: key, notAfter: notAfter ?? slot.at });
     }
   };
