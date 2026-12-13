@@ -10,10 +10,10 @@ import { snapshotFor } from '../plan/reason';
 import { getSnapshot, setSnapshot } from '../plan/snapshotStore';
 import type { ReasonCode } from '../plan/reason';
 import { DEFAULT_GOAL_ML } from './water';
+import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from './planDefaults';
 
 const HOUR_MS = 60 * 60 * 1000;
-export const PLAN_DEFAULT_WAKE = '06:30';
-export const PLAN_DEFAULT_SLEEP = '23:00';
+export { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from './planDefaults';
 
 export type PlanBundle = { settings: PlanSettings; plan: Plan; reason: ReasonCode };
 

@@ -56,3 +56,14 @@ describe('widget text', () => {
     for (const k of ['goalReached', 'noMore', 'beforeWake', 'start', 'stale', 'logNext', 'nextSip', 'progress']) expect((en.widget as unknown as Record<string, string>)[k]).toBeTruthy();
   });
 });
+
+describe('widget with an open bottle', () => {
+  it('shows the bottle step as the next sip, with a slot that keeps the day', () => {
+    const now = new Date(2026, 2, 10, 10, 0);
+    const plan = buildPlan({ now, settings, logs: [] });
+    const s = buildSnapshot({ userId: 'u1', plan, logs: [], lang: 'en', now, bottle: { at: new Date(2026, 2, 10, 10, 20), ml: 120, start: 5, step: 2 } });
+    expect(s.s).toBe('normal');
+    expect(s.n).toEqual({ ml: 120, at: '10:20', slot: 'bottle:2026-03-10:5.2' });
+    expect(s.n?.slot.split(':')[1]).toBe('2026-03-10');
+  });
+});

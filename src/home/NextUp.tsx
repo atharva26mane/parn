@@ -7,6 +7,7 @@ import { Alert, Button, Card, Divider, Icons, KitText, Tappable } from '../compo
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
 import { nowDayMinutes } from '../logic/checkinSlots';
+import { sipsText } from '../water/words';
 import { minutesToDate, untilParts, type HomeItem, type HomeModel } from './model';
 
 type Props = {
@@ -37,8 +38,10 @@ export function LateTodos({ model, now, onDone }: Pick<Props, 'model' | 'now' | 
   );
 }
 
-function what(t: TFunction, x: HomeItem): string {
-  return x.kind === 'water' ? t('home.drink', { ml: x.ml }) : x.text;
+function what(t: TFunction, x: HomeItem, now: Date): string {
+  if (x.kind === 'water') return t('home.drink', { ml: x.ml });
+  if (x.kind === 'bottle') return t('waterScreen.bottle.toMark', { mark: x.mark, time: formatTime(minutesToDate(x.at, now)) });
+  return x.text;
 }
 
 export function NextUpCard({ model, now, onLog, onDone, onOpenWater }: Omit<Props, 'onSeeDay'>) {
@@ -52,7 +55,7 @@ export function NextUpCard({ model, now, onLog, onDone, onOpenWater }: Omit<Prop
       </Card>
     );
   }
-  const due = x.kind === 'water' && x.due;
+  const due = (x.kind === 'water' || x.kind === 'bottle') && x.due;
   const until = x.at === null ? null : untilParts(x.at, nowDayMinutes(now));
   const timeText = due ? t('home.dueNow') : x.at === null ? t('home.anyTime') : formatTime(minutesToDate(x.at, now));
   return (
@@ -61,13 +64,13 @@ export function NextUpCard({ model, now, onLog, onDone, onOpenWater }: Omit<Prop
         <KitText size="subhead" role="bodyBold" tabular>{timeText}</KitText>
         {until && !due && until.key !== 'now' ? <KitText size="label" tone="text2">{t(`home.until.${until.key}`, { h: until.h, m: until.m })}</KitText> : null}
       </View>
-      <KitText size="title" role="display" header>{what(t, x)}</KitText>
-      <KitText tone="text2">{t(`home.kind.${x.kind}`)}</KitText>
+      <KitText size="title" role="display" header>{what(t, x, now)}</KitText>
+      <KitText tone="text2">{x.kind === 'bottle' ? `${t('home.kind.bottle')}, ${sipsText(t, x.ml)}` : t(`home.kind.${x.kind}`)}</KitText>
       <View style={styles.acts}>
-        {x.kind === 'water' ? (
+        {x.kind === 'water' || x.kind === 'bottle' ? (
           <>
             <Button label={t('home.logMl', { ml: x.ml })} icon={Icons.Drop} onPress={() => onLog(x.ml)} />
-            <Button variant="ghost" label={t('home.waterPlan')} onPress={onOpenWater} />
+            <Button variant="ghost" label={x.kind === 'bottle' ? t('home.openBottle') : t('home.waterPlan')} onPress={onOpenWater} />
           </>
         ) : x.kind === 'todo' ? (
           <Button label={t('home.markDone')} hint={t('home.markDoneHint', { title: x.text })} icon={Icons.Check} onPress={() => onDone(x.id)} />
@@ -85,14 +88,14 @@ export function LaterCard({ model, now, onDone, onSeeDay }: Pick<Props, 'model' 
     <Card title={t('home.laterToday')} testID="home-later">
       {model.later.map((x, i) => {
         const time = x.at === null ? t('home.anyTime') : formatTime(minutesToDate(x.at, now));
-        const Ic = x.kind === 'water' ? Icons.Drop : x.kind === 'reminder' ? Icons.Bell : null;
+        const Ic = x.kind === 'water' || x.kind === 'bottle' ? Icons.Drop : x.kind === 'reminder' ? Icons.Bell : null;
         return (
           <View key={x.key}>
             {i ? <Divider /> : null}
             <View style={styles.row}>
               <KitText size="label" role="bodyBold" tone="text2" tabular style={styles.time}>{time}</KitText>
               <View style={styles.grow}>
-                <KitText>{what(t, x)}</KitText>
+                <KitText>{what(t, x, now)}</KitText>
                 <KitText size="caption" tone="text2">{t(`home.kindShort.${x.kind}`)}</KitText>
               </View>
               {x.kind === 'todo' ? (

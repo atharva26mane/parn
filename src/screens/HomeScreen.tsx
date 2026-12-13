@@ -14,7 +14,7 @@ import { logWater, type LoggedResult } from '../lib/waterActions';
 import { weekStrip } from '../logic/weekStrip';
 import { slotNow } from '../logic/checkinSlots';
 import { planAt } from '../plan';
-import { homeModel, greetingKey } from '../home/model';
+import { homeBottleStep, homeModel, greetingKey } from '../home/model';
 import { useHomeData } from '../home/useHomeData';
 import { LaterCard, LateTodos, NextUpCard } from '../home/NextUp';
 import { TodosCard } from '../home/TodosCard';
@@ -52,7 +52,8 @@ export function HomeScreen({ name, userId, restoreFailed, recoveryWaiting, recov
 
   // The plan is built at the last load; planAt only moves the time forward.
   const plan = data.plan && data.plan.dayKey === today ? planAt(data.plan, now) : data.plan;
-  const model = useMemo(() => homeModel({ now, today, plan, todos: data.todos, reminders: data.reminders, all: wholeDay }), [now, today, plan, data.todos, data.reminders, wholeDay]);
+  const bottle = useMemo(() => homeBottleStep(data.bottle.open, data.bottle.loggedMl, now), [data.bottle, now]);
+  const model = useMemo(() => homeModel({ now, today, plan, todos: data.todos, reminders: data.reminders, all: wholeDay, bottle }), [now, today, plan, data.todos, data.reminders, wholeDay, bottle]);
   const week = useMemo(() => weekStrip(today, data.week, data.goal), [today, data.week, data.goal]);
   const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, data.slots);
   // A meal check-in is not needed once that meal is logged.

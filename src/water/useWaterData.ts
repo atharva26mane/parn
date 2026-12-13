@@ -19,7 +19,7 @@ export type WaterData = {
   bottle: BottleData;
 };
 
-const EMPTY: WaterData = { ready: false, logs: [], plan: null, reason: 'onSchedule', signals: [], bottle: { size: 0, open: null, last: null } };
+const EMPTY: WaterData = { ready: false, logs: [], plan: null, reason: 'onSchedule', signals: [], bottle: { size: 0, open: null, last: null, loggedMl: 0 } };
 
 export function useWaterData(userId: string, today: string, active: boolean): { data: WaterData; now: Date; reload: () => Promise<void> } {
   const [data, setData] = useState<WaterData>(EMPTY);

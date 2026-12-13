@@ -7,7 +7,7 @@ import { logWater } from '../lib/waterActions';
 import { handleDone, handleSnooze, ACTION_DONE, ACTION_SNOOZE, type ActionDeps, type ReminderData } from './actions';
 import { loadBottle } from '../water/bottleStore';
 import { mirrorBuzzes } from './alarm';
-import { BOTTLE_PREFIX, planBottleReminders } from './bottle';
+import { BOTTLE_PREFIX, bottleQuietUntil, planBottleReminders } from './bottle';
 import { CHANNEL_ID, TEST_ID, expoApi } from './expoApi';
 import { getAlarmStyle, getRemindersEnabled } from './prefs';
 import { REMINDER_PREFIX, planReminders } from './planner';
@@ -52,7 +52,9 @@ async function doResync(userId: string, now: Date): Promise<void> {
   const lang = await appLanguage(userId);
   await setupChannelAndActions(i18n.getFixedT(lang));
   const { settings, logs, extras } = await loadPlanInputs(db, userId, dayKey(now));
-  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled });
+  const bottle = await loadBottle(db, userId, now.getTime());
+  const quietUntil = bottleQuietUntil(bottle.open, bottle.loggedMl);
+  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled, quietUntil });
   await reconcile(expoApi, reminders, { userId, lang, keepSnoozes, content: (ml) => contentFor(lang, ml) });
   const bottles = await syncBottleReminders(userId, lang, now);
   const alarm = await getAlarmStyle(db, userId);
@@ -69,13 +71,13 @@ async function cancelBottleReminders(): Promise<void> {
 /** Bottle step reminders: one for each step still ahead while a bottle is open. Returns what was scheduled. */
 async function syncBottleReminders(userId: string, lang: string, now: Date): Promise<{ id: string; at: Date }[]> {
   await cancelBottleReminders();
-  const { open } = await loadBottle(await getDb(), userId, now.getTime());
-  const plan = planBottleReminders(open, now.getTime());
+  const { open, loggedMl } = await loadBottle(await getDb(), userId, now.getTime());
+  const plan = planBottleReminders(open, now.getTime(), loggedMl);
   const t = i18n.getFixedT(lang);
   for (const r of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: t('reminders.bottle.title'), body: t(r.last ? 'reminders.bottle.last' : 'reminders.bottle.body', { ml: r.ml }), data: { kind: 'bottle' } },
+      content: { title: t('reminders.bottle.title'), body: t(r.last ? 'reminders.bottle.last' : 'reminders.bottle.mark', { ml: r.ml, mark: r.mark }), data: { kind: 'bottle' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL_ID },
     });
   }

@@ -8,7 +8,8 @@ export const SHOT_USER = 'shots-user';
 
 const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
 
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean }): Promise<void> {
+/** `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures. */
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; bottle?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -44,5 +45,12 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     for (let i = 0; i < parts; i++) await addLog(db, u, { drinkType: 'water', amountMl: Math.round(total / parts / 10) * 10, loggedAt: at(now, d, 8 + i * 2, 15) }, now);
     if (d % 2 === 0) await addFood(db, u, { meal: 'dinner', text: 'Roti and sabzi', fullness: 3, loggedAt: at(now, d, 20, 0) }, now);
     if (d % 3 === 0) await addActivity(db, u, { kind: 'gym', minutes: 45, loggedAt: at(now, d, 18, 30) }, now);
+  }
+  if (opts.bottle) {
+    const start = now.getTime() - 40 * 60_000;
+    await setSetting(db, `bottle_size:${u}`, '750');
+    await setSetting(db, `bottle_open:${u}`, JSON.stringify({ start, size: 750, by: start + 90 * 60_000, byAuto: true, done: 0 }));
+    await addLog(db, u, { drinkType: 'water', amountMl: 210, loggedAt: new Date(now.getTime() - 25 * 60_000) }, now);
+    await addLog(db, u, { drinkType: 'water', amountMl: 120, loggedAt: new Date(now.getTime() - 5 * 60_000) }, now);
   }
 }

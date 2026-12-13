@@ -76,3 +76,12 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 ## Migration 0012 (13 Dec 2026, owner's OK)
 - Run on Parn's Supabase in one step: new tables entries, category_prefs, plans and ai_memory (same privacy rules and newest-wins trigger as the others), to-dos allow "2weeks" and "month" and 140 letters, reminders get week days and an on/off switch. Checked after: all 4 tables have their 3 privacy rules and trigger, existing rows untouched (50 water, 7 check-ins).
 - The phone side (local tables and sync) is added with the screen that first uses each table: entries with Add entry, plans with Plans, ai_memory with Talk to AI, category_prefs with Settings, reminder days with Reminders. Why: each part ships with the screen and tests that use it.
+## Bottle plan drives Home (13 Dec 2026, owner's "Bottle plan and meal reminders" file, section 1)
+
+- While a bottle is open, Home's Next up shows only its next step ("Drink to mark 2 by 11:30") with one main button that logs that step's water. Regular sips leave Home, the Water plan card and the reminders until the bottle's last step. When the whole bottle is logged it closes by itself and the regular plan comes back.
+- What the bottle has had is worked out from water logs since it was started, not kept as a counter. So undo, edit and delete of a log move the bottle too. Other drinks do not count toward the bottle; they still count toward the day.
+- Bottles saved before this change kept a "done" count with no water logged. That count still marks those steps as done, and Finish then logs what is missing. Tested.
+- Finish logs only what is still missing. If nothing is missing it just closes the bottle.
+- Catch-up: once the next step is more than 15 minutes late, what is left is spread evenly from now until the bottle's finish time, or bedtime if sooner, and never sooner than 15 minutes from now. The new plan is saved on the phone so the steps do not move every minute. Changing "Finish in" drops it.
+- No step is over 500 ml: amounts are spread in 5 ml units up to 495 ml, and more steps are added when needed, in the first plan and in a catch-up.
+- The widget's next sip is the bottle step. Its link slot keeps the day in second place (bottle:<day>:<start>.<step>) so old links are still caught as stale.

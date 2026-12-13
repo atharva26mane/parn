@@ -1,18 +1,21 @@
 // The water bottle, kept on this phone only (the settings table never syncs): its size, the bottle that is
-// open now, and the last finished bottle so it can be undone. Finishing logs it as a few water logs spread
-// from the start to the finish, so the plan sees it drunk over time. Logic lives in src/logic/bottle.ts.
-import { addLog, deleteLog } from '../db/logs';
-import { getSetting, setSetting } from '../db/profile';
+// open now, and the last finished bottle so it can be undone. Water logged while a bottle is open counts
+// toward it; Finish logs only what is still missing, as a few logs spread over the time, so the plan sees it
+// drunk over time. Logic lives in src/logic/bottle.ts.
+import { addLog, deleteLog, logsBetween } from '../db/logs';
+import { getProfile, getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
 import { dayBoundsUtc } from '../lib/day';
-import { isOpen, splitDrink, startBottle, tickBottle, setFinishBy, validSize, type FinishChoice, type OpenBottle } from '../logic/bottle';
+import { PLAN_DEFAULT_SLEEP } from '../lib/planDefaults';
+import { bottleState, catchUp, isOpen, splitDrink, startBottle, tickBottle, setFinishBy, validSize, type FinishChoice, type OpenBottle } from '../logic/bottle';
 
 export const BOTTLE_SIZES = [330, 500, 650, 750, 1000, 1500] as const;
 /** Undo stays on offer this long after a bottle was logged. */
 export const BOTTLE_UNDO_MS = 15 * 60_000;
 
 export type BottleLast = { day: string; ids: string[]; ml: number; parts: number; at: number };
-export type BottleData = { size: number; open: OpenBottle | null; last: BottleLast | null };
+/** `loggedMl` is the water logged since the open bottle was started. */
+export type BottleData = { size: number; open: OpenBottle | null; last: BottleLast | null; loggedMl: number };
 
 const sizeKey = (u: string) => `bottle_size:${u}`;
 const openKey = (u: string) => `bottle_open:${u}`;
@@ -27,10 +30,42 @@ function parse<T>(raw: string | null): T | null {
   }
 }
 
+/** The first bedtime ('HH:MM', may be after midnight) after `fromMs`, in this phone's time. */
+export function bedAfter(hhmm: string, fromMs: number): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(fromMs);
+  d.setHours(h || 0, m || 0, 0, 0);
+  if (d.getTime() <= fromMs) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+/** Water (not other drinks) logged from the bottle's start until now. */
+export async function bottleLoggedMl(db: Db, userId: string, open: OpenBottle, now: number): Promise<number> {
+  const logs = await logsBetween(db, userId, open.start, now + 1);
+  return logs.filter((l) => l.drink_type === 'water').reduce((a, l) => a + l.amount_ml, 0);
+}
+
+/**
+ * Reads the bottle. When the open one is fully drunk it is closed, so the regular plan comes back. When
+ * its next step is over 15 minutes late, what is left is spread again until its finish time or bedtime.
+ */
 export async function loadBottle(db: Db, userId: string, now: number): Promise<BottleData> {
   const [s, o, l] = await Promise.all([getSetting(db, sizeKey(userId)), getSetting(db, openKey(userId)), getSetting(db, lastKey(userId))]);
-  const open = parse<OpenBottle>(o);
-  return { size: validSize(s), open: open && isOpen(open, now) ? open : null, last: parse<BottleLast>(l) };
+  const last = parse<BottleLast>(l);
+  const size = validSize(s);
+  let open = parse<OpenBottle>(o);
+  if (!open || !isOpen(open, now)) return { size, open: null, last, loggedMl: 0 };
+  const loggedMl = await bottleLoggedMl(db, userId, open, now);
+  if (loggedMl >= open.size) {
+    await saveOpen(db, userId, null);
+    return { size, open: null, last, loggedMl: 0 };
+  }
+  if (bottleState(open, now, loggedMl).behind) {
+    const profile = await getProfile(db, userId);
+    open = catchUp(open, now, loggedMl, bedAfter(profile?.sleep_time ?? PLAN_DEFAULT_SLEEP, open.start));
+    await saveOpen(db, userId, open);
+  }
+  return { size, open, last, loggedMl };
 }
 
 /** Saves the size; an open bottle takes the new size too. Returns the saved size, or 0 if it was not 100 to 5000 ml. */
@@ -65,8 +100,13 @@ export async function finishIn(db: Db, userId: string, open: OpenBottle, choice:
   return next;
 }
 
-/** Logs `ml` drunk from `startMs` to `endMs` as a few parts, closes the open bottle and remembers it for undo. */
-export async function finishBottle(db: Db, userId: string, input: { ml: number; startMs: number; endMs: number; day: string; now: Date }): Promise<BottleLast> {
+/**
+ * Logs `ml` (what is still missing from the bottle) drunk from `startMs` to `endMs` as a few parts, closes the
+ * open bottle and remembers it for undo. When nothing is missing it only closes the bottle and returns null.
+ */
+export async function finishBottle(db: Db, userId: string, input: { ml: number; startMs: number; endMs: number; day: string; now: Date }): Promise<BottleLast | null> {
+  await saveOpen(db, userId, null);
+  if (input.ml <= 0) return null;
   const dayStart = new Date(dayBoundsUtc(input.day).start).getTime();
   const parts = splitDrink(input.ml, input.startMs, input.endMs, dayStart);
   const ids: string[] = [];
@@ -75,7 +115,6 @@ export async function finishBottle(db: Db, userId: string, input: { ml: number; 
     ids.push(log.id);
   }
   const last: BottleLast = { day: input.day, ids, ml: input.ml, parts: parts.length, at: input.now.getTime() };
-  await saveOpen(db, userId, null);
   await setSetting(db, lastKey(userId), JSON.stringify(last));
   return last;
 }
