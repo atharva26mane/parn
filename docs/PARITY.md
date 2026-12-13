@@ -8,17 +8,17 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 |---|---|---|
 | Same | 95 | Parn already does this the Daily Log way (some rows say what to double-check). |
 | Different | 127 | Parn has it, but it works or looks different. "What to do" says the change. |
-| Missing | 124 | Parn does not have it yet. |
-| Not needed | 81 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push) and old bugs that are not copied. |
+| Missing | 126 | Parn does not have it yet. |
+| Not needed | 79 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push) and old bugs that are not copied. |
 
-In scope: 346 items (95 same, 127 different, 124 missing).
+In scope: 348 items (95 same, 127 different, 126 missing). Every "not needed" row says why.
 
 ## Screens
 
 | Daily Log Next screen | Parn now | Plan |
 |---|---|---|
 | Tab bar: Home, Water, +, History, Settings | Home, History, +, Settings | Step 4 Home: switch to Daily Log's five tabs |
-| Home (hero, Next up, Later today, morning card, category cards, strips, shore, weekly card) | Home (greeting, week strip, Next up, water card, to-dos, check-in card) | Step 4 Home |
+| Home (hero, bell and updates panel, Next up, Later today, morning card, category cards, strips, shore, weekly card) | Home (greeting, week strip, Next up, water card, to-dos, check-in card) | Step 4 Home |
 | Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Water screen over Home | Step 4 Water |
 | + quick sheet (Ask AI card, chips, Quick grid, Log by category) | + sheet (Ask AI, How I feel, 8 kind tiles) | Step 4 + sheet |
 | Add / Edit entry sheet (text, category, time, Again chips) | One form per kind, Edit entry sheet | Step 4 + sheet |
@@ -108,7 +108,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 3 | localStorage keys | not needed | Web storage keys. Parn stores data in SQLite and its settings table. |
 | 4 | Storage full message | missing | Show "Could not save" toast when a phone save fails. |
 | 5 | IndexedDB safety copy | not needed | Web only (browser storage copy). Parn has SQLite plus cloud sync. |
-| 6 | Ask the browser to keep data | not needed | Web only. |
+| 6 | Ask the browser to keep data | not needed | Web only. A phone app keeps its own data without asking the system. |
 | 7 | Settings save also marks cloud dirty | different | Parn queues every change in the same write and syncs it. Look settings (theme, text size) stay on the phone. Keep. |
 | 8 | Water target | different | Check Parn's goal limits match 500-6000, default 2500, and use them everywhere. |
 | 9 | Legacy AI keys removed | not needed | Parn never had phone-side AI keys. |
@@ -331,8 +331,8 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 153 | Smart water gap | missing | Smart water gap (with the old water reminders). |
 | 154 | Schedule 30 hours ahead | different | Check Parn schedules 30 h ahead with the same limits. |
 | 155 | Native delivery | different | Parn has its own channels. Match quiet and firm channels. |
-| 156 | Web delivery | not needed | Web only (server push). |
-| 157 | Push subscription | not needed | Web only. |
+| 156 | Web delivery | not needed | Web only (push sent through a server to the browser). Parn uses phone notifications. |
+| 157 | Push subscription | not needed | Web only (browser push subscription). Parn uses phone notifications. |
 | 158 | Water nudge card text | missing | Water nudge card text. |
 
 ### 10. Plans
@@ -358,30 +358,30 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 167 | Snippets strip on Home | not needed | Snippets is v2. |
-| 168 | Feed loading | not needed |  |
-| 169 | Bell badge | not needed |  |
-| 170 | Updates panel | not needed |  |
-| 171 | Tray view | not needed |  |
-| 172 | Camera eject animation | not needed |  |
-| 173 | Add a snippet | not needed |  |
-| 174 | Open a friend's snippet once | not needed |  |
-| 175 | Stickers and note | not needed |  |
-| 176 | My snippet view | not needed |  |
-| 177 | Groups view inside Snippets | not needed |  |
+| 168 | Feed loading | not needed | Snippets is v2 (this loads the snippets feed and groups). |
+| 169 | Bell badge | missing | Keep for reminders and other updates. Add the bell on Home: count reminders due within 60 minutes, "9+" above 9, refresh every 30 s, clear on open. Only the snippets and reactions parts of the count are v2. |
+| 170 | Updates panel | missing | Keep for reminders and other updates. Add the updates panel under the bell: Reminders today (up to 5), "All caught up" when empty, tap opens Reminders. Only the New snippets and On your snippets sections are v2. |
+| 171 | Tray view | not needed | Snippets is v2 (pile of photo snippets). |
+| 172 | Camera eject animation | not needed | Snippets is v2 (animation for new photo snippets). |
+| 173 | Add a snippet | not needed | Snippets is v2. |
+| 174 | Open a friend's snippet once | not needed | Snippets is v2. |
+| 175 | Stickers and note | not needed | Snippets is v2 (stickers on a friend's snippet). |
+| 176 | My snippet view | not needed | Snippets is v2. |
+| 177 | Groups view inside Snippets | not needed | Snippets is v2 (groups for sharing snippets). |
 
 ### 13. Friends / leaderboard
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 178 | Day score out of 100 | not needed | Friends is v2. |
-| 179 | Week | not needed |  |
-| 180 | Score upload | not needed |  |
-| 181 | Join form | not needed |  |
-| 182 | Board view | not needed |  |
-| 183 | Profile options | not needed |  |
-| 184 | Groups | not needed |  |
-| 185 | Friends card on Home | not needed |  |
-| 186 | Leaderboard API used by others | not needed |  |
+| 179 | Week | not needed | Friends and leaderboard are v2 (weekly score race). |
+| 180 | Score upload | not needed | Friends and leaderboard are v2 (sends the day score to the board). |
+| 181 | Join form | not needed | Friends and leaderboard are v2 (joins the board). |
+| 182 | Board view | not needed | Friends and leaderboard are v2. |
+| 183 | Profile options | not needed | Friends and leaderboard are v2 (board profile). |
+| 184 | Groups | not needed | Friends and leaderboard are v2 (friend groups). |
+| 185 | Friends card on Home | not needed | Friends and leaderboard are v2. No Home card, so no dead button. |
+| 186 | Leaderboard API used by others | not needed | Friends and leaderboard are v2 (code used only by the board). |
 
 ### 14. Invite links and deep links
 
@@ -396,7 +396,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 191 | Load Supabase library | not needed | Library is bundled. |
+| 191 | Load Supabase library | not needed | Parn ships the Supabase library inside the app, so nothing is loaded at start. |
 | 192 | Gate screens | different | Keep loading, sign in, error. No waiting-for-approval or blocked screens (section 2). |
 | 193 | Google sign-in with PKCE | different | Parn uses native Google sign-in. Keep. |
 | 194 | Offline start | same | Check offline start with a saved session. |
@@ -440,7 +440,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 |---|---|---|---|
 | 213 | Day text format | missing | Day text format. |
 | 214 | Copy today / Last 3 days / Copy viewed day | missing | Copy today, last 3 days, viewed day (needs expo-clipboard). |
-| 215 | Clipboard fallback | not needed | Web fallback. |
+| 215 | Clipboard fallback | not needed | Web fallback for browsers that cannot copy. The phone always has a clipboard. |
 | 216 | Copy buttons switch | missing | Copy buttons switch. |
 
 ### 20. Settings and sub-pages
@@ -452,7 +452,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 219 | Categories | missing | Categories: rename, hide, delete, add (needs a categories store, DB OK). |
 | 220 | Backup / export | missing | Export a backup file (needs expo-sharing / file system). |
 | 221 | Import | missing | Import (merge by id). |
-| 222 | Backup sheet shows storage protection | not needed | Web only. |
+| 222 | Backup sheet shows storage protection | not needed | Web only (browser storage protection). Parn keeps data in the phone database plus cloud sync. |
 | 223 | AI settings modal | different | Parn has an on/off switch. Add tone and the AI settings page. |
 | 224 | Theme | same | Forest, Volcano, Himalaya with light, dark, device. |
 | 225 | Text size | same |  |
@@ -511,9 +511,9 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 260 | Day kinds | not needed | Your forest is v2. |
-| 261 | Forest stats | not needed |  |
-| 262 | Forest sheet | not needed |  |
-| 263 | Forest strip on Home | not needed |  |
+| 261 | Forest stats | not needed | Your forest is v2 (tree count and streaks shown in the forest). |
+| 262 | Forest sheet | not needed | Your forest is v2. |
+| 263 | Forest strip on Home | not needed | Your forest is v2. No Home strip, so no dead button. |
 | 264 | Ghost race ("Best you") | missing | Ghost race line on the tank. |
 | 265 | Crab pal moods | missing | Crab moods. |
 | 266 | Crab speech bubble on tap | missing | Crab speech bubble. |
@@ -556,7 +556,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 288 | Wrong tries and waits | same |  |
 | 289 | Settings > Lock | same |  |
 | 290 | Forgot PIN | same |  |
-| 291 | No WebCrypto while locked | not needed | Web only. |
+| 291 | No WebCrypto while locked | not needed | Web only (browser encryption tool). Parn uses the phone's secure storage. |
 
 ### 28. Tree scene and header tray
 
@@ -676,7 +676,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 353 | Native voice (Android) | missing |  |
 | 354 | Voice adds to what is typed | missing |  |
 | 355 | Tap again to stop | missing |  |
-| 356 | Web voice | not needed | Web only. |
+| 356 | Web voice | not needed | Web only (browser speech tool). Parn uses the phone's own voice typing. |
 | 357 | Mic in the + sheet | missing |  |
 
 ### 34. Offline bar, vibration, share picture
@@ -688,47 +688,47 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 360 | Share my day as a picture | missing | Share my day picture (needs react-native-view-shot and expo-sharing). |
 | 361 | Picture streak rule | missing |  |
 | 362 | Share or download the picture | missing |  |
-| 363 | navigator.share in the Android app | not needed | Web only. |
-| 364 | `window.__NATIVE` flag | not needed | Web only. |
+| 363 | navigator.share in the Android app | not needed | Web only (browser share inside the old Android shell). Parn uses the phone's share sheet directly. |
+| 364 | `window.__NATIVE` flag | not needed | Web only (flag telling the web page it runs inside the app). Parn is always the app. |
 
 ### 35. Notifications and push (service worker side)
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 365 | Push shows a notification | not needed | Web push. |
+| 365 | Push shows a notification | not needed | Web push (browser shows the notification). Parn shows phone notifications itself. |
 | 366 | Where a notification tap goes | different | Taps open Home only. Route taps to water, todo, reminders. |
-| 367 | Notification click | not needed | Web only. |
-| 368 | Page listens for `go` messages | not needed | Web only. |
+| 367 | Notification click | not needed | Web only (browser notification tap). Parn opens the right screen from its own notifications. |
+| 368 | Page listens for `go` messages | not needed | Web only (messages from the browser service worker). |
 
 ### 36. Service worker and offline
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 369 | Cache name and precache | not needed | Web only. |
-| 370 | Instant update | not needed | Web only. |
-| 371 | Network first, cache fallback | not needed | Web only. |
-| 372 | Service worker registration and reload on update | not needed | Web only. |
+| 369 | Cache name and precache | not needed | Web only (offline cache for the website). Parn is installed, so it works offline already. |
+| 370 | Instant update | not needed | Web only (website update). Parn updates as a new app version. |
+| 371 | Network first, cache fallback | not needed | Web only (website caching rule). |
+| 372 | Service worker registration and reload on update | not needed | Web only (website offline helper). |
 
 ### 37. PWA install, manifest and shortcuts
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 373 | Manifest | not needed | Web only. |
-| 374 | One window only | not needed | Web only. |
+| 373 | Manifest | not needed | Web only (install file for the website). Parn has its own app details. |
+| 374 | One window only | not needed | Web only (one browser window). The phone runs one app instance anyway. |
 | 375 | Home-screen shortcuts | missing | Long-press app shortcuts: To-do, Talk to AI. |
-| 376 | No custom install button | not needed | Web only. |
-| 377 | Apple touch icon and favicon | not needed | Web only. |
+| 376 | No custom install button | not needed | Web only (website install button). |
+| 377 | Apple touch icon and favicon | not needed | Web only (browser icons). Parn has its own app icon. |
 
 
 ### 38. Android app (Capacitor shell, bridges, widgets, alarms) / 38a. Shell and config
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 378 | Capacitor shell loads the live site | not needed | Parn is a native app. |
+| 378 | Capacitor shell loads the live site | not needed | The old Android app only showed the live website. Parn is a real phone app, so there is no website to load. |
 | 379 | Build extras | different | Parn's own build. |
 | 380 | MainActivity | different | Parn's own modules. |
 | 381 | Deep link scheme | different | parn:// scheme. Keep. |
-| 382 | Native level | not needed | One native build. |
+| 382 | Native level | not needed | The old app checked which app version could set phone alarms. Parn ships one build that always can, so there is nothing to check. |
 
 ### 38. Android app (Capacitor shell, bridges, widgets, alarms) / 38b. WidgetBridge (page <-> widgets)
 
@@ -738,7 +738,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 384 | Water added from widgets comes into the app | different | Parn's widget logs the next sip. Add +250 and quick amounts. |
 | 385 | Ask permissions on start | different | Parn asks during setup. Keep. |
 | 386 | Block screenshots of an open snippet | not needed | Snippets is v2. |
-| 387 | Plugin methods | not needed | Not needed. |
+| 387 | Plugin methods | not needed | These are the old bridge calls from the web page to the widgets. Parn talks to its widgets directly, so no bridge is needed. The widgets themselves are step 5. |
 
 ### 38. Android app (Capacitor shell, bridges, widgets, alarms) / 38c. WidgetUtil rules (Java)
 
@@ -777,17 +777,17 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 408 | Notification | different | Match channel and texts. |
 | 409 | After restart or app update | different | Check after restart. |
 | 410 | Constants equal on both sides | same | One code base, so the constants are shared. |
-| 411 | Wp2Bridge methods | not needed | Not needed. |
+| 411 | Wp2Bridge methods | not needed | These are the old bridge calls from the web page to the water alarms. Parn sets its alarms directly, so no bridge is needed. The alarms themselves are step 5. |
 
 ### 40. Things that look like bugs in the old app (port them as-is, then decide)
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 412 | Leaderboard deep link probably never opens | not needed | Old bug, not copied. |
-| 413 | Two different `__remRedraw` assignments | not needed | Not applicable. |
-| 414 | `REL_RE` used before it is defined | not needed | Not applicable. |
+| 413 | Two different `__remRedraw` assignments | not needed | Old web code problem (two redraw hooks). Parn redraws from its data, so there is no hook to set twice. |
+| 414 | `REL_RE` used before it is defined | not needed | Old web code problem (word list used before it was made). Parn's code defines it first. |
 | 415 | Proverb changes at 5 AM, day changes at 4 AM | not needed | Old bug, not copied: proverb changes at 4 AM like the day. |
-| 416 | `escapeHtml` does not escape `'` | not needed | Not applicable. |
+| 416 | `escapeHtml` does not escape `'` | not needed | Old web code problem (text escaping). React Native shows text as plain text, so nothing needs escaping. |
 | 417 | Next up time uses `nowMin` counted from 4 AM | not needed | Old bug, not copied. |
 | 418 | Ghost race line is always hidden | not needed | Old bug, not copied. |
 | 419 | AI tone always resets to Calm on load | not needed | Old bug, not copied. |
@@ -798,4 +798,4 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 424 | Weekly card average divides by days since first log | not needed | Old bug, not copied: divide by days in the week. |
 | 425 | Bottle pace fallback bed time is fixed 22:00 | not needed | Old bug, not copied: use the profile bed time. |
 | 426 | Share picture "day streak" ternary has the same text in both branches | not needed | Old bug, not copied. |
-| 427 | Missing test file | not needed | Not applicable. |
+| 427 | Missing test file | not needed | Points to a missing test in the old app. Parn has its own tests for the same rules. |

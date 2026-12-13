@@ -63,5 +63,6 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Tabs become Home, Water, +, History, Settings, like Daily Log Next.
 - Parn keeps its own data model (typed records in SQLite, synced row by row) because it already holds user data and works offline. Daily Log's free-text entries get their own table, after the owner's OK on the SQL.
 - Web-only parts of Daily Log (service worker, browser storage, web push, manifest) are not needed in a native app; their Android versions (alarms, widgets, app shortcuts) are built instead.
+- The bell and updates panel on Home (PARITY 169, 170) are kept for reminders and other updates. Only their snippets parts are v2. (Owner, 13 Dec.)
 - Old Daily Log bugs listed in its MIGRATION_NOTES.md are not copied (list in `docs/PARITY.md`).
 - Proverb of the day changes at 4 AM with the day (Daily Log uses 5 AM, an old bug).
