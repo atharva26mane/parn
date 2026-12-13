@@ -147,6 +147,7 @@
   },
   "tabs": {
     "home": "Home",
+    "water": "Water",
     "history": "History",
     "settings": "Settings"
   },
@@ -989,7 +990,13 @@
     "stepsLeft": "3,580 to go",
     "heroPct": "50%",
     "meds": "Medicine",
-    "mood": "Mood shape"
+    "mood": "Mood shape",
+    "search": "Search",
+    "searchPlaceholder": "Search your log",
+    "clear": "Clear",
+    "tickDone": "Done: {{title}}",
+    "todoRow": "Pay the electricity bill",
+    "fab": "Round add button"
   },
   "welcome": {
     "lines": [

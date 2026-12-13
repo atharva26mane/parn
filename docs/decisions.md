@@ -57,6 +57,15 @@ Snippets, leaderboard, friends, tappable forest history, calorie tracking, food 
 ## Testing
 - Version 1 is ready when the core loop (sign in → first log → plan → reminder → widget → history) has no crashes and no data loss. Small visual bugs are acceptable. Check Google Play closed-testing rules before planning dates.
 
+## Full parity with Daily Log Next (13 Dec 2026)
+The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here where they differ. This file is the `docs/DECISIONS.md` that prompt names. The checklist is `docs/PARITY.md`.
+- Parn matches Daily Log Next (atharva26mane/daily-log-react) feature for feature and screen for screen, except snippets, friends / leaderboard, your forest (version 2), admin and the approval step (every signed-in user gets the full app). This replaces the "Not in Version 1" list for medicines, plans, categories and the scenes.
+- Tabs become Home, Water, +, History, Settings, like Daily Log Next.
+- Parn keeps its own data model (typed records in SQLite, synced row by row) because it already holds user data and works offline. Daily Log's free-text entries get their own table, after the owner's OK on the SQL.
+- Web-only parts of Daily Log (service worker, browser storage, web push, manifest) are not needed in a native app; their Android versions (alarms, widgets, app shortcuts) are built instead.
+- Old Daily Log bugs listed in its MIGRATION_NOTES.md are not copied (list in `docs/PARITY.md`).
+- Proverb of the day changes at 4 AM with the day (Daily Log uses 5 AM, an old bug).
+
 ## Logic port from Daily Log Next (step 3)
 - The pure logic from daily-log-react `src/lib` is copied into `src/dln/` with its unit tests (`src/dln/__tests__`). Why: one tested copy is safer than rewriting the same rules by hand, and later DLN fixes can be copied over file by file.
 - Parn keeps its own typed tables. `src/dln/fromParn.ts` turns Parn's records into the DLN day/entry shape, and `src/db/diary.ts` loads them from the local database. Screens call DLN logic through this adapter.

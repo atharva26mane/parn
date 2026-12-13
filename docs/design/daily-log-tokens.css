@@ -1,5 +1,9 @@
 /* =====================================================================
    Daily Log design tokens
+   Copy of Part B of daily-log-react's src/design/tokens.css (the kit:
+   3 themes x light / dark / device), checked value for value against
+   daily-log-react 2667272 on 13 Dec 2026. src/theme/dailyLog.test.ts
+   fails if Parn's tokens drift from this file.
    ---------------------------------------------------------------------
    Every colour, font, size, space, radius, shadow and motion value lives
    here. Components only ever use var(--token).

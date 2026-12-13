@@ -13,5 +13,6 @@ Every screen in each theme (Forest, Volcano, Himalaya), light and dark, one fold
 | 07-settings.png | Settings |
 | 08-lock.png | PIN lock |
 | 09-morning-check-in.png | Morning check-in with the sleep face |
+| 10-gallery.png | The design kit (Gallery), every part on one tall page |
 
 They come from a web build with made-up data (`App.web.tsx`, `src/shots/seed.ts`), so fonts and shadows can differ a little from the phone. The Screenshots workflow updates them when the screenshot setup changes, or when run by hand. The phone itself is checked with `docs/device-checklist.md`.

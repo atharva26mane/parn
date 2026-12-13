@@ -12,7 +12,7 @@ describe('design gallery', () => {
     await render(<ThemeProvider theme={buildTheme({ name, dark })}><MotionProvider enabled={false}><GalleryScreen visible onClose={() => undefined} /></MotionProvider></ThemeProvider>);
     expect(screen.getByRole('header', { name: 'gallery.title' })).toBeTruthy();
     expect(screen.getByLabelText('kit.askAi')).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
   test('switching theme and mode inside the gallery', async () => {

@@ -8,8 +8,8 @@ import { MotionProvider } from '../../theme/motion';
 import { setHapticsEnabled } from '../../lib/haptics';
 import { weekStrip } from '../../logic/weekStrip';
 import {
-  AIInputBar, Alert, MoodPicker, MoodShape, Button, Card, Chip, CountDot, countText, Divider, EmptyState, Glyph, HeroCard, IconButton, Icons, PageHeader, RowCard,
-  SegmentedControl, SettingsGroup, SettingsRow, Slider, snapValue, Stepper, SwipeRow, Switch, TabBar, TextField, TileGrid, ToastProvider, useToast, WeekStrip,
+  AIInputBar, Alert, MoodPicker, MoodShape, Button, Card, Chip, CountDot, countText, Divider, EmptyState, Fab, Glyph, HeroCard, IconButton, Icons, PageHeader, RowCard, SearchField,
+  SegmentedControl, SettingsGroup, SettingsRow, Slider, snapValue, Stepper, SwipeRow, Switch, TabBar, TextField, Tick, TileGrid, ToastProvider, useToast, WeekStrip,
 } from '.';
 import { ICONS } from './iconData';
 
@@ -154,6 +154,52 @@ describe('kit', () => {
     expect(onTab).toHaveBeenCalledWith('Settings');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     expect(onPlus).toHaveBeenCalled();
+  });
+
+  test('TabBar shows Daily Log Next\'s five places: Home, Water, the +, History, Settings', async () => {
+    const onTab = jest.fn();
+    await show(<TabBar current="Water" onTab={onTab} onPlus={() => undefined} plusLabel="Add" badges={{ Home: 2 }} tabs={[{ key: 'Home', label: 'Home' }, { key: 'Water', label: 'Water' }, { key: 'History', label: 'History' }, { key: 'Settings', label: 'Settings' }]} />);
+    const order = screen.getAllByRole(/tab|button/).map((n) => n.props.accessibilityLabel as string);
+    expect(order).toEqual(['Home', 'Water', 'Add', 'History', 'Settings']);
+    expect(screen.getByRole('tab', { name: 'Water' }).props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole('tab', { name: 'History' }));
+    expect(onTab).toHaveBeenCalledWith('History');
+  });
+
+  test('Fab presses with a tap haptic and says when it is open', async () => {
+    const onPress = jest.fn();
+    await show(<><Fab label="Add" onPress={onPress} /><Fab label="Close" expanded onPress={() => undefined} /></>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(onPress).toHaveBeenCalled();
+    expect(Haptics.impactAsync).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Close', expanded: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add' }).props.accessibilityState.expanded).toBeUndefined();
+  });
+
+  test('Tick turns on with a success haptic and off with a tap', async () => {
+    const onChange = jest.fn();
+    await show(<Tick label="Done: Call the bank" onChange={onChange} />);
+    const tick = screen.getByRole('checkbox', { name: 'Done: Call the bank' });
+    expect(tick.props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(tick);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+    expect(screen.getByRole('checkbox', { name: 'Done: Call the bank' }).props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Done: Call the bank' }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  test('SearchField shows its clear button only with text, and clearing empties it', async () => {
+    const onChange = jest.fn();
+    await show(<SearchField label="Search" clearLabel="Clear" onChange={onChange} testID="s" />);
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Search'), 'water');
+    expect(onChange).toHaveBeenLastCalledWith('water');
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear' }));
+    expect(onChange).toHaveBeenLastCalledWith('');
+    expect(screen.getByLabelText('Search').props.value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 
   test('CountDot hides at zero and caps at 9+', async () => {

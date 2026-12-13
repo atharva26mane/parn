@@ -147,6 +147,7 @@
   },
   "tabs": {
     "home": "होम",
+    "water": "पानी",
     "history": "इतिहास",
     "settings": "सेटिंग्स"
   },
@@ -989,7 +990,13 @@
     "stepsLeft": "3,580 बाकी",
     "heroPct": "50%",
     "meds": "दवा",
-    "mood": "मूड आकार"
+    "mood": "मूड आकार",
+    "search": "खोजें",
+    "searchPlaceholder": "अपनी लॉग में खोजें",
+    "clear": "साफ़ करें",
+    "tickDone": "हो गया: {{title}}",
+    "todoRow": "बिजली का बिल भरें",
+    "fab": "गोल जोड़ें बटन"
   },
   "welcome": {
     "lines": [

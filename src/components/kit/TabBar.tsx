@@ -1,31 +1,25 @@
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/core';
-import { motion, useMotionEnabled } from '../../theme/motion';
 import { size } from '../../theme/tokens';
-import { ClockCounterClockwise, GearSix, House, Plus, type Icon } from './icons';
+import { ClockCounterClockwise, Drop, GearSix, House, type Icon } from './icons';
+import { Fab } from './Fab';
 import { CountDot } from './CountDot';
 import { KitText } from './KitText';
 import { Tappable } from './Tappable';
 
-export type TabKey = 'Home' | 'History' | 'Settings';
-const ICONS: Record<TabKey, Icon> = { Home: House, History: ClockCounterClockwise, Settings: GearSix };
+export type TabKey = 'Home' | 'Water' | 'History' | 'Settings';
+const ICONS: Record<TabKey, Icon> = { Home: House, Water: Drop, History: ClockCounterClockwise, Settings: GearSix };
 
 /**
  * Daily Log's .ds-tabbar: a floating rounded bar (64 tall, radius 28, deep shadow) with the round + (52) inside it.
- * Parn keeps its own tabs: Home, History, the +, Settings. The current tab turns the theme colour with a filled icon.
- * The + turns 45 degrees into an x while its sheet is open.
+ * Daily Log Next's tabs: Home, Water, the +, History, Settings (the + is the Fab in the middle). The current tab turns
+ * the theme colour with a filled icon and lifts 1. A count dot can sit on any tab. The + turns into an x while its sheet is open.
  */
 export function TabBar({ tabs, current, onTab, onPlus, plusLabel, plusOpen = false, badges = {} }: { tabs: { key: TabKey; label: string }[]; current: TabKey; onTab: (key: TabKey) => void; onPlus: () => void; plusLabel: string; plusOpen?: boolean; badges?: Partial<Record<TabKey, number>> }) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const insets = useSafeAreaInsets();
-  const animate = useMotionEnabled();
-  const turn = useSharedValue(plusOpen ? 1 : 0);
-  useEffect(() => { turn.set(animate ? withTiming(plusOpen ? 1 : 0, { duration: motion.base, easing: motion.easeSpring }) : plusOpen ? 1 : 0); }, [animate, plusOpen, turn]);
-  const plusIcon = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 45}deg` }] }));
   const item = (tab: { key: TabKey; label: string }) => {
     const selected = tab.key === current;
     const IconC = ICONS[tab.key];
@@ -39,18 +33,16 @@ export function TabBar({ tabs, current, onTab, onPlus, plusLabel, plusOpen = fal
       </Tappable>
     );
   };
-  const left = tabs.slice(0, 2);
-  const right = tabs.slice(2);
+  // The + sits in the middle: with Home, Water, History, Settings that is two on each side, like Daily Log Next.
+  const half = Math.ceil(tabs.length / 2);
+  const left = tabs.slice(0, half);
+  const right = tabs.slice(half);
   return (
     <View style={[styles.outer, { paddingBottom: insets.bottom + 12, backgroundColor: colors.bg }]} pointerEvents="box-none">
       <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: colors.surface, borderRadius: radius.xl }, theme.shadow(2)]}>
         {left.map(item)}
         <View style={styles.plusSlot}>
-          <Tappable testID="tab-plus" label={plusLabel} state={{ expanded: plusOpen }} onPress={onPlus} pressedStyle={{ backgroundColor: colors.accentPress }} style={[styles.plus, { backgroundColor: colors.accent, borderRadius: radius.pill }, theme.shadow(2)]}>
-            <Animated.View style={plusIcon}>
-              <Plus size={size.iconLg} color={colors.onAccent} />
-            </Animated.View>
-          </Tappable>
+          <Fab testID="tab-plus" label={plusLabel} expanded={plusOpen} onPress={onPlus} />
         </View>
         {right.map(item)}
       </View>
@@ -64,5 +56,4 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: size.tabBar, alignItems: 'center', justifyContent: 'center', gap: 4 },
   badge: { position: 'absolute', top: -4, right: -8 },
   plusSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  plus: { width: size.fab, height: size.fab, alignItems: 'center', justifyContent: 'center' },
 });
