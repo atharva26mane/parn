@@ -134,3 +134,14 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Week card, as Daily Log Next's kit strip: short day names ("Mon"), the date inside every ring (a met day's ring turns green, no check mark), and today has the soft fill until another day is picked.
 - Today's to-dos sit edge to edge on one card with a line between rows, and show times as Daily Log Next does there: "9:00 am". The rest of Parn keeps 24-hour times, as Daily Log Next does outside its to-do list.
 - The morning card on Home ("Good morning, Start") only opens the morning welcome, so it goes once today's welcome is answered or skipped. Before, it stayed until "Not today" was tapped.
+
+## + sheet and Add entry matched to Daily Log Next (13 Dec 2026, parity step 4 + sheet)
+- The + sheet has Daily Log Next's parts in its order: Ask AI (the turning AI mark, the box and 5 suggestions), Track signal, Quick tiles and Log by category. Its old Ask reader with the "Add these?" card and the 8 kind tiles are gone.
+- Ask AI sends what you type, or the suggestion you tap, to the chat; sending with nothing typed opens the chat. The mic waits for the Talk to AI step, because the chat has no voice input yet (no dead buttons).
+- Quick tiles: Water logs the next sip of the plan at once (250 ml when the plan has none) with the usual 5-second undo; Entry opens Add entry; To-do opens Home's to-do sheet; Reminder opens the Settings tab until the Reminders screen exists; Check-in opens the morning welcome. Plans comes with the Plans step; Snippets and Forest are v2.
+- Categories, keywords, their order and colours are Daily Log Next's. Gudlax, Fibre and Stool are hidden for someone new (PARITY 71). A hidden category is never picked from your words either; Daily Log Next still picked them.
+- Add entry saves each line into the record that fits, so the water total, the plan and meal reminders keep working: water into water logs (it must say an amount, like 300 ml or 2 glasses), food into food logs (meal from the words, the time, or the check-in card that asked), medicines into medicine logs, notes into notes. The other kinds (fibre, gudlax, stool, symptoms, sleep, weight) are saved as category lines in the entries table, which already exists on the server.
+- A typed time must be earlier today, as everywhere in Parn. Daily Log Next allowed any time.
+- Again chips: your 6 most used lines from the last 30 days that have any, from every record (water shows as "water 300 ml").
+- Category lines show in History's day list with their category name, and can be changed (words and time) or deleted with the 5-second undo, so every log stays editable. History's own redesign comes with its step.
+- Sorting a line with the AI on Save waits for the Talk to AI step; for now the words decide. Your own renamed, hidden and added categories come with the Settings categories step.

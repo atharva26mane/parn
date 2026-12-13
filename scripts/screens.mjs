@@ -27,11 +27,9 @@ await new Promise((r) => server.listen(8765, r));
 
 const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
 const PHONE = { width: 390, height: 844 };
-const askAdd = (text) => async (page) => {
+const openAdd = async (page) => {
   await page.getByTestId('tab-plus').click();
   await page.waitForTimeout(1200);
-  await page.getByTestId('add-ask').fill(text);
-  await page.getByTestId('add-ask').press('Enter');
 };
 const settingsAt = (testId) => async (page) => {
   await page.getByTestId('tab-Settings').click();
@@ -69,12 +67,14 @@ const SHOTS = [
   { name: '22-settings-alerts', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-alerts').click(); } },
   // Meal-linked reminders: the reason line on Home, the confirm card's meal and gap, and the usual meal times. 390x844.
   { name: '14-home-meal-reminder', screen: 'app', query: '&meal=1', viewport: PHONE },
-  { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take iron after lunch every day') },
   { name: '16-settings-meal-times', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
   // Home as in Daily Log Next's pictures (390x844): the top, then scrolled to Today's to-dos, then the Updates sheet.
   { name: '23-home-top', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME },
   { name: '24-home-bottom', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await page.getByTestId('home-todos').scrollIntoViewIfNeeded(); await page.mouse.wheel(0, 400); } },
   { name: '25-home-updates', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await page.getByTestId('home-bell').click(); } },
+  // The + sheet and Add entry as in Daily Log Next's pictures (390x844), over Home.
+  { name: '26-add-sheet', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: openAdd },
+  { name: '27-add-entry', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openAdd(page); await page.getByTestId('tile-entry').click(); await page.waitForTimeout(600); await page.getByTestId('entry-text').fill('water 300'); } },
 ];
 
 const browser = await chromium.launch();

@@ -1,4 +1,4 @@
-import { addBodySignals, addFood, addNote, addTodo, deleteEntry, setTodoDone } from '../db/dailyLogs';
+import { addBodySignals, addEntry, addFood, addNote, addTodo, deleteEntry, setTodoDone } from '../db/dailyLogs';
 import { addLog } from '../db/logs';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
@@ -30,7 +30,10 @@ describe('History data', () => {
     const todo = await addTodo(db, U, { title: 'call mom', due: 'today' }, at(10, 9));
     await setTodoDone(db, U, todo.id, true, at(10, 20));
 
+    await addEntry(db, U, { cat: 'weight', text: '65 kg', at: at(10, 8) }, at(10, 8));
+
     const r = await loadHistory(db, U, '2026-11-09', '2026-11-11');
+    expect(r.days['2026-11-10'].entries.map((e) => e.text)).toEqual(['65 kg']);
     expect(r.days['2026-11-10'].water.map((w) => w.amount_ml)).toEqual([250, 300]);
     expect(r.days['2026-11-10'].food[0].text).toBe('dal rice');
     expect(r.days['2026-11-10'].todosDone[0].title).toBe('call mom');
@@ -39,7 +42,7 @@ describe('History data', () => {
     expect(waterTotals(r)).toMatchObject({ '2026-11-10': 550 });
     expect(dayStats(r)).toEqual([
       { key: '2026-11-09', ml: 0, entries: 0, todosDone: 0 },
-      { key: '2026-11-10', ml: 550, entries: 3, todosDone: 1 },
+      { key: '2026-11-10', ml: 550, entries: 4, todosDone: 1 },
       { key: '2026-11-11', ml: 0, entries: 3, todosDone: 0 },
     ]);
     expect(firstLogKey(r)).toBe('2026-11-10');

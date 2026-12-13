@@ -11,9 +11,9 @@ export type ChipVariant = 'default' | 'amount' | 'suggest';
  * Daily Log's .ds-chip: a pill 36 tall (padded to 44 for the finger), semibold 14.
  * A picked chip turns the theme colour and shows a check, so it never relies on colour alone.
  * "amount" is the water amount look (water on soft water); "suggest" is an outline with an accent icon.
- * dot adds a small category colour dot (catFood, catMeds and so on).
+ * dot adds a small category colour dot (catFood, catMeds and so on); dotColor is a category's own colour (Log by category).
  */
-export function Chip({ label, selected = false, onPress, icon: IconC, variant = 'default', dot, testID }: { label: string; selected?: boolean; onPress?: () => void; icon?: Icon; variant?: ChipVariant; dot?: keyof Palette; testID?: string }) {
+export function Chip({ label, selected = false, onPress, icon: IconC, variant = 'default', dot, dotColor, testID }: { label: string; selected?: boolean; onPress?: () => void; icon?: Icon; variant?: ChipVariant; dot?: keyof Palette; dotColor?: string; testID?: string }) {
   const { colors, radius } = useTheme();
   const look = selected
     ? { bg: colors.accent, press: colors.accentPress, fg: 'onAccent', border: 'transparent', icon: colors.onAccent }
@@ -34,7 +34,7 @@ export function Chip({ label, selected = false, onPress, icon: IconC, variant = 
       style={styles.hit}
     >
       <View style={[styles.chip, { borderRadius: radius.chip, backgroundColor: look.bg, borderColor: look.border }]}>
-        {dot ? <View style={[styles.dot, { backgroundColor: colors[dot], borderRadius: radius.pill, borderColor: selected ? colors.onAccent : 'transparent' }]} /> : null}
+        {dot || dotColor ? <View style={[styles.dot, { backgroundColor: dotColor ?? colors[dot as keyof Palette], borderRadius: radius.pill, borderColor: selected ? colors.onAccent : 'transparent' }]} /> : null}
         {selected ? <Check size={size.iconSm} color={look.icon} /> : IconC ? <IconC size={size.iconSm} color={look.icon} /> : null}
         <KitText size="label" role={variant === 'amount' ? 'bodyBold' : 'bodySemi'} tone={look.fg as Tone} tabular={variant === 'amount'}>{label}</KitText>
       </View>

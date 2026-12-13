@@ -1,105 +1,88 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AIInputBar, Alert, BottomSheet, Button, Card, Chip, Divider, Icons, KitText, TileGrid, useToast, type Tile } from '../components/kit';
-import type { Icon } from '../components/kit/icons';
+import { AIInputBar, Alert, BottomSheet, Button, Chip, Icons, KitText, RowCard, TileGrid, useToast, type Tile } from '../components/kit';
+import { AiMark } from '../components/AiMark';
 import { getDb, getWaterUnits, type Meal } from '../db';
 import { haptic } from '../lib/haptics';
-import { useTheme } from '../theme';
-import { useTodayKey } from '../lib/useTodayKey';
-import type { LoggedResult } from '../lib/waterActions';
-import { DEFAULT_UNITS, type WaterUnits } from '../lib/water';
-import { localParse } from '../logic/localParse';
-import { waterUnits } from '../logic/waterParse';
-import { saveOp, type SaveOp } from '../home/cardSave';
+import { loadPlan } from '../lib/planData';
+import { logWater, type LoggedResult } from '../lib/waterActions';
+import { DEFAULT_UNITS, waterUnits, type WaterUnits } from '../logic/waterParse';
+import { DEFAULT_STATE, categoryColor, visibleCategories } from '../logic/categories';
+import type { SaveOp } from '../home/cardSave';
 import { saveOps, undoSaved } from '../home/saveCards';
-import { describeOp, notSureText } from './describe';
+import { describeOp } from './describe';
 import { WaterPanel } from './WaterPanel';
-import { ActivityPanel, FoodPanel, MedicinePanel, NotePanel, SleepPanel, TodoPanel } from './FormPanels';
 import { SignalPanel } from './SignalPanel';
-import { MealLinkEdit } from '../reminders/MealLinkEdit';
+import { EntryPanel, catName } from './EntryPanel';
 
-export type AddPanel = 'water' | 'food' | 'meds' | 'activity' | 'sleep' | 'signal' | 'note' | 'todo';
-export type AddTarget = { panel: AddPanel; meal?: Meal };
+export type AddPanel = 'entry' | 'signal' | 'water';
+/** Open straight on one part: Add entry (a category picked first), Food for a meal (a check-in card), Track signal, Water. */
+export type AddTarget = { panel: 'entry'; pick?: string } | { panel: 'food'; meal?: Meal } | { panel: 'signal' } | { panel: 'water' };
 
 type Props = {
   visible: boolean;
   userId: string;
   onClose: () => void;
   onLogged: (result: LoggedResult) => void;
-  /** Opens the chat, with the words the reader could not read when there are some. */
+  /** Opens the chat, with the words typed or the suggestion tapped when there are some. */
   onOpenChat?: (text?: string) => void;
-  /** Open straight on one panel, for example Food for lunch from a check-in card. */
+  onOpenTodos?: () => void;
+  onOpenReminders?: () => void;
+  onOpenCheckIn?: () => void;
   target?: AddTarget | null;
 };
 
-const ICON: Record<SaveOp['table'], { icon: Icon; color: 'catWater' | 'catFood' | 'catMeds' | 'catMove' | 'catMood' | 'catSleep' | 'accent' }> = {
-  water: { icon: Icons.Drop, color: 'catWater' },
-  food: { icon: Icons.ForkKnife, color: 'catFood' },
-  supplement: { icon: Icons.Pill, color: 'catMeds' },
-  activity: { icon: Icons.Walk, color: 'catMove' },
-  note: { icon: Icons.NoteIcon, color: 'catMood' },
-  sleep: { icon: Icons.Moon, color: 'catSleep' },
-  feel: { icon: Icons.Heartbeat, color: 'catMood' },
-  todo: { icon: Icons.ListChecks, color: 'accent' },
-  reminder: { icon: Icons.Bell, color: 'accent' },
+/** Daily Log Next's suggestions under the Ask bar; each one goes to the chat as written. */
+const SUGG = ['water', 'todo', 'vitamins', 'sleep', 'day'] as const;
+/** Daily Log Next's nextSip when the plan has none. */
+const SIP_FALLBACK = 250;
+
+type Open = { panel: AddPanel | null; pick?: string; meal?: Meal };
+const fromTarget = (target?: AddTarget | null): Open => {
+  if (!target) return { panel: null };
+  if (target.panel === 'food') return { panel: 'entry', pick: 'food', meal: target.meal };
+  if (target.panel === 'entry') return { panel: 'entry', pick: target.pick };
+  return { panel: target.panel };
 };
 
-const SUGGEST = ['glass', 'lunch', 'walk', 'remind'] as const;
-// The reader understands English and Hinglish words, so the examples it reads stay in English; the chip label is translated.
-const SUGGEST_TEXT: Record<(typeof SUGGEST)[number], string> = { glass: '2 glasses of water', lunch: 'Dal rice for lunch', walk: 'Walked 20 min', remind: 'Remind me at 9 pm to take my vitamins' };
-
 /**
- * Daily Log's "Add to today" sheet: an Ask bar on top (read by simple rules now, no AI call), ready-made examples,
- * then a tile for each kind of log. Whatever it saves gets a 5-second undo.
+ * Daily Log Next's + sheet: Ask AI with suggestions, the Track signal card, Quick tiles and Log by category.
+ * Add entry and Track signal open inside the sheet. Whatever it saves gets a 5-second undo.
  */
-export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, target }: Props) {
+export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, target }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { colors } = useTheme();
-  const today = useTodayKey();
-  const [panel, setPanel] = useState<AddPanel | null>(null);
-  const [meal, setMeal] = useState<Meal | undefined>();
-  const [ops, setOps] = useState<SaveOp[] | null>(null);
-  const [notSure, setNotSure] = useState<string | null>(null);
-  const [asked, setAsked] = useState('');
+  const [open, setOpen] = useState<Open>({ panel: null });
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
+  const [sip, setSip] = useState(SIP_FALLBACK);
+  const st = DEFAULT_STATE;
 
-  // Each time the sheet opens: start clean (or on the asked-for panel) and load the saved cup sizes for the reader.
+  // Each time the sheet opens: start clean (or on the asked-for part).
   const [prevVisible, setPrevVisible] = useState(false);
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {
-      setPanel(target?.panel ?? null);
-      setMeal(target?.meal);
-      setOps(null);
-      setNotSure(null);
+      setOpen(fromTarget(target));
       setFailed(false);
     }
   }
   useEffect(() => {
     if (!visible) return;
     let live = true;
-    void getDb().then((db) => getWaterUnits(db, userId)).then((u) => { if (live) setUnits(u); }).catch(() => undefined);
+    haptic.tick();
+    void getDb()
+      .then(async (db) => {
+        const u = await getWaterUnits(db, userId);
+        if (live) setUnits(waterUnits(u));
+        const { plan } = await loadPlan(db, userId, new Date());
+        if (live) setSip(plan.nextSip && plan.nextSip.ml > 0 ? Math.round(plan.nextSip.ml) : SIP_FALLBACK);
+      })
+      .catch(() => undefined);
     return () => { live = false; };
   }, [userId, visible]);
-
-  const ask = (text: string) => {
-    setAsked(text);
-    const r = localParse(text, { today, units: waterUnits(units), now: new Date() });
-    setFailed(false);
-    if (r.sure) {
-      setNotSure(null);
-      setOps(r.items.map((c) => saveOp(c, new Date())));
-      haptic.tick();
-    } else {
-      setOps(null);
-      setNotSure(notSureText(t, r.why));
-      haptic.warn();
-    }
-  };
 
   const save = async (list: SaveOp[]) => {
     if (busy || !list.length) return;
@@ -122,80 +105,83 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, targe
     }
   };
 
-  const open = (p: AddPanel) => () => { setPanel(p); setOps(null); setNotSure(null); };
+  /** Close the sheet, then go on (another sheet, a tab or the chat). */
+  const then = (go: () => void) => () => { onClose(); go(); };
+
+  const logSip = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await logWater(userId, sip);
+      haptic.success();
+      onClose();
+      onLogged(result);
+    } catch {
+      setFailed(true);
+      haptic.warn();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const tiles: Tile[] = [
-    { key: 'water', label: t('add.tiles.water'), icon: Icons.Drop, color: 'catWater', onPress: open('water') },
-    { key: 'food', label: t('add.tiles.food'), icon: Icons.ForkKnife, color: 'catFood', onPress: open('food') },
-    { key: 'meds', label: t('add.tiles.meds'), icon: Icons.Pill, color: 'catMeds', onPress: open('meds') },
-    { key: 'activity', label: t('add.tiles.activity'), icon: Icons.Walk, color: 'catMove', onPress: open('activity') },
-    { key: 'sleep', label: t('add.tiles.sleep'), icon: Icons.Moon, color: 'catMood', onPress: open('sleep') },
-    { key: 'signal', label: t('add.tiles.signal'), icon: Icons.Heartbeat, color: 'catMood', onPress: open('signal') },
-    { key: 'note', label: t('add.tiles.note'), icon: Icons.NoteIcon, color: 'accent', onPress: open('note') },
-    { key: 'todo', label: t('add.tiles.todo'), icon: Icons.ListChecks, color: 'accent', onPress: open('todo') },
+    { key: 'water', label: t('add.quickTiles.water'), sub: t('add.quickTiles.ml', { ml: sip }), icon: Icons.Drop, color: 'catWater', onPress: () => void logSip() },
+    { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
   ];
+  if (onOpenTodos) tiles.push({ key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) });
+  if (onOpenReminders) tiles.push({ key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) });
+  if (onOpenCheckIn) tiles.push({ key: 'checkin', label: t('add.quickTiles.checkin'), icon: Icons.Check, color: 'catMood', onPress: then(onOpenCheckIn) });
+
+  const title = open.panel === 'entry' ? t('add.entry.title') : open.panel === 'signal' ? t('add.track.title') : open.panel === 'water' ? t('add.quickTiles.water') : undefined;
 
   const body = () => {
-    switch (panel) {
-      case 'water': return <WaterPanel userId={userId} onLogged={onLogged} onDone={onClose} />;
-      case 'food': return <FoodPanel meal={meal} onSave={(l) => void save(l)} />;
-      case 'meds': return <MedicinePanel onSave={(l) => void save(l)} />;
-      case 'activity': return <ActivityPanel onSave={(l) => void save(l)} />;
-      case 'sleep': return <SleepPanel onSave={(l) => void save(l)} />;
-      case 'signal': return <SignalPanel onSave={(l) => void save(l)} />;
-      case 'note': return <NotePanel onSave={(l) => void save(l)} />;
-      case 'todo': return <TodoPanel onSave={(l) => void save(l)} />;
-      default: return null;
+    switch (open.panel) {
+      case 'entry':
+        return <EntryPanel userId={userId} units={units} pick={open.pick} meal={open.meal} busy={busy} onSave={(l: SaveOp[]) => void save(l)} onCancel={onClose} />;
+      case 'signal':
+        return <SignalPanel onSave={(l: SaveOp[]) => void save(l)} />;
+      case 'water':
+        return <WaterPanel userId={userId} onLogged={onLogged} onDone={onClose} />;
+      default:
+        return null;
     }
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={panel ? t(`add.tiles.${panel}`) : t('add.title')} testID="add-sheet">
+    <BottomSheet visible={visible} onClose={onClose} title={title} testID="add-sheet">
       <View style={styles.wrap}>
-        {panel ? (
+        {failed ? <Alert tone="warn" title={t('water.saveFailed')} /> : null}
+        {open.panel ? (
           <>
-            <View style={styles.back}><Button small variant="ghost" label={t('add.back')} onPress={() => setPanel(null)} testID="add-back" /></View>
+            {open.panel !== 'entry' ? <View style={styles.back}><Button small variant="ghost" label={t('add.back')} onPress={() => setOpen({ panel: null })} testID="add-back" /></View> : null}
             {body()}
           </>
         ) : (
           <>
-            <AIInputBar onSend={ask} busy={busy} placeholder={t('add.askPlaceholder')} testID="add-ask" />
-            {notSure ? <Alert tone="accent" title={notSure} text={t('add.notSureHint')} onClose={() => setNotSure(null)} actions={onOpenChat ? <Button small variant="secondary" label={t('ai.open')} onPress={() => { onClose(); onOpenChat(asked); }} testID="add-ask-chat" /> : undefined} testID="add-not-sure" /> : null}
-            {ops ? (
-              <Card title={t('add.confirm.title')} testID="add-confirm">
-                {ops.map((op, i) => {
-                  const d = describeOp(t, op);
-                  const look = ICON[op.table];
-                  return (
-                    <View key={i}>
-                      {i ? <Divider /> : null}
-                      <View style={styles.op}>
-                        <look.icon size={24} color={colors[look.color]} />
-                        <View style={styles.opText}>
-                          <KitText size="subhead" role="bodySemi">{d.title}</KitText>
-                          {d.sub ? <KitText size="caption" tone="text2">{d.sub}</KitText> : null}
-                        </View>
-                      </View>
-                      {op.table === 'reminder' && op.link ? (
-                        <MealLinkEdit link={op.link} onChange={(link) => setOps(ops.map((o, j) => (j === i && o.table === 'reminder' ? { ...o, link } : o)))} testID={`add-meal-link-${i}`} />
-                      ) : null}
-                    </View>
-                  );
-                })}
-                <View style={styles.actions}>
-                  <Button label={ops.length === 1 ? t('add.confirm.addOne') : t('add.confirm.addAll', { count: ops.length })} onPress={() => void save(ops)} loading={busy} testID="add-confirm-yes" />
-                  <Button variant="ghost" label={t('add.confirm.cancel')} onPress={() => setOps(null)} />
+            {onOpenChat ? (
+              <View style={styles.ask}>
+                <View style={styles.askTop}>
+                  <AiMark />
+                  <View style={styles.askText}>
+                    <KitText size="subhead" role="bodyBold" header>{t('add.ask.title')}</KitText>
+                    <KitText size="label" tone="text2">{t('add.ask.text')}</KitText>
+                  </View>
                 </View>
-              </Card>
-            ) : null}
-            {failed ? <Alert tone="warn" title={t('water.saveFailed')} /> : null}
-            {!ops ? (
-              <View style={styles.chips}>
-                {onOpenChat ? <Chip variant="suggest" icon={Icons.Sparkle} label={t('ai.open')} onPress={() => { onClose(); onOpenChat(); }} testID="add-open-chat" /> : null}
-                {SUGGEST.map((s) => <Chip key={s} variant="suggest" icon={Icons.Sparkle} label={t(`add.suggest.${s}`)} onPress={() => ask(SUGGEST_TEXT[s])} testID={`add-suggest-${s}`} />)}
+                <AIInputBar onSend={(v) => { onClose(); onOpenChat(v); }} onEmptySend={then(() => onOpenChat())} placeholder={t('add.ask.placeholder')} testID="add-ask" />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sugg} testID="add-sugg">
+                  {SUGG.map((s) => <Chip key={s} variant="suggest" label={t(`add.sugg.${s}`)} onPress={then(() => onOpenChat(t(`add.sugg.${s}`)))} testID={`add-sugg-${s}`} />)}
+                </ScrollView>
               </View>
             ) : null}
-            <KitText size="subhead" role="bodySemi" header>{t('add.byCategory')}</KitText>
+            <RowCard title={t('add.track.title')} subtitle={t('add.track.sub')} icon={Icons.Thermometer} iconColor="catBody" onPress={() => setOpen({ panel: 'signal' })} testID="add-track" />
+            <KitText size="label" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
             <TileGrid tiles={tiles} />
+            <KitText size="label" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
+            <View style={styles.chips}>
+              {visibleCategories(st).map((c) => (
+                <Chip key={c.id} label={catName(t, c)} dotColor={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id })} testID={`add-cat-${c.id}`} />
+              ))}
+            </View>
           </>
         )}
       </View>
@@ -206,8 +192,9 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, targe
 const styles = StyleSheet.create({
   wrap: { gap: 16, paddingBottom: 8 },
   back: { alignItems: 'flex-start' },
+  ask: { gap: 12 },
+  askTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  askText: { flex: 1, gap: 4 },
+  sugg: { gap: 8, paddingRight: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  op: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  opText: { flex: 1, gap: 4 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
 });

@@ -41,9 +41,11 @@ type Props = {
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
   onOpenReminders?: () => void;
+  /** Goes up by one each time the + sheet's To-do tile asks Home to open the to-do sheet. */
+  todosSignal?: number;
 };
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onStartMorning, onOpenWater, onOpenReminders, todosSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -55,6 +57,11 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   // Reminders counted when Updates was last opened today; the bell clears on open.
   const [seen, setSeen] = useState<{ day: string; ids: string[] }>({ day: '', ids: [] });
   const [todos, setTodos] = useState<{ open: boolean; editId: string | null }>({ open: false, editId: null });
+  const [lastSignal, setLastSignal] = useState(todosSignal);
+  if (todosSignal !== lastSignal) {
+    setLastSignal(todosSignal);
+    if (todosSignal) setTodos({ open: true, editId: null });
+  }
 
   // The plan is built at the last load; planAt only moves the time forward.
   const plan = data.plan && data.plan.dayKey === today ? planAt(data.plan, now) : data.plan;

@@ -22,6 +22,7 @@ export function describeOp(t: TFunction, op: SaveOp): { title: string; sub: stri
     case 'activity':
       return { title: t('add.confirm.activity', { kind: t(`home.activity.${op.kind}`), minutes: op.minutes }), sub: when };
     case 'note':
+    case 'entry':
       return { title: op.text, sub: when };
     case 'sleep':
       return { title: sleepTitle(t, op), sub: op.skipped ? '' : op.bed && op.wake ? t('add.confirm.sleepTimes', { bed: op.bed, wake: op.wake }) : '' };

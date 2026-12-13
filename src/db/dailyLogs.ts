@@ -2,11 +2,11 @@ import { dayKey } from '../lib/day';
 import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
 import { enqueue } from './queue';
-import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
+import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, Entry, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 import { getProfile } from './profile';
 import { plainTime, usualMeals, validLink, type MealLink } from '../reminders/mealLink';
 
-export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 } as const;
+export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500, cat: 40 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
 export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 'stomach', 'thirst', 'lips', 'urine', 'sweat', 'tired'];
 /** Highest level per signal, as the server allows (urine colour runs 0 to 3, the rest 0 to 2). */
@@ -14,7 +14,7 @@ const SIGNAL_MAX: Partial<Record<BodySignalName, number>> = { urine: 3 };
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
 export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
 export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
-export type DailyLogTable = 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets';
+export type DailyLogTable = 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'entries';
 
 export class DailyLogError extends Error {
   constructor(public readonly code: 'empty' | 'tooLong' | 'invalid' | 'notFound') {
@@ -152,6 +152,56 @@ export async function addNote(db: Db, userId: string, input: { text: string; log
   return insert<Note>(db, userId, 'notes', { id: newId(), user_id: userId, day_key: dayKey(at), text, logged_at: at.toISOString(), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
 }
 
+function hhmm(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** A free-text line with a category, on the day of `at` (4 AM rule) at its clock time. */
+export async function addEntry(db: Db, userId: string, input: { cat: string; text: string; at?: Date }, now: Date = new Date()): Promise<Entry> {
+  const text = cleanText(input.text, LIMITS.entry) as string;
+  const cat = cleanText(input.cat, LIMITS.cat) as string;
+  const at = input.at ?? now;
+  const stamp = now.toISOString();
+  return insert<Entry>(db, userId, 'entries', { id: newId(), user_id: userId, day_key: dayKey(at), cat, text, time: hhmm(at), created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+}
+
+export function listEntriesForDay(db: Db, userId: string, key: string): Promise<Entry[]> {
+  return db.all<Entry>('SELECT * FROM entries WHERE user_id = ? AND day_key = ? AND deleted_at IS NULL ORDER BY time', [userId, key]);
+}
+
+/** Entries from `fromKey` to `toKey` (day keys, both included), newest day first. */
+export function listEntriesBetween(db: Db, userId: string, fromKey: string, toKey: string): Promise<Entry[]> {
+  return db.all<Entry>('SELECT * FROM entries WHERE user_id = ? AND day_key >= ? AND day_key <= ? AND deleted_at IS NULL ORDER BY day_key DESC, time DESC', [userId, fromKey, toKey]);
+}
+
+export type RecentLine = { day_key: string; cat: string; text: string };
+
+/**
+ * Every typed line from `fromKey` on, for the "Again" chips: entries, food, medicines, notes and water
+ * (water as "water 300 ml", like Daily Log Next's quick water line). Order does not matter; againList sorts.
+ */
+export async function recentLines(db: Db, userId: string, fromKey: string): Promise<RecentLine[]> {
+  const rows = await db.all<RecentLine>(
+    `SELECT day_key, cat, text FROM entries WHERE user_id = ? AND day_key >= ? AND deleted_at IS NULL
+     UNION ALL SELECT day_key, 'food', text FROM food_logs WHERE user_id = ? AND day_key >= ? AND deleted_at IS NULL
+     UNION ALL SELECT day_key, 'medicines', name FROM supplement_logs WHERE user_id = ? AND day_key >= ? AND deleted_at IS NULL
+     UNION ALL SELECT day_key, 'notes', text FROM notes WHERE user_id = ? AND day_key >= ? AND deleted_at IS NULL`,
+    [userId, fromKey, userId, fromKey, userId, fromKey, userId, fromKey],
+  );
+  // Water has no day column: read a day more (the 4 AM rule), then keep the days from fromKey on.
+  const [y, m, d] = fromKey.split('-').map(Number);
+  const since = new Date(y, m - 1, d - 1).toISOString();
+  const water = await db.all<{ amount_ml: number; logged_at: string }>(
+    "SELECT amount_ml, logged_at FROM water_logs WHERE user_id = ? AND drink_type = 'water' AND logged_at >= ? AND deleted_at IS NULL",
+    [userId, since],
+  );
+  for (const w of water) {
+    const key = dayKey(w.logged_at);
+    if (key >= fromKey) rows.push({ day_key: key, cat: 'water', text: `water ${w.amount_ml} ml` });
+  }
+  return rows;
+}
+
 /** "today" and "tomorrow" follow the 4 AM day rule. "week" is due the last day of the current Mon-Sun week. */
 export function dueDayKey(due: TodoDue, now: Date): string {
   const today = dayKey(now);
@@ -222,6 +272,24 @@ export async function editEntry(db: Db, userId: string, id: string, changes: Ent
     const cols = Object.keys(set);
     await tx.run(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(', ')}, updated_at = ? WHERE id = ? AND user_id = ?`, [...cols.map((c) => set[c]), stamp, id, userId]);
     await enqueue(tx, userId, 'update', table, id, toRemote({ ...cur, ...set, updated_at: stamp }), now);
+  });
+}
+
+/** Changes a category line's words and time. Same 30-day window as other logs; the time can't be later than now. */
+export async function editLine(db: Db, userId: string, id: string, changes: { text: string; time: string }, now: Date = new Date()): Promise<void> {
+  const text = cleanText(changes.text, LIMITS.entry) as string;
+  const m = /^(\d{2}):(\d{2})$/.exec(changes.time);
+  if (!m || +m[1] > 23 || +m[2] > 59) throw new DailyLogError('invalid');
+  await db.transaction(async (tx) => {
+    const cur = await tx.first<Entry>('SELECT * FROM entries WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
+    if (!cur) throw new DailyLogError('notFound');
+    const [y, mo, d] = cur.day_key.split('-').map(Number);
+    const h = +m[1];
+    const at = new Date(y, mo - 1, d + (h < 4 ? 1 : 0), h, +m[2]);
+    if (at.getTime() > now.getTime() || now.getTime() - at.getTime() > 30 * 24 * 60 * 60 * 1000) throw new DailyLogError('invalid');
+    const stamp = now.toISOString();
+    await tx.run('UPDATE entries SET text = ?, time = ?, updated_at = ? WHERE id = ? AND user_id = ?', [text, changes.time, stamp, id, userId]);
+    await enqueue(tx, userId, 'update', 'entries', id, toRemote({ ...cur, text, time: changes.time, updated_at: stamp }), now);
   });
 }
 

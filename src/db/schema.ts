@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -188,6 +188,21 @@ CREATE TABLE IF NOT EXISTS feel_logs (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_feel_logs_user_day ON feel_logs (user_id, day_key);
+
+-- Version 13: free-text entries with a category (Add entry's fibre, stool, symptoms, sleep lines, weight, your own categories).
+-- Syncs with the server's entries table (migration 0012). Water, food, medicines and notes typed in Add entry go to their own tables.
+CREATE TABLE IF NOT EXISTS entries (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  cat TEXT NOT NULL,
+  text TEXT NOT NULL,
+  time TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_entries_user_day ON entries (user_id, day_key);
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,

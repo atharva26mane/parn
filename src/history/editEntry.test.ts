@@ -1,4 +1,4 @@
-import { addActivity, addFood, addNote, listActivityForDay, listFoodForDay, listNotesForDay } from '../db/dailyLogs';
+import { addActivity, addEntry, addFood, addNote, listActivityForDay, listEntriesForDay, listFoodForDay, listNotesForDay } from '../db/dailyLogs';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { getSleepRecord, saveSleepRecord } from '../db/wellbeing';
@@ -28,6 +28,18 @@ describe('changing a past entry', () => {
     expect((await listFoodForDay(db, U, '2026-11-10'))[0]).toMatchObject({ meal: 'dinner', text: 'dal rice', logged_at: at(10, 20, 30).toISOString() });
     await undo();
     expect((await listFoodForDay(db, U, '2026-11-10'))[0]).toMatchObject({ meal: 'lunch', text: 'dal', logged_at: at(10, 13).toISOString() });
+  });
+
+  it('shows a category line with its name, and changes its words and time with an undo', async () => {
+    const e = await addEntry(db, U, { cat: 'symptoms', text: 'headache', at: at(10, 15) }, at(10, 15));
+    const row = loggedRows(t, { ...none, entries: [e] })[0];
+    expect(row).toMatchObject({ title: 'Symptoms: headache', table: 'entries', at: at(10, 15).toISOString() });
+    expect(draftOf(row)).toEqual({ table: 'entries', text: 'headache', time: '15:00' });
+    const undo = await saveEdit(db, U, row, '2026-11-10', { table: 'entries', text: 'mild headache', time: '14:30' }, () => at(12, 9));
+    expect((await listEntriesForDay(db, U, '2026-11-10'))[0]).toMatchObject({ text: 'mild headache', time: '14:30' });
+    await undo();
+    expect((await listEntriesForDay(db, U, '2026-11-10'))[0]).toMatchObject({ text: 'headache', time: '15:00' });
+    await expect(saveEdit(db, U, row, '2026-11-10', { table: 'entries', text: 'x', time: '23:59' }, () => at(10, 16))).rejects.toBeTruthy();
   });
 
   it('keeps a late-night time on the same log day', async () => {

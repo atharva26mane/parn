@@ -6,12 +6,12 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 
 | Status | Items | Meaning |
 |---|---|---|
-| Same | 104 | Parn already does this the Daily Log way (some rows say what to double-check). |
-| Different | 120 | Parn has it, but it works or looks different. "What to do" says the change. |
-| Missing | 121 | Parn does not have it yet. |
+| Same | 114 | Parn already does this the Daily Log way (some rows say what to double-check). |
+| Different | 112 | Parn has it, but it works or looks different. "What to do" says the change. |
+| Missing | 119 | Parn does not have it yet. |
 | Not needed | 82 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
 
-In scope: 345 items (104 same, 120 different, 121 missing). Updated after step 4 Home (13 Dec 2026). Every "not needed" row says why.
+In scope: 345 items (114 same, 112 different, 119 missing). Updated after step 4 + sheet (13 Dec 2026). Every "not needed" row says why.
 
 ## Screens
 
@@ -20,8 +20,8 @@ In scope: 345 items (104 same, 120 different, 121 missing). Updated after step 4
 | Tab bar: Home, Water, +, History, Settings | Same | Done in step 4 Home |
 | Home (hero, bell and updates panel, week, Next up, morning card, check-in, weekly card, Today's to-dos) | Hero, bell and Updates, week, Next up, check-in, Today's to-dos | Done in step 4 Home; morning card with Morning welcome, weekly card with History and Insights |
 | Water tab (tank, 4 quick buttons, plan card in the tank, body signals, water walk, bottle, nudge) | Water screen over Home | Step 4 Water |
-| + quick sheet (Ask AI card, chips, Quick grid, Log by category) | + sheet (Ask AI, How I feel, 8 kind tiles) | Step 4 + sheet |
-| Add / Edit entry sheet (text, category, time, Again chips) | One form per kind, Edit entry sheet | Step 4 + sheet |
+| + quick sheet (Ask AI card, chips, Quick grid, Log by category) | Same (mic with Talk to AI) | Done in step 4 + sheet |
+| Add / Edit entry sheet (text, category, time, Again chips) | Same Add entry; lines edited in History | Done in step 4 + sheet |
 | To-do sheet (groups, Show done, Alert at) | To-do card on Home only | Step 4 Home |
 | Reminders sheet (own reminders with days, water reminders) | Settings rows and Scheduled reminders list | Step 4 Reminders |
 | Plans sheet (list, detail, steps) | None | Step 4 after the DB OK |
@@ -184,27 +184,27 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 61 | Quick sheet layout | different | Parn's sheet has Ask AI, How I feel and 8 kind tiles. Match Daily Log's layout: Ask AI card with 5 chips, Quick grid (Water, Entry, To-do, Reminder, Check-in, Plans), Log by category. |
-| 62 | Ask AI from the sheet | different | Typed text works. Add the mic. |
-| 63 | Water tile logs the next sip size | different | Water tile should log the next sip straight away. |
-| 64 | Other tiles | different | Tiles must open Entry, To-do sheet, Reminders, Check-in, Plans. |
-| 65 | Category chip | different | Category chip opens Add entry with that category. |
+| 61 | Quick sheet layout | same | Same parts and order: Ask AI with 5 chips, Track signal, Quick tiles, Log by category. Plans tile comes with the Plans step; Snippets and Forest are v2. |
+| 62 | Ask AI from the sheet | different | Typed text and the chips open the chat. Add the mic with the Talk to AI step. |
+| 63 | Water tile logs the next sip size | same | Logs the plan's next sip at once, with the 5-second undo. |
+| 64 | Other tiles | same | Entry, To-do sheet, Reminders (Settings tab until the Reminders screen), Check-in. Plans with its step. |
+| 65 | Category chip | same | Opens Add entry with that category picked. |
 | 66 | Small vibration (8 ms) on open | same | Haptic on open. |
-| 67 | AI mark | missing | AI mark (turning ring and spark). |
+| 67 | AI mark | same | Turning colour ring with the spark; still with reduced motion. |
 
 ### 4. + sheet (quick add) and Add entry / 4b. Add / Edit entry sheet
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 68 | Add entry | different | Parn has one form per kind. Add Daily Log's single Add entry sheet (text, category, time). |
-| 69 | Add with a forced category | different | Same, with the category locked. |
-| 70 | Keyword auto-sort while typing | missing | Logic exists (detectCategory). Wire it to the Add entry sheet. |
-| 71 | Keyword list and priority | different | Parn ships a shorter generic list. Port Daily Log's list and priority (fibre, stool, gudlax hidden for new users). |
-| 72 | AI sort on Save | missing | Logic exists (classify). Wire AI sort on Save with its toasts. |
+| 68 | Add entry | same | One sheet: what happened, Again, category, time, Cancel and Save. Saves into the record that fits (see decisions). |
+| 69 | Add with a forced category | same | Log by category and check-in cards open it with the category picked. |
+| 70 | Keyword auto-sort while typing | same | "(auto)" until you pick a category. |
+| 71 | Keyword list and priority | same | Daily Log Next's list, order and colours; fibre, stool, gudlax hidden for new users. |
+| 72 | AI sort on Save | missing | Comes with the Talk to AI step (needs the AI keys). |
 | 73 | Edit entry | same | EditEntrySheet. |
 | 74 | Delete from the edit sheet | same | Check the 5 s undo bar. |
 | 75 | 30-day edit limit | same |  |
-| 76 | "Again" chips | different | Parn has saved presets. Add "Again" chips from the last 30 days. |
+| 76 | "Again" chips | same | Top 6 lines of the last 30 days with any, by count then recency. |
 | 77 | Saving buzzes 10 ms | different | Add the slide-in highlight. |
 | 78 | Drag down to close any sheet | same | BottomSheet drag to close. |
 | 79 | Keyboard-safe sheets | same | Check on the S23. |
