@@ -65,3 +65,7 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Web-only parts of Daily Log (service worker, browser storage, web push, manifest) are not needed in a native app; their Android versions (alarms, widgets, app shortcuts) are built instead.
 - Old Daily Log bugs listed in its MIGRATION_NOTES.md are not copied (list in `docs/PARITY.md`).
 - Proverb of the day changes at 4 AM with the day (Daily Log uses 5 AM, an old bug).
+
+## Migration 0012 (13 Dec 2026, owner's OK)
+- Run on Parn's Supabase in one step: new tables entries, category_prefs, plans and ai_memory (same privacy rules and newest-wins trigger as the others), to-dos allow "2weeks" and "month" and 140 letters, reminders get week days and an on/off switch. Checked after: all 4 tables have their 3 privacy rules and trigger, existing rows untouched (50 water, 7 check-ins).
+- The phone side (local tables and sync) is added with the screen that first uses each table: entries with Add entry, plans with Plans, ai_memory with Talk to AI, category_prefs with Settings, reminder days with Reminders. Why: each part ships with the screen and tests that use it.
