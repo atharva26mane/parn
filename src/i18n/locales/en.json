@@ -1429,6 +1429,67 @@
       "removed": "Urine log removed",
       "whySooner": "Moved sooner: darker urine at {{time}}",
       "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
+    },
+    "eyebrow": "Water",
+    "heading": "Today's water",
+    "tank": {
+      "toGo": "{{left}} ml to go of {{goal}}",
+      "reached": "Target reached ({{goal}} ml)",
+      "since": "Since last water {{time}}",
+      "none": "No water logged yet today"
+    },
+    "ghost": {
+      "started": "Best you started at {{time}}",
+      "doneAt": "Goal done. Best you got there at {{time}}",
+      "doneHad": "Goal done. Best you had {{ml}} ml",
+      "ahead": "Ahead of best you by {{ml}} ml",
+      "behind": "Best you had {{ml}} ml by now",
+      "even": "Neck and neck with best you"
+    },
+    "plan": {
+      "title": "Water plan",
+      "total": "{{ml}} / {{goal}} ml",
+      "dueNow": "Due now",
+      "nextAt": "Next sip at {{time}}",
+      "log": "Log {{ml}} ml",
+      "logHint": "Logs {{ml}} ml of water",
+      "done": "Goal reached",
+      "closed": "No more sips planned today",
+      "nothing": "Nothing planned right now",
+      "bottlePause": "Your bottle plan is on. Follow its steps on the bottle card.",
+      "yourDay": "Your day",
+      "bottleSteps": "Your bottle steps",
+      "wake": "Wake {{time}}",
+      "sleep": "Sleep {{time}}",
+      "barLabel": "Your day from {{from}} to {{to}} with breakfast, lunch and dinner marked",
+      "legendDrunk": "Drunk",
+      "legendNext": "Next",
+      "legendPlanned": "Planned",
+      "legendNow": "Now",
+      "comingUp": "Coming up",
+      "tagNow": "Now",
+      "tagNext": "Next",
+      "rule_one": "A little every hour, only sips around meals, and no planned drinks in the last hour before sleep.",
+      "rule_other": "A little every hour, only sips around meals, and no planned drinks in the last {{count}} hours before sleep.",
+      "meal": {
+        "breakfast": "Breakfast",
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      },
+      "around": {
+        "breakfast": "around breakfast",
+        "lunch": "around lunch",
+        "dinner": "around dinner"
+      }
+    },
+    "cup": {
+      "sip": "a sip or two",
+      "sips": "2 to 3 sips",
+      "mouthfuls": "2 to 3 mouthfuls",
+      "half": "half a glass",
+      "small": "a small glass",
+      "glass": "a glass",
+      "big": "a big glass"
     }
   },
   "ai": {

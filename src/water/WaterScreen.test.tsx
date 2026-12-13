@@ -104,10 +104,10 @@ describe('water screen', () => {
     await show();
     await waitFor(() => expect(screen.getByTestId('bottle-done')).toBeTruthy());
     expect(screen.queryByTestId('water-drank')).toBeNull();
-    expect(screen.getByText('Your bottle sets the next sip')).toBeTruthy();
+    expect(screen.getByText('Your bottle plan is on. Follow its steps on the bottle card.')).toBeTruthy();
     expect(screen.getByText(/Drink to mark 1 by/)).toBeTruthy();
     expect(screen.getByTestId('water-bottle-steps')).toBeTruthy();
-    expect(screen.getByText('Bottle steps')).toBeTruthy();
+    expect(screen.getAllByText('Your bottle steps').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('water-coming-up')).toBeNull();
     await fireEvent.press(screen.getByTestId('bottle-done'));
     await waitFor(async () => expect(await todayMl()).toBeGreaterThan(0));
@@ -131,5 +131,21 @@ describe('water screen', () => {
     await waitFor(() => expect(screen.getByText('Logged dark urine')).toBeTruthy());
     await fireEvent.press(screen.getByText('Undo'));
     await waitFor(async () => expect(await urine()).toEqual([]));
+  });
+
+  it('shows what is left, the time since the last drink, the plan card and the day bar', async () => {
+    jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    await show();
+    await waitFor(() => expect(screen.getByText('No water logged yet today')).toBeTruthy());
+    expect(screen.getByText("Today's water")).toBeTruthy();
+    expect(screen.getByText('2500 ml to go of 2500')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('water-quick-250'));
+    await waitFor(() => expect(screen.getByText('2250 ml to go of 2500')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/^Since last water 00:00:0\d$/)).toBeTruthy());
+    expect(screen.getByText('Water plan')).toBeTruthy();
+    expect(screen.getByText('250 / 2,500 ml')).toBeTruthy();
+    expect(screen.getByTestId('water-day-bar')).toBeTruthy();
+    expect(screen.getByText(/^Log \d+ ml$/)).toBeTruthy();
+    jest.useRealTimers();
   });
 });

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '../db';
-import { KitText, useToast } from '../components/kit';
+import { IconButton, Icons, KitText, PageHeader, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { addBodySignals, deleteEntry } from '../db/dailyLogs';
@@ -24,14 +24,20 @@ import { SignalsCard } from './SignalsCard';
 import { Tank } from './Tank';
 import { waterTimeline } from './timeline';
 import { useWaterData } from './useWaterData';
+import { bestDay, dayMin, ghostLine } from './tankText';
 
-type Props = { userId: string; onTrackSignal: () => void };
+type Props = {
+  userId: string;
+  onTrackSignal: () => void;
+  /** The bell: opens Updates (reminders due soon) on Home. */
+  onOpenUpdates?: () => void;
+};
 
 /**
  * The Water screen, from Daily Log's water card: the tank with drag-to-pour and quick amounts, the day's plan
  * with the next sip and the timeline, the water bottle with "finish in" steps, and body signals.
  */
-export function WaterScreen({ userId, onTrackSignal }: Props) {
+export function WaterScreen({ userId, onTrackSignal, onOpenUpdates }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -47,6 +53,9 @@ export function WaterScreen({ userId, onTrackSignal }: Props) {
   const timeline = plan ? waterTimeline(plan, data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), now, bottleNow) : null;
   const rate = () => (plan ? planRate(plan.goalMl, plan.consumedMl, plan.cutoffAt, Date.now()) : 0);
   const fmt = (n: number) => n.toLocaleString(i18n.language);
+  const drinks = useMemo(() => data.logs.map((l) => ({ at: new Date(l.logged_at), ml: l.amount_ml })), [data.logs]);
+  const best = useMemo(() => bestDay(data.past, goal), [data.past, goal]);
+  const ghost = data.ready ? ghostLine(best, dayMin(now), total, goal) : null;
 
   const log = async (ml: number) => {
     try {
@@ -132,16 +141,18 @@ export function WaterScreen({ userId, onTrackSignal }: Props) {
   const enter = (i: number) => (moving ? FadeInDown.duration(motion.slow).delay(i * 60) : FadeIn.duration(motion.base));
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
-        <KitText size="title" role="display" header style={styles.grow}>{t('waterScreen.title')}</KitText>
-      </View>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 48 }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 48 }]}>
+        <PageHeader
+          eyebrow={t('waterScreen.eyebrow')}
+          title={t('waterScreen.heading')}
+          right={onOpenUpdates ? <IconButton icon={Icons.Bell} label={t('home.bell')} onPress={onOpenUpdates} variant="raised" testID="water-bell" /> : undefined}
+        />
         <Animated.View entering={enter(0)}>
-          <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} />
+          <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} since={drinks} ghost={ghost} />
         </Animated.View>
         {plan ? (
           <Animated.View entering={enter(1)}>
-            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} onLog={(ml) => void log(ml)} />
+            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} settings={data.settings} meals={data.meals} drinks={drinks} onLog={(ml) => void log(ml)} />
           </Animated.View>
         ) : null}
         <Animated.View entering={enter(2)}>
@@ -169,7 +180,5 @@ export function WaterScreen({ userId, onTrackSignal }: Props) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  grow: { flex: 1 },
-  body: { paddingHorizontal: 16, paddingTop: 8, gap: 16 },
+  body: { paddingHorizontal: 16, gap: 16 },
 });
