@@ -18,6 +18,8 @@ import type { Icon } from '../components/kit/icons';
 import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
 import { WelcomeScreen } from './WelcomeScreen';
+import { getSlotsOff, setSlotsOff } from '../home/prefs';
+import type { SlotId, SlotState } from '../logic/checkinSlots';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
@@ -100,6 +102,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
   const [checkInOn, setCheckInOn] = useState(true);
+  const [slotsOff, setSlotsOffState] = useState<NonNullable<SlotState['off']>>({});
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [aiOn, setAiOnState] = useState(false);
@@ -122,6 +125,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
       setAlarmOn(await getAlarmStyle(db, userId));
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
+      setSlotsOffState(await getSlotsOff(db, userId));
       setAiOnState(await getAiOn(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
@@ -202,6 +206,17 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     await setCheckInEnabled(await getDb(), userId, next);
   }
 
+  /** Daily Log Next's per check-in switches; the meals switch turns breakfast, lunch and dinner on or off together. */
+  async function toggleSlots(ids: SlotId[], on: boolean) {
+    const next = { ...slotsOff };
+    ids.forEach((id) => {
+      if (on) delete next[id];
+      else next[id] = true;
+    });
+    setSlotsOffState(next);
+    await setSlotsOff(await getDb(), userId, next);
+  }
+
   function pickLock(mode: Exclude<LockMode, 'unlock'>) {
     setSheet(null);
     setLockMode(mode);
@@ -247,6 +262,11 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, onPress: () => setListOpen(true) },
     { group: 'reminders', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), icon: Icons.Info },
     { group: 'checkin', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
+    ...(checkInOn ? ([
+      { group: 'checkin', key: 'ciWake', kind: 'switch', title: t('checkin.deck.settings.wake'), description: t('checkin.deck.settings.wakeSub'), icon: Icons.Sun, iconColor: 'catSleep', checked: !slotsOff.wake, onChange: (next: boolean) => void toggleSlots(['wake'], next) },
+      { group: 'checkin', key: 'ciMeals', kind: 'switch', title: t('checkin.deck.settings.meals'), description: t('checkin.deck.settings.mealsSub'), icon: Icons.ForkKnife, iconColor: 'catFood', checked: !(slotsOff.breakfast && slotsOff.lunch && slotsOff.dinner), onChange: (next: boolean) => void toggleSlots(['breakfast', 'lunch', 'dinner'], next) },
+      { group: 'checkin', key: 'ciSleep', kind: 'switch', title: t('checkin.deck.settings.sleep'), description: t('checkin.deck.settings.sleepSub'), icon: Icons.Moon, iconColor: 'catSleep', checked: !slotsOff.sleep, onChange: (next: boolean) => void toggleSlots(['sleep'], next) },
+    ] as const) : []),
     { group: 'checkin', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
     { group: 'app', key: 'theme', kind: 'link', title: t('settings.theme'), description: t('settings.themeHelp'), value: `${t(`settings.themeValues.${prefs.mode}`)} · ${t(`settings.paletteValues.${prefs.themeName}`)}`, icon: Icons.PaletteIcon, onPress: () => setSheet('theme') },
     { group: 'app', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
@@ -258,7 +278,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, delet
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'about', key: 'version', kind: 'link', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, onPress: tapVersion },
-  ], [name, t, onBeforeSignOut, schedule, meals, units, remindersOn, alarmOn, userId, lastTap, checkInOn, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [name, t, onBeforeSignOut, schedule, meals, units, remindersOn, alarmOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;

@@ -6,12 +6,12 @@ Checked on 13 Dec 2026 against `atharva26mane/daily-log-react` main (commit 7252
 
 | Status | Items | Meaning |
 |---|---|---|
-| Same | 149 | Parn already does this the Daily Log way (some rows say what to double-check). |
-| Different | 107 | Parn has it, but it works or looks different. "What to do" says the change. |
+| Same | 159 | Parn already does this the Daily Log way (some rows say what to double-check). |
+| Different | 97 | Parn has it, but it works or looks different. "What to do" says the change. |
 | Missing | 87 | Parn does not have it yet. |
 | Not needed | 84 | Version 2 (snippets, friends, your forest), admin and approval, web-only parts (service worker, browser storage, web push), old bugs that are not copied, and old Home parts that Daily Log Next's new Home hides. |
 
-In scope: 343 items (149 same, 107 different, 87 missing). Updated after step 4 Morning welcome (13 Dec 2026). Every "not needed" row says why.
+In scope: 343 items (159 same, 97 different, 87 missing). Updated after step 4 check-in cards (13 Dec 2026). Every "not needed" row says why.
 
 ## Screens
 
@@ -33,7 +33,7 @@ In scope: 343 items (149 same, 107 different, 87 missing). Updated after step 4 
 | History (tree header, calendar, day panel, search, best and worst, all days) | History | Step 4 History |
 | Insights sheet (streaks, 7-day bars, heat map, trends) and Weekly summary sheet | Insights in Settings (streaks, bars, heat map, sleep trend), Weekly summary from History | Done in step 4 History; weight and stool trends need their records (DB OK) |
 | Morning welcome (sleep faces, bed and wake) | Same: message, sleep face, bed and wake, Saved; pops up from 4 AM to 12:00 | Done in step 4 Morning welcome |
-| Check-in cards (wake, meals, sleep) | Home check-in cards (meals, evening) | Step 4 check-ins |
+| Check-in cards (wake, meals, sleep) | Same swipe cards, with Home's check-in row | Done in step 4 Morning welcome and check-ins |
 | Lock screen and Lock sheet | Lock screen and Lock sheet | Step 4 Lock |
 | Settings page and sub-pages (name, goal, water sizes, quick buttons, dynamic plan, categories, backup, AI, theme, text size, vibration, weather sky, water sound, copy buttons, share picture, feedback, redo setup, update app) | Settings page (account, water, reminders, check-in, app, about) | Step 4 Settings (pull daily-log-react main again first) |
 | Onboarding (welcome, goals, rank, body, activity, rhythm, extra, plan) | Setup (language, name, age, schedule, goal, privacy, notifications, first log) | Step 4 sign-in / first run |
@@ -577,7 +577,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
 | 296 | Constants | same | Check constants match. |
-| 297 | Check-in to goal % | different | Parn's check-in asks other questions. Match Daily Log's answers to goal %. |
+| 297 | Check-in to goal % | same | The morning check-in's sleep face, urine colour, thirst and activity feed the plan's goal %, as in Daily Log Next. |
 | 298 | Signals to next sip ml | same |  |
 | 299 | Fair fill | same |  |
 | 300 | Plan (pure function) | same |  |
@@ -601,17 +601,17 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 311 | Five check-in windows | same | checkinSlots.ts. Check windows. |
-| 312 | Wake cards | different | Parn's wake questions differ (sleep 1-10, wake-ups, breakfast, energy). Match Daily Log's cards. |
-| 313 | Meal cards | different | Match meal cards. |
-| 314 | Sleep cards | different | Match sleep cards. |
-| 315 | Card deck UI | different | Match the swipe card deck. |
-| 316 | Saving wake answers | different | Match saving. |
-| 317 | Saving meal and sleep answers | different | Match saving. |
-| 318 | Done card | different | Match the done card. |
-| 319 | When check-ins pop up by themselves | different | Check pop-up rules. |
+| 311 | Five check-in windows | same | checkinSlots.ts, same windows as Daily Log Next; each can be switched off. |
+| 312 | Wake cards | same | Sleep face (left out when the welcome was answered), recovery battery, wake-ups, urine colour, thirst, activity, meal times, medicines. |
+| 313 | Meal cards | same | Last meal (when not logged), meal time, how you feel. |
+| 314 | Sleep cards | same | Dinner (when not logged), the day's face, to-dos for tomorrow. |
+| 315 | Card deck UI | same | Stacked cards, swipe left to skip and right for next, one-tap cards go on by themselves, dots, Later, done card with sparkles. |
+| 316 | Saving wake answers | same | Saved as real records: sleep, How I feel (urine), medicines, the check-in row and the profile's meal times. |
+| 317 | Saving meal and sleep answers | same | Food with its portion, moved meal times, How I feel (signals, the day's face), to-dos for tomorrow. |
+| 318 | Done card | same | Head with the first name, what was saved, the water line and when the next check-in comes. |
+| 319 | When check-ins pop up by themselves | same | 2.6 s after opening, 0.9 s after coming back, every 5 minutes and right after the welcome; Later snoozes 45 minutes; not over the + sheet, Talk to AI or the lock. |
 | 320 | Open by hand | same |  |
-| 321 | Settings for check-ins | different | Add per-slot switches. |
+| 321 | Settings for check-ins | same | Switches for the morning, meal and evening check-ins. |
 
 ### 6e. Talk to AI: page v2 and v3 additions (`__aiV2`, `__aiV3`)
 

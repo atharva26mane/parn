@@ -26,6 +26,16 @@ jest.mock('../sync/engine', () => ({
 }));
 jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => mockLog(u, ml) }));
 jest.mock('../db/wellbeing', () => ({ getSleepRecord: () => mockSleep(), listFeelForDay: async () => [], removeWellbeing: async () => undefined, restoreWellbeing: async () => undefined }));
+jest.mock('../checkin/deckData', () => ({
+  routineAndContext: async () => ({
+    dayKey: '2026-12-13',
+    routine: { wake: '06:30', bed: '23:00', meals: {} },
+    slots: { done: {} },
+    ctx: { welcomeAnswered: false, eaten: () => false },
+    name: 'Asha',
+    enabled: true,
+  }),
+}));
 jest.mock('../home/prefs', () => ({ getSlots: async () => ({ done: {} }), lineOfDay: async () => 0, markSlot: async () => undefined }));
 jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}, ctx: { usual: { breakfast: '08:30', lunch: '13:15', dinner: '20:30' }, logged: () => ({}), fired: () => false } }) }));
 jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
@@ -110,13 +120,14 @@ describe('Home', () => {
     warn.mockRestore();
   });
 
-  it("in the morning the welcome screen asks, so Home has no sleep card and no morning check-in card", async () => {
+  it("in the morning the welcome screen asks, so Home has no sleep card; the morning check-in shows as a row, as in Daily Log Next", async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     jest.useFakeTimers({ now: new Date(2026, 11, 13, 8, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
     await renderHome();
     await waitFor(() => expect(screen.getByTestId('home-next-drank')).toBeTruthy());
     expect(screen.queryByTestId('home-log-sleep')).toBeNull();
-    expect(screen.queryByText('home.checkin.title.wake')).toBeNull();
+    expect(screen.getByTestId('home-checkin')).toBeTruthy();
+    expect(screen.getByText('checkin.deck.title.wake')).toBeTruthy();
     jest.useRealTimers();
     warn.mockRestore();
   });

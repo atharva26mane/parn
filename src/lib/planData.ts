@@ -2,6 +2,7 @@ import { dayBoundsUtc, dayKey } from './day';
 import { getPlanPrefs, getProfile, logsBetween, type Db } from '../db';
 import { buildPlan, type Plan, type PlanExtras, type PlanLog, type PlanSettings } from '../plan/engine';
 import { getCheckIn } from '../db/checkins';
+import { getSlots } from '../home/prefs';
 import { planWake } from '../logic/welcome';
 import { planSignals } from '../logic/trackSignal';
 import { getSleepRecord, listFeelSince, listUrineSince } from '../db/wellbeing';
@@ -24,7 +25,7 @@ export type PlanBundle = { settings: PlanSettings; plan: Plan; reason: ReasonCod
 export async function loadPlanInputs(db: Db, userId: string, dayKeyValue: string): Promise<{ settings: PlanSettings; logs: PlanLog[]; extras: PlanExtras }> {
   const profile = await getProfile(db, userId);
   const prefs = await getPlanPrefs(db, userId);
-  const [sleep, checkin] = await Promise.all([getSleepRecord(db, userId, dayKeyValue), getCheckIn(db, userId, dayKeyValue)]);
+  const [sleep, checkin, slots] = await Promise.all([getSleepRecord(db, userId, dayKeyValue), getCheckIn(db, userId, dayKeyValue), getSlots(db, userId, dayKeyValue)]);
   const woke = sleep?.wake ? { key: sleep.dayKey, wake: sleep.wake } : null;
   const settings: PlanSettings = {
     wake: planWake(profile?.wake_time ?? PLAN_DEFAULT_WAKE, woke, dayKeyValue),
@@ -44,7 +45,17 @@ export async function loadPlanInputs(db: Db, userId: string, dayKeyValue: string
   const feel = await listFeelSince(db, userId, new Date(startMs - 3 * HOUR_MS));
   const signals = feel.flatMap((f) => planSignals(f.answers, f.at));
   const extras: PlanExtras = {};
-  if (level != null) extras.checkin = { sleep: level };
+  // The morning check-in cards' thirst and plans for the day (kept on this phone) move today's goal, as in Daily Log Next.
+  const wake = slots.answers?.wake ?? {};
+  const pick = (v: unknown, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : null);
+  const thirst = pick(wake.thirst, 2);
+  const activity = pick(wake.activity, 2);
+  if (level != null || thirst != null || activity != null) {
+    extras.checkin = {};
+    if (level != null) extras.checkin.sleep = level;
+    if (thirst != null) extras.checkin.thirst = thirst;
+    if (activity != null) extras.checkin.activity = activity;
+  }
   if (signals.length) extras.signals = signals;
   // Today's bathroom visits: their colour can move the next sip.
   const urine = await listUrineSince(db, userId, new Date(startMs));
