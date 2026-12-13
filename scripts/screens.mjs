@@ -117,34 +117,41 @@ const SHOTS = [
 
 const browser = await chromium.launch();
 const problems = [];
-for (const theme of THEMES) {
-  for (const mode of MODES) {
-    const dir = path.join(out, `${theme}-${mode}`);
-    fs.mkdirSync(dir, { recursive: true });
-    for (const shot of SHOTS) {
-      const ctx = await browser.newContext({ viewport: shot.viewport ?? { width: 393, height: 852 }, deviceScaleFactor: 1, timezoneId: 'Asia/Kolkata', locale: 'en-IN', colorScheme: mode, reducedMotion: 'reduce' });
-      const page = await ctx.newPage();
-      await page.clock.install({ time: shot.time ?? AFTERNOON });
-      await page.clock.resume();
-      page.on('pageerror', (e) => problems.push(`${theme}-${mode}/${shot.name}: ${e.message}`));
-      await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // offline: no sign-in, no sync
-      await page.goto(`http://localhost:8765/?screen=${shot.screen}&theme=${theme}&mode=${mode}${shot.query ?? ''}`);
-      try {
-        await page.getByTestId('shots-ready').waitFor({ timeout: 20000 });
-        await page.waitForTimeout(1500);
-        if (shot.tap) {
-          await shot.tap(page);
-          await page.waitForTimeout(1200);
-        }
-        await page.screenshot({ path: path.join(dir, `${shot.name}.png`) });
-      } catch (e) {
-        problems.push(`${theme}-${mode}/${shot.name}: ${e.message.split('\n')[0]}`);
-        await page.screenshot({ path: path.join(dir, `${shot.name}.png`) }).catch(() => undefined);
+// One theme and mode per run; three run at once so the job stays inside its time limit.
+const runs = THEMES.flatMap((theme) => MODES.map((mode) => ({ theme, mode })));
+const takeRun = async ({ theme, mode }) => {
+  const dir = path.join(out, `${theme}-${mode}`);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const shot of SHOTS) {
+    const started = Date.now();
+    const ctx = await browser.newContext({ viewport: shot.viewport ?? { width: 393, height: 852 }, deviceScaleFactor: 1, timezoneId: 'Asia/Kolkata', locale: 'en-IN', colorScheme: mode, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(10000); // a missing button fails the shot quickly instead of stalling the job
+    await page.clock.install({ time: shot.time ?? AFTERNOON });
+    await page.clock.resume();
+    page.on('pageerror', (e) => problems.push(`${theme}-${mode}/${shot.name}: ${e.message}`));
+    await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // offline: no sign-in, no sync
+    await page.goto(`http://localhost:8765/?screen=${shot.screen}&theme=${theme}&mode=${mode}${shot.query ?? ''}`);
+    try {
+      await page.getByTestId('shots-ready').waitFor({ timeout: 20000 });
+      await page.waitForTimeout(1500);
+      if (shot.tap) {
+        await shot.tap(page);
+        await page.waitForTimeout(1200);
       }
-      await ctx.close();
+      await page.screenshot({ path: path.join(dir, `${shot.name}.png`) });
+    } catch (e) {
+      problems.push(`${theme}-${mode}/${shot.name}: ${e.message.split('\n')[0]}`);
+      await page.screenshot({ path: path.join(dir, `${shot.name}.png`) }).catch(() => undefined);
     }
+    await ctx.close();
+    console.log(`${theme}-${mode}/${shot.name} ${((Date.now() - started) / 1000).toFixed(1)}s`);
   }
-}
+};
+const queue = [...runs];
+await Promise.all([0, 1, 2].map(async () => {
+  while (queue.length) await takeRun(queue.shift());
+}));
 await browser.close();
 server.close();
 fs.writeFileSync(path.join(out, 'problems.txt'), problems.length ? problems.join('\n') + '\n' : '');
