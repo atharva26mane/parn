@@ -1,4 +1,5 @@
 import './src/reminders/task';
+import './src/reminders/callTask';
 import './src/widget/task';
 import { startLinkInbox } from './src/widget/linkInbox';
 import { registerRootComponent } from 'expo';

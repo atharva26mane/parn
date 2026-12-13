@@ -81,7 +81,8 @@ export type BodySignalName = 'energy' | 'headache' | 'stomach' | 'thirst' | 'lip
 export type BodySignal = Stamped & { day_key: string; signal: BodySignalName; level: number; logged_at: string };
 
 export type ReminderRepeat = 'once' | 'daily';
-export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null };
+/** alert_style: 'call' or 'normal'; null follows Settings → Alerts → Reminders. */
+export type CustomReminder = Stamped & { title: string; time: string; repeat: ReminderRepeat; once_day_key: string | null; alert_style?: 'call' | 'normal' | null };
 
 export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';

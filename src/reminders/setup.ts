@@ -4,6 +4,8 @@ import type { TFunction } from 'i18next';
 import { ACTION_DONE, ACTION_SNOOZE } from './actions';
 import { ACTION_BOTTLE_DONE, ACTION_BOTTLE_SNOOZE, BOTTLE_CATEGORY } from './bottleActions';
 import { CATEGORY_ID, CHANNEL_ID } from './expoApi';
+import { setupCallChannels } from './call';
+import { ACTION_TODO_DONE, ACTION_TODO_SNOOZE, TODO_CATEGORY } from './todoAlerts';
 
 /**
  * Task decision: Done and Snooze try to run without opening the app (background task).
@@ -34,4 +36,10 @@ export async function setupChannelAndActions(t: TFunction): Promise<void> {
     { identifier: ACTION_BOTTLE_DONE, buttonTitle: t('reminders.actions.drankIt'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
     { identifier: ACTION_BOTTLE_SNOOZE, buttonTitle: t('reminders.actions.snoozeBottle'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
   ]);
+  await Notifications.setNotificationCategoryAsync(TODO_CATEGORY, [
+    { identifier: ACTION_TODO_DONE, buttonTitle: t('reminders.actions.done'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
+    { identifier: ACTION_TODO_SNOOZE, buttonTitle: t('reminders.actions.snooze10'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
+  ]);
+  // The call-like alert channels get their names in the app language too (Android settings shows them).
+  setupCallChannels({ loud: t('alerts.channel.loud'), full: t('alerts.channel.full'), quiet: t('alerts.channel.quiet') });
 }

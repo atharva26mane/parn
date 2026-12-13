@@ -28,6 +28,20 @@ Version 1 is ready when the core loop (sign in → first log → plan → remind
 - [ ] A reminder you add with + (once and daily) arrives on time.
 - [ ] Restart the phone and open Parn once: reminders still come.
 
+## Call-like alerts (Samsung S23, Android 16 or 17)
+- [ ] First open after the update: Parn asks once to let alerts fill the screen. Tap Open settings and turn on "Allow full screen notifications" for Parn. If you skipped it: Settings > Apps > Parn > Notifications > Allow full screen notifications (or Settings > Notifications > Advanced settings > Full screen notifications > Parn).
+- [ ] Settings > Alerts: water sips Normal, bottle steps, reminders and to-dos Call-like. Every existing reminder shows "As set above (Call-like)".
+- [ ] Tap Send test reminder in Settings, lock the phone: after about 5 seconds the alert fills the lock screen, vibrates with no sound, and has big Done and Snooze buttons.
+- [ ] Leave it: it stops after 2 minutes and stays as a quiet notification. Try 30 seconds and Until tapped in Settings > Alerts.
+- [ ] With the phone unlocked and in use, it comes as a heads-up notification with the same buttons and keeps vibrating.
+- [ ] Do not disturb on: it comes as a quiet notification, no vibration, no full screen.
+- [ ] Silent mode on: it still vibrates.
+- [ ] Start a bottle and let a step come due with the app closed: the call-like alert shows "Drink to mark N". Drank it logs that step; open the app and the step is ticked. Snooze brings it back in 10 minutes.
+- [ ] A to-do with a time: the alert comes at that time. Done ticks the to-do.
+- [ ] Set one reminder to Normal in Settings > Alerts > Your reminders: it comes as a plain notification; the others stay call-like.
+- [ ] Turn off full screen notifications for Parn: Settings > Alerts shows "Full-screen alerts are off" with Open settings; alerts come as heads-up notifications.
+- [ ] Restart the phone and do not open Parn: call-like alerts still come.
+
 ## Widget
 - [ ] Add the small, medium and large widgets. They show today's water in your theme, light and dark.
 - [ ] Log next sip opens Parn, logs the sip and shows the undo. The widget updates.

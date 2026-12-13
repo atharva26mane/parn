@@ -13,3 +13,8 @@ android {
     versionName '1.0.0'
   }
 }
+
+dependencies {
+  // HeadlessJsTaskService: lets a call-like alert's buttons run the app's JS without opening it (CallActionService).
+  implementation 'com.facebook.react:react-android'
+}

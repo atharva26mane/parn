@@ -296,7 +296,8 @@ export async function editTodo(db: Db, userId: string, id: string, changes: { ti
 }
 
 /** Changes a reminder's name, time or repeat. A one-time reminder gets its day worked out again. */
-export async function editReminder(db: Db, userId: string, id: string, changes: { title?: string; time?: string; repeat?: ReminderRepeat }, now: Date = new Date()): Promise<CustomReminder> {
+export async function editReminder(db: Db, userId: string, id: string, changes: { title?: string; time?: string; repeat?: ReminderRepeat; alertStyle?: 'call' | 'normal' | null }, now: Date = new Date()): Promise<CustomReminder> {
+  if (changes.alertStyle !== undefined && changes.alertStyle !== null && !['call', 'normal'].includes(changes.alertStyle)) throw new DailyLogError('invalid');
   if (changes.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(changes.time)) throw new DailyLogError('invalid');
   if (changes.repeat !== undefined && !['once', 'daily'].includes(changes.repeat)) throw new DailyLogError('invalid');
   const title = changes.title !== undefined ? (cleanText(changes.title, LIMITS.todo) as string) : undefined;
@@ -314,8 +315,11 @@ export async function editReminder(db: Db, userId: string, id: string, changes: 
       if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
       onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
     }
-    const next: CustomReminder = { ...cur, title: title ?? cur.title, time, repeat, once_day_key: onceDay, updated_at: stamp };
-    await tx.run('UPDATE reminders SET title = ?, time = ?, repeat = ?, once_day_key = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, time, repeat, onceDay, stamp, id, userId]);
+    // Changing only the alert style keeps a one-time reminder's day as it was.
+    if (changes.time === undefined && changes.repeat === undefined && changes.title === undefined) onceDay = cur.once_day_key;
+    const alertStyle = changes.alertStyle !== undefined ? changes.alertStyle : (cur.alert_style ?? null);
+    const next: CustomReminder = { ...cur, title: title ?? cur.title, time, repeat, once_day_key: onceDay, alert_style: alertStyle, updated_at: stamp };
+    await tx.run('UPDATE reminders SET title = ?, time = ?, repeat = ?, once_day_key = ?, alert_style = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, time, repeat, onceDay, alertStyle, stamp, id, userId]);
     await enqueue(tx, userId, 'update', 'reminders', id, toRemote(next), now);
     return next;
   });

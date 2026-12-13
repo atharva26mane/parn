@@ -95,3 +95,16 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - A dark visit in the last 3 hours moves the next sip up to 15 minutes sooner (never before now, never past the hourly limit) and raises today's goal by 5%. Very light urine with 3 or more visits in 2 hours moves it up to 15 minutes later. Home and the Water plan show the reason in one line.
 - The 4 colours of the quick log come from Daily Log's urine chart. They are data colours, the same in every theme, like a chart's; everything around them uses theme colours.
 - The quick log sits at the top of the Water screen's "How you feel" card (no card in a card). Each tap logs one visit with a 5 second undo; visits show in Logged today and in History, and can be swiped away.
+
+## Call-like alerts (13 Dec 2026, owner's "Bottle catch-up urine widget and call alerts" file, section 4)
+- Settings → Alerts picks Call-like or Normal for water sips, bottle steps, reminders and to-dos. Defaults: water sips normal (there are many each day, and a full-screen alert for every sip would wear people out); bottle steps, reminders and to-dos call-like, as the file asks.
+- Each reminder can follow that setting or pick its own. Its choice is saved on the reminder (alert_style; server migration 0014, run with the owner's OK). Empty means "follow Settings", which is call-like by default, so every existing reminder became call-like on update with no data change.
+- The per-reminder choice lives in Settings → Alerts → Your reminders for now, because Parn has no reminder edit screen yet. It moves to the Reminders screen when that screen is built (parity step 4).
+- Call-like: the phone shows Parn's own alert screen over the lock screen (full-screen intent) with big Drank it / Done and Snooze buttons and continuous vibration, no sound. It stops after 2 minutes by default (30 seconds, 1 minute, 2 minutes or until tapped), then stays as a quiet notification.
+- Android only opens the full-screen alert when the phone is locked or the screen is off. While the phone is in use it comes as a heads-up notification with the same buttons that keeps vibrating; on silent it gives one alarm-style buzz there instead of continuous vibration.
+- Do not disturb: a call-like alert comes as a quiet, normal notification. Silent mode: it still vibrates.
+- Android 14 and later need the user to allow full-screen alerts. Parn asks once with a button to the right settings page; Settings → Alerts shows the same button while it is off. Without it, call-like alerts come as heads-up notifications.
+- Alarms are inexact (setAndAllowWhileIdle), because the app does not ask for exact-alarm permission. They come within a few minutes of the time.
+- Button presses are saved by the phone and run by a background task (ParnCallAction), or when the app next opens, each once. Calls are kept after a reboot or an app update.
+- To-dos with a time now get an alert at that time (Done ticks it, Snooze 10 min), call-like by default.
+- New dependency: the parn-alarm module now compiles against react-android, for the background task service that runs button presses with the app closed. It is already part of the app; nothing new is downloaded.

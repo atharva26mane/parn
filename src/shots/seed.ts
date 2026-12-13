@@ -1,6 +1,6 @@
 // Screenshot data only (web build, scripts/screens.mjs). A believable day for a made-up person.
 import { addLog, completeOnboarding, getDb, saveProfile, setSetting } from '../db';
-import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo } from '../db/dailyLogs';
+import { addActivity, addBodySignals, addFood, addNote, addReminder, addSupplement, addTodo, editReminder } from '../db/dailyLogs';
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { dayKey } from '../lib/day';
 
@@ -39,6 +39,9 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
   await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
   await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
+  // A reminder with its own alert choice, so Settings → Alerts shows both kinds.
+  const vit = await addReminder(db, u, { title: 'Vitamins', time: '09:00', repeat: 'daily' }, now);
+  await editReminder(db, u, vit.id, { alertStyle: 'normal' }, now);
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
   if (now.getHours() >= 10) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);
   await addFeel(db, u, { thirst: 1, tired: 1, stress: 1, mood: 4 }, at(now, 0, 11, 0), now);
