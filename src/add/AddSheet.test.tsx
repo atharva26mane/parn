@@ -36,6 +36,16 @@ describe('Add to today sheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('reads a meal-linked reminder, lets the gap be changed, and saves the link', async () => {
+    await show();
+    await fireEvent.changeText(screen.getByTestId('add-ask'), 'remind me to take my pill after lunch every day');
+    await fireEvent(screen.getByTestId('add-ask'), 'submitEditing');
+    expect(await screen.findByTestId('add-meal-link-0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('add-meal-link-0-gap-30'));
+    await fireEvent.press(screen.getByTestId('add-confirm-yes'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'reminder', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } })]));
+  });
+
   it('says plainly when it cannot read the words', async () => {
     await show();
     await fireEvent.changeText(screen.getByTestId('add-ask'), 'what should I eat?');

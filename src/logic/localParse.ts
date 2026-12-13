@@ -5,6 +5,7 @@ import { matchedCats, REL_RE, DEFAULT_CATEGORIES, type Category } from './catego
 import { dayDiff, toMinutes } from './dates';
 import { findTimes, parseWhen } from './time';
 import { bucket, type DueBucket } from './todoDue';
+import { detectMealLink, type MealLink } from '../reminders/mealLink';
 import { parseWaterAmount, DEFAULT_UNITS, type WaterUnits, type WaterWhy } from './waterParse';
 
 export const NEG_RE =
@@ -29,9 +30,19 @@ export function stripWhenBits(s: string): string {
     .replace(/^[\s,.-]+|[\s,.-]+$/g, '');
 }
 
+/** Takes "after lunch", "before breakfast", "khane ke baad" out of a reminder's name; the card shows the meal itself. */
+export function stripMealBits(s: string): string {
+  return s
+    .replace(/\b(after|before|post|pre)\s+(my\s+|the\s+)?(breakfast|lunch|dinner|supper|meals?|food|khana)\b/gi, ' ')
+    .replace(/\b(breakfast|lunch|dinner|nashta|khane|khana|jevan|jevna)\s+(ke\s+)?(baad|pehle|pahle|nantar|aadhi|adhi)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,.-]+|[\s,.-]+$/g, '');
+}
+
 export type Repeat = 'today' | 'tomorrow' | 'daily';
 
-export type ReminderCard = { kind: 'reminder'; text: string; time: string; repeat: Repeat; due?: string; once?: boolean };
+/** With `link`, the reminder follows a meal ("after lunch") and `time` is empty until it is saved. */
+export type ReminderCard = { kind: 'reminder'; text: string; time: string; repeat: Repeat; due?: string; once?: boolean; link?: MealLink };
 export type TodoCard = { kind: 'todo'; text: string; when: DueBucket | 'daily'; time: string; due?: string };
 export type EntryCard = { kind: 'entry'; cat: string; text: string; /** null = now */ time: string | null; ml?: number };
 export type Card = ReminderCard | TodoCard | EntryCard;
@@ -98,7 +109,7 @@ export function applyWhen<T extends TodoCard | ReminderCard>(p: T, userText: str
   return out;
 }
 
-export type LocalParseOptions = { today: string; categories?: Category[]; units?: WaterUnits };
+export type LocalParseOptions = { today: string; categories?: Category[]; units?: WaterUnits; /** for "after food" with no meal named */ now?: Date };
 
 /** One line to cards, or "not sure" with the reason (then the AI or a question takes over). */
 export function localParse(raw: string, opts: LocalParseOptions): LocalResult {
@@ -108,7 +119,9 @@ export function localParse(raw: string, opts: LocalParseOptions): LocalResult {
   if (!text) return no('empty');
   if (text.length > 120 || text.split(' ').length > 10) return no('long');
   if (QUEST_RE.test(text)) return no('question');
-  if (REL_RE.test(text)) return no('feeling');
+  // "after lunch" in a reminder is the meal it follows, not a feeling; other lines with after/before go to the AI.
+  const mealReminder = REM_LEAD.test(text) && !findTimes(text).length && !!detectMealLink(text, opts.now ?? new Date());
+  if (REL_RE.test(text) && !mealReminder) return no('feeling');
   if (CMD_RE.test(text)) return no('command');
   if (DAYW_RE.test(text)) return no('otherDay');
   const times = findTimes(text);
@@ -118,9 +131,12 @@ export function localParse(raw: string, opts: LocalParseOptions): LocalResult {
   let m = REM_LEAD.exec(text);
   if (m) {
     if (COMPOUND_RE.test(text)) return no('compound');
-    if (!distinct.length) return no('reminderNoTime');
-    const label = stripWhenBits(text.slice(m[0].length)).replace(/^to\s+/i, '');
+    // A typed time wins; with no time, "after lunch" or "khane ke baad" ties the reminder to the meal.
+    const link = distinct.length ? null : detectMealLink(text, opts.now ?? new Date());
+    if (!distinct.length && !link) return no('reminderNoTime');
+    const label = stripMealBits(stripWhenBits(text.slice(m[0].length))).replace(/^to\s+/i, '');
     if (!label) return no('reminderNoName');
+    if (link) return { sure: true, items: [applyWhen<ReminderCard>({ kind: 'reminder', text: label.slice(0, 40), time: '', repeat: DAILY_RE.test(text) ? 'daily' : 'today', link }, text, 1, opts.today)] };
     const p: ReminderCard = { kind: 'reminder', text: label.slice(0, 40), time: distinct[0], repeat: DAILY_RE.test(text) ? 'daily' : 'today' };
     return { sure: true, items: [applyWhen(p, text, 1, opts.today)] };
   }

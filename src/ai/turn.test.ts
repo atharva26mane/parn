@@ -81,6 +81,20 @@ describe('chat turn with AI', () => {
     expect(r.msg.say).toEqual([{ key: 'ai.ask.time' }]);
   });
 
+  it('ties a reminder to the meal the user named, even when the AI guessed a time', async () => {
+    const invoke = answer({ ...base, reply: 'I will remind you at 13:30.', reminders: [{ label: 'Vitamin D after lunch', time: '13:30', repeat: 'daily', replaces: '' }] });
+    const r = await runTurn('remind me every day to take vitamin D after lunch, ok', ctx({ aiOn: true, invoke }));
+    const p = r.msg.proposals?.[0];
+    expect(p).toMatchObject({ kind: 'save', op: { table: 'reminder', title: 'Vitamin D', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 20 } } });
+  });
+
+  it('keeps the clock time when the user typed one', async () => {
+    const invoke = answer({ ...base, reply: 'Okay, 14:00.', reminders: [{ label: 'Vitamin D', time: '14:00', repeat: 'daily', replaces: '' }] });
+    const r = await runTurn('remind me at 2 pm daily after lunch for vitamin D', ctx({ aiOn: true, invoke }));
+    const p = r.msg.proposals?.[0];
+    expect(p && p.kind === 'save' && p.op.table === 'reminder' && p.op.link).toBeFalsy();
+  });
+
   it('changes an existing reminder found by its name', async () => {
     const invoke = answer({ ...base, reply: 'I will move Vitamins to 22:00. Okay?', reminders: [{ label: 'Vitamins', time: '22:00', repeat: 'daily', replaces: 'vitamins' }] });
     const r = await runTurn('move my vitamin reminder to 10 pm', ctx({ aiOn: true, invoke }));

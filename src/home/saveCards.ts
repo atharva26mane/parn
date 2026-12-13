@@ -24,7 +24,7 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
     else if (op.table === 'feel') out.push({ table: 'feel_logs', id: (await addFeel(db, userId, op.answers, op.at, now)).id });
     else if (op.table === 'note') out.push({ table: 'notes', id: (await addNote(db, userId, { text: op.text, loggedAt }, now)).id });
     else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
-    else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat }, now)).id });
+    else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat, link: op.link ?? null }, now)).id });
   }
   announce(out);
   return out;

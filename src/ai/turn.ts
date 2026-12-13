@@ -6,7 +6,9 @@ import { formatTime } from '../lib/water';
 import { isRefusal, normalizeAction, planAction, type Planned, type PlanResult, type Refusal } from '../logic/ai/actions';
 import { cardTimesOk, checkChatOut, type AiChatOut } from '../logic/ai/check';
 import { localCommand } from '../logic/ai/localCommand';
-import { localParse, type NotSureWhy } from '../logic/localParse';
+import { localParse, stripMealBits, type NotSureWhy } from '../logic/localParse';
+import { findTimes } from '../logic/time';
+import { detectMealLink } from '../reminders/mealLink';
 import { extractWaterMl } from '../logic/waterParse';
 import { parnCheck } from './checks';
 import { callAi, type Invoke } from './client';
@@ -75,7 +77,7 @@ function fromCommand(text: string, s: ChatState): TurnResult | null {
 }
 
 function fromReader(text: string, s: ChatState, now: Date): TurnResult | { why: NotSureWhy } {
-  const r = localParse(text, { today: s.today, units: s.snapshot.units });
+  const r = localParse(text, { today: s.today, units: s.snapshot.units, now });
   if (!r.sure) return { why: r.why };
   const cards: Proposal[] = r.items.map((c) => ({ kind: 'save', op: saveOp(c, now), status: 'pending' }));
   return { msg: { role: 'ai', say: [{ key: cards.length === 1 ? 'ai.local.saveOne' : 'ai.local.saveMany' }], proposals: cards, local: true, debug: 'local reader, no AI call' } };
@@ -112,6 +114,12 @@ export function cardsFromAi(out: AiChatOut & { open?: string }, userText: string
       const raw = r.remove ? { name: 'reminder_delete', args: { id: old.id } } : { name: 'reminder_edit', args: { id: old.id, label: r.label.trim(), ...(time ? { time } : {}), ...(r.repeat === 'daily' ? { repeat: 'daily' } : {}) } };
       plans.push({ plan: planAction(raw, s.snapshot), raw });
       if (!r.remove) times.push({ time });
+      continue;
+    }
+    // "After lunch" with no clock time in the person's own words ties the reminder to the meal, even if the AI guessed a time.
+    const link = findTimes(userText).length ? null : detectMealLink(userText, now) ?? detectMealLink(r.label, now);
+    if (link) {
+      saves.push({ kind: 'save', op: { table: 'reminder', title: stripMealBits(r.label.trim()).slice(0, 40) || r.label.trim().slice(0, 40), time: '', repeat: r.repeat === 'daily' ? 'daily' : 'once', link }, status: 'pending' });
       continue;
     }
     if (!time) return local([{ key: 'ai.ask.time' }], 'reminder with no time');

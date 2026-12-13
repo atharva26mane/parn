@@ -51,6 +51,23 @@ describe('custom reminders follow their alert style', () => {
     expect(mockScheduled).toEqual([`custom:${a.id}`]);
   });
 
+  it('meal-linked reminders follow the same choice, one alert per day, with the meal in the words', async () => {
+    const fake = installFakeCallNative();
+    const a = await addReminder(mockDb, 'u', { title: 'Iron tablet', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } });
+    const b = await addReminder(mockDb, 'u', { title: 'Evening pill', time: '', repeat: 'daily', link: { meal: 'dinner', side: 'before', gap: 15 } });
+    await editReminder(mockDb, 'u', b.id, { alertStyle: 'normal' });
+    await resyncCustomReminders('u');
+    const calls = [...fake.calls.entries()];
+    expect(calls.length).toBeGreaterThanOrEqual(6);
+    for (const [id, c] of calls) {
+      expect(id.startsWith(`custom:${a.id}:`)).toBe(true);
+      expect(c).toMatchObject({ daily: false });
+      expect(c.spec.body).toMatch(/Iron tablet.*after lunch/);
+    }
+    expect(mockScheduled.length).toBeGreaterThanOrEqual(6);
+    expect(mockScheduled.every((id) => id.startsWith(`custom:${b.id}:`))).toBe(true);
+  });
+
   it('without the native part (not Android) every reminder is a plain notification', async () => {
     setCallNativeForTests(null);
     const a = await addReminder(mockDb, 'u', { title: 'Vitamins', time: '09:00', repeat: 'daily' });

@@ -9,11 +9,12 @@ export const SHOT_USER = 'shots-user';
 const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() - daysAgo, h, m);
 
 /**
+ * `meal`: two meal-linked reminders, one moved by today's logged lunch, for the meal reminder pictures.
  * `bottle`: a 750 ml bottle started 40 minutes ago with 330 ml of it logged, for the bottle pictures.
  * `catchup`: a 1 litre bottle that fell behind (started 2 hours ago, 200 ml drunk), after a dark urine visit.
  * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -39,6 +40,10 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   await addTodo(db, u, { title: 'Call the plumber', due: 'today' }, now);
   await addTodo(db, u, { title: 'Book the eye test', due: 'week' }, now);
   await addReminder(db, u, { title: 'Take a stretch break', time: '16:00', repeat: 'daily' }, now);
+  if (opts.meal) {
+    await addReminder(db, u, { title: 'Take my iron tablet', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } }, now);
+    await addReminder(db, u, { title: 'Take my evening pill', time: '', repeat: 'daily', link: { meal: 'dinner', side: 'before', gap: 15 } }, now);
+  }
   // A reminder with its own alert choice, so Settings → Alerts shows both kinds.
   const vit = await addReminder(db, u, { title: 'Vitamins', time: '09:00', repeat: 'daily' }, now);
   await editReminder(db, u, vit.id, { alertStyle: 'normal' }, now);

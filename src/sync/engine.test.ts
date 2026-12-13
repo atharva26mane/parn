@@ -1,4 +1,5 @@
 import { addLog, deleteLog, editLog, listLogsForDay } from '../db/logs';
+import { addReminder, listReminders } from '../db/dailyLogs';
 import { getProfile, saveProfile } from '../db/profile';
 import { pendingCount } from '../db/queue';
 import { createTestDb } from '../db/testDb';
@@ -150,6 +151,16 @@ describe('pull and restore', () => {
     remote.rows.set(`water_logs:${log.id}`, { ...stale, amount_ml: 500, updated_at: at(200).toISOString() });
     await pull(db, remote, U);
     expect((await db.first<{ amount_ml: number }>('SELECT amount_ml FROM water_logs'))?.amount_ml).toBe(500);
+  });
+
+  it('carries meal-linked reminders and usual meal times to a new phone', async () => {
+    await saveProfile(db, U, { name: 'Asha', lunch_time: '12:45' }, NOW);
+    await addReminder(db, U, { title: 'Pill', time: '', repeat: 'daily', link: { meal: 'lunch', side: 'after', gap: 30 } }, NOW);
+    await syncNow(db, remote, U);
+    const phone2 = await createTestDb();
+    expect((await restoreIfNeeded(phone2, remote, U)).ok).toBe(true);
+    expect((await getProfile(phone2, U))?.lunch_time).toBe('12:45');
+    expect(await listReminders(phone2, U)).toEqual([expect.objectContaining({ title: 'Pill', time: '13:15', meal: 'lunch', meal_side: 'after', meal_gap_min: 30 })]);
   });
 
   it('accepts server timestamps in +00:00 form', async () => {

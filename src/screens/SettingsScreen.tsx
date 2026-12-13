@@ -23,6 +23,8 @@ import { THEME_NAMES, usePreferences, useTheme, type Palette, type TextScale, ty
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitWaterChanged } from '../lib/waterEvents';
+import { emitDayChanged } from '../lib/dayEvents';
+import { DEFAULT_MEAL_TIMES, LINK_MEALS, usualMeals, type LinkMeal, type UsualMeals } from '../reminders/mealLink';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, formatTime, parseHHMM, type WaterUnits } from '../lib/water';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { cancelWaterReminders, emitRemindersChanged, getAlarmStyle, getRemindersEnabled, sendTestReminder, setAlarmStyle, setRemindersEnabled, useNotificationPermission } from '../reminders';
@@ -44,7 +46,7 @@ type Row = { group: Group; key: string; title: string; description?: string; val
   | { kind: 'switch'; checked: boolean; onChange: (next: boolean) => void }
   | { kind: 'info' }
 );
-type Picker = 'wake' | 'sleep' | null;
+type Picker = 'wake' | 'sleep' | LinkMeal | null;
 type Sheet = 'theme' | 'language' | 'text' | 'lock' | 'alerts' | null;
 
 function toDate(hhmm: string): Date {
@@ -96,6 +98,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [aiOn, setAiOnState] = useState(false);
   const notifications = useNotificationPermission();
+  const [meals, setMeals] = useState<UsualMeals>({ ...DEFAULT_MEAL_TIMES });
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
 
   // The Settings tab stays mounted, so keep the line current whenever a widget tap is recorded.
@@ -116,6 +119,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
       setAiOnState(await getAiOn(db, userId));
       const profile = await getProfile(db, userId);
       const p = await getPlanPrefs(db, userId);
+      setMeals(usualMeals(profile));
       setSchedule({
         wake: profile?.wake_time ?? PLAN_DEFAULT_WAKE,
         sleep: profile?.sleep_time ?? PLAN_DEFAULT_SLEEP,
@@ -148,6 +152,15 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
     emitWaterChanged();
     emitRemindersChanged();
     return true;
+  }
+
+  // Usual meal times: meal-linked reminders fire from these when the meal is not logged.
+  async function saveMeal(meal: LinkMeal, time: string) {
+    const next = { ...meals, [meal]: time };
+    setMeals(next);
+    await saveProfile(await getDb(), userId, { [`${meal}_time`]: time });
+    emitRemindersChanged();
+    emitDayChanged();
   }
 
   async function toggleReminders(next: boolean) {
@@ -223,6 +236,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
     { group: 'reminders', key: 'remOn', kind: 'switch', title: t('reminders.switch.title'), description: t('reminders.switch.help'), icon: Icons.Bell, checked: remindersOn, onChange: (next) => void toggleReminders(next) },
     { group: 'reminders', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, onPress: () => setSheet('alerts') },
     { group: 'reminders', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
+    ...LINK_MEALS.map((m): Row => ({ group: 'reminders', key: `meal-${m}`, kind: 'link', title: t(`reminders.meal.usual.${m}`), description: t('reminders.meal.usualHelp'), value: meals[m], icon: Icons.ForkKnife, iconColor: 'catFood', onPress: () => setPicker(m) })),
     { group: 'reminders', key: 'remTest', kind: 'link', title: t('reminders.test.title'), description: t('reminders.test.help'), icon: Icons.PaperPlaneRight, onPress: () => void sendTestReminder(userId).then(() => toast({ message: t('reminders.test.sent'), kind: 'success' })) },
     { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, onPress: () => setListOpen(true) },
     { group: 'reminders', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), icon: Icons.Info },
@@ -238,7 +252,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'about', key: 'version', kind: 'link', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, onPress: tapVersion },
-  ], [name, t, onBeforeSignOut, schedule, units, remindersOn, alarmOn, userId, lastTap, checkInOn, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [name, t, onBeforeSignOut, schedule, meals, units, remindersOn, alarmOn, userId, lastTap, checkInOn, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
@@ -276,13 +290,15 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, deleteAccount = 
 
       {picker ? (
         <DateTimePicker
-          value={toDate(picker === 'wake' ? schedule.wake : schedule.sleep)}
+          value={toDate(picker === 'wake' ? schedule.wake : picker === 'sleep' ? schedule.sleep : meals[picker])}
           mode="time"
           is24Hour
           onChange={(_, date) => {
             const field = picker;
             setPicker(null);
-            if (date) void savePlan(field === 'wake' ? { ...schedule, wake: formatTime(date) } : { ...schedule, sleep: formatTime(date) });
+            if (!date) return;
+            if (field === 'wake' || field === 'sleep') void savePlan(field === 'wake' ? { ...schedule, wake: formatTime(date) } : { ...schedule, sleep: formatTime(date) });
+            else void saveMeal(field, formatTime(date));
           }}
         />
       ) : null}

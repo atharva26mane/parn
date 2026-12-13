@@ -50,4 +50,20 @@ describe('localParse', () => {
   it('strips time words', () => {
     expect(stripWhenBits('call mom at 5:30 pm tomorrow')).toBe('call mom');
   });
+
+  it('ties a reminder with no time to the meal it names', () => {
+    const now = new Date(2026, 11, 13, 9, 0);
+    const r = localParse('remind me to take vitamin D after lunch', { today: '2026-12-13', now });
+    expect(r).toEqual({ sure: true, items: [{ kind: 'reminder', text: 'take vitamin D', time: '', repeat: 'today', link: { meal: 'lunch', side: 'after', gap: 20 } }] });
+    const daily = localParse('remind me daily before breakfast to drink water', { today: '2026-12-13', now });
+    expect(daily.sure && daily.items[0]).toMatchObject({ kind: 'reminder', repeat: 'daily', link: { meal: 'breakfast', side: 'before', gap: 30 } });
+    const hinglish = localParse('remind me dawai khane ke baad', { today: '2026-12-13', now: new Date(2026, 11, 13, 14, 0) });
+    expect(hinglish.sure && hinglish.items[0]).toMatchObject({ kind: 'reminder', text: 'dawai', link: { meal: 'lunch', side: 'after' } });
+  });
+
+  it('keeps a typed time over a meal word, and still asks for a time when there is neither', () => {
+    // With a clock time the reader makes no meal card; the line goes to the AI as before (the AI path keeps the time).
+    expect(localParse('remind me at 2 pm to take vitamin after lunch', { today: '2026-12-13', now: new Date(2026, 11, 13, 9, 0) })).toMatchObject({ sure: false, why: 'feeling' });
+    expect(localParse('remind me to stretch', { today: '2026-12-13' })).toMatchObject({ sure: false, why: 'reminderNoTime' });
+  });
 });

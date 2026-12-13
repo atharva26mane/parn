@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS profile (
   sleep_time TEXT,
   daily_goal_ml INTEGER NOT NULL DEFAULT 2500,
   preferred_unit TEXT NOT NULL DEFAULT 'ml',
+  breakfast_time TEXT,
+  lunch_time TEXT,
+  dinner_time TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -146,6 +149,9 @@ CREATE TABLE IF NOT EXISTS reminders (
   time TEXT NOT NULL,
   repeat TEXT NOT NULL,
   once_day_key TEXT,
+  meal TEXT,
+  meal_side TEXT,
+  meal_gap_min INTEGER,
   alert_style TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
@@ -216,9 +222,16 @@ export async function migrate(db: Db): Promise<void> {
     const todoCols = await tx.all<{ name: string }>('PRAGMA table_info(todos)');
     if (!todoCols.some((c) => c.name === 'time')) await tx.exec('ALTER TABLE todos ADD COLUMN time TEXT');
     if (!todoCols.some((c) => c.name === 'daily_id')) await tx.exec('ALTER TABLE todos ADD COLUMN daily_id TEXT');
-    // Version 12 added each reminder's alert style: 'call', 'normal', or NULL to follow Settings → Alerts (server migration 0014).
-    // Version 11 is the meal reminders change on another branch; this check works whichever comes first.
+    // Version 11 added meal-linked reminders and the usual meal times (server migration 0013).
     const remCols = await tx.all<{ name: string }>('PRAGMA table_info(reminders)');
+    for (const c of ['meal TEXT', 'meal_side TEXT', 'meal_gap_min INTEGER']) {
+      if (!remCols.some((x) => x.name === c.split(' ')[0])) await tx.exec(`ALTER TABLE reminders ADD COLUMN ${c}`);
+    }
+    const profCols = await tx.all<{ name: string }>('PRAGMA table_info(profile)');
+    for (const c of ['breakfast_time', 'lunch_time', 'dinner_time']) {
+      if (!profCols.some((x) => x.name === c)) await tx.exec(`ALTER TABLE profile ADD COLUMN ${c} TEXT`);
+    }
+    // Version 12 added each reminder's alert style: 'call', 'normal', or NULL to follow Settings → Alerts (server migration 0014).
     if (!remCols.some((c) => c.name === 'alert_style')) await tx.exec('ALTER TABLE reminders ADD COLUMN alert_style TEXT');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });

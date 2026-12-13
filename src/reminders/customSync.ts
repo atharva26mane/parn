@@ -9,6 +9,8 @@ import { getAlarmStyle } from './prefs';
 import { CHANNEL_ID } from './expoApi';
 import { CUSTOM_PREFIX, planCustom, type CustomPlan } from './custom';
 import { appLanguage } from './lang';
+import { loadMealCtx, saveMealTimes } from './mealCtx';
+import { mealWhen } from '../add/describe';
 
 /** What a call-like custom reminder carries, so Snooze can bring it back. */
 export type CustomAlertData = { kind: 'custom'; userId: string; id: string; title: string; lang: string };
@@ -39,7 +41,8 @@ export function scheduleCustomCall(look: CallLook, id: string, at: Date, daily: 
 async function doSync(userId: string): Promise<void> {
   const db = await getDb();
   const now = new Date();
-  const plan = planCustom(await listReminders(db, userId), now);
+  const { ctx, times } = await loadMealCtx(db, userId, now);
+  const plan = planCustom(await listReminders(db, userId), now, ctx);
   const existing = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) => n.identifier.startsWith(CUSTOM_PREFIX));
   await Promise.all(existing.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   cancelCallPrefix(CUSTOM_PREFIX);
@@ -48,13 +51,15 @@ async function doSync(userId: string): Promise<void> {
   const look = callsAvailable() ? await callLook(db, userId, lang) : null;
   const normal: CustomPlan[] = [];
   for (const p of plan) {
+    // A meal-linked reminder says which meal it follows, and that it moved when a logged meal moved it.
+    const body = p.kind === 'date' && p.reason ? i18n.t('reminders.meal.notify', { title: p.title, when: mealWhen(i18n.t, p.reason) }) : p.title;
     // Each reminder goes out its own way; one without a choice follows Settings → Alerts → Reminders.
     if (look && reminderStyle(p.style, global) === 'call') {
-      scheduleCustomCall(look, p.id, nextAt(p, now), p.kind === 'daily', { kind: 'custom', userId, id: p.id, title: p.title, lang });
+      scheduleCustomCall(look, p.id, nextAt(p, now), p.kind === 'daily', { kind: 'custom', userId, id: p.id, title: body, lang });
       continue;
     }
     normal.push(p);
-    const content = { title: i18n.t('app.name'), body: p.title, data: { kind: 'custom' } };
+    const content = { title: i18n.t('app.name'), body, data: { kind: 'custom' } };
     await Notifications.scheduleNotificationAsync({
       identifier: p.id,
       content,
@@ -63,5 +68,8 @@ async function doSync(userId: string): Promise<void> {
         : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL_ID },
     });
   }
+  const planned: Record<string, string> = {};
+  for (const p of plan) if (p.kind === 'date' && p.reason) planned[p.id.slice(CUSTOM_PREFIX.length)] = p.at.toISOString();
+  await saveMealTimes(db, userId, times, planned, now);
   mirrorBuzzes(CUSTOM_PREFIX, normal.map((p) => ({ id: p.id, at: nextAt(p, now), daily: p.kind === 'daily' })), await getAlarmStyle(db, userId), now);
 }

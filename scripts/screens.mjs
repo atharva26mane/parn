@@ -25,6 +25,17 @@ await new Promise((r) => server.listen(8765, r));
 
 const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
 const PHONE = { width: 390, height: 844 };
+const askAdd = (text) => async (page) => {
+  await page.getByTestId('tab-plus').click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId('add-ask').fill(text);
+  await page.getByTestId('add-ask').press('Enter');
+};
+const settingsAt = (testId) => async (page) => {
+  await page.getByTestId('tab-Settings').click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId(testId).scrollIntoViewIfNeeded();
+};
 const openWaterAt = (testId) => async (page) => {
   await page.getByText('Open water', { exact: true }).first().click();
   await page.waitForTimeout(1200);
@@ -54,6 +65,10 @@ const SHOTS = [
   { name: '20-home-urine', screen: 'app', query: '&urine=1', viewport: PHONE },
   // Settings → Alerts: call-like or normal for each kind, the stop time and each reminder's own choice.
   { name: '22-settings-alerts', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-alerts').click(); } },
+  // Meal-linked reminders: the reason line on Home, the confirm card's meal and gap, and the usual meal times. 390x844.
+  { name: '14-home-meal-reminder', screen: 'app', query: '&meal=1', viewport: PHONE },
+  { name: '15-add-meal-reminder', screen: 'app', viewport: PHONE, tap: askAdd('remind me to take iron after lunch every day') },
+  { name: '16-settings-meal-times', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
 ];
 
 const browser = await chromium.launch();

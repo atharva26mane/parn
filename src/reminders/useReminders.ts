@@ -33,7 +33,6 @@ export function useReminders(userId: string, language: string, openHome: () => v
     presses();
     const offWater = onWaterChanged(run);
     const offSettings = onRemindersChanged(run);
-    const offDay = onDayChanged(() => void resyncTodoAlerts(userId).catch(() => undefined));
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') { presses(); run(); }
     });
@@ -46,10 +45,15 @@ export function useReminders(userId: string, language: string, openHome: () => v
         run();
       }
     }, 60_000);
+    // A logged or removed meal moves meal-linked reminders; a changed to-do moves its alert.
+    const offDay = onDayChanged(() => {
+      void resyncCustomReminders(userId).catch(() => undefined);
+      void resyncTodoAlerts(userId).catch(() => undefined);
+    });
     return () => {
+      offDay();
       offWater();
       offSettings();
-      offDay();
       app.remove();
       clearInterval(timer);
     };
