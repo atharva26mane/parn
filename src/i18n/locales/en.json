@@ -880,7 +880,12 @@
     },
     "title": "Water",
     "amount": "{{total}} ml",
-    "ofGoal": "of {{goal}} ml"
+    "ofGoal": "of {{goal}} ml",
+    "urine": {
+      "hint": "Tap the colour after each visit",
+      "logged": "Logged {{level}} urine at {{time}}",
+      "failed": "Could not log. Open Parn and try again."
+    }
   },
   "kit": {
     "askAi": "Ask AI",

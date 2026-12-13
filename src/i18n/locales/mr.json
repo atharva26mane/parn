@@ -880,7 +880,12 @@
     },
     "title": "पाणी",
     "amount": "{{total}} ml",
-    "ofGoal": "{{goal}} ml पैकी"
+    "ofGoal": "{{goal}} ml पैकी",
+    "urine": {
+      "hint": "प्रत्येक वेळी रंगावर टॅप करा",
+      "logged": "{{time}} ला {{level}} लघवी नोंदवली",
+      "failed": "नोंद झाली नाही. Parn उघडा आणि पुन्हा करा."
+    }
   },
   "kit": {
     "askAi": "AI ला विचारा",

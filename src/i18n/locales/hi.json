@@ -880,7 +880,12 @@
     },
     "title": "पानी",
     "amount": "{{total}} ml",
-    "ofGoal": "{{goal}} ml में से"
+    "ofGoal": "{{goal}} ml में से",
+    "urine": {
+      "hint": "हर बार के बाद रंग पर टैप करें",
+      "logged": "{{time}} पर {{level}} पेशाब लॉग हुआ",
+      "failed": "लॉग नहीं हुआ। Parn खोलें और फिर से करें।"
+    }
   },
   "kit": {
     "askAi": "AI से पूछें",
