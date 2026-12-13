@@ -14,7 +14,8 @@ import { useTodayKey } from '../lib/useTodayKey';
 import { emitDayChanged } from '../lib/dayEvents';
 import { logWater, type LoggedResult } from '../lib/waterActions';
 import { weekStrip } from '../logic/weekStrip';
-import { slotNow } from '../logic/checkinSlots';
+import { HOME_ICON, homeCheckin } from '../checkin/deck';
+import type { SlotId } from '../logic/checkinSlots';
 import { planAt } from '../plan';
 import { homeBottleStep, homeModel } from '../home/model';
 import { useHomeData } from '../home/useHomeData';
@@ -24,7 +25,7 @@ import { TodosSheet } from '../home/TodosSheet';
 import { todayTodos } from '../home/todayTodos';
 import { Hero, UpdatesSheet } from '../home/Hero';
 import { bellCount, dueSoon, seenNow } from '../home/updates';
-import { CheckInCard, type AddTarget } from '../home/CheckInCard';
+import type { AddTarget } from '../add/AddSheet';
 import { sleepCardShows, summaryText } from '../welcome/rules';
 
 export type { AddTarget };
@@ -40,6 +41,8 @@ type Props = {
   onAdd?: (target?: AddTarget | { panel: 'water' }) => void;
   /** Opens the morning welcome at the sleep step (the "Log last night's sleep" card). */
   onLogSleep?: () => void;
+  /** Home's check-in card opens the cards for that check-in */
+  onOpenCheckin?: (slot: SlotId) => void;
   /** Opens the Water tab: the tank, the day's plan, the bottle and body signals. */
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
@@ -50,7 +53,10 @@ type Props = {
   updatesSignal?: number;
 };
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
+/** Home's check-in card icons (Daily Log Next: sun, bowl, moon). */
+const ROW_ICON = { sun: Icons.Sun, bowl: Icons.Bowl, moon: Icons.Moon } as const;
+
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -81,10 +87,9 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const week = useMemo(() => weekStrip(today, data.week, data.goal), [today, data.week, data.goal]);
   const due = useMemo(() => dueSoon(data.reminders, today, now), [data.reminders, today, now]);
   const todoView = useMemo(() => todayTodos(data.todos, today, now), [data.todos, today, now]);
-  // The morning is the welcome screen now, so the wake check-in never shows here and does not hide breakfast.
-  const slot = slotNow({ wake: data.routine.wake, bed: data.routine.bed }, now, { ...data.slots, done: { ...data.slots.done, wake: true } });
-  // A meal check-in is not needed once that meal is logged.
-  const showSlot = slot && slot !== 'wake' && !(slot !== 'sleep' && data.food.some((f) => f.meal === slot));
+  // Daily Log Next's check-in card: while a check-in is open now, how many quick questions it has.
+  const ck = data.checkin;
+  const checkin = ck ? homeCheckin(ck.routine, ck.slots, now, ck.enabled, { welcomeAnswered: ck.welcomeAnswered, eaten: (m) => ck.eaten[m] }) : null;
   const morning = summaryText(data.sleep, t);
   const sleepCard = data.ready && sleepCardShows(now, data.welcomeOpen);
 
@@ -134,7 +139,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         onOpenTodos={() => setTodos({ open: true, editId: null })}
         onOpenReminders={() => onOpenReminders?.()}
       />
-      {showSlot && slot ? <CheckInCard userId={userId} today={today} slot={slot} onAdd={(target) => onAdd?.(target)} /> : null}
+      {checkin ? <RowCard testID="home-checkin" icon={ROW_ICON[HOME_ICON[checkin.slot]]} iconColor="catSleep" title={t(`checkin.deck.title.${checkin.slot}`)} subtitle={checkin.count ? t('checkin.deck.home.sub', { count: checkin.count }) : t('checkin.deck.home.few')} onPress={() => onOpenCheckin?.(checkin.slot)} /> : null}
       <TodayTodosCard
         view={todoView}
         onTick={(id, on) => void tick(id, on)}

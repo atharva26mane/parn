@@ -4,6 +4,7 @@ import { addActivity, addBodySignals, addEntry, addFood, addNote, addReminder, a
 import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { finishCheckIn } from '../db/checkins';
 import { dayKey } from '../lib/day';
+import { markSlot } from '../home/prefs';
 
 export const SHOT_USER = 'shots-user';
 
@@ -16,9 +17,12 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `urine`: a dark urine visit 10 minutes ago and a light one in the morning, with no bottle open.
  * `history`: about six weeks shaped like Daily Log Next's History pictures, with a light today.
  * `nosleep`: today's sleep is not answered, so after 12:00 Home shows "Log last night's sleep".
+ * `ck`: the check-in cards' pictures. `wake`: the morning check-in is open and the welcome was skipped, so its sleep card
+ *   shows; `lunch`: the morning one is done and breakfast is not logged, so the lunch check-in asks about it. Without
+ *   `ck` every check-in of today is done, so the cards do not pop up over the other pictures.
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; ck?: string }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -30,6 +34,10 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   if (!opts.onboarded) return;
   await saveProfile(db, u, { name: 'Asha', wake_time: '07:00', sleep_time: '23:00', daily_goal_ml: 2500 }, at(now, 30, 9));
   await completeOnboarding(db, u);
+  const today = dayKey(now);
+  if (opts.ck === 'wake') await saveSleepRecord(db, u, { dayKey: today, skipped: true, src: 'welcome' }, now);
+  if (opts.ck === 'lunch') await markSlot(db, u, today, 'wake');
+  if (!opts.ck) for (const slot of ['wake', 'breakfast', 'lunch', 'dinner', 'sleep'] as const) await markSlot(db, u, today, slot);
   if (opts.history) {
     await seedHistory(u, now);
     return;
@@ -39,7 +47,7 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     await addLog(db, u, { drinkType: 'water', amountMl: ml, loggedAt: at(now, 0, h, m) }, now);
   }
   await addLog(db, u, { drinkType: 'chai', amountMl: 120, loggedAt: at(now, 0, 8, 10) }, now);
-  await addFood(db, u, { meal: 'breakfast', text: 'Poha and a banana', fullness: 3, loggedAt: at(now, 0, 8, 30) }, now);
+  if (opts.ck !== 'lunch') await addFood(db, u, { meal: 'breakfast', text: 'Poha and a banana', fullness: 3, loggedAt: at(now, 0, 8, 30) }, now);
   await addFood(db, u, { meal: 'lunch', text: 'Dal, rice and salad', fullness: 4, loggedAt: at(now, 0, 13, 10) }, now);
   await addSupplement(db, u, { name: 'Vitamin D', dose: '1 tablet', loggedAt: at(now, 0, 9, 5) }, now);
   await addActivity(db, u, { kind: 'walk', minutes: 25, loggedAt: at(now, 0, 7, 40) }, now);

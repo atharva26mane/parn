@@ -1,5 +1,6 @@
 // Everything Home shows, read from the phone's database. Reloads when Home comes back into view,
 // when the day changes, when anything is logged, and every 30 seconds for the clock.
+import { routineAndContext } from '../checkin/deckData';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -16,7 +17,7 @@ import { reportSyncError } from '../lib/syncReport';
 import { onWaterChanged } from '../lib/waterEvents';
 import { onDayChanged } from '../lib/dayEvents';
 import { weekKeys } from '../logic/history';
-import type { SlotState } from '../logic/checkinSlots';
+import type { Routine, SlotState } from '../logic/checkinSlots';
 import type { Plan } from '../plan';
 import type { ReasonCode } from '../plan/reason';
 import { getSlots, lineOfDay } from './prefs';
@@ -44,6 +45,8 @@ export type HomeData = {
   reason: ReasonCode;
   status: SyncStatus;
   routine: { wake: string | null; bed: string | null };
+  /** what Home's check-in card needs: the full routine, whether check-ins are on, and what was answered or eaten */
+  checkin: CheckinBase | null;
   slots: SlotState;
   line: number;
   sleep: SleepRecord | null;
@@ -55,10 +58,12 @@ export type HomeData = {
   bottle: BottleData;
 };
 
+export type CheckinBase = { routine: Routine; slots: SlotState; enabled: boolean; welcomeAnswered: boolean; eaten: Record<'breakfast' | 'lunch' | 'dinner', boolean> };
+
 const EMPTY: HomeData = {
   ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
   todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
-  routine: { wake: null, bed: null }, slots: { done: {} }, line: 0, sleep: null, welcomeOpen: false, feel: [], urine: [],
+  routine: { wake: null, bed: null }, checkin: null, slots: { done: {} }, line: 0, sleep: null, welcomeOpen: false, feel: [], urine: [],
   bottle: { size: 0, open: null, last: null, loggedMl: 0 },
 };
 
@@ -92,13 +97,15 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       listBodySignalsForDay(db, userId, today),
       getCheckIn(db, userId, todayKey(current)),
     ]);
+    const base = await routineAndContext(userId, current);
+    const checkin: CheckinBase = { routine: base.routine, slots: base.slots, enabled: base.enabled, welcomeAnswered: base.ctx.welcomeAnswered, eaten: { breakfast: base.ctx.eaten('breakfast'), lunch: base.ctx.eaten('lunch'), dinner: base.ctx.eaten('dinner') } };
     // Meal-linked reminders follow today's logged meals.
     const meal = (await loadMealCtx(db, userId, current)).ctx;
     const withWhy = reminders.map((r) => ({ ...r, why: mealToday(r, meal, current) }));
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
-      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, welcomeOpen: welcomeOpen(welcome, sleep), feel, bottle,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, checkin, slots, line, sleep, welcomeOpen: welcomeOpen(welcome, sleep), feel, bottle,
       urine: signals.filter((x) => x.signal === 'urine'),
     });
     setNow(current);
