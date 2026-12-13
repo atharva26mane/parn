@@ -658,7 +658,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 345 | Ideal curve | same | Parn plans by sips, not hours, so the ideal is a straight ramp from wake to the last drinking time (docs/decisions.md). |
 | 346 | Person state | same | Jogging ahead, walking steady, slowing down, out of breath, having a meal, goal reached; same 25 and 70 minute limits. |
 | 347 | Status text | same | "180 ml behind · 500 of 2,500 ml · next sip 10:18". |
-| 348 | Animation loop | different | The walker bobs while walking and leans by state; Daily Log Next draws every pose frame by frame. Kept simpler (docs/decisions.md). |
+| 348 | Animation loop | different | Same scene, colours and walker. The walker bobs and leans by state; Daily Log Next also swings arms and legs frame by frame. Kept simpler (docs/decisions.md). |
 | 349 | Full-day sheet "Today's water plan" | same | "Today's water plan" sheet: total and state pill, why, wake, each hour drunk or missed, next sip with Log, planned sips, meals, sleep, footer with Log. |
 
 ### 3b. Home hero and to-do cheer (`window.__hero`)

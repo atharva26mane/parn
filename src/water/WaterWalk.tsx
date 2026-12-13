@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, Card, Chip, Divider, Icons, KitText } from '../components/kit';
@@ -11,7 +11,9 @@ import { useTheme } from '../theme/core';
 import { useMotionEnabled } from '../theme/motion';
 import { cupText } from './PlanCard';
 import type { MealId } from './dayBar';
-import { eqAt, walkModel, walkRows, type WalkInput, type WalkKind, type WalkModel, type WalkRow } from './walk';
+import { C } from '../dln/design/jsPalette';
+import { dayMin } from './tankText';
+import { eqAt, ground, land, mix, night, SCENE, sceneX, sky, skyT, walkModel, walkRows, type WalkInput, type WalkKind, type WalkModel, type WalkRow } from './walk';
 
 type Props = {
   plan: Plan;
@@ -26,27 +28,22 @@ type Props = {
   onLog: (ml: number) => void;
 };
 
-/** The scene is drawn in this box and scaled to the card's width. */
-const SCENE_W = 340;
-const SCENE_H = 150;
-const PAD = 16;
-const WALKER_W = 28;
-const WALKER_H = 44;
+const PERSON_W = 40;
+const PERSON_H = 72;
 const DOT = 10;
-const SIGN_W = 14;
 /** Gentle up and down of the walker while it walks, in ms per step. */
 const STEP_MS = 420;
-
-/** The ground line in the scene's box. */
-const groundY = (x: number) => 112 + 5 * Math.sin(x / 38);
-const sceneX = (f: number) => PAD + f * (SCENE_W - PAD * 2);
-
+const W = SCENE.W;
+const H = SCENE.H;
 /** The colour of the status dot, from the walker's state. Daily Log Next uses fixed colours; these are the theme's. */
 function dotColor(colors: Palette, m: WalkModel): string {
   if (m.meal) return colors.catFood;
   const k: Record<WalkKind, keyof Palette> = { run: 'good', walk: 'accent', slow: 'warn', tired: 'bad', done: 'good' };
   return colors[k[m.k]];
 }
+
+const TREES = [0.05, 0.19, 0.3, 0.5, 0.63, 0.78, 0.93];
+const CLOUDS = [[30, 24, 1], [160, 40, 0.8], [270, 18, 1.1]] as const;
 
 /**
  * Daily Log Next's "Today's water walk" card: a walker crosses the day from wake to sleep and slows down when you
@@ -87,7 +84,7 @@ export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, du
         <Scene input={input} m={m} meals={meals} />
         <View style={styles.status}>
           <View style={[styles.dot, { backgroundColor: dotColor(colors, m), borderRadius: DOT / 2 }]} />
-          <KitText role="bodyBold">{status}</KitText>
+          <KitText size="subhead" role="bodyBold">{status}</KitText>
         </View>
         <KitText size="label" tone="text2" tabular style={styles.sub}>{sub}</KitText>
       </Card>
@@ -98,34 +95,42 @@ export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, du
 
 function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: readonly { id: MealId; at: Date }[] }) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { radius } = useTheme();
   const moving = useMotionEnabled();
   const [w, setW] = useState(0);
-  const k = w / SCENE_W;
-  const h = SCENE_H * k;
+  const k = w / W;
   const span = Math.max(input.sleepAt.getTime() - input.wakeAt.getTime(), 60_000);
-  const at = (d: Date) => sceneX(Math.max(0, Math.min(1, (d.getTime() - input.wakeAt.getTime()) / span)));
+  const at = (d: Date) => sceneX((d.getTime() - input.wakeAt.getTime()) / span);
+  const tm = skyT(dayMin(input.now));
+  const [top, bottom] = sky(tm);
+  const n = night(tm);
   const wx = sceneX(m.x);
-  const wy = groundY(wx);
-  const nextMeal = meals.find((x) => x.at.getTime() + 25 * 60_000 >= input.now.getTime() && x.at.getTime() <= input.sleepAt.getTime());
+  const sunX = 40 + 260 * Math.max(0, Math.min(1, (tm - 390) / 780));
+  const nextMeal = meals.find((x) => x.at.getTime() + 25 * 60_000 >= input.now.getTime() && x.at.getTime() >= input.wakeAt.getTime() && x.at.getTime() <= input.sleepAt.getTime());
   const bob = useSharedValue(0);
   const walking = moving && m.k !== 'done' && !m.meal && input.state === 'active';
   useEffect(() => {
-    if (walking) bob.set(withRepeat(withTiming(-2, { duration: STEP_MS * (m.k === 'run' ? 0.6 : m.k === 'tired' ? 1.8 : m.k === 'slow' ? 1.4 : 1) }), -1, true));
+    if (walking) bob.set(withRepeat(withTiming(-1.5, { duration: STEP_MS * (m.k === 'run' ? 0.6 : m.k === 'tired' ? 1.8 : m.k === 'slow' ? 1.4 : 1) }), -1, true));
     else { cancelAnimation(bob); bob.set(0); }
     return () => cancelAnimation(bob);
   }, [walking, m.k, bob]);
   const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.get() }] }));
-  const hills = `M0 ${SCENE_H} L0 92 C40 70 80 78 120 86 C160 94 190 66 240 74 C280 80 310 70 ${SCENE_W} 78 L${SCENE_W} ${SCENE_H} Z`;
-  let ground = `M0 ${SCENE_H} L0 ${groundY(0)}`;
-  for (let x = 10; x <= SCENE_W; x += 10) ground += ` L${x} ${groundY(x).toFixed(1)}`;
-  ground += ` L${SCENE_W} ${SCENE_H} Z`;
-  let path = `M0 ${groundY(0) + 6}`;
-  for (let x = 10; x <= SCENE_W; x += 10) path += ` L${x} ${(groundY(x) + 6).toFixed(1)}`;
+  let far = 'M0 98';
+  for (let i = 0; i <= W + 10; i += 10) far += ` L${i} ${(78 - 12 * Math.abs(Math.sin(i / 37)) - 8 * Math.abs(Math.sin(i / 17 + 1))).toFixed(1)}`;
+  far += ' V160 H0Z';
+  let near = 'M0 96';
+  for (let i = 0; i <= W + 20; i += 16) near += ` L${i} ${(96 - 9 * Math.sin(i / 60) - 5 * Math.sin(i / 23)).toFixed(1)}`;
+  near += ' V160 H0Z';
+  let field = `M0 ${ground(0)}`;
+  for (let i = 0; i <= W; i += 6) field += ` L${i} ${ground(i).toFixed(1)}`;
+  field += ' V160 H0Z';
+  let path = `M0 ${ground(0) + 3}`;
+  for (let i = 0; i <= W; i += 6) path += ` L${i} ${(ground(i) + 3).toFixed(1)}`;
+  const label = n > 0.4 ? C.c_d8d6ca : C.c_4e5e45;
   return (
     <View
       onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-      style={[styles.scene, { borderRadius: radius.md, backgroundColor: colors.waterSoft, height: w ? h : undefined }]}
+      style={[styles.scene, { borderRadius: radius.md, height: w ? H * k : undefined }]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={t('waterScreen.walk.sceneLabel', { from: formatTime(input.wakeAt), to: formatTime(input.sleepAt) })}
@@ -133,34 +138,67 @@ function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: rea
     >
       {w > 0 ? (
         <>
-          <Svg width={w} height={h} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}>
-            <Circle cx={SCENE_W * 0.28} cy={36} r={11} fill={colors.warn} opacity={0.85} />
-            <Path d={hills} fill={colors.accentSoft} />
-            <Path d={ground} fill={colors.good} opacity={0.35} />
-            <Path d={path} stroke={colors.surface} strokeWidth={4} fill="none" strokeLinecap="round" />
-            {meals.map((x) => {
-              const sx = at(x.at);
-              const sy = groundY(sx);
+          <Svg width={w} height={H * k} viewBox={`0 0 ${W} ${H}`}>
+            <Defs>
+              <LinearGradient id="wt-sk" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={top} />
+                <Stop offset="1" stopColor={bottom} />
+              </LinearGradient>
+            </Defs>
+            <Rect x={0} y={0} width={W} height={H} fill="url(#wt-sk)" />
+            {n < 0.5 ? (
+              <>
+                <Circle cx={sunX} cy={34} r={16} fill={C.c_f7c95c} opacity={0.2} />
+                <Circle cx={sunX} cy={34} r={9} fill={C.c_f7c95c} />
+              </>
+            ) : null}
+            {CLOUDS.map(([cx, cy, sc], i) => (
+              <G key={i} transform={`translate(${cx} ${cy}) scale(${sc})`} fill={mix(C.c_ffffff, C.c_59627a, n)} opacity={0.85}>
+                <Ellipse cx={0} cy={0} rx={14} ry={5} />
+                <Ellipse cx={-6} cy={-3} rx={7} ry={5} />
+                <Ellipse cx={5} cy={-4} rx={8} ry={6} />
+              </G>
+            ))}
+            <Path d={far} fill={land(C.c_b9ccc2, tm)} />
+            <Path d={near} fill={land(C.c_a8c79a, tm)} />
+            {TREES.map((f, i) => {
+              const x = 22 + f * 296;
               return (
-                <Rect key={x.id} x={sx - SIGN_W / 2} y={sy - 26} width={SIGN_W} height={12} rx={2} fill={colors.catFood} />
+                <G key={i} transform={`translate(${x.toFixed(1)} ${(ground(x) - 5).toFixed(1)}) scale(${i % 2 ? 0.75 : 0.9})`}>
+                  <Path d="M0 0V-10" stroke={land(C.c_7a5c3a, tm)} strokeWidth={2.4} strokeLinecap="round" />
+                  <Circle cx={0} cy={-15} r={8} fill={land(C.c_6e9a5e, tm)} />
+                  <Circle cx={-5} cy={-11} r={5.5} fill={land(C.c_5a8450, tm)} />
+                  <Circle cx={5} cy={-12} r={5} fill={land(C.c_6e9a5e, tm)} />
+                </G>
               );
             })}
-            {meals.map((x) => {
-              const sx = at(x.at);
-              return <Line key={`p-${x.id}`} x1={sx} y1={groundY(sx) - 14} x2={sx} y2={groundY(sx) + 2} stroke={colors.text2} strokeWidth={2} />;
+            <Path d={field} fill={land(C.c_8db37c, tm)} />
+            <Path d={path} fill="none" stroke={land(C.c_e9dfc2, tm)} strokeWidth={7} strokeLinecap="round" />
+            {meals.filter((x) => x.at.getTime() >= input.wakeAt.getTime() && x.at.getTime() <= input.sleepAt.getTime()).map((x) => {
+              const px = at(x.at) - 8;
+              return (
+                <G key={x.id} transform={`translate(${px.toFixed(1)} ${(ground(px) + 2).toFixed(1)})`}>
+                  <Path d="M0 0V-16" stroke={C.c_2b2a26} strokeWidth={3.2} strokeLinecap="round" />
+                  <Path d="M0 0V-16" stroke={mix(C.c_8a6a48, C.c_3a3a48, n * 0.5)} strokeWidth={1.8} strokeLinecap="round" />
+                  <Rect x={-9} y={-26} width={18} height={12} rx={3} fill={mix(C.c_b9824f, C.c_5b4a4a, n * 0.5)} stroke={C.c_2b2a26} strokeWidth={1} />
+                  <G transform="translate(0 -20) scale(.62)" fill="none" stroke={C.c_fff7e8} strokeWidth={1.8} strokeLinecap="round">
+                    <Path d="M-5-6v4M-2.5-6v4M0-6v4M-5-2a2.5 2.5 0 0 0 5 0M-2.5 0v7M5-6c-2.2 1.2-2.6 5-.2 6.4V7" />
+                  </G>
+                </G>
+              );
             })}
           </Svg>
-          <Animated.View style={[styles.walker, { left: wx * k - WALKER_W / 2, top: (wy + 4) * k - WALKER_H }, bobStyle]} testID="water-walker">
-            <Walker kind={m.k} color={colors.text} bottle={colors.water} />
+          <Animated.View style={[styles.person, { width: PERSON_W * k, height: PERSON_H * k, left: (wx - PERSON_W / 2) * k, top: (ground(wx) + 4 - PERSON_H) * k }, bobStyle]} testID="water-walker">
+            <Person kind={m.k} k={k} />
           </Animated.View>
           {nextMeal ? (
-            <View style={[styles.mealLabel, { left: Math.min(w - 96, Math.max(0, at(nextMeal.at) * k - 48)), top: (groundY(at(nextMeal.at)) + 12) * k }]}>
-              <KitText size="caption" tone="text2" align="center" tabular>{`${t(`waterScreen.plan.meal.${nextMeal.id}`)} ${formatTime(nextMeal.at)}`}</KitText>
+            <View style={[styles.mealLabel, { left: Math.min(w - 96, Math.max(0, (at(nextMeal.at) - 8) * k - 48)), top: (ground(at(nextMeal.at) - 8) + 6) * k }]}>
+              <KitText size="caption" align="center" tabular style={{ color: n > 0.4 ? C.c_e8e6da : C.c_5e4e38 }}>{`${t(`waterScreen.plan.meal.${nextMeal.id}`)} ${formatTime(nextMeal.at)}`}</KitText>
             </View>
           ) : null}
           <View style={styles.ends} pointerEvents="none">
-            <KitText size="caption" tone="text2" tabular>{formatTime(input.wakeAt)}</KitText>
-            <KitText size="caption" tone="text2" tabular>{formatTime(input.sleepAt)}</KitText>
+            <KitText size="caption" tabular style={{ color: label }}>{formatTime(input.wakeAt)}</KitText>
+            <KitText size="caption" tabular style={{ color: label }}>{formatTime(input.sleepAt)}</KitText>
           </View>
         </>
       ) : null}
@@ -168,19 +206,33 @@ function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: rea
   );
 }
 
-/** A simple walker: leans forward when jogging, bends over when out of breath, holds a bottle. */
-function Walker({ kind, color, bottle }: { kind: WalkKind; color: string; bottle: string }) {
-  const lean = kind === 'run' ? 8 : kind === 'tired' ? 16 : kind === 'slow' ? 8 : 0;
-  const stride = kind === 'run' ? 8 : kind === 'tired' ? 3 : kind === 'slow' ? 4 : 6;
-  const cx = 14 + lean / 2;
+/** The walker, in Daily Log Next's colours: leans forward when jogging, bends over when out of breath, holds a bottle. */
+function Person({ kind, k }: { kind: WalkKind; k: number }) {
+  const lean = kind === 'run' ? 12 : kind === 'tired' ? 22 : kind === 'slow' ? 7 : 3;
+  const s = kind === 'run' ? 1.5 : kind === 'tired' ? 0.55 : kind === 'slow' ? 0.8 : kind === 'done' ? 0.9 : 1;
+  const hip = { x: 20, y: 40 };
+  const leg = (dx: number, kx: number) => `M${hip.x} ${hip.y} L${hip.x + kx * s} ${hip.y + 14} L${hip.x + dx * s} ${hip.y + 28}`;
   return (
-    <Svg width={WALKER_W} height={WALKER_H} viewBox={`0 0 ${WALKER_W} ${WALKER_H}`}>
-      <Circle cx={cx + lean / 2} cy={7} r={5} fill={color} />
-      <Line x1={cx + lean / 2} y1={12} x2={14} y2={28} stroke={color} strokeWidth={3} strokeLinecap="round" />
-      <Line x1={14} y1={28} x2={14 - stride} y2={42} stroke={color} strokeWidth={3} strokeLinecap="round" />
-      <Line x1={14} y1={28} x2={14 + stride} y2={42} stroke={color} strokeWidth={3} strokeLinecap="round" />
-      <Line x1={cx + lean / 3} y1={16} x2={cx + lean / 3 + 6} y2={24} stroke={color} strokeWidth={2.5} strokeLinecap="round" />
-      <Rect x={cx + lean / 3 + 4} y={20} width={5} height={9} rx={1.5} fill={bottle} />
+    <Svg width={PERSON_W * k} height={PERSON_H * k} viewBox={`0 0 ${PERSON_W} ${PERSON_H}`}>
+      <Ellipse cx={22} cy={70} rx={11} ry={2.2} fill={C.c_1e261a} opacity={0.18} />
+      <Path d={leg(-7, -3)} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d={leg(-7, -3)} stroke={C.c_25304a} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Ellipse cx={hip.x - 7 * s + 2} cy={69} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
+      <Path d={leg(7, 4)} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d={leg(7, 4)} stroke={C.c_2f3b52} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Ellipse cx={hip.x + 7 * s + 2} cy={69} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
+      <G rotation={lean} origin={`${hip.x}, ${hip.y}`}>
+        <Path d={`M${hip.x - 1} ${hip.y - 6} L${hip.x - 2} ${hip.y + 13}`} stroke={C.c_2b2a26} strokeWidth={2} fill="none" />
+        <Path d="M16 22 L24 22 L25 42 L15 42 Z" fill={C.c_e3a43a} stroke={C.c_2b2a26} strokeWidth={1.1} strokeLinejoin="round" />
+        <Path d="M17 24 L13 33 L15 41" stroke={C.c_2b2a26} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M17 24 L13 33 L15 41" stroke={C.c_c68a64} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Circle cx={20} cy={13} r={7} fill={C.c_c68a64} stroke={C.c_2b2a26} strokeWidth={1.1} />
+        <Path d="M13.4 12 C13 5 20 3.5 24 6 C27 7.5 27.4 10 27 12 C24 9.5 18 9 13.4 12 Z" fill={C.c_2a211c} />
+        <Path d="M23 24 L27 32 L32 30" stroke={C.c_2b2a26} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d="M23 24 L27 32 L32 30" stroke={C.c_c68a64} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Rect x={31} y={24} width={5} height={10} rx={2} fill={C.c_eaf4f8} stroke={C.c_2b2a26} strokeWidth={0.9} />
+        <Rect x={32} y={28} width={3} height={5} rx={1.2} fill={C.c_6fb3da} />
+      </G>
     </Svg>
   );
 }
@@ -260,7 +312,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   scene: { overflow: 'hidden', width: '100%', marginTop: 4 },
-  walker: { position: 'absolute', width: WALKER_W, height: WALKER_H },
+  person: { position: 'absolute' },
   mealLabel: { position: 'absolute', width: 96 },
   ends: { position: 'absolute', left: 8, right: 8, bottom: 4, flexDirection: 'row', justifyContent: 'space-between' },
   status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },

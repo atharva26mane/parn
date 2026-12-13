@@ -1,4 +1,4 @@
-import { eqAt, idealAt, shells, walkModel, walkRows, type WalkInput } from './walk';
+import { eqAt, ground, idealAt, mix, night, sceneX, shells, sky, skyT, walkModel, walkRows, type WalkInput } from './walk';
 
 const at = (hm: string) => { const [h, m] = hm.split(':').map(Number); return new Date(2026, 11, 13, h, m); };
 const base: WalkInput = { state: 'active', wakeAt: at('07:00'), cutoffAt: at('21:00'), sleepAt: at('23:00'), goal: 2800, drunk: 0, now: at('10:00'), meals: [{ id: 'lunch', at: at('13:00') }] };
@@ -37,5 +37,17 @@ describe('water walk', () => {
     expect(list.map((s) => s.met)).toEqual([false, true, false, false, false, false, true]);
     expect(list[0].empty).toBe(true);
     expect(list[6].today).toBe(true);
+  });
+
+  it('paints the sky by the clock and keeps the walker on the path', () => {
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(skyT(300)).toBe(390);
+    expect(skyT(1500)).toBe(1330);
+    expect(sky(390)).toEqual(['#f4d3ae', '#fbebd6']);
+    expect(night(600)).toBe(0);
+    expect(night(1330)).toBe(1);
+    expect(sceneX(0)).toBe(22);
+    expect(sceneX(2)).toBe(318);
+    expect(ground(170)).toBeGreaterThan(110);
   });
 });

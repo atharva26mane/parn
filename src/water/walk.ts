@@ -4,6 +4,7 @@
 // only; words come from i18n.
 import type { PlanState, Sip } from '../plan';
 import type { MealId } from './dayBar';
+import { C } from '../dln/design/jsPalette';
 
 /** Minutes behind or ahead of the ramp; MEAL_MIN is how long the walker sits and eats. Same as Daily Log Next. */
 export const WALK_K = { SLOW: 25, TIRED: 70, AHEAD: -25, MEAL_MIN: 25 } as const;
@@ -132,3 +133,45 @@ export function shells(totals: Readonly<Record<string, number>>, todayKey: strin
   }
   return out;
 }
+
+// ---------- the scene's colours, from Daily Log Next (src/lib/waterPlan/walk.ts) ----------
+// The scene keeps Daily Log Next's own colours in every theme: the sky follows the time of day.
+
+/** [minute, top colour, bottom colour] */
+export const SKY: readonly (readonly [number, string, string])[] = [
+  [390, C.c_f4d3ae, C.c_fbebd6],
+  [540, C.c_cde5ec, C.c_eef5ec],
+  [780, C.c_bfdfea, C.c_eef6ee],
+  [1020, C.c_f0d2a6, C.c_f8e9cf],
+  [1170, C.c_9a97b5, C.c_e9bc9c],
+  [1250, C.c_33415a, C.c_4e5874],
+  [1320, C.c_1f2a3d, C.c_34405a],
+];
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** Blend two #rrggbb colours (f = 0..1). */
+export function mix(a: string, b: string, f: number): string {
+  const A = hex(a);
+  const B = hex(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * f).toString(16).padStart(2, '0')).join('');
+}
+/** The sky's clock: after midnight is night, before 06:30 is dawn. `min` counts 00:00 to 03:59 as 1440 and up. */
+export function skyT(min: number): number {
+  return min >= 1440 ? 1330 : Math.max(390, min);
+}
+/** [top, bottom] sky colours at minute t. */
+export function sky(t: number): [string, string] {
+  for (let i = 1; i < SKY.length; i++)
+    if (t <= SKY[i][0]) {
+      const f = (t - SKY[i - 1][0]) / (SKY[i][0] - SKY[i - 1][0]);
+      return [mix(SKY[i - 1][1], SKY[i][1], f), mix(SKY[i - 1][2], SKY[i][2], f)];
+    }
+  return [SKY[6][1], SKY[6][2]];
+}
+export const night = (t: number) => clamp((t - 1160) / 110, 0, 1);
+/** Land darkens at night. */
+export const land = (c: string, t: number) => mix(c, C.c_1f2a3d, night(t) * 0.55);
+/** The path's height at x in the 340 x 150 scene. */
+export const ground = (x: number) => 118 - 3.2 * Math.sin(x / 46) - 2 * Math.sin(x / 19 + 1);
+export const SCENE = { W: 340, H: 150 } as const;
+/** x on the path for a place 0 to 1 through the day (wake at 22, sleep at 318). */
+export const sceneX = (f: number) => 22 + clamp(f, 0, 1) * 296;
