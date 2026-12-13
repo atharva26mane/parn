@@ -11,6 +11,7 @@ import { loadDiary } from '../db/diary';
 import { haptic } from '../lib/haptics';
 import { copyText } from '../lib/copy';
 import { keyToDate, shiftKey } from '../logic/dates';
+import { mix } from '../water/walk';
 import { BAR_H, heatMap, insightBars, insightStats, weekCopyText, weekStats } from '../dln/insights/streaks';
 import { sleepView } from '../dln/insights/trends';
 import type { AllData } from '../dln/storage/types';
@@ -54,8 +55,8 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
     { value: String(stats.avg), label: t('insights.avg') },
     { value: `${stats.logged}/7`, label: t('insights.loggedWeek') },
   ];
-  const lvlColor = [colors.surface2, colors.surface2, colors.accentSoft, colors.accent];
-  const lvlOpacity = [0.5, 1, 1, 1];
+  // Daily Log Next's four steps: empty, light, halfway between light and full, full.
+  const lvlColor = [colors.surface2, colors.accentSoft, mix(colors.accentSoft, colors.accent, 0.5), colors.accent];
 
   const copy = async () => {
     const at = new Date();
@@ -102,7 +103,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
           </View>
         </View>
         <View style={styles.labels}>
-          {bars.bars.map((b) => <KitText key={b.k} size="caption" role={b.today ? 'bodyBold' : 'body'} tone={b.today ? 'text' : 'text2'} align="center" style={styles.barCol}>{dayShort(b.k)}</KitText>)}
+          {bars.bars.map((b) => <KitText key={b.k} size="caption" role={b.today ? 'bodyBold' : 'body'} tone={b.today ? 'text' : 'text2'} align="center" style={styles.labelCol}>{dayShort(b.k)}</KitText>)}
         </View>
       </View>
       <Divider />
@@ -115,7 +116,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
             {heat.slice(r * 7, r * 7 + 7).map((c, i) => (
               c.k ? (
                 <Tappable key={c.k} label={t('insights.cellLabel', { day: dateYear(lang, c.k), what: t(`insights.lvl${c.lvl}`) })} onPress={() => open(c.k as string)} style={styles.cellWrap} testID={`ins-heat-${c.k}`}>
-                  <View style={[styles.cell, { backgroundColor: lvlColor[c.lvl], opacity: lvlOpacity[c.lvl], borderRadius: radius.md, borderColor: c.now ? colors.text : 'transparent' }]} />
+                  <View style={[styles.cell, { backgroundColor: lvlColor[c.lvl], borderRadius: radius.md, borderColor: c.now ? colors.text : 'transparent' }]} />
                 </Tappable>
               ) : <View key={`e${i}`} style={styles.cellWrap} />
             ))}
@@ -125,7 +126,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
       <View style={styles.legend}>
         {[3, 2, 1, 0].map((l) => (
           <View key={l} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: lvlColor[l], opacity: lvlOpacity[l] }]} />
+            <View style={[styles.swatch, { backgroundColor: lvlColor[l] }]} />
             <KitText size="caption" tone="text2">{t(`insights.lvl${l}`)}</KitText>
           </View>
         ))}
@@ -140,13 +141,13 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
           </View>
           <View style={[styles.chart, { height: BAR_H }]}>
             {sleep.view.bars.map((b, i) => (
-              <View key={i} style={styles.barCol}>
+              <View key={i} style={styles.sleepCol}>
                 <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
               </View>
             ))}
           </View>
           <View style={styles.labels}>
-            {sleep.view.days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.barCol}>{d}</KitText>)}
+            {sleep.view.days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
           </View>
           <KitText size="label" tone="text2">{t('insights.sleepNote')}</KitText>
         </View>
@@ -170,6 +171,9 @@ const styles = StyleSheet.create({
   bar: { width: '100%' },
   goal: { position: 'absolute', left: 0, right: 0, height: 2 },
   labels: { flexDirection: 'row', gap: 8, paddingTop: 4 },
+  labelCol: { flex: 1 },
+  // Stretches to the chart's height so a bar's % height has something to measure against.
+  sleepCol: { flex: 1, alignSelf: 'stretch', justifyContent: 'flex-end' },
   heat: { gap: 8 },
   row8: { flexDirection: 'row', gap: 8 },
   cellWrap: { flex: 1, aspectRatio: 1 },

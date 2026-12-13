@@ -6,7 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { BottomSheet, Button, Card, Chip, Divider, IconButton, Icons, KitText, SearchField, Tappable } from '../components/kit';
+import { BottomSheet, Button, Card, Chip, IconButton, Icons, KitText, SearchField, Tappable } from '../components/kit';
 import { useTheme, type Palette } from '../theme';
 import { size } from '../theme/tokens';
 import { motion, useMotionEnabled } from '../theme/motion';
@@ -52,6 +52,12 @@ export function EntryLine({ time, cat, text, onPress, label, testID }: { time: s
       {body}
     </Tappable>
   );
+}
+
+/** A thin line between list rows, with no space of its own: the rows' padding gives the gap, as in Daily Log Next's lists. */
+function Rule() {
+  const { colors } = useTheme();
+  return <View accessible={false} style={{ height: size.line, backgroundColor: colors.line }} />;
 }
 
 /* ---------- Calendar ---------- */
@@ -111,7 +117,7 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
                     hapticKind="tick"
                     state={{ selected: isSel }}
                     testID={`day-${key}`}
-                    style={[styles.day, { borderRadius: radius.md, backgroundColor: isSel ? colors.accent : met ? colors.goodSoft : 'transparent' }]}
+                    style={[styles.day, { borderRadius: radius.md, backgroundColor: isSel ? colors.accent : met ? colors.accentSoft : 'transparent', borderColor: key === today && !isSel ? colors.accent : 'transparent' }]}
                   >
                     <KitText size="body" role={d ? 'bodySemi' : 'body'} tone={isSel ? 'onAccent' : d ? 'text' : 'text3'} tabular>{Number(key.slice(8))}</KitText>
                     <View style={styles.dots}>
@@ -126,7 +132,7 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
       </Animated.View>
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.dotSm, { backgroundColor: colors.text3 }]} /><KitText size="caption" tone="text2">{t('history.calendar.hasEntries')}</KitText></View>
-        <View style={styles.legendItem}><View style={[styles.swatch, { backgroundColor: colors.goodSoft }]} /><KitText size="caption" tone="text2">{t('history.calendar.goalMet')}</KitText></View>
+        <View style={styles.legendItem}><View style={[styles.swatch, { backgroundColor: colors.accentSoft }]} /><KitText size="caption" tone="text2">{t('history.calendar.goalMet')}</KitText></View>
       </View>
     </Card>
   );
@@ -137,6 +143,8 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
 export function DayPanel({ dayKey, rows, ml, viewOnly, onOpen }: { dayKey: string; rows: LoggedRow[]; ml: number; viewOnly: boolean; onOpen: () => void }) {
   const { t, i18n } = useTranslation();
   const title = longDay(i18n.language, dayKey);
+  // Oldest first, as Daily Log Next lists a day.
+  const ordered = useMemo(() => [...rows].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()), [rows]);
   return (
     <Card testID="history-day">
       <View>
@@ -145,9 +153,9 @@ export function DayPanel({ dayKey, rows, ml, viewOnly, onOpen }: { dayKey: strin
       </View>
       {rows.length ? (
         <View>
-          {rows.map((r, i) => (
+          {ordered.map((r, i) => (
             <View key={r.key}>
-              {i ? <Divider /> : null}
+              {i ? <Rule /> : null}
               <EntryLine time={timeText(r.at)} cat={r.cat} text={r.title} onPress={onOpen} label={t('history.day.rowLabel', { text: r.title, day: title })} testID={`day-row-${r.key}`} />
             </View>
           ))}
@@ -222,7 +230,7 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
           <KitText size="label" tone="text2">{t('history.search.count', { count: hits.length })}</KitText>
           {visible.map(({ key, entry }, i) => (
             <View key={`${key}-${entry.id}`}>
-              {i ? <Divider /> : null}
+              {i ? <Rule /> : null}
               <Tappable label={t('history.search.hitLabel', { text: entry.text, day: longDay(i18n.language, key) })} onPress={() => onOpenDay(key)} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.entry} testID={`hit-${entry.id}`}>
                 <View style={styles.meta}>
                   <KitText size="caption" tone="text2" tabular>{shortDayYear(i18n.language, key)}</KitText>
@@ -282,7 +290,7 @@ export function BestWorstCard({ result, range, onRange, onOpenDay }: { result: B
       {result.enough && result.best && result.worst ? (
         <View accessibilityLiveRegion="polite">
           <DayLine kind="best" day={result.best} onOpen={onOpenDay} />
-          <Divider />
+          <Rule />
           <DayLine kind="worst" day={result.worst} onOpen={onOpenDay} />
         </View>
       ) : (
@@ -341,7 +349,7 @@ export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: str
         const entries = t('history.allDays.entries', { count: d.entries });
         return (
           <View key={d.key}>
-            {i ? <Divider /> : null}
+            {i ? <Rule /> : null}
             <Tappable label={`${name}, ${date}. ${d.ml} ml, ${entries}`} onPress={() => onOpenDay(d.key)} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.dayRow} testID={`alldays-${d.key}`}>
               <View style={styles.grow}>
                 <KitText role="bodySemi">{name}</KitText>
@@ -368,7 +376,7 @@ const styles = StyleSheet.create({
   grid: { gap: 4 },
   week: { flexDirection: 'row', gap: 4 },
   cell: { flex: 1, alignItems: 'center' },
-  day: { width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4 },
+  day: { width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4, borderWidth: size.line },
   dots: { flexDirection: 'row', gap: 4, height: 4 },
   dotSm: { width: 4, height: 4, borderRadius: 2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
