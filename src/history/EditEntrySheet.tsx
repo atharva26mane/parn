@@ -78,6 +78,9 @@ export function EditEntrySheet({ userId, row, day, visible, onClose }: Props) {
           {draft.table === 'notes' ? (
             <TextField label={t('add.note.label')} value={draft.text} onChangeText={(text) => set({ text })} maxLength={LIMITS.note} multiline error={required} testID="edit-text" />
           ) : null}
+          {draft.table === 'entries' ? (
+            <TextField label={t('add.entry.what')} value={draft.text} onChangeText={(text) => set({ text })} maxLength={LIMITS.entry} error={required} testID="edit-text" />
+          ) : null}
           {draft.table === 'sleep_logs' ? (
             <>
               <MoodPicker value={draft.quality} onChange={(quality) => set({ quality })} labels={t('mood.labels', { returnObjects: true }) as string[]} label={t('mood.sleepAsk')} />
