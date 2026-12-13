@@ -109,3 +109,30 @@ describe('homeBottleStep', () => {
     expect(homeBottleStep(open, 600, at(10))).toBeNull();
   });
 });
+
+describe('the fallback glass (no water plan sip today)', () => {
+  const glass = (total: number, over: Partial<{ goal: number; wake: string | null; bed: string | null; glass: number }> = {}) => ({ total, goal: 2500, wake: '07:00', bed: '23:00', glass: 250, ...over });
+  it('the first glass of the day is due now in the morning, ahead of a later reminder', () => {
+    const m = homeModel({ now: at(8), today: day, plan: null, todos: [], reminders: [rem('meds', '09:00')], glass: glass(0) });
+    expect(m.next).toMatchObject({ kind: 'water', src: 'first', due: true, ml: 250 });
+  });
+  it('after that, a glass shows only when nothing else is left today', () => {
+    expect(homeModel({ now: at(14), today: day, plan: null, todos: [], reminders: [rem('meds', '15:00')], glass: glass(500) }).next).toMatchObject({ kind: 'reminder' });
+    expect(homeModel({ now: at(14), today: day, plan: null, todos: [], reminders: [], glass: glass(500) }).next).toMatchObject({ kind: 'water', src: 'glass' });
+  });
+  it('nothing once the goal is met, before wake or after bed: All set', () => {
+    expect(homeModel({ now: at(14), today: day, plan: null, todos: [], reminders: [], glass: glass(2500) }).next).toBeNull();
+    expect(homeModel({ now: at(5), today: day, plan: null, todos: [], reminders: [], glass: glass(0) }).next).toBeNull();
+    expect(homeModel({ now: at(23, 30), today: day, plan: null, todos: [], reminders: [], glass: glass(0) }).next).toBeNull();
+  });
+  it('the plan sip wins over the fallback', () => {
+    expect(homeModel({ now: at(8), today: day, plan: plan(at(9), [at(9)]), todos: [], reminders: [], glass: glass(0) }).next).toMatchObject({ kind: 'water', key: `w${at(9).getTime()}` });
+  });
+});
+
+describe('glassWord', () => {
+  it('names the sip size as Daily Log Next does', () => {
+    const { glassWord } = jest.requireActual('./model') as typeof import('./model');
+    expect([0, 20, 40, 60, 120, 200, 250, 400].map(glassWord)).toEqual([null, 'sip', 'sips', 'mouthfuls', 'half', 'small', 'glass', 'big']);
+  });
+});

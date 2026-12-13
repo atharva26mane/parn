@@ -11,6 +11,7 @@ import { dayKey } from '../lib/day';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { WaterScreen } from './WaterScreen';
+import { ToastProvider } from '../components/kit';
 import { loadBottle, saveBottleSize, startBottleNow } from './bottleStore';
 
 let mockDb: Db;
@@ -29,7 +30,7 @@ const show = (props: Partial<React.ComponentProps<typeof WaterScreen>> = {}) =>
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
-          <WaterScreen visible userId={U} onClose={jest.fn()} onTrackSignal={jest.fn()} {...props} />
+          <ToastProvider><WaterScreen userId={U} onTrackSignal={jest.fn()} {...props} /></ToastProvider>
         </ThemeProvider>
       </MotionProvider>
     </GestureHandlerRootView>,

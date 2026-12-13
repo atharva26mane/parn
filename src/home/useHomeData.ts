@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  dayTotalsBetween, getDailyGoal, getDb, getProfile, getWaterUnits, listActivityForDay, listFoodForDay, listLogsForDay,
+  dayTotalsBetween, getCheckIn, getDailyGoal, getDb, getProfile, getWaterUnits, listActivityForDay, listFoodForDay, listLogsForDay,
   listBodySignalsForDay, listNotesForDay, listReminders, listSupplementsForDay, listTodosForToday,
   type ActivityLog, type BodySignal, type CustomReminder, type FoodLog, type Note, type SupplementLog, type TodoRow, type WaterLog,
 } from '../db';
+import { todayKey } from '../checkin/logic';
 import { getSyncStatus, syncNow, type SyncStatus } from '../sync/engine';
 import { supabaseRemote } from '../sync/supabaseRemote';
 import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
@@ -66,7 +67,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     const db = await getDb();
     const current = new Date();
     const keys = weekKeys(today);
-    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals] = await Promise.all([
+    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals, welcome] = await Promise.all([
       dayTotalsBetween(db, userId, keys[0], keys[6]),
       getDailyGoal(db, userId),
       getWaterUnits(db, userId),
@@ -81,19 +82,23 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       loadPlan(db, userId, current, today),
       getProfile(db, userId),
       getSlots(db, userId, today),
-      lineOfDay(db, userId, today, lineCount),
+      lineCount > 0 ? lineOfDay(db, userId, today, lineCount) : Promise.resolve(0),
       getSleepRecord(db, userId, today),
       listFeelForDay(db, userId, today),
       loadBottle(db, userId, current.getTime()),
       listBodySignalsForDay(db, userId, today),
+      getCheckIn(db, userId, todayKey(current)),
     ]);
     // Meal-linked reminders follow today's logged meals.
     const meal = (await loadMealCtx(db, userId, current)).ctx;
     const withWhy = reminders.map((r) => ({ ...r, why: mealToday(r, meal, current) }));
+    // The morning card only starts the morning welcome, so it goes once the welcome is answered or skipped today.
+    const welcomeOver = welcome?.status === 'done' || welcome?.status === 'skipped';
+    const slotState = welcomeOver ? { ...slots, done: { ...slots.done, wake: true } } : slots;
     setData({
       ready: true, total: water.reduce((s, l) => s + l.amount_ml, 0), goal, units, water: [...water].reverse(), food, meds, activity, notes, todos, reminders: withWhy,
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
-      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots, line, sleep, feel, bottle,
+      routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, slots: slotState, line, sleep, feel, bottle,
       urine: signals.filter((x) => x.signal === 'urine'),
     });
     setNow(current);

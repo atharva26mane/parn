@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { HomeScreen } from './HomeScreen';
@@ -6,7 +7,14 @@ import { HomeScreen } from './HomeScreen';
 const RAW = 'Error: fetch failed';
 const mockLog = jest.fn(async (_u: string, ml: number) => ({ log: { id: 'w1' }, ml, slowDown: false }));
 
-jest.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => undefined }, useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
+const mockTodos = jest.fn(async (): Promise<unknown[]> => []);
+const mockReminders = jest.fn(async (): Promise<unknown[]> => []);
+const mockDone = jest.fn(async () => undefined);
+const mockCheckIn = jest.fn(async (): Promise<unknown> => null);
+jest.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => undefined },
+  useTranslation: () => ({ t: (key: string, o?: { returnObjects?: boolean }) => (o?.returnObjects && key === 'home.proverbs' ? ['Proverb one', 'Proverb two'] : key), i18n: { language: 'en' } }),
+}));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined }));
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: () => () => undefined }));
@@ -22,6 +30,7 @@ jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}
 jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
+  getCheckIn: () => mockCheckIn(),
   canEdit: () => false,
   dayTotalsBetween: async () => ({}),
   getDailyGoal: async () => 2500,
@@ -32,12 +41,16 @@ jest.mock('../db', () => ({
   listActivityForDay: async () => [],
   listBodySignalsForDay: async () => [],
   listNotesForDay: async () => [],
-  listTodosForToday: async () => [],
-  listReminders: async () => [],
+  listTodosForToday: () => mockTodos(),
+  listReminders: () => mockReminders(),
   getPlanPrefs: async () => ({ slotMinutes: 60, stopHours: 2 }),
   getProfile: async () => null,
   logsBetween: async () => [],
-  setTodoDone: async () => undefined,
+  setTodoDone: () => mockDone(),
+  deleteEntry: async () => undefined,
+  restoreEntry: async () => undefined,
+  addTodo: async () => undefined,
+  editTodo: async () => undefined,
   LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 },
 }));
 jest.mock('../lib/planData', () => ({
@@ -45,7 +58,7 @@ jest.mock('../lib/planData', () => ({
 }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const renderHome = () => render(<ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} /></ToastProvider></ThemeProvider>);
+const renderHome = () => render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
 
 describe('Home', () => {
   it('never shows the raw sync error text; the amber Waiting dot is shown and the error goes to the log', async () => {
@@ -57,15 +70,62 @@ describe('Home', () => {
     warn.mockRestore();
   });
 
-  it('shows the greeting, the all-set card and the water card, and an amount chip logs water', async () => {
+  it('shows the hero (proverb, greeting, date, bell), the week and Next up; the first glass logs water', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 9, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
     await renderHome();
-    expect(await screen.findByText(/^home\.greeting\./)).toBeTruthy();
-    expect(screen.getByText('home.allSet')).toBeTruthy();
-    expect(screen.getByText('home.waterToday')).toBeTruthy();
-    expect(screen.getByText('home.logged.empty')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('home-add-250'));
+    expect(await screen.findByText('home.hero.greet.morning')).toBeTruthy();
+    expect(screen.getByText(/^Proverb (one|two)$/)).toBeTruthy();
+    expect(screen.getByText('Sun 13 Dec')).toBeTruthy();
+    expect(screen.getByTestId('home-bell')).toBeTruthy();
+    expect(screen.getByTestId('home-week')).toBeTruthy();
+    expect(await screen.findByText('home.firstGlass')).toBeTruthy();
+    expect(screen.queryByText('home.waterToday')).toBeNull();
+    await fireEvent.press(screen.getByTestId('home-next-drank'));
     await waitFor(() => expect(mockLog).toHaveBeenCalledWith('u1', 250));
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  it('shows the morning card until the morning welcome is answered or skipped today', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 8, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    const first = await renderHome();
+    expect(await screen.findByText('home.checkin.start')).toBeTruthy();
+    first.unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    mockCheckIn.mockResolvedValue({ status: 'done' });
+    await renderHome();
+    expect(await screen.findByText('home.hero.greet.morning')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('home-next-drank')).toBeTruthy());
+    expect(screen.queryByText('home.checkin.start')).toBeNull();
+    mockCheckIn.mockResolvedValue(null);
+    jest.useRealTimers();
+    warn.mockRestore();
+  });
+
+  it("lists today's to-dos with why each is late, and the bell counts reminders due within the hour", async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 10, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    mockTodos.mockResolvedValue([
+      { id: 'a', title: 'Pay the bill', due_day_key: '2026-12-13', done: 0, done_at: null, time: '09:00', daily_id: null, due: 'today', carried: false },
+      { id: 'b', title: 'Call the bank', due_day_key: '2026-12-13', done: 0, done_at: null, time: '11:00', daily_id: null, due: 'today', carried: false },
+    ]);
+    mockReminders.mockResolvedValue([{ id: 'r', title: 'Vitamin D', time: '10:30', repeat: 'daily', once_day_key: null }]);
+    await renderHome();
+    expect(await screen.findByText('Pay the bill')).toBeTruthy();
+    expect(screen.getByText('home.todayTodos')).toBeTruthy();
+    expect(screen.getByText('home.todoSub.wasDue')).toBeTruthy();
+    expect(screen.getByText('home.todoSub.todo')).toBeTruthy();
+    expect(screen.getByLabelText('home.bellCount')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-todo-tick-a'));
+    await waitFor(() => expect(mockDone).toHaveBeenCalled());
+    await fireEvent.press(screen.getByTestId('home-bell'));
+    expect(await screen.findByText('home.updates.reminders')).toBeTruthy();
+    expect(screen.getByText('Vitamin D')).toBeTruthy();
+    mockTodos.mockResolvedValue([]);
+    mockReminders.mockResolvedValue([]);
+    jest.useRealTimers();
     warn.mockRestore();
   });
 });

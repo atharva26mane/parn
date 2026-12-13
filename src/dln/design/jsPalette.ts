@@ -2,6 +2,10 @@
 // The one place JS colour values live; logic in src/lib imports names from here.
 // Generated from the Phase 3 port; values are the old app's exact strings.
 export const C = {
+  c_1b2a3d: '#1b2a3d',
+  c_1c1114: '#1c1114',
+  c_16241f: '#16241f',
+  c_000000: '#000000',
   c_0c171b: '#0c171b',
   c_0d080b: '#0d080b',
   c_0f1830: '#0f1830',
