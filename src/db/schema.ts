@@ -250,7 +250,7 @@ export async function migrate(db: Db): Promise<void> {
     }
     // Version 12 added each reminder's alert style: 'call', 'normal', or NULL to follow Settings → Alerts (server migration 0014).
     if (!remCols.some((c) => c.name === 'alert_style')) await tx.exec('ALTER TABLE reminders ADD COLUMN alert_style TEXT');
-    // Version 14 added each reminder's week days and its on/off switch (server migration 0015).
+    // Version 14 added each reminder's week days and its on/off switch (the server has had them since migration 0012, as days and enabled).
     if (!remCols.some((c) => c.name === 'days')) await tx.exec('ALTER TABLE reminders ADD COLUMN days TEXT');
     if (!remCols.some((c) => c.name === 'is_on')) await tx.exec('ALTER TABLE reminders ADD COLUMN is_on INTEGER NOT NULL DEFAULT 1');
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);

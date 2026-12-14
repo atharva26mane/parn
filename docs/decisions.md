@@ -220,7 +220,7 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Android has no "these week days" repeat that works with Parn's alerts, so a reminder on picked days is set as single alerts for the next 14 days. They are set again each time the app opens or a reminder changes.
 - A reminder can be switched off without deleting it. An off reminder sends no alerts and does not show on Home. Save in its edit row turns it back on, as in Daily Log Next.
 - A reminder with no on/off value (made before this change, or on another phone) counts as on.
-- Adding a reminder sends the new days and alert columns to the server only when they are set, so a plain reminder still syncs before server change 0015 is run. Turning a reminder off or changing its days needs 0015.
+- No server change is needed: Parn's server already has `days` (a list of week days, empty = every day) and `enabled` (default on) on reminders since migration 0012. The sync engine turns the phone's `days` text and `is_on` into those on the way up and back on the way down, at push time, so changes queued by an earlier test build still go up right. The planned 0015 was dropped (14 Dec 2026).
 - "How often" (Smart, 1h, 2h, 3h) for water reminders is not built. Parn's water reminders come at the water plan's sips.
 - Daily Log Next shows an AI tag on reminders the AI made. Parn does not record where a reminder came from, so there is no tag.
 - The meal pick in the sheet uses chips (meal, before or after, gap) like Daily Log Next's sheet. Talk to AI's confirm card keeps its own meal pick.

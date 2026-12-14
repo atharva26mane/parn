@@ -40,7 +40,7 @@ function toRemote<T extends object>(row: T): object {
   const out = { ...row } as Record<string, unknown>;
   if ('late' in out) out.late = out.late === 1 || out.late === true;
   if ('done' in out) out.done = out.done === 1 || out.done === true;
-  // A reminder's switch (migration 0015); a row from before it is on.
+  // A reminder's switch; the sync engine sends it as the server's `enabled` (migration 0012).
   if ('is_on' in out) out.is_on = !(out.is_on === 0 || out.is_on === false);
   return out;
 }
@@ -145,7 +145,7 @@ export async function addReminder(db: Db, userId: string, input: { title: string
   // Week days only matter for a daily reminder; a one-time reminder rings on its own day.
   const days = input.repeat === 'daily' ? formatDays(input.days ?? []) : null;
   const row: CustomReminder = { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, meal: link?.meal ?? null, meal_side: link?.side ?? null, meal_gap_min: link?.gap ?? null, created_at: stamp, updated_at: stamp, deleted_at: null };
-  // Only new fields that are set go in the row, so the server needs migration 0015 only for reminders that use them.
+  // Only fields that are set go in the row; the server's defaults are every day and on.
   if (input.alertStyle) row.alert_style = input.alertStyle;
   if (days) row.days = days;
   return insert<CustomReminder>(db, userId, 'reminders', row, now);

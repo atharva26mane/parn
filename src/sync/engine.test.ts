@@ -4,7 +4,7 @@ import { getProfile, saveProfile } from '../db/profile';
 import { pendingCount } from '../db/queue';
 import { createTestDb } from '../db/testDb';
 import type { Db, SyncTable } from '../db/types';
-import { getSyncStatus, pull, pushPending, restoreIfNeeded, syncNow, type Remote, type RemoteRow } from './engine';
+import { getSyncStatus, pull, pushPending, reminderToServer, restoreIfNeeded, syncNow, type Remote, type RemoteRow } from './engine';
 
 jest.mock('../lib/id', () => {
   let n = 0;
@@ -167,10 +167,43 @@ describe('pull and restore', () => {
     const r = await addReminder(db, U, { title: 'Stretch', time: '18:30', repeat: 'daily', days: [5, 1, 3] }, NOW);
     await editReminder(db, U, r.id, { on: false }, NOW);
     await syncNow(db, remote, U);
-    expect(remote.rows.get(`reminders:${r.id}`)).toEqual(expect.objectContaining({ days: '1,3,5', is_on: false }));
+    const up = remote.rows.get(`reminders:${r.id}`);
+    expect(up).toEqual(expect.objectContaining({ days: [1, 3, 5], enabled: false }));
+    expect(up).not.toHaveProperty('is_on');
     const phone2 = await createTestDb();
     expect((await restoreIfNeeded(phone2, remote, U)).ok).toBe(true);
     expect(await listReminders(phone2, U)).toEqual([expect.objectContaining({ title: 'Stretch', days: '1,3,5', is_on: 0 })]);
+  });
+
+  it('sends a change queued by an earlier build (days text, is_on) in the server shape', () => {
+    expect(reminderToServer({ id: 'a', days: '1,3', is_on: 0 })).toEqual({ id: 'a', days: [1, 3], enabled: false });
+    expect(reminderToServer({ id: 'b', days: null, is_on: 1 })).toEqual({ id: 'b', days: [], enabled: true });
+    expect(reminderToServer({ id: 'c', title: 'x' })).toEqual({ id: 'c', title: 'x' });
+  });
+
+  it('a plain reminder goes up with no days or switch, so the server defaults (every day, on) apply', async () => {
+    const r = await addReminder(db, U, { title: 'Walk', time: '07:00', repeat: 'daily' }, NOW);
+    await syncNow(db, remote, U);
+    const up = remote.rows.get(`reminders:${r.id}`) as Record<string, unknown>;
+    expect(up).not.toHaveProperty('days');
+    expect(up).not.toHaveProperty('is_on');
+    expect(up).not.toHaveProperty('enabled');
+  });
+
+  it('turns an edited every-day reminder into an empty day list on the server', async () => {
+    const r = await addReminder(db, U, { title: 'Walk', time: '07:00', repeat: 'daily' }, NOW);
+    await editReminder(db, U, r.id, { title: 'Long walk' }, NOW);
+    await syncNow(db, remote, U);
+    expect(remote.rows.get(`reminders:${r.id}`)).toEqual(expect.objectContaining({ title: 'Long walk', days: [], enabled: true }));
+  });
+
+  it('a server reminder with an empty day list and enabled comes down as every day and on', async () => {
+    remote.rows.set('reminders:srv', { id: 'srv', user_id: U, title: 'Read', time: '21:30', repeat: 'daily', once_day_key: null, days: [], enabled: true, created_at: NOW.toISOString(), updated_at: NOW.toISOString(), deleted_at: null });
+    remote.rows.set('reminders:wk', { id: 'wk', user_id: U, title: 'Gym', time: '18:00', repeat: 'daily', once_day_key: null, days: [6, 0], enabled: false, created_at: NOW.toISOString(), updated_at: NOW.toISOString(), deleted_at: null });
+    expect((await pull(db, remote, U)).ok).toBe(true);
+    const got = await listReminders(db, U);
+    expect(got.find((x) => x.id === 'srv')).toEqual(expect.objectContaining({ days: null, is_on: 1 }));
+    expect(got.find((x) => x.id === 'wk')).toEqual(expect.objectContaining({ days: '0,6', is_on: 0 }));
   });
 
   it('a server reminder with no switch value comes down switched on', async () => {
