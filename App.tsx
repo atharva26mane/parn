@@ -165,6 +165,7 @@ export default function App() {
           onDone={() => setOnboardingStep({ userId: session.user.id, step: null })}
         /> : <AppTabs
             name={displayName(session)}
+            email={session.user.email ?? ''}
             userId={session.user.id}
             restoreFailed={restored?.ok === false}
             recoveryWaiting={recoveryPending}

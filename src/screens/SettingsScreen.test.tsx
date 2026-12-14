@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
 import { ToastProvider } from '../components/kit';
-import { saveProfile } from '../db/profile';
+import { getProfile, saveProfile } from '../db/profile';
+import { signOut } from '../lib/auth';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
@@ -47,7 +48,7 @@ const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -62,14 +63,55 @@ beforeEach(async () => {
 describe('Settings', () => {
   it('shows every group, the notifications warning and the not-medical-advice note, and search filters rows', async () => {
     await show(async () => 'ok');
-    for (const g of ['account', 'water', 'reminders', 'checkin', 'app', 'about']) expect(screen.getByTestId(`set-group-${g}`)).toBeTruthy();
-    expect(screen.getByText('Asha')).toBeTruthy();
+    for (const g of ['account', 'profile', 'water', 'app', 'phone', 'about']) expect(screen.getByTestId(`set-group-${g}`)).toBeTruthy();
+    expect(screen.getByText('asha@example.com')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('set-sync')).toHaveTextContent('Synced'));
+    expect(screen.getByText('Insights')).toBeTruthy();
     expect(screen.getByText('Reminders are off on this phone')).toBeTruthy();
     expect(screen.getByText(/not medical advice/)).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('settings-search'), 'pin');
     expect(screen.getByTestId('set-lock')).toBeTruthy();
     expect(screen.queryByTestId('set-goal')).toBeNull();
     expect(screen.queryByTestId('set-group-water')).toBeNull();
+    expect(screen.queryByText('Insights')).toBeNull();
+  });
+
+  it('signs out only on a second tap within 4 seconds, as in Daily Log Next', async () => {
+    jest.useFakeTimers();
+    try {
+      const before = jest.fn();
+      await show(async () => 'ok', before);
+      expect(screen.getByTestId('set-signOut')).toHaveTextContent(/This device/);
+      await fireEvent.press(screen.getByTestId('set-signOut'));
+      expect(screen.getByTestId('set-signOut')).toHaveTextContent(/Tap again to confirm/);
+      expect(before).not.toHaveBeenCalled();
+      await act(async () => { jest.advanceTimersByTime(4100); });
+      expect(screen.getByTestId('set-signOut')).toHaveTextContent(/This device/);
+      await fireEvent.press(screen.getByTestId('set-signOut'));
+      await fireEvent.press(screen.getByTestId('set-signOut'));
+      expect(before).toHaveBeenCalledTimes(1);
+      expect(signOut).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('changes the water goal by 250 a tap and shows the note', async () => {
+    await show(async () => 'ok');
+    expect(screen.getByTestId('set-goal-note')).toHaveTextContent('Goal in ml. Changes by 250 each tap.');
+    await fireEvent.press(screen.getByLabelText('More Daily water goal'));
+    await waitFor(async () => expect((await getProfile(mockDb, 'u1'))?.daily_goal_ml).toBe(2750));
+    expect(screen.getByTestId('set-goal-stepper')).toHaveTextContent(/2750 ml/);
+  });
+
+  it('saves your name when typing stops, trimmed and kept to 24 letters', async () => {
+    await show(async () => 'ok');
+    const input = screen.getByTestId('set-name-input');
+    expect(input.props.maxLength).toBe(24);
+    await fireEvent.changeText(input, '  Asha   Rao ');
+    await fireEvent(input, 'blur');
+    await waitFor(async () => expect((await getProfile(mockDb, 'u1'))?.name).toBe('Asha Rao'));
+    expect(screen.getByText('Name saved')).toBeTruthy();
   });
 
   it('shows the usual meal times used by meal reminders, from the profile or the defaults', async () => {

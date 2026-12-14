@@ -7,7 +7,7 @@ import { KitText } from './KitText';
 import { Switch } from './Switch';
 import { Tappable } from './Tappable';
 
-type Props = { title: string; description?: string; value?: string; icon?: Icon; iconColor?: keyof Palette; danger?: boolean; testID?: string } & (
+type Props = { title: string; description?: string; value?: string; icon?: Icon; iconColor?: keyof Palette; danger?: boolean; /** Off for a row that acts in place, like sign out (Daily Log Next shows no arrow there). */ chevron?: boolean; /** Words for screen readers when the small line is hidden. */ hint?: string; testID?: string } & (
   | { kind?: 'link'; onPress: () => void }
   | { kind: 'switch'; checked: boolean; onChange: (v: boolean) => void }
   | { kind: 'custom'; right: ReactNode; onPress?: () => void }
@@ -20,7 +20,7 @@ type Props = { title: string; description?: string; value?: string; icon?: Icon;
  */
 export function SettingsRow(props: Props) {
   const { colors, radius } = useTheme();
-  const { title, description, value, icon: IconC, iconColor = 'accent', danger, testID } = props;
+  const { title, description, value, icon: IconC, iconColor = 'accent', danger, chevron = true, hint, testID } = props;
   const left = (
     <>
       {IconC ? (
@@ -44,14 +44,14 @@ export function SettingsRow(props: Props) {
   }
   const right = props.kind === 'custom' ? props.right : (
     <View style={styles.right}>
-      {value ? <KitText size="label" tone="text2">{value}</KitText> : null}
-      <CaretRight size={size.iconSm} color={colors.text3} />
+      {value ? <KitText size="label" tone={danger ? 'bad' : 'text2'}>{value}</KitText> : null}
+      {chevron ? <CaretRight size={size.iconSm} color={colors.text3} /> : null}
     </View>
   );
   const onPress = props.onPress;
   if (!onPress) return <View testID={testID} style={styles.row}>{left}{right}</View>;
   return (
-    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={description} onPress={onPress} hapticKind={danger ? 'warn' : 'tap'} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.row}>
+    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={hint ?? description} onPress={onPress} hapticKind={danger ? 'warn' : 'tap'} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.row}>
       {left}
       {right}
     </Tappable>
@@ -69,7 +69,7 @@ export function SettingsGroup({ title, children, testID }: { title?: string; chi
       <View style={[styles.groupBody, { backgroundColor: colors.surface, borderRadius: radius.card }, theme.shadow(1)]}>
         {rows.map((row, i) => (
           <Fragment key={row.key ?? i}>
-            {i > 0 ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
+            {i > 0 && row.type !== SettingsNote ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
             {row}
           </Fragment>
         ))}
@@ -78,7 +78,17 @@ export function SettingsGroup({ title, children, testID }: { title?: string; chi
   );
 }
 
+/** Daily Log Next's Note: a small grey line under the row it explains, inside the same card, with no line above it. */
+export function SettingsNote({ text, testID }: { text: string; testID?: string }) {
+  return (
+    <View testID={testID} style={styles.note}>
+      <KitText size="caption" tone="text3">{text}</KitText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  note: { paddingHorizontal: 16, paddingBottom: 12, marginTop: -4 },
   row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
   icon: { width: size.setIcon, height: size.setIcon, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 0 },

@@ -38,7 +38,7 @@ export default function ShotsApp() {
               : screen === 'onboarding' ? <OnboardingScreen userId={SHOT_USER} googleName="Asha" initialStep={Number(params.get('step') ?? 0)} onDone={() => undefined} />
               : screen === 'gallery' ? <GalleryScreen visible onClose={() => undefined} />
               : screen === 'lock' ? <LockScreen mode="unlock" userId={SHOT_USER} onDone={() => undefined} onCancel={() => undefined} onForgot={async () => false} />
-              : <AppTabs name="Asha" userId={SHOT_USER} restoreFailed={false} recoveryWaiting={false} recoveryNotice={false} onBeforeSignOut={() => undefined} />}
+              : <AppTabs name="Asha" email="asha@example.com" userId={SHOT_USER} restoreFailed={false} recoveryWaiting={false} recoveryNotice={false} onBeforeSignOut={() => undefined} />}
           </PreferencesProvider>
         </View>
       </SafeAreaProvider>
