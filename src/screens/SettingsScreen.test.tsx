@@ -41,13 +41,13 @@ jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
 jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn()) =>
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" onBeforeSignOut={onBeforeSignOut} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -78,6 +78,16 @@ describe('Settings', () => {
     await waitFor(() => expect(screen.getByTestId('set-meal-lunch')).toHaveTextContent(/12:40/));
     expect(screen.getByTestId('set-meal-breakfast')).toHaveTextContent(/08:30/);
     expect(screen.getByTestId('set-meal-dinner')).toHaveTextContent(/20:30/);
+  });
+
+  it('opens the Reminders sheet from one row, as in Daily Log Next', async () => {
+    const open = jest.fn();
+    await show(async () => 'ok', jest.fn(), open);
+    expect(screen.getByTestId('set-remSheet')).toHaveTextContent(/Water and your own/);
+    expect(screen.queryByTestId('set-remOn')).toBeNull();
+    expect(screen.queryByTestId('set-remTest')).toBeNull();
+    await fireEvent.press(screen.getByTestId('set-remSheet'));
+    expect(open).toHaveBeenCalledTimes(1);
   });
 
   it('opens Settings → Alerts from the reminders group', async () => {

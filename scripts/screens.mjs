@@ -32,6 +32,13 @@ const openAdd = async (page) => {
   await page.getByTestId('tab-plus').click();
   await page.waitForTimeout(1200);
 };
+const openReminders = async (page) => {
+  await page.getByTestId('tab-Settings').click();
+  await page.waitForTimeout(1200);
+  await page.getByTestId('set-remSheet').scrollIntoViewIfNeeded();
+  await page.getByTestId('set-remSheet').click();
+  await page.waitForTimeout(1000);
+};
 const settingsAt = (testId) => async (page) => {
   await page.getByTestId('tab-Settings').click();
   await page.waitForTimeout(1200);
@@ -154,6 +161,13 @@ const SHOTS = [
   { name: '58-checkin-lunch-time', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE, tap: deckAt(1), settle: 400 },
   { name: '59-checkin-lunch-signals', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE, tap: deckAt(2, ['deck-sig-thirst']), settle: 400 },
   { name: '60-home-checkin-row', screen: 'app', time: NOON, query: '&ck=lunch', viewport: PHONE },
+  // The Reminders sheet as in Daily Log Next's pictures (390x844): the top, your own reminders, a row being changed,
+  // a new one on picked days, and a new one linked to a meal.
+  { name: '61-reminders-sheet', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: openReminders },
+  { name: '62-reminders-list', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId('rem-own').scrollIntoViewIfNeeded(); } },
+  { name: '63-reminders-edit', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId(/^rem-row-/).first().click(); await page.waitForTimeout(400); await page.getByTestId('rem-edit-save').scrollIntoViewIfNeeded(); } },
+  { name: '64-reminders-add-days', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId('rem-add-name').fill('Water the plants'); for (const d of [1, 3, 5]) await page.getByTestId(`rem-add-days-${d}`).click(); await page.getByTestId('rem-add-alert').scrollIntoViewIfNeeded(); } },
+  { name: '65-reminders-meal-add', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId('rem-add-name').fill('iron tablet after lunch'); await page.waitForTimeout(300); await page.getByTestId('rem-add').scrollIntoViewIfNeeded(); } },
 ];
 
 const browser = await chromium.launch();

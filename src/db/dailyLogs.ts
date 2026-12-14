@@ -5,6 +5,7 @@ import { enqueue } from './queue';
 import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, Entry, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 import { getProfile } from './profile';
 import { plainTime, usualMeals, validLink, type MealLink } from '../reminders/mealLink';
+import { formatDays, reminderOn } from '../reminders/sheet';
 
 export const LIMITS = { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500, cat: 40 } as const;
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -39,6 +40,8 @@ function toRemote<T extends object>(row: T): object {
   const out = { ...row } as Record<string, unknown>;
   if ('late' in out) out.late = out.late === 1 || out.late === true;
   if ('done' in out) out.done = out.done === 1 || out.done === true;
+  // A reminder's switch; the sync engine sends it as the server's `enabled` (migration 0012).
+  if ('is_on' in out) out.is_on = !(out.is_on === 0 || out.is_on === false);
   return out;
 }
 
@@ -122,12 +125,13 @@ export function listActivityForDay(db: Db, userId: string, key: string): Promise
  * Saves a reminder. With a meal link ("after lunch, 20 min") the stored time is the usual meal time plus or minus the
  * gap (older app builds fire then); this build moves it each day from the logged meal.
  */
-export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat; link?: MealLink | null }, now: Date = new Date()): Promise<CustomReminder> {
+export async function addReminder(db: Db, userId: string, input: { title: string; time: string; repeat: ReminderRepeat; link?: MealLink | null; days?: readonly number[]; alertStyle?: 'call' | 'normal' | null }, now: Date = new Date()): Promise<CustomReminder> {
   const title = cleanText(input.title, LIMITS.todo) as string;
   const link = input.link ?? null;
   if (link && !validLink(link)) throw new DailyLogError('invalid');
   if (link) input = { ...input, time: plainTime(link, usualMeals(await getProfile(db, userId))[link.meal]) };
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time) || !['once', 'daily'].includes(input.repeat)) throw new DailyLogError('invalid');
+  if (input.alertStyle != null && !['call', 'normal'].includes(input.alertStyle)) throw new DailyLogError('invalid');
   const stamp = now.toISOString();
   let onceDay: string | null = null;
   if (input.repeat === 'once') {
@@ -138,7 +142,13 @@ export async function addReminder(db: Db, userId: string, input: { title: string
     if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
     onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
   }
-  return insert<CustomReminder>(db, userId, 'reminders', { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, meal: link?.meal ?? null, meal_side: link?.side ?? null, meal_gap_min: link?.gap ?? null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  // Week days only matter for a daily reminder; a one-time reminder rings on its own day.
+  const days = input.repeat === 'daily' ? formatDays(input.days ?? []) : null;
+  const row: CustomReminder = { id: newId(), user_id: userId, title, time: input.time, repeat: input.repeat, once_day_key: onceDay, meal: link?.meal ?? null, meal_side: link?.side ?? null, meal_gap_min: link?.gap ?? null, created_at: stamp, updated_at: stamp, deleted_at: null };
+  // Only fields that are set go in the row; the server's defaults are every day and on.
+  if (input.alertStyle) row.alert_style = input.alertStyle;
+  if (days) row.days = days;
+  return insert<CustomReminder>(db, userId, 'reminders', row, now);
 }
 
 export function listReminders(db: Db, userId: string): Promise<CustomReminder[]> {
@@ -372,12 +382,17 @@ export async function editTodo(db: Db, userId: string, id: string, changes: { ti
   });
 }
 
-/** Changes a reminder's name, time or repeat. A one-time reminder gets its day worked out again. */
-export async function editReminder(db: Db, userId: string, id: string, changes: { title?: string; time?: string; repeat?: ReminderRepeat; alertStyle?: 'call' | 'normal' | null }, now: Date = new Date()): Promise<CustomReminder> {
+/**
+ * Changes a reminder's name, time, repeat, alert style, meal link, week days or switch. A one-time reminder gets its day
+ * worked out again. A meal link sets the stored time from the usual meal time; link null makes it a clock-time reminder.
+ */
+export async function editReminder(db: Db, userId: string, id: string, changes: { title?: string; time?: string; repeat?: ReminderRepeat; alertStyle?: 'call' | 'normal' | null; link?: MealLink | null; days?: readonly number[]; on?: boolean }, now: Date = new Date()): Promise<CustomReminder> {
   if (changes.alertStyle !== undefined && changes.alertStyle !== null && !['call', 'normal'].includes(changes.alertStyle)) throw new DailyLogError('invalid');
   if (changes.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(changes.time)) throw new DailyLogError('invalid');
   if (changes.repeat !== undefined && !['once', 'daily'].includes(changes.repeat)) throw new DailyLogError('invalid');
+  if (changes.link && !validLink(changes.link)) throw new DailyLogError('invalid');
   const title = changes.title !== undefined ? (cleanText(changes.title, LIMITS.todo) as string) : undefined;
+  if (changes.link) changes = { ...changes, time: plainTime(changes.link, usualMeals(await getProfile(db, userId))[changes.link.meal]) };
   return db.transaction(async (tx) => {
     const cur = await tx.first<CustomReminder>('SELECT * FROM reminders WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
     if (!cur) throw new DailyLogError('notFound');
@@ -392,11 +407,14 @@ export async function editReminder(db: Db, userId: string, id: string, changes: 
       if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
       onceDay = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
     }
-    // Changing only the alert style keeps a one-time reminder's day as it was.
+    // Changing only the alert style, the days or the switch keeps a one-time reminder's day as it was.
     if (changes.time === undefined && changes.repeat === undefined && changes.title === undefined) onceDay = cur.once_day_key;
     const alertStyle = changes.alertStyle !== undefined ? changes.alertStyle : (cur.alert_style ?? null);
-    const next: CustomReminder = { ...cur, title: title ?? cur.title, time, repeat, once_day_key: onceDay, alert_style: alertStyle, updated_at: stamp };
-    await tx.run('UPDATE reminders SET title = ?, time = ?, repeat = ?, once_day_key = ?, alert_style = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, time, repeat, onceDay, alertStyle, stamp, id, userId]);
+    const meal = changes.link !== undefined ? { meal: changes.link?.meal ?? null, meal_side: changes.link?.side ?? null, meal_gap_min: changes.link?.gap ?? null } : { meal: cur.meal ?? null, meal_side: cur.meal_side ?? null, meal_gap_min: cur.meal_gap_min ?? null };
+    const days = repeat !== 'daily' ? null : changes.days !== undefined ? formatDays(changes.days) : (cur.days ?? null);
+    const isOn = changes.on !== undefined ? (changes.on ? 1 : 0) : reminderOn(cur) ? 1 : 0;
+    const next: CustomReminder = { ...cur, title: title ?? cur.title, time, repeat, once_day_key: onceDay, alert_style: alertStyle, ...meal, days, is_on: isOn, updated_at: stamp };
+    await tx.run('UPDATE reminders SET title = ?, time = ?, repeat = ?, once_day_key = ?, alert_style = ?, meal = ?, meal_side = ?, meal_gap_min = ?, days = ?, is_on = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, time, repeat, onceDay, alertStyle, meal.meal, meal.meal_side, meal.meal_gap_min, days, isOn, stamp, id, userId]);
     await enqueue(tx, userId, 'update', 'reminders', id, toRemote(next), now);
     return next;
   });

@@ -1,5 +1,6 @@
 import type { CustomReminder } from '../db/types';
 import { mealReminderDay, reminderLink, type LinkMeal, type MealReason, type UsualMeals } from './mealLink';
+import { parseDays, pickedDates, reminderOn } from './sheet';
 
 export const CUSTOM_PREFIX = 'custom:';
 /** How many days ahead a daily meal-linked reminder is set, one notification a day (each day's meal time can differ). */
@@ -32,18 +33,21 @@ function fromKey(key: string, hour = 12, minute = 0): Date {
   return new Date(y, m - 1, d, hour, minute, 0, 0);
 }
 
-/** What should be scheduled on the phone for the person's own reminders. Past one-off reminders are dropped. */
+/**
+ * What should be scheduled on the phone for the person's own reminders. Past one-off reminders and switched-off ones are
+ * dropped. A daily reminder with picked week days is set one day at a time on those days for two weeks; the list is
+ * made again each time the app opens or a reminder changes.
+ */
 export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): CustomPlan[] {
   const out: CustomPlan[] = [];
   for (const r of rows) {
-    if (r.deleted_at) continue;
+    if (r.deleted_at || !reminderOn(r)) continue;
+    const days = r.repeat === 'daily' ? parseDays(r.days) : [];
     const style = r.alert_style === 'call' || r.alert_style === 'normal' ? r.alert_style : null;
     const link = meal ? reminderLink(r) : null;
     if (link && meal) {
-      const days = r.repeat === 'daily'
-        ? Array.from({ length: MEAL_DAYS_AHEAD }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12))
-        : r.once_day_key ? [fromKey(r.once_day_key)] : [];
-      for (const day of days) {
+      const dates = r.repeat === 'daily' ? pickedDates(days, now, MEAL_DAYS_AHEAD) : r.once_day_key ? [fromKey(r.once_day_key)] : [];
+      for (const day of dates) {
         const key = calendarKey(day);
         const why = mealReminderDay({ link, usual: meal.usual, day, logged: meal.logged(key), now, fired: meal.fired(r.id, key) });
         if (why.skipped || !why.at) continue;
@@ -54,6 +58,13 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
       continue;
     }
     const [hour, minute] = r.time.split(':').map(Number);
+    if (r.repeat === 'daily' && days.length) {
+      for (const day of pickedDates(days, now)) {
+        const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute, 0, 0);
+        if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}:${calendarKey(day)}`, title: r.title, style, kind: 'date', at });
+      }
+      continue;
+    }
     if (r.repeat === 'daily') { out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, style, kind: 'daily', hour, minute }); continue; }
     if (!r.once_day_key) continue;
     const at = fromKey(r.once_day_key, hour, minute);

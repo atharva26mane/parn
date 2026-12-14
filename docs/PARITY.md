@@ -325,10 +325,10 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 |---|---|---|---|
 | 148 | Alerts switch | same |  |
 | 149 | Test alert | same |  |
-| 150 | Water plan row | different | Add a Water plan row to the reminders sheet. |
-| 151 | Old water reminders switch | missing | Old water reminders switch (used when the water plan is off). |
-| 152 | Own reminders | different | Parn reminders are once or daily, no days, no on/off. Days and switch need DB OK. |
-| 153 | Smart water gap | missing | Smart water gap (with the old water reminders). |
+| 150 | Water plan row | same | The Reminders sheet's Water plan row opens the Water tab. |
+| 151 | Old water reminders switch | different | The Reminders sheet has a Water reminders switch. Parn's water reminders always follow the water plan's sips, so it turns those on or off. |
+| 152 | Own reminders | same | Rows with time, name, days and next alert; a switch; tap to change name, time or meal, days and alert; Delete with a second tap; add with days and alert. Days and the switch sync to the server columns added in 0012. |
+| 153 | Smart water gap | different | Not built: Parn's water reminders come at the water plan's sips, which already space themselves by the day's plan, so there is no separate How often choice. |
 | 154 | Schedule 30 hours ahead | different | Check Parn schedules 30 h ahead with the same limits. |
 | 155 | Native delivery | different | Parn has its own channels. Match quiet and firm channels. |
 | 156 | Web delivery | not needed | Web only (push sent through a server to the browser). Parn uses phone notifications. |

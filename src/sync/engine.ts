@@ -2,6 +2,7 @@ import { getSetting, setSetting } from '../db/profile';
 import { nextQueueItem, pendingCount } from '../db/queue';
 import { backfillWellbeingSync } from '../db/wellbeing';
 import type { Db, SyncTable } from '../db/types';
+import { formatDays, parseDays } from '../reminders/sheet';
 
 export type RemoteRow = Record<string, unknown> & { updated_at: string };
 
@@ -21,7 +22,7 @@ const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENE
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
 // and JSON columns as text.
 const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; json?: string[] }> = {
-  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'meal', 'meal_side', 'meal_gap_min', 'alert_style'], bools: [] },
+  reminders: { cols: ['id', 'title', 'time', 'repeat', 'once_day_key', 'meal', 'meal_side', 'meal_gap_min', 'alert_style', 'days', 'is_on'], bools: ['is_on'] },
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
@@ -36,6 +37,32 @@ const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; j
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
 const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id' };
 const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs', entries: 'entries' };
+
+/**
+ * A reminder as the server keeps it (migration 0012): week days as a smallint array (empty = every day) and the switch as
+ * `enabled`. On the phone they are `days` text ('1,3,5', null = every day) and `is_on` 0/1. Done here at push time, so
+ * changes queued before this mapping still go up in the server's shape.
+ */
+export function reminderToServer(payload: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...payload };
+  if ('is_on' in out) {
+    out.enabled = !(out.is_on === 0 || out.is_on === false);
+    delete out.is_on;
+  }
+  if ('days' in out && !Array.isArray(out.days)) out.days = parseDays(out.days as string | null);
+  return out;
+}
+
+/** The server's reminder columns back to the phone's: a missing switch is on, an empty or full week is every day. */
+function reminderFromServer(row: RemoteRow, c: string): unknown {
+  if (c === 'is_on') {
+    const on = row.enabled ?? row.is_on;
+    return on == null ? 1 : on === true || on === 1 ? 1 : 0;
+  }
+  const days = row.days;
+  if (Array.isArray(days)) return formatDays(days.map(Number));
+  return days == null || days === '' ? null : formatDays(parseDays(String(days)));
+}
 
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
@@ -57,7 +84,8 @@ export async function pushPending(db: Db, remote: Remote, userId: string): Promi
     const item = await nextQueueItem(db, userId);
     if (!item) return { ok: true };
     try {
-      await remote.upsert(item.table_name, JSON.parse(item.payload) as Record<string, unknown>);
+      const payload = JSON.parse(item.payload) as Record<string, unknown>;
+      await remote.upsert(item.table_name, item.table_name === 'reminders' ? reminderToServer(payload) : payload);
     } catch (e) {
       await db.run('UPDATE sync_queue SET attempts = attempts + 1 WHERE id = ?', [item.id]);
       return { ok: false, error: message(e) }; // stop: later items must not overtake this one
@@ -80,6 +108,7 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     const { cols, bools, json = [] } = GENERIC_COLUMNS[table as GenericTable];
     const all = [...cols, 'user_id', 'created_at', 'updated_at', 'deleted_at'];
     const local = (c: string) => {
+      if (table === 'reminders' && (c === 'is_on' || c === 'days')) return reminderFromServer(row, c);
       if (bools.includes(c)) return row[c] === true || row[c] === 1 ? 1 : 0;
       if (json.includes(c) && row[c] != null && typeof row[c] !== 'string') return JSON.stringify(row[c]);
       return row[c] ?? null;

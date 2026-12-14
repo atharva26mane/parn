@@ -2220,5 +2220,99 @@
     "copied": "Copied your week!",
     "copyFail": "Copy failed",
     "copyEmpty": "Nothing logged in the last 7 days"
+  },
+  "remSheet": {
+    "title": "Reminders",
+    "phone": "This phone",
+    "alertsOn": "Alerts on this phone",
+    "alertsOnNote": "Reminders can reach you even when the app is closed.",
+    "alertsOffNote": "Android is not allowing notifications for Parn. Turn them on in Android settings.",
+    "test": "Send a test alert",
+    "testValue": "Now",
+    "alerts": "Alerts",
+    "summary": {
+      "normal": "Normal for all",
+      "all": "Call-like for all, {{stop}}",
+      "some": "Call-like for {{n}} of {{total}}, {{stop}}"
+    },
+    "stopShort": {
+      "30s": "30 sec",
+      "1m": "1 min",
+      "2m": "2 min",
+      "tap": "until tapped"
+    },
+    "water": "Water",
+    "waterPlan": "Water plan",
+    "own": "Your own reminders",
+    "empty": "None yet. Add one below, or tell the AI \"remind me to...\".",
+    "add": "Add a reminder",
+    "what": "What to remind",
+    "placeholder": "For example: take vitamins",
+    "name": "Reminder name",
+    "time": "Time",
+    "addButton": "Add",
+    "daysNote": "Pick the days, or leave all off for every day.",
+    "alert": "Alert",
+    "alertDefault": "Default ({{style}})",
+    "useClock": "Use a clock time instead",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "tapAgain": "Tap again",
+    "onOff": "Turn {{title}} on or off",
+    "edit": "Edit reminder {{title}}",
+    "mealNote": "{{when}}. It moves when you log {{meal}} earlier or later.",
+    "days": {
+      "every": "Every day",
+      "weekdays": "Weekdays",
+      "weekends": "Weekends"
+    },
+    "day": {
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat"
+    },
+    "dayLetter": {
+      "sun": "S",
+      "mon": "M",
+      "tue": "T",
+      "wed": "W",
+      "thu": "T",
+      "fri": "F",
+      "sat": "S"
+    },
+    "dayName": {
+      "sun": "Sunday",
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday"
+    },
+    "next": {
+      "min": "in {{n}} min",
+      "hours": "in {{h}}h",
+      "hm": "in {{h}}h {{m}}m",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "day": "{{day}}"
+    },
+    "sub": "{{days}} · next {{next}}",
+    "subOff": "{{days}} · off",
+    "toast": {
+      "added": "Reminder added",
+      "addedMeal": "Reminder added, {{when}}",
+      "saved": "Reminder saved",
+      "deleted": "Reminder deleted",
+      "needName": "Add a name and a time",
+      "failed": "Could not save. Try again."
+    },
+    "rowValue": "Water and your own",
+    "rowHelp": "Water reminders, your own reminders and a test alert."
   }
 }

@@ -52,3 +52,28 @@ describe("a reminder's alert style", () => {
     expect((await listQueue(db, U)).at(-1)?.payload).toContain('"alert_style":null');
   });
 });
+
+describe("a reminder's week days, switch and meal link", () => {
+  it('saves picked days and an alert style on a new daily reminder, and no days on a one-time one', async () => {
+    const r = await addReminder(db, U, { title: 'Stretch', time: '18:30', repeat: 'daily', days: [5, 1, 3], alertStyle: 'normal' }, at(10, 9));
+    expect(r).toMatchObject({ days: '1,3,5', alert_style: 'normal' });
+    const once = await addReminder(db, U, { title: 'Call', time: '18:30', repeat: 'once', days: [1] }, at(10, 9));
+    expect(once.days ?? null).toBeNull();
+    // A plain new reminder sends nothing new to the server.
+    expect((await listQueue(db, U)).at(-1)?.payload).not.toContain('is_on');
+  });
+
+  it('switches off and on, keeps the days, and sends the switch as true or false', async () => {
+    const r = await addReminder(db, U, { title: 'Stretch', time: '18:30', repeat: 'daily', days: [0, 6] }, at(10, 9));
+    expect(await editReminder(db, U, r.id, { on: false }, at(10, 9))).toMatchObject({ is_on: 0, days: '0,6' });
+    expect((await listQueue(db, U)).at(-1)?.payload).toContain('"is_on":false');
+    expect(await editReminder(db, U, r.id, { on: true, days: [] }, at(10, 9))).toMatchObject({ is_on: 1, days: null });
+  });
+
+  it('links to a meal and back to a clock time', async () => {
+    const r = await addReminder(db, U, { title: 'Pill', time: '09:00', repeat: 'daily' }, at(10, 9));
+    expect(await editReminder(db, U, r.id, { link: { meal: 'lunch', side: 'after', gap: 20 } }, at(10, 9))).toMatchObject({ meal: 'lunch', meal_side: 'after', meal_gap_min: 20, time: '13:35' });
+    expect(await editReminder(db, U, r.id, { link: null, time: '14:00' }, at(10, 9))).toMatchObject({ meal: null, meal_side: null, meal_gap_min: null, time: '14:00' });
+    await expect(editReminder(db, U, r.id, { link: { meal: 'lunch', side: 'after', gap: 7 } }, at(10, 9))).rejects.toMatchObject({ code: 'invalid' });
+  });
+});

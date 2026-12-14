@@ -89,7 +89,7 @@ describe('migrate from schema version 2', () => {
 });
 
 describe('migrate from schema version 10', () => {
-  it('keeps old reminders and the profile, and adds empty meal fields and an empty alert style', async () => {
+  it('keeps old reminders and the profile, and adds empty meal fields, an empty alert style, every day and on', async () => {
     const db = await createTestDb(false);
     await db.exec(V2_SCHEMA);
     // Version 10 phones have the reminders table without the meal columns or the alert style.
@@ -104,12 +104,12 @@ describe('migrate from schema version 10', () => {
     await migrate(db);
 
     expect(await db.first<{ user_version: number }>('PRAGMA user_version')).toEqual({ user_version: SCHEMA_VERSION });
-    expect(SCHEMA_VERSION).toBe(13);
+    expect(SCHEMA_VERSION).toBe(14);
     // Version 13 adds the entries table.
     expect(await db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'entries'")).toEqual([{ name: 'entries' }]);
-    expect(await db.all('SELECT id, title, time, repeat, once_day_key, meal, meal_side, meal_gap_min, alert_style FROM reminders ORDER BY id')).toEqual([
-      { id: 'r1', title: 'Vitamin D', time: '09:00', repeat: 'daily', once_day_key: null, meal: null, meal_side: null, meal_gap_min: null, alert_style: null },
-      { id: 'r2', title: 'Call', time: '16:30', repeat: 'once', once_day_key: '2026-12-14', meal: null, meal_side: null, meal_gap_min: null, alert_style: null },
+    expect(await db.all('SELECT id, title, time, repeat, once_day_key, meal, meal_side, meal_gap_min, alert_style, days, is_on FROM reminders ORDER BY id')).toEqual([
+      { id: 'r1', title: 'Vitamin D', time: '09:00', repeat: 'daily', once_day_key: null, meal: null, meal_side: null, meal_gap_min: null, alert_style: null, days: null, is_on: 1 },
+      { id: 'r2', title: 'Call', time: '16:30', repeat: 'once', once_day_key: '2026-12-14', meal: null, meal_side: null, meal_gap_min: null, alert_style: null, days: null, is_on: 1 },
     ]);
     expect(await db.first('SELECT name, wake_time, breakfast_time, lunch_time, dinner_time FROM profile')).toEqual({ name: 'Asha', wake_time: '06:30', breakfast_time: null, lunch_time: null, dinner_time: null });
   });
