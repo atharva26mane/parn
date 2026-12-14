@@ -92,8 +92,8 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     await saveMed(db, u, { name: 'B12', dose: '', times: ['08:00'], days: [0, 3], stock: null, low: null }, at(now, 6, 8, 2));
     await toggleDose(db, u, vitD, '09:00', now);
     const read = await saveHabit(db, u, { name: 'Read 10 pages', icon: 'book', days: [] }, at(now, 6, 9, 0));
-    const stretch = await saveHabit(db, u, { name: 'Stretch', icon: 'leaf', days: [] }, at(now, 6, 9, 0));
-    await saveHabit(db, u, { name: 'Gym', icon: 'barbell', days: [1, 3, 5] }, at(now, 6, 9, 0));
+    const stretch = await saveHabit(db, u, { name: 'Stretch', icon: 'leaf', days: [] }, at(now, 6, 9, 1));
+    await saveHabit(db, u, { name: 'Gym', icon: 'barbell', days: [1, 3, 5] }, at(now, 6, 9, 2));
     for (let d = 1; d <= 4; d++) await toggleHabit(db, u, read, dayKey(at(now, d, 12, 0)), now);
     for (const d of [0, 1, 2]) await toggleHabit(db, u, stretch, dayKey(at(now, d, 12, 0)), now);
   }
