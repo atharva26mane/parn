@@ -610,7 +610,8 @@
       "app": "App",
       "profile": "Profile",
       "phone": "This phone",
-      "tracking": "Tracking"
+      "tracking": "Tracking",
+      "data": "Data"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -2464,5 +2465,41 @@
     "row": "AI helper",
     "on": "On",
     "off": "Off"
+  },
+  "backup": {
+    "title": "Backup and restore",
+    "intro": "Your logs are saved on this phone and in your account. Export a file now and then as an extra copy you keep yourself.",
+    "export": "Export backup file",
+    "import": "Import backup file",
+    "shareFailed": "Could not make the backup file",
+    "imported_one": "Added {{count}} item from the backup",
+    "imported_other": "Added {{count}} items from the backup",
+    "problem": {
+      "bad": "Could not read this file. Pick a Parn backup file.",
+      "otherApp": "This is not a Parn backup file.",
+      "newer": "This backup is from a newer Parn. Update the app first.",
+      "otherAccount": "This backup belongs to another account."
+    },
+    "confirm": {
+      "title": "Import this backup?",
+      "text_one": "It has {{count}} item. Items already on this phone are kept, and nothing is deleted.",
+      "text_other": "It has {{count}} items. Items already on this phone are kept, and nothing is deleted.",
+      "ok": "Import",
+      "cancel": "Cancel"
+    },
+    "weekly": {
+      "title": "Weekly backups on this phone",
+      "about": "Once a week the app keeps a backup file in its own folder on this phone. The newest 4 are kept. They go away if the app is removed.",
+      "none": "No weekly backup yet. The first one is saved soon and then once a week.",
+      "now": "Back up now",
+      "saved": "Backup saved on this phone",
+      "failed": "Could not save the backup on this phone",
+      "restore": "Restore",
+      "restoreHint": "Restore the backup of {{day}}",
+      "restoreFailed": "Could not read that backup"
+    },
+    "tile": "Backup",
+    "row": "Backup and restore",
+    "rowHelp": "Export, import and weekly copies"
   }
 }

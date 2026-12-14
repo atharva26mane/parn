@@ -34,6 +34,7 @@ jest.mock('../reminders', () => ({
   sendTestReminder: async () => undefined,
   useNotificationPermission: () => ({ allowed: false, openSettings: jest.fn() }),
 }));
+jest.mock('../backup/files', () => ({ listWeekly: async () => [], shareBackup: async () => true, pickBackupText: async () => null, readWeekly: async () => null, saveWeekly: async () => undefined, removeWeekly: async () => undefined }));
 jest.mock('../widget/diagnostics', () => ({ readLastTap: async () => null, onLastTapChanged: () => () => undefined }));
 jest.mock('@react-native-community/datetimepicker', () => () => null);
 jest.mock('./WelcomeScreen', () => ({ WelcomeScreen: () => null }));
@@ -132,13 +133,20 @@ describe('Settings', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('has the Insights, Updates, Theme and AI tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
+  it('has the Insights, Updates, Theme, AI and Backup tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
     const updates = jest.fn();
     await show(async () => 'ok', jest.fn(), jest.fn(), updates);
     const keys = screen.getAllByTestId(/^tile-/).map((n) => n.props.testID);
-    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme', 'tile-ai']);
+    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme', 'tile-ai', 'tile-backup']);
     await fireEvent.press(screen.getByTestId('tile-updates'));
     expect(updates).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens Backup and restore from its tile and from the Data group', async () => {
+    await show(async () => 'ok');
+    expect(screen.getByTestId('set-group-data')).toHaveTextContent(/Backup and restore/);
+    await fireEvent.press(screen.getByTestId('tile-backup'));
+    await waitFor(() => expect(screen.getByTestId('backup-sheet')).toBeTruthy());
   });
 
   it('opens the AI page from its tile and from the AI helper row, with the check-in switches in it', async () => {

@@ -62,6 +62,7 @@ export const Info = make('info');
 export const Warning = make('warning');
 export const CheckCircle = make('check-circle');
 export const Undo = make('undo');
+export const Download = make('download');
 export const Pill = make('pill');
 export const Walk = make('walk');
 export const Smiley = make('mood');

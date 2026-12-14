@@ -450,8 +450,8 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 217 | Your name | same | Profile > Your name, 24 letters at most, placeholder Optional, saved when typing stops. Done in step 4 Settings. |
 | 218 | Water goal | same | Stepper on the row, 500 to 6000 ml, 250 a tap, with the note. Done in step 4 Settings. |
 | 219 | Categories | missing | Categories: rename, hide, delete, add (needs a categories store, DB OK). |
-| 220 | Backup / export | missing | Export a backup file (needs expo-sharing / file system). |
-| 221 | Import | missing | Import (merge by id). |
+| 220 | Backup / export | same | Settings, Backup and restore: Export backup file opens the share sheet (save to Files or Drive, or send). |
+| 221 | Import | same | Asks first, then adds only rows not on the phone, by id. Nothing is deleted or changed. |
 | 222 | Backup sheet shows storage protection | not needed | Web only (browser storage protection). Parn keeps data in the phone database plus cloud sync. |
 | 223 | AI settings modal | same | Settings, AI page (tile and AI helper row): on/off, personality, starter ideas, check-in cards, Check my AI access. |
 | 224 | Theme | same | Forest, Volcano, Himalaya with light, dark, device. |
@@ -812,7 +812,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 433 | Habit tick on Home, one per day | same | Phone and server both allow one live tick per habit a day. |
 | 434 | Gentle streak with one free day a week (snowflake) | same | freezeStreak ported with its tests. |
 | 435 | Habits and medicines in Settings, Tracking group | same | Rows show the count. Caffeine cutoff comes with its own pull request. |
-| 436 | Settings tiles: Insights, Friends, Updates, Theme, AI, Backup | different | Insights, Updates, Theme and AI are in. Backup comes with its page. Friends is v2. |
+| 436 | Settings tiles: Insights, Friends, Updates, Theme, AI, Backup | different | Insights, Updates, Theme, AI and Backup are in. Friends is v2 and comes with its page. |
 
 ### 42. Daily Log Next AI settings page (added 14 Dec 2026)
 
@@ -825,3 +825,12 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 441 | Save water right away | not needed | Parn's rule is that the AI never saves without your tap. |
 | 442 | Check-in card switches on the AI page | same | Moved from the App group, as in Daily Log Next. |
 | 443 | Check my AI access | same | Shows sign-in, AI on or off, then one tiny real call with how long it took, or why it failed. |
+
+### 43. Daily Log Next backup and restore page (added 14 Dec 2026)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 444 | Backup tile and "Backup and restore" row in a Data group | same | Data group sits between App and This phone, as in Daily Log Next. |
+| 445 | Weekly backups on this phone, newest 4, Restore and "Back up now" | different | Kept in the app's own folder, not Downloads, so no storage permission is asked. They go away if the app is removed; the account keeps everything too. |
+| 446 | Backup holds settings, to-dos and reminders too | same | Logs, to-dos, reminders, medicines, habits and check-ins. Goal and times (profile) stay as they are on import. |
+| 447 | Import from another account | not needed | Refused with a plain message, so one person's rows never land in another account. |
