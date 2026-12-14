@@ -22,6 +22,10 @@ import { useHomeData } from '../home/useHomeData';
 import { NextUpCard } from '../home/NextUp';
 import { TodayTodosCard } from '../home/TodayTodosCard';
 import { TodosSheet } from '../home/TodosSheet';
+import { HabitsCard, MedsCard } from '../track/HomeTrack';
+import { HabitsSheet } from '../track/HabitsSheet';
+import { MedsSheet } from '../track/MedsSheet';
+import { useTrack } from '../track/useTrack';
 import { todayTodos } from '../home/todayTodos';
 import { Hero, UpdatesSheet } from '../home/Hero';
 import { bellCount, dueSoon, seenNow } from '../home/updates';
@@ -64,6 +68,8 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const today = useTodayKey();
   const { data, now } = useHomeData(userId, today, 0);
   const [day, setDay] = useState<string | null>(null);
+  const track = useTrack(userId, today);
+  const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [updatesOpen, setUpdatesOpen] = useState(false);
   // Reminders counted when Updates was last opened today; the bell clears on open.
   const [seen, setSeen] = useState<{ day: string; ids: string[] }>({ day: '', ids: [] });
@@ -147,8 +153,12 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         onDelete={(id) => void remove(id)}
         onSeeAll={() => setTodos({ open: true, editId: null })}
       />
+      <HabitsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
+      <MedsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
 
       <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
+      <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
+      <HabitsSheet visible={trackOpen === 'habits'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
       <TodosSheet visible={todos.open} editId={todos.editId} onClose={() => setTodos({ open: false, editId: null })} userId={userId} todos={data.todos} />
       <DayDetailSheet dayKey={day} userId={userId} goal={data.goal} total={day ? data.week[day] ?? 0 : 0} onClose={() => setDay(null)} onChanged={() => emitDayChanged()} />
     </ScrollView>

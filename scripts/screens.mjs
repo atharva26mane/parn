@@ -174,6 +174,13 @@ const SHOTS = [
   { name: '68-settings-app', screen: 'app', viewport: PHONE, tap: settingsAt('set-language') },
   { name: '69-settings-bottom', screen: 'app', viewport: PHONE, tap: settingsAt('set-widgetTap') },
   { name: '70-settings-signout-armed', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-signOut').click(); await page.waitForTimeout(300); } },
+  // Medicines and habits (Daily Log Next PR 25): Home cards, Tracking rows, each sheet and its form.
+  { name: '71-home-track', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await page.getByTestId('home-habits').scrollIntoViewIfNeeded(); } },
+  { name: '72-settings-tracking', screen: 'app', query: '&track=1', viewport: PHONE, tap: settingsAt('set-habits') },
+  { name: '73-meds-sheet', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-meds')(page); await page.getByTestId('set-meds').click(); } },
+  { name: '74-meds-form', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-meds')(page); await page.getByTestId('set-meds').click(); await page.waitForTimeout(600); await page.getByTestId('med-add').click(); await page.waitForTimeout(400); await page.getByTestId('med-name').fill('Omega 3'); await page.getByTestId('med-add-time').click(); } },
+  { name: '75-habits-sheet', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-habits')(page); await page.getByTestId('set-habits').click(); } },
+  { name: '76-habits-form', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-habits')(page); await page.getByTestId('set-habits').click(); await page.waitForTimeout(600); await page.getByTestId('habit-add').click(); await page.waitForTimeout(400); await page.getByTestId('habit-name').fill('Meditate'); await page.getByTestId('habit-icon-moon').click(); } },
 ];
 
 const browser = await chromium.launch();

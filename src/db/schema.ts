@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -206,6 +206,49 @@ CREATE TABLE IF NOT EXISTS entries (
 );
 CREATE INDEX IF NOT EXISTS idx_entries_user_day ON entries (user_id, day_key);
 
+-- Version 15: medicines, habits and habit ticks (server migration 0015). Days are '1,3,5' text (NULL = every day) and
+-- dose times '09:00,21:00' text; the sync engine turns them into the server's arrays. A ticked dose is a supplement log.
+CREATE TABLE IF NOT EXISTS medicines (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  dose TEXT,
+  times TEXT NOT NULL DEFAULT '',
+  days TEXT,
+  stock INTEGER,
+  low INTEGER,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_medicines_user ON medicines (user_id);
+
+CREATE TABLE IF NOT EXISTS habits (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  icon TEXT NOT NULL,
+  days TEXT,
+  start_day TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_habits_user ON habits (user_id);
+
+CREATE TABLE IF NOT EXISTS habit_ticks (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  habit_id TEXT NOT NULL,
+  day_key TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+-- The same guard as the server: one live tick per habit a day.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_habit_ticks_one_per_day ON habit_ticks (user_id, habit_id, day_key) WHERE deleted_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT
@@ -253,6 +296,11 @@ export async function migrate(db: Db): Promise<void> {
     // Version 14 added each reminder's week days and its on/off switch (the server has had them since migration 0012, as days and enabled).
     if (!remCols.some((c) => c.name === 'days')) await tx.exec('ALTER TABLE reminders ADD COLUMN days TEXT');
     if (!remCols.some((c) => c.name === 'is_on')) await tx.exec('ALTER TABLE reminders ADD COLUMN is_on INTEGER NOT NULL DEFAULT 1');
+    // Version 15 added which medicine and dose time a supplement log is (server migration 0015).
+    const supCols = await tx.all<{ name: string }>('PRAGMA table_info(supplement_logs)');
+    for (const c of ['med_id', 'dose_time']) {
+      if (!supCols.some((x) => x.name === c)) await tx.exec(`ALTER TABLE supplement_logs ADD COLUMN ${c} TEXT`);
+    }
     await tx.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

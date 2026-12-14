@@ -79,3 +79,6 @@ export const Vibrate = make('vibrate');
 export const Timer = make('timer');
 export const Target = make('target');
 export const Bowl = make('bowl');
+export const Book = make('book');
+export const Snowflake = make('snowflake');
+export const Barbell = make('barbell');
