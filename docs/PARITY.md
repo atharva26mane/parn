@@ -35,7 +35,7 @@ In scope: 343 items (159 same, 97 different, 87 missing). Updated after step 4 c
 | Morning welcome (sleep faces, bed and wake) | Same: message, sleep face, bed and wake, Saved; pops up from 4 AM to 12:00 | Done in step 4 Morning welcome |
 | Check-in cards (wake, meals, sleep) | Same swipe cards, with Home's check-in row | Done in step 4 Morning welcome and check-ins |
 | Lock screen and Lock sheet | Lock screen and Lock sheet | Step 4 Lock |
-| Settings page and sub-pages (name, goal, water sizes, quick buttons, dynamic plan, categories, backup, AI, theme, text size, vibration, weather sky, water sound, copy buttons, share picture, feedback, redo setup, update app) | Settings page (account, water, reminders, check-in, app, about) | Step 4 Settings (pull daily-log-react main again first) |
+| Settings page and sub-pages (name, goal, water sizes, quick buttons, dynamic plan, categories, backup, AI, theme, text size, vibration, weather sky, water sound, copy buttons, share picture, feedback, redo setup, update app) | Settings page in Daily Log Next's order (search, tiles, account, profile, water, app, this phone, about) | Step 4 Settings: page done; sub-pages follow one pull request each |
 | Onboarding (welcome, goals, rank, body, activity, rhythm, extra, plan) | Setup (language, name, age, schedule, goal, privacy, notifications, first log) | Step 4 sign-in / first run |
 | Sign-in gate (loading, sign in, error) | Sign-in screen | Step 4 sign-in / first run |
 | Feedback sheet | None (table exists) | Step 4 feedback |
@@ -406,7 +406,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 198 | Sync on login | different | Parn syncs rows. Keep. |
 | 199 | Push changes | different | Parn pushes from its queue. Keep. |
 | 200 | Pull changes | different | Keep. |
-| 201 | Sign out | different | Add the second tap within 4 s; Parn already saves first. |
+| 201 | Sign out | same | Second tap within 4 s (This device, then Tap again to confirm). Parn saves first. Done in step 4 Settings. |
 
 ### 16. Admin
 
@@ -447,8 +447,8 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 217 | Your name | missing | Edit your name. |
-| 218 | Water goal | different | Check steps of 250. |
+| 217 | Your name | same | Profile > Your name, 24 letters at most, placeholder Optional, saved when typing stops. Done in step 4 Settings. |
+| 218 | Water goal | same | Stepper on the row, 500 to 6000 ml, 250 a tap, with the note. Done in step 4 Settings. |
 | 219 | Categories | missing | Categories: rename, hide, delete, add (needs a categories store, DB OK). |
 | 220 | Backup / export | missing | Export a backup file (needs expo-sharing / file system). |
 | 221 | Import | missing | Import (merge by id). |

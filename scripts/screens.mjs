@@ -168,6 +168,12 @@ const SHOTS = [
   { name: '63-reminders-edit', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId(/^rem-row-/).first().click(); await page.waitForTimeout(400); await page.getByTestId('rem-edit-save').scrollIntoViewIfNeeded(); } },
   { name: '64-reminders-add-days', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId('rem-add-name').fill('Water the plants'); for (const d of [1, 3, 5]) await page.getByTestId(`rem-add-days-${d}`).click(); await page.getByTestId('rem-add-alert').scrollIntoViewIfNeeded(); } },
   { name: '65-reminders-meal-add', screen: 'app', query: '&meal=1&rem=1', viewport: PHONE, tap: async (page) => { await openReminders(page); await page.getByTestId('rem-add-name').fill('iron tablet after lunch'); await page.waitForTimeout(300); await page.getByTestId('rem-add').scrollIntoViewIfNeeded(); } },
+  // Settings, as in Daily Log Next (step 4.8): top, water, app rows, this phone and sign out armed.
+  { name: '66-settings-top', screen: 'app', viewport: PHONE, tap: tab('Settings') },
+  { name: '67-settings-water', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
+  { name: '68-settings-app', screen: 'app', viewport: PHONE, tap: settingsAt('set-language') },
+  { name: '69-settings-bottom', screen: 'app', viewport: PHONE, tap: settingsAt('set-widgetTap') },
+  { name: '70-settings-signout-armed', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-signOut').click(); await page.waitForTimeout(300); } },
 ];
 
 const browser = await chromium.launch();

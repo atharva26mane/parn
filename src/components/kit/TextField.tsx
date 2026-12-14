@@ -48,3 +48,34 @@ const styles = StyleSheet.create({
   under: { flexDirection: 'row', gap: 8 },
   grow: { flex: 1 },
 });
+
+/**
+ * Daily Log Next's .r4-input: a small filled box that sits on the right of a settings row, text to the right.
+ * The row's own title is its label, so it has no label above.
+ */
+export function InlineField({ label, value, onChangeText, onDone, placeholder, maxLength, testID }: { label: string; value: string; onChangeText: (v: string) => void; onDone?: () => void; placeholder?: string; maxLength?: number; testID?: string }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  const [focused, setFocused] = useState(false);
+  return (
+    <TextInput
+      testID={testID}
+      accessibilityLabel={label}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor={colors.text3}
+      maxLength={maxLength}
+      autoComplete="off"
+      returnKeyType="done"
+      onSubmitEditing={onDone}
+      onFocus={() => setFocused(true)}
+      onBlur={() => { setFocused(false); onDone?.(); }}
+      style={[theme.text('body'), inline.box, { color: colors.text, backgroundColor: focused ? colors.surface : colors.surface2, borderColor: focused ? colors.accent : 'transparent', borderRadius: radius.input, minHeight: size.control }]}
+    />
+  );
+}
+
+const inline = StyleSheet.create({
+  box: { width: '45%', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, textAlign: 'right' },
+});

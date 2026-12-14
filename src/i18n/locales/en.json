@@ -607,7 +607,9 @@
       "water": "Water",
       "reminders": "Reminders",
       "checkin": "Check-in",
-      "app": "App"
+      "app": "App",
+      "profile": "Profile",
+      "phone": "This phone"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -2314,5 +2316,18 @@
     },
     "rowValue": "Water and your own",
     "rowHelp": "Water reminders, your own reminders and a test alert."
+  },
+  "settingsPage": {
+    "yourName": "Your name",
+    "namePlaceholder": "Optional",
+    "nameSaved": "Name saved",
+    "nameHelp": "The name used to greet you.",
+    "signOutIdle": "This device",
+    "signOutArm": "Tap again to confirm",
+    "dailyGoal": "Daily water goal",
+    "goalNote": "Goal in ml. Changes by 250 each tap.",
+    "waterSizes": "Water sizes",
+    "account": "Signed in",
+    "syncHelp": "Your account and whether your logs have reached it."
   }
 }

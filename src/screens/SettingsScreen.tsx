@@ -1,7 +1,8 @@
-// Settings in Daily Log's look: groups of rows with round icons. Account (sign out, delete account), Water, Reminders,
-// Check-in, App (theme, PIN lock, language, text size, contrast, vibration, AI helper) and About, with the
-// "not medical advice" note at the bottom. Search filters every row.
-import { useEffect, useMemo, useState } from 'react';
+// Settings in Daily Log Next's order: search, tiles, then Account (who and sync, version, sign out with a second tap,
+// delete account), Profile (your name), Water (goal stepper, plan times, meal times, sizes), App (reminders, alerts,
+// check-ins, theme, lock, language, AI helper), This phone (text size, contrast, vibration) and About, with the
+// "not medical advice" note at the bottom. Search filters every row and hides the tiles.
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Constants from 'expo-constants';
 import { Alert as RNAlert, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -10,15 +11,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TFunction } from 'i18next';
 import { LANGUAGES, type LanguageCode } from '../i18n';
 import { onLastTapChanged, readLastTap, type LastTap } from '../widget/diagnostics';
-import { Alert, Button, Icons, KitText, PageHeader, SettingsGroup, SettingsRow, TextField, TileGrid, useToast } from '../components/kit';
+import { Alert, Button, Icons, InlineField, KitText, PageHeader, SearchField, SettingsGroup, SettingsNote, SettingsRow, Stepper, TileGrid, useToast } from '../components/kit';
 import { InsightsSheet } from '../history/InsightsSheet';
 import { PastDaySheet } from '../history/PastDaySheet';
 import { useTodayKey } from '../lib/useTodayKey';
 import type { Icon } from '../components/kit/icons';
-import { GoalSheet } from '../components/GoalSheet';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
 import { WelcomeScreen } from './WelcomeScreen';
 import { getSlotsOff, setSlotsOff } from '../home/prefs';
+import { getSyncStatus, type SyncStatus } from '../sync/engine';
+import { cleanName, GOAL_MAX, GOAL_MIN, GOAL_STEP, NAME_MAX, SIGN_OUT_ARM_MS, stepGoal } from '../settings/page';
 import type { SlotId, SlotState } from '../logic/checkinSlots';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { GalleryScreen } from './GalleryScreen';
@@ -43,13 +45,14 @@ import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
-type Group = 'account' | 'water' | 'reminders' | 'checkin' | 'app' | 'about';
-const GROUPS: Group[] = ['account', 'water', 'reminders', 'checkin', 'app', 'about'];
-type Row = { group: Group; key: string; title: string; description?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
-  | { kind: 'link'; onPress: () => void }
+type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Group = 'account' | 'profile' | 'water' | 'app' | 'phone' | 'about';
+const GROUPS: Group[] = ['account', 'profile', 'water', 'app', 'phone', 'about'];
+type Row = { group: Group; key: string; title: string; /** Searched and read out, not shown. */ description?: string; /** The small line under the title, only where Daily Log Next shows one. */ sub?: string; /** A grey note under the row, inside the card. */ note?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
+  | { kind: 'link'; onPress: () => void; chevron?: boolean }
   | { kind: 'switch'; checked: boolean; onChange: (next: boolean) => void }
   | { kind: 'info' }
+  | { kind: 'custom'; right: ReactNode }
 );
 type Picker = 'wake' | 'sleep' | LinkMeal | null;
 type Sheet = 'theme' | 'language' | 'text' | 'lock' | 'alerts' | null;
@@ -76,7 +79,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpenReminders, deleteAccount = deleteMyAccount }: Props) {
+export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGoToday, onOpenReminders, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -88,7 +91,6 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [unitsOpen, setUnitsOpen] = useState(false);
-  const [goalOpen, setGoalOpen] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [pastDay, setPastDay] = useState<string | null>(null);
   const today = useTodayKey();
@@ -105,6 +107,10 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
   const [listOpen, setListOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [aiOn, setAiOnState] = useState(false);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  const [nameDraft, setNameDraft] = useState('');
+  const [savedName, setSavedName] = useState('');
+  const [signOutArmed, setSignOutArmed] = useState(false);
   const notifications = useNotificationPermission();
   const [meals, setMeals] = useState<UsualMeals>({ ...DEFAULT_MEAL_TIMES });
   const [schedule, setSchedule] = useState<PlanSettings>({ wake: PLAN_DEFAULT_WAKE, sleep: PLAN_DEFAULT_SLEEP, goalMl: DEFAULT_GOAL_ML, slotMinutes: 60, stopHours: 2 });
@@ -125,7 +131,9 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
       setCheckInOn(await getCheckInEnabled(db, userId));
       setSlotsOffState(await getSlotsOff(db, userId));
       setAiOnState(await getAiOn(db, userId));
+      setSync(await getSyncStatus(db, userId));
       const profile = await getProfile(db, userId);
+      if (profile?.name) { setNameDraft(profile.name); setSavedName(profile.name); }
       const p = await getPlanPrefs(db, userId);
       setMeals(usualMeals(profile));
       setSchedule({
@@ -228,14 +236,45 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
     return result;
   }
 
+  // Daily Log Next's sign out: the first tap arms it for 4 seconds ("Tap again to confirm"), the second signs out.
+  useEffect(() => {
+    if (!signOutArmed) return undefined;
+    const timer = setTimeout(() => setSignOutArmed(false), SIGN_OUT_ARM_MS);
+    return () => clearTimeout(timer);
+  }, [signOutArmed]);
+  function tapSignOut() {
+    if (!signOutArmed) { setSignOutArmed(true); return; }
+    setSignOutArmed(false);
+    onBeforeSignOut();
+    void signOut();
+  }
+
+  // Your name is saved when typing stops (leaving the box or Done); an empty box keeps the old name.
+  async function saveName() {
+    const next = cleanName(nameDraft);
+    if (!next || next === savedName) return;
+    setSavedName(next);
+    setNameDraft(next);
+    await saveProfile(await getDb(), userId, { name: next });
+    toast({ message: t('settingsPage.nameSaved'), kind: 'success' });
+  }
+
   const languageLabel = LANGUAGES.find((l) => l.code === prefs.language)?.label ?? prefs.language;
+  const syncWord = sync ? t(sync.pending > 0 ? 'sync.waiting' : 'sync.synced') : '';
+  // Rows follow Daily Log Next: a title and a value, with a small line only where it shows one (sub). The longer
+  // description is still searched and read out to screen readers.
   const rows = useMemo<Row[]>(() => [
-    { group: 'account', key: 'who', kind: 'info', title: name || t('settings.account.signedIn'), description: t('settings.account.signedInHelp'), icon: Icons.User },
-    { group: 'account', key: 'signOut', kind: 'link', title: t('settings.signOut'), description: t('settings.signOutHelp'), icon: Icons.CaretLeft, onPress: () => { onBeforeSignOut(); void signOut(); } },
-    { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
+    { group: 'account', key: 'who', kind: 'custom', title: email || name || t('settingsPage.account'), description: t('settingsPage.syncHelp'), value: syncWord, icon: Icons.User, iconColor: 'catMood', right: <View testID="set-sync"><KitText size="label" tone="text2">{syncWord}</KitText></View> },
+    { group: 'account', key: 'version', kind: 'link', chevron: false, title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, iconColor: 'catBody', onPress: tapVersion },
+    { group: 'account', key: 'signOut', kind: 'link', chevron: false, danger: signOutArmed, title: t('settings.signOut'), description: t('settings.signOutHelp'), value: t(signOutArmed ? 'settingsPage.signOutArm' : 'settingsPage.signOutIdle'), icon: Icons.User, onPress: tapSignOut },
+    { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), sub: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
+    { group: 'profile', key: 'name', kind: 'custom', title: t('settingsPage.yourName'), description: t('settingsPage.nameHelp'), value: nameDraft, icon: Icons.User, iconColor: 'catMood', right: <InlineField label={t('settingsPage.yourName')} value={nameDraft} onChangeText={setNameDraft} onDone={() => void saveName()} placeholder={t('settingsPage.namePlaceholder')} maxLength={NAME_MAX} testID="set-name-input" /> },
+    { group: 'water', key: 'goal', kind: 'custom', title: t('settingsPage.dailyGoal'), description: t('settingsWater.goalHelp'), note: t('settingsPage.goalNote'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Drop, iconColor: 'water', right: (
+      <Stepper label={t('settingsPage.dailyGoal')} value={schedule.goalMl} step={GOAL_STEP} min={GOAL_MIN} max={GOAL_MAX} format={(ml) => t('settingsWater.goalValue', { ml })} onChange={(v) => void savePlan({ ...schedule, goalMl: stepGoal(schedule.goalMl, v > schedule.goalMl ? 1 : -1) })} testID="set-goal-stepper" />
+    ) },
     { group: 'water', key: 'wake', kind: 'link', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, icon: Icons.Sun, iconColor: 'water', onPress: () => setPicker('wake') },
     { group: 'water', key: 'sleep', kind: 'link', title: t('settingsWater.sleep'), description: t('settingsWater.sleepHelp'), value: schedule.sleep, icon: Icons.Moon, iconColor: 'water', onPress: () => setPicker('sleep') },
-    { group: 'water', key: 'goal', kind: 'link', title: t('settingsWater.goal'), description: t('settingsWater.goalHelp'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Target, iconColor: 'water', onPress: () => setGoalOpen(true) },
+    ...LINK_MEALS.map((m): Row => ({ group: 'water', key: `meal-${m}`, kind: 'link', title: t(`reminders.meal.usual.${m}`), description: t('reminders.meal.usualHelp'), value: meals[m], icon: Icons.ForkKnife, iconColor: 'catFood', onPress: () => setPicker(m) })),
     { group: 'water', key: 'slot', kind: 'link', title: t('settingsWater.slot'), description: t('settingsWater.slotHelp'), value: t('settingsWater.slotValue', { minutes: schedule.slotMinutes }), icon: Icons.Timer, iconColor: 'water', onPress: () => {
       const i = SLOT_OPTIONS.indexOf(schedule.slotMinutes);
       void savePlan({ ...schedule, slotMinutes: SLOT_OPTIONS[(i + 1) % SLOT_OPTIONS.length] });
@@ -243,52 +282,59 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
     { group: 'water', key: 'stop', kind: 'link', title: t('settingsWater.stop'), description: t('settingsWater.stopHelp'), value: t('settingsWater.stopValue', { hours: schedule.stopHours }), icon: Icons.ClockIcon, iconColor: 'water', onPress: () => {
       void savePlan({ ...schedule, stopHours: schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1 });
     } },
-    { group: 'water', key: 'units', kind: 'link', title: t('settings.waterUnits'), description: t('settings.waterUnitsHelp'), value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
-    { group: 'reminders', key: 'remSheet', kind: 'link', title: t('remSheet.title'), value: t('remSheet.rowValue'), description: t('remSheet.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => onOpenReminders?.() },
-    { group: 'reminders', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, onPress: () => setSheet('alerts') },
-    { group: 'reminders', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
-    ...LINK_MEALS.map((m): Row => ({ group: 'reminders', key: `meal-${m}`, kind: 'link', title: t(`reminders.meal.usual.${m}`), description: t('reminders.meal.usualHelp'), value: meals[m], icon: Icons.ForkKnife, iconColor: 'catFood', onPress: () => setPicker(m) })),
-    { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, onPress: () => setListOpen(true) },
-    { group: 'reminders', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), icon: Icons.Info },
-    { group: 'checkin', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
-    ...(checkInOn ? ([
-      { group: 'checkin', key: 'ciWake', kind: 'switch', title: t('checkin.deck.settings.wake'), description: t('checkin.deck.settings.wakeSub'), icon: Icons.Sun, iconColor: 'catSleep', checked: !slotsOff.wake, onChange: (next: boolean) => void toggleSlots(['wake'], next) },
-      { group: 'checkin', key: 'ciMeals', kind: 'switch', title: t('checkin.deck.settings.meals'), description: t('checkin.deck.settings.mealsSub'), icon: Icons.ForkKnife, iconColor: 'catFood', checked: !(slotsOff.breakfast && slotsOff.lunch && slotsOff.dinner), onChange: (next: boolean) => void toggleSlots(['breakfast', 'lunch', 'dinner'], next) },
-      { group: 'checkin', key: 'ciSleep', kind: 'switch', title: t('checkin.deck.settings.sleep'), description: t('checkin.deck.settings.sleepSub'), icon: Icons.Moon, iconColor: 'catSleep', checked: !slotsOff.sleep, onChange: (next: boolean) => void toggleSlots(['sleep'], next) },
-    ] as const) : []),
-    { group: 'checkin', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
-    { group: 'app', key: 'theme', kind: 'link', title: t('settings.theme'), description: t('settings.themeHelp'), value: `${t(`settings.themeValues.${prefs.mode}`)} · ${t(`settings.paletteValues.${prefs.themeName}`)}`, icon: Icons.PaletteIcon, onPress: () => setSheet('theme') },
+    { group: 'water', key: 'units', kind: 'link', title: t('settingsPage.waterSizes'), description: `${t('settings.waterUnits')} ${t('settings.waterUnitsHelp')}`, value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
+    { group: 'app', key: 'theme', kind: 'link', title: t('settings.theme'), description: t('settings.themeHelp'), value: `${t(`settings.themeValues.${prefs.mode}`)} · ${t(`settings.paletteValues.${prefs.themeName}`)}`, icon: Icons.PaletteIcon, iconColor: 'catMood', onPress: () => setSheet('theme') },
     { group: 'app', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
-    { group: 'app', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
-    { group: 'app', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, onPress: () => setSheet('text') },
-    { group: 'app', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
-    { group: 'app', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
+    { group: 'app', key: 'remSheet', kind: 'link', title: t('remSheet.title'), value: t('remSheet.rowValue'), description: t('remSheet.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => onOpenReminders?.() },
+    { group: 'app', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => setSheet('alerts') },
+    { group: 'app', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, iconColor: 'catMeds', checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
+    { group: 'app', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, iconColor: 'catMeds', onPress: () => setListOpen(true) },
+    { group: 'app', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
+    ...(checkInOn ? ([
+      { group: 'app', key: 'ciWake', kind: 'switch', title: t('checkin.deck.settings.wake'), description: t('checkin.deck.settings.wakeSub'), icon: Icons.Sun, iconColor: 'catSleep', checked: !slotsOff.wake, onChange: (next: boolean) => void toggleSlots(['wake'], next) },
+      { group: 'app', key: 'ciMeals', kind: 'switch', title: t('checkin.deck.settings.meals'), description: t('checkin.deck.settings.mealsSub'), icon: Icons.ForkKnife, iconColor: 'catFood', checked: !(slotsOff.breakfast && slotsOff.lunch && slotsOff.dinner), onChange: (next: boolean) => void toggleSlots(['breakfast', 'lunch', 'dinner'], next) },
+      { group: 'app', key: 'ciSleep', kind: 'switch', title: t('checkin.deck.settings.sleep'), description: t('checkin.deck.settings.sleepSub'), icon: Icons.Moon, iconColor: 'catSleep', checked: !slotsOff.sleep, onChange: (next: boolean) => void toggleSlots(['sleep'], next) },
+    ] as const) : []),
+    { group: 'app', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
     { group: 'app', key: 'ai', kind: 'switch', title: t('ai.settingRow'), description: t('ai.settingHelp'), icon: Icons.Sparkle, checked: aiOn, onChange: toggleAi },
+    { group: 'app', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
+    { group: 'phone', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, iconColor: 'catBody', onPress: () => setSheet('text') },
+    { group: 'phone', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
+    { group: 'phone', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
-    { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), icon: Icons.Info },
-    { group: 'about', key: 'version', kind: 'link', title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, onPress: tapVersion },
-  ], [name, t, onBeforeSignOut, schedule, meals, units, alarmOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+    { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), sub: recoveryLine(recovery, t), icon: Icons.Info },
+    { group: 'about', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), sub: lastTapLine(lastTap, t), icon: Icons.Info },
+  ], [name, email, t, syncWord, signOutArmed, nameDraft, savedName, schedule, meals, units, alarmOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
-  const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
+  const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.sub ?? ''} ${r.note ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
 
   const drawRow = (r: Row) => {
-    const common = { title: r.title, description: r.description, icon: r.icon, iconColor: r.iconColor, danger: r.danger, testID: `set-${r.key}` };
-    if (r.kind === 'switch') return <SettingsRow key={r.key} {...common} kind="switch" checked={r.checked} onChange={r.onChange} />;
-    if (r.kind === 'info') return <SettingsRow key={r.key} {...common} kind="custom" right={null} />;
-    return <SettingsRow key={r.key} {...common} value={r.value} onPress={r.onPress} />;
+    const common = { title: r.title, description: r.sub, hint: r.description, icon: r.icon, iconColor: r.iconColor, danger: r.danger, testID: `set-${r.key}` };
+    const row = r.kind === 'switch' ? <SettingsRow key={r.key} {...common} kind="switch" checked={r.checked} onChange={r.onChange} />
+      : r.kind === 'info' ? <SettingsRow key={r.key} {...common} kind="custom" right={null} />
+        : r.kind === 'custom' ? <SettingsRow key={r.key} {...common} kind="custom" right={r.right} />
+          : <SettingsRow key={r.key} {...common} value={r.value} chevron={r.chevron} onPress={r.onPress} />;
+    return r.note ? [row, <SettingsNote key={`${r.key}-note`} text={r.note} testID={`set-${r.key}-note`} />] : [row];
   };
 
   return (
     <ScrollView contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
-      <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
-      <TileGrid tiles={[{ key: 'insights', label: t('insights.title'), icon: Icons.ChartBar, color: 'accent', onPress: () => setInsightsOpen(true) }]} />
+      <PageHeader title={t('settings.title')} />
       <View style={styles.search}>
-        <TextField label={t('settings.search')} value={query} onChangeText={setQuery} placeholder={t('settings.searchHint')} testID="settings-search" />
+        <SearchField label={t('settings.search')} value={query} onChange={setQuery} placeholder={t('settings.search')} clearLabel={t('common.clear')} testID="settings-search" />
       </View>
+      {q ? null : (
+        <View style={styles.tiles}>
+          <TileGrid tiles={[
+            { key: 'insights', label: t('insights.title'), icon: Icons.ChartBar, color: 'accent', onPress: () => setInsightsOpen(true) },
+            { key: 'theme', label: t('settings.theme'), icon: Icons.PaletteIcon, color: 'catMood', onPress: () => setSheet('theme') },
+          ]} />
+        </View>
+      )}
       {GROUPS.map((group) => {
         const list = shown.filter((r) => r.group === group);
-        const permission = group === 'reminders' && notifications.allowed === false && !q;
+        const permission = group === 'app' && notifications.allowed === false && !q;
         if (!list.length && !permission) return null;
         return (
           <View key={group}>
@@ -297,7 +343,7 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
                 <Alert tone="warn" icon={Icons.Bell} title={t('reminders.blocked.title')} text={t('reminders.blocked.body')} actions={<Button small variant="secondary" label={t('reminders.blocked.button')} onPress={notifications.openSettings} />} />
               </View>
             ) : null}
-            {list.length ? <SettingsGroup title={t(`settings.sections.${group}`)} testID={`set-group-${group}`}>{list.map(drawRow)}</SettingsGroup> : null}
+            {list.length ? <SettingsGroup title={t(`settings.sections.${group}`)} testID={`set-group-${group}`}>{list.flatMap(drawRow)}</SettingsGroup> : null}
           </View>
         );
       })}
@@ -336,7 +382,6 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
       <InsightsSheet visible={insightsOpen} onClose={() => setInsightsOpen(false)} userId={userId} goal={schedule.goalMl} today={today} onOpenDay={setPastDay} />
       <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
-      <GoalSheet visible={goalOpen} initial={schedule.goalMl} onClose={() => setGoalOpen(false)} onSave={(ml) => { setGoalOpen(false); void savePlan({ ...schedule, goalMl: ml }); }} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <WelcomeScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
       <GalleryScreen visible={galleryOpen} onClose={() => setGalleryOpen(false)} />
@@ -347,7 +392,8 @@ export function SettingsScreen({ userId, name, onBeforeSignOut, onGoToday, onOpe
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 48 },
-  search: { marginBottom: 24 },
+  search: { marginBottom: 16 },
+  tiles: { marginBottom: 24 },
   alert: { marginBottom: 12 },
   note: { marginTop: 8, paddingHorizontal: 16 },
 });

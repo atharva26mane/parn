@@ -226,3 +226,15 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The meal pick in the sheet uses chips (meal, before or after, gap) like Daily Log Next's sheet. Talk to AI's confirm card keeps its own meal pick.
 - The sheet shows its toasts inside itself (Reminder added, saved, deleted), since a toast from the page below would be hidden behind it.
 - One water screen test now fixes the clock at midday. It failed when run in the last 2 hours before bed, when no bottle steps are planned.
+
+## Step 4.8 Settings page (14 Dec 2026)
+
+- Daily Log Next's main was pulled again on 14 Dec. Its Settings now holds many new rows (medicines, habits, caffeine, backup, copy buttons, share). The page is built first with the rows Parn already has, in Daily Log Next's order; each new sub-page comes in its own pull request, so no row is a dead button.
+- Rows show a title and a value, as in Daily Log Next. The longer help line is kept for search and screen readers, and shown only where Daily Log Next shows a small line (delete account, the two diagnostic rows).
+- The goal is a stepper on the row (250 a tap, 500 to 6000 ml) with Daily Log Next's note, so the goal sheet was removed.
+- Update app is not built: Parn has no way to update itself yet (row 228). The Version row sits in its place in Account and still opens the design gallery after 5 taps.
+- Tiles are Insights and Theme for now. Friends is v2; Updates, AI and Backup come with their pages.
+- Check-in switches sit in App, after Reminders and Alerts, since Daily Log Next has no Check-in group.
+- Contrast stays in This phone next to text size; Daily Log Next has no contrast row, but it is an accessibility setting Parn already had.
+- Delete account stays in Account (Play Store needs it); Daily Log Next has it on the admin side only.
+- Server 0015 (14 Dec) adds medicines, habits, habit ticks, favourite meals and the caffeine cutoff. The owner asked that a habit can't get two ticks on the same day: the server has a unique index on live ticks, and the phone will reuse the same tick row for a habit and day when habits are built.
