@@ -249,3 +249,12 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - The book and snowflake icons came from Daily Log Next's icon file; scripts/sync-icons.mjs now reads its new file shape.
 - Medicine dose alerts and the caffeine cutoff come in their own pull requests, so this one stays small.
 - Medicine dose alerts (14 Dec 2026): each dose rings at its time on its days, today and tomorrow, unless it is already ticked, as in Daily Log Next. They go out with the person's own reminders, so they follow Settings → Alerts → Reminders (call-like or normal) and get Done and Snooze 10 min. Ticking a dose re-plans the alerts at once. Done on the alert does not tick the dose, as in Daily Log Next; the tick stays on Home.
+
+## AI settings page (14 Dec 2026)
+- The AI tile and the "AI helper" row both open one AI page, as in Daily Log Next. The four check-in switches moved there from the App group.
+- Personality (Calm, Coach, Short) is stored per person on the phone (`ai_tone:`). It only adds Daily Log Next's tone line at the end of the prompt. A saved tone is kept; Daily Log Next's reset to Calm is an old bug.
+- Starter ideas is stored per person (`ai_starters:`, on by default). Off hides the idea chips while the chat is empty.
+- "Save water right away" is not built: Parn's AI never saves anything without a tap.
+- "Read replies aloud" waits for its own pull request, because it needs the expo-speech package.
+- "Check my AI access" makes one tiny real call ("Reply with the single word ok.") with a 12 second limit, and only when AI is on and someone is signed in.
+

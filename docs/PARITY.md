@@ -283,7 +283,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 120 | Card labels | same |  |
 | 121 | Tap a card line to edit it | same | Tap the line, fix the words, done. src/ai/ChatCards.tsx. |
 | 122 | Open button labels | different | Parn opens Water and Settings only. Add the other screens. |
-| 123 | Tones | not needed | Daily Log Next v3 hides the tone row, so there is nothing to show. |
+| 123 | Tones | same | Settings, AI: Calm, Coach and Short. The newest Daily Log Next shows them again. |
 | 124 | Mascot | same | The AI mark sits in the header and pops when something is saved. |
 | 125 | Suggestion chips | same | Same rules, at most 3, with icons (src/ai/chatPage.ts). |
 | 126 | Debug line | same | Tap an answer 3 times. |
@@ -453,7 +453,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 220 | Backup / export | missing | Export a backup file (needs expo-sharing / file system). |
 | 221 | Import | missing | Import (merge by id). |
 | 222 | Backup sheet shows storage protection | not needed | Web only (browser storage protection). Parn keeps data in the phone database plus cloud sync. |
-| 223 | AI settings modal | different | Parn has an on/off switch. Add tone and the AI settings page. |
+| 223 | AI settings modal | same | Settings, AI page (tile and AI helper row): on/off, personality, starter ideas, check-in cards, Check my AI access. |
 | 224 | Theme | same | Forest, Volcano, Himalaya with light, dark, device. |
 | 225 | Text size | same |  |
 | 226 | Vibration (haptics) | same |  |
@@ -617,7 +617,7 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 
 | # | Feature | Parn now | What to do |
 |---|---|---|---|
-| 322 | Starter ideas | not needed | Daily Log Next v3 hides the starter ideas; the chips do this job. |
+| 322 | Starter ideas | same | Switch on the AI page; off hides the idea chips on an empty chat. |
 | 323 | Read replies aloud | missing | Read replies aloud (expo-speech). |
 | 324 | AI page look | same | Full page, AI mark, accent bubbles, ring beside the AI's words. |
 | 325 | AI settings extras | missing | AI settings extras. |
@@ -812,4 +812,16 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 433 | Habit tick on Home, one per day | same | Phone and server both allow one live tick per habit a day. |
 | 434 | Gentle streak with one free day a week (snowflake) | same | freezeStreak ported with its tests. |
 | 435 | Habits and medicines in Settings, Tracking group | same | Rows show the count. Caffeine cutoff comes with its own pull request. |
-| 436 | Settings tiles: Insights, Friends, Updates, Theme, AI, Backup | different | Insights, Updates and Theme are in. AI and Backup come with their pages. Friends is v2. |
+| 436 | Settings tiles: Insights, Friends, Updates, Theme, AI, Backup | different | Insights, Updates, Theme and AI are in. Backup comes with its page. Friends is v2. |
+
+### 42. Daily Log Next AI settings page (added 14 Dec 2026)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 437 | AI on/off switch on the AI page | same | Parn's switch is this phone's consent to send words to the AI, not an approval request. |
+| 438 | Personality: Calm, Coach, Short | same | Adds one tone line at the end of the prompt. It never changes what the AI may do. Kept after reload. |
+| 439 | Starter ideas switch | same | Off hides the idea chips on an empty chat. |
+| 440 | Read replies aloud | missing | Needs a speech package (expo-speech). Comes with its own pull request. |
+| 441 | Save water right away | not needed | Parn's rule is that the AI never saves without your tap. |
+| 442 | Check-in card switches on the AI page | same | Moved from the App group, as in Daily Log Next. |
+| 443 | Check my AI access | same | Shows sign-in, AI on or off, then one tiny real call with how long it took, or why it failed. |

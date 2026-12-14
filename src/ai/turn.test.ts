@@ -3,6 +3,7 @@ import { DEFAULT_UNITS } from '../logic/waterParse';
 import { buildChatState, type DayRows } from './state';
 import { runTurn, type TurnContext } from './turn';
 import type { Invoke } from './client';
+import { toneLine } from '../dln/ai/tone';
 
 const now = new Date(2026, 11, 12, 10, 0);
 const iso = (h: number, m = 0, d = 12) => new Date(2026, 11, d, h, m).toISOString();
@@ -117,5 +118,19 @@ describe('chat turn with AI', () => {
     const invoke = answer({ ...base, entries: [{ text: 'water 500ml', category: 'water', time: '10:00', day: 'today' }] });
     const r = await runTurn('drank 2 glasses of water and had an apple', ctx({ aiOn: true, invoke }));
     expect(r.msg.say).toEqual([{ key: 'ai.ask.water' }]);
+  });
+});
+
+describe('AI personality', () => {
+  const sysOf = (invoke: jest.Mock) => (invoke.mock.calls[0][1].body as { systemInstruction: { parts: { text: string }[] } }).systemInstruction.parts[0].text;
+  it('adds only the chosen tone line at the end of the system prompt', async () => {
+    const invoke = jest.fn(answer(base));
+    await runTurn('how was my day', ctx({ aiOn: true, invoke, tone: 'short' }));
+    expect(sysOf(invoke).endsWith(toneLine('short'))).toBe(true);
+  });
+  it('leaves the prompt without a tone line when none is given', async () => {
+    const invoke = jest.fn(answer(base));
+    await runTurn('how was my day', ctx({ aiOn: true, invoke }));
+    expect(sysOf(invoke)).not.toMatch(/TONE:/);
   });
 });

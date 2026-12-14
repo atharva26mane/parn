@@ -1,6 +1,7 @@
 // One chat turn: what the user typed in, one answer out (words and maybe cards). Nothing is saved here.
 // Order, as in Daily Log: "yes" about waiting cards, then the change reader, then the log reader, and
 // only then the AI (when it is on). Every AI answer is checked before a card is shown.
+import type { ToneId } from '../dln/ai/tone';
 import { saveOp, type SaveOp } from '../home/cardSave';
 import { formatTime } from '../lib/water';
 import { isRefusal, normalizeAction, planAction, type Planned, type PlanResult, type Refusal } from '../logic/ai/actions';
@@ -39,6 +40,8 @@ export type TurnContext = {
   invoke?: Invoke;
   now: Date;
   hasPending: boolean;
+  /** Settings → AI → Personality. */
+  tone?: ToneId;
 };
 
 const YES_RE = /^(yes|yeah|yep|ok|okay|add it|add|confirm|haan|ha|kar do)[.! ]*$/i;
@@ -153,7 +156,7 @@ export async function runTurn(text: string, ctx: TurnContext): Promise<TurnResul
   const users = [...ctx.history.filter((m) => m.role === 'user').map((m) => m.text), text];
   const need = chatNeeds(users);
   const answer = await callAi(ctx.invoke, {
-    systemInstruction: { parts: [{ text: chatSystem(s, need, now, formatTime(now)) }] },
+    systemInstruction: { parts: [{ text: chatSystem(s, need, now, formatTime(now), ctx.tone) }] },
     contents: chatContents([...ctx.history, { role: 'user', text }]),
     generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: chatSchema(need) },
   });

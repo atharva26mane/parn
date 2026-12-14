@@ -16,7 +16,8 @@ import type { UiSettingKey } from '../logic/ai/actions';
 import { UndoBatch } from '../logic/ai/undo';
 import { size, useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
-import { getAiOn, setAiOn } from './aiPrefs';
+import { getAiOn, getAiStarters, getAiTone, setAiOn } from './aiPrefs';
+import type { ToneId } from '../dln/ai/tone';
 import { applyCard } from './applyCard';
 import { RingMark } from './chatArt';
 import { ChatCards, type CardMark } from './ChatCards';
@@ -138,6 +139,9 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const [items, setItems] = useState<Item[]>([]);
   const [busy, setBusy] = useState(false);
   const [aiOn, setAiOnState] = useState(false);
+  // Settings → AI: personality and starter ideas.
+  const [tone, setTone] = useState<ToneId>('calm');
+  const [starters, setStarters] = useState(true);
   const [consent, setConsent] = useState(false);
   const [menu, setMenu] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -180,6 +184,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   useEffect(() => {
     let live = true;
     void getDb().then((db) => getAiOn(db, userId)).then((on) => { if (live) setAiOnState(on); }).catch(() => undefined);
+    void getDb().then(async (db) => { const [tn, st] = await Promise.all([getAiTone(db, userId), getAiStarters(db, userId)]); if (live) { setTone(tn); setStarters(st); } }).catch(() => undefined);
     void loadState().then((st) => { if (live) setPage(st); }).catch(() => undefined);
     return () => { live = false; };
     // The page's state is read once when the chat opens, then after each change.
@@ -260,7 +265,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
       const state = await loadState();
       setPage(state);
       const hist = history().slice(0, -1);
-      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0 });
+      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0, tone });
       const aiItem: Item = { id: nextId.current++, role: 'ai', msg: r.msg, state };
       put([...itemsRef.current.map((it) => (it.id === userItem.id ? { ...userItem, local: r.msg.local } : it)), aiItem]);
       haptic.tick();
@@ -307,7 +312,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const enter = moving ? FadeInDown.duration(motion.slow) : FadeIn.duration(motion.base);
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
   const lastAi = [...items].reverse().find((it) => it.role === 'ai');
-  const chips = busy || typing
+  const chips = busy || typing || (empty && !starters)
     ? []
     : suggestChips({
         now: new Date(),
