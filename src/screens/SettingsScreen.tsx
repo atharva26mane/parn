@@ -48,7 +48,7 @@ import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; /** Updates (the bell's sheet), kept on Home. */ onOpenUpdates?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'tracking' | 'app' | 'phone' | 'about';
 const GROUPS: Group[] = ['account', 'profile', 'water', 'tracking', 'app', 'phone', 'about'];
 type Row = { group: Group; key: string; title: string; /** Searched and read out, not shown. */ description?: string; /** The small line under the title, only where Daily Log Next shows one. */ sub?: string; /** A grey note under the row, inside the card. */ note?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
@@ -82,7 +82,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGoToday, onOpenReminders, deleteAccount = deleteMyAccount }: Props) {
+export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGoToday, onOpenReminders, onOpenUpdates, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -335,6 +335,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
         <View style={styles.tiles}>
           <TileGrid tiles={[
             { key: 'insights', label: t('insights.title'), icon: Icons.ChartBar, color: 'accent', onPress: () => setInsightsOpen(true) },
+            ...(onOpenUpdates ? [{ key: 'updates', label: t('home.updates.title'), icon: Icons.Bell, color: 'catMeds' as const, onPress: onOpenUpdates }] : []),
             { key: 'theme', label: t('settings.theme'), icon: Icons.PaletteIcon, color: 'catMood', onPress: () => setSheet('theme') },
           ]} />
         </View>

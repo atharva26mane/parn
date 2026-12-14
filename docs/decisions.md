@@ -233,7 +233,7 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Rows show a title and a value, as in Daily Log Next. The longer help line is kept for search and screen readers, and shown only where Daily Log Next shows a small line (delete account, the two diagnostic rows).
 - The goal is a stepper on the row (250 a tap, 500 to 6000 ml) with Daily Log Next's note, so the goal sheet was removed.
 - Update app is not built: Parn has no way to update itself yet (row 228). The Version row sits in its place in Account and still opens the design gallery after 5 taps.
-- Tiles are Insights and Theme for now. Friends is v2; Updates, AI and Backup come with their pages.
+- Tiles are Insights and Theme for now. Friends is v2; Updates, AI and Backup come with their pages. Updates was added on 14 Dec: it opens Home and its bell sheet, as Daily Log Next opens the bell panel.
 - Check-in switches sit in App, after Reminders and Alerts, since Daily Log Next has no Check-in group.
 - Contrast stays in This phone next to text size; Daily Log Next has no contrast row, but it is an accessibility setting Parn already had.
 - Delete account stays in Account (Play Store needs it); Daily Log Next has it on the admin side only.

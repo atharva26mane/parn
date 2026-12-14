@@ -812,3 +812,4 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 433 | Habit tick on Home, one per day | same | Phone and server both allow one live tick per habit a day. |
 | 434 | Gentle streak with one free day a week (snowflake) | same | freezeStreak ported with its tests. |
 | 435 | Habits and medicines in Settings, Tracking group | same | Rows show the count. Caffeine cutoff comes with its own pull request. |
+| 436 | Settings tiles: Insights, Friends, Updates, Theme, AI, Backup | different | Insights, Updates and Theme are in. AI and Backup come with their pages. Friends is v2. |

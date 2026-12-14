@@ -42,13 +42,13 @@ jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
 jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn(), onOpenUpdates = jest.fn()) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} onOpenUpdates={onOpenUpdates} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -130,6 +130,22 @@ describe('Settings', () => {
     expect(screen.queryByTestId('set-remTest')).toBeNull();
     await fireEvent.press(screen.getByTestId('set-remSheet'));
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('has the Insights, Updates and Theme tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
+    const updates = jest.fn();
+    await show(async () => 'ok', jest.fn(), jest.fn(), updates);
+    const keys = screen.getAllByTestId(/^tile-/).map((n) => n.props.testID);
+    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme']);
+    await fireEvent.press(screen.getByTestId('tile-updates'));
+    expect(updates).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows Medicines and Habits in Tracking, with how many there are', async () => {
+    await show(async () => 'ok');
+    expect(screen.getByTestId('set-group-tracking')).toBeTruthy();
+    expect(screen.getByTestId('set-meds')).toHaveTextContent(/Medicines/);
+    expect(screen.getByTestId('set-habits')).toHaveTextContent(/Habits/);
   });
 
   it('opens Settings → Alerts from the reminders group', async () => {
