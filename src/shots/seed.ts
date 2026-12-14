@@ -5,6 +5,7 @@ import { addFeel, saveSleepRecord } from '../db/wellbeing';
 import { finishCheckIn } from '../db/checkins';
 import { dayKey } from '../lib/day';
 import { markSlot } from '../home/prefs';
+import { saveHabit, saveMed, toggleDose, toggleHabit } from '../db/track';
 
 export const SHOT_USER = 'shots-user';
 
@@ -23,7 +24,7 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `rem`: reminders for the Reminders sheet pictures: picked week days, one switched off, one call-like and one normal.
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; rem?: boolean; ck?: string }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; rem?: boolean; track?: boolean; ck?: string }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -83,6 +84,18 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
     await addReminder(db, u, { title: 'Read 20 pages', time: '21:30', repeat: 'daily', days: [1, 3, 5] }, now);
     const walk = await addReminder(db, u, { title: 'Morning walk', time: '06:30', repeat: 'daily', days: [0, 6] }, now);
     await editReminder(db, u, walk.id, { on: false }, now);
+  }
+  if (opts.track) {
+    // Medicines and habits as in Daily Log Next: one dose taken, one running low, and habits with a streak.
+    const vitD = await saveMed(db, u, { name: 'Vitamin D', dose: '1 tablet', times: ['09:00'], days: [], stock: 30, low: 5 }, now);
+    await saveMed(db, u, { name: 'Iron', dose: '1 tablet', times: ['14:00', '21:00'], days: [], stock: 4, low: 5 }, now);
+    await saveMed(db, u, { name: 'B12', dose: '', times: ['08:00'], days: [0, 3], stock: null, low: null }, now);
+    await toggleDose(db, u, vitD, '09:00', now);
+    const read = await saveHabit(db, u, { name: 'Read 10 pages', icon: 'book', days: [] }, at(now, 6, 9, 0));
+    const stretch = await saveHabit(db, u, { name: 'Stretch', icon: 'leaf', days: [] }, at(now, 6, 9, 0));
+    await saveHabit(db, u, { name: 'Gym', icon: 'barbell', days: [1, 3, 5] }, at(now, 6, 9, 0));
+    for (let d = 1; d <= 4; d++) await toggleHabit(db, u, read, dayKey(at(now, d, 12, 0)), now);
+    for (const d of [0, 1, 2]) await toggleHabit(db, u, stretch, dayKey(at(now, d, 12, 0)), now);
   }
   // Morning pictures show the welcome's sleep question, so today's sleep is saved only later in the day.
   if (now.getHours() >= 10 && !opts.nosleep) await saveSleepRecord(db, u, { dayKey: dayKey(now), bed: '23:10', wake: '06:50', quality: 4, src: 'welcome' }, now);

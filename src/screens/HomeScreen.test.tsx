@@ -39,6 +39,7 @@ jest.mock('../checkin/deckData', () => ({
 jest.mock('../home/prefs', () => ({ getSlots: async () => ({ done: {} }), lineOfDay: async () => 0, markSlot: async () => undefined }));
 jest.mock('../reminders/mealCtx', () => ({ loadMealCtx: async () => ({ times: {}, ctx: { usual: { breakfast: '08:30', lunch: '13:15', dinner: '20:30' }, logged: () => ({}), fired: () => false } }) }));
 jest.mock('../water/bottleStore', () => ({ loadBottle: async () => ({ size: 0, open: null, last: null, loggedMl: 0 }) }));
+jest.mock('../track/useTrack', () => ({ useTrack: () => ({ data: { meds: [], taken: new Set(), habits: [], ticks: new Set() }, changed: () => undefined }) }));
 jest.mock('../db', () => ({
   getDb: async () => ({}),
   getCheckIn: () => mockCheckIn(),

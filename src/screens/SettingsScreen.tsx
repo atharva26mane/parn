@@ -23,6 +23,9 @@ import { getSyncStatus, type SyncStatus } from '../sync/engine';
 import { cleanName, GOAL_MAX, GOAL_MIN, GOAL_STEP, NAME_MAX, SIGN_OUT_ARM_MS, stepGoal } from '../settings/page';
 import type { SlotId, SlotState } from '../logic/checkinSlots';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
+import { HabitsSheet } from '../track/HabitsSheet';
+import { MedsSheet } from '../track/MedsSheet';
+import { useTrack } from '../track/useTrack';
 import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { getAiOn, setAiOn } from '../ai/aiPrefs';
@@ -46,8 +49,8 @@ import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
 type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
-type Group = 'account' | 'profile' | 'water' | 'app' | 'phone' | 'about';
-const GROUPS: Group[] = ['account', 'profile', 'water', 'app', 'phone', 'about'];
+type Group = 'account' | 'profile' | 'water' | 'tracking' | 'app' | 'phone' | 'about';
+const GROUPS: Group[] = ['account', 'profile', 'water', 'tracking', 'app', 'phone', 'about'];
 type Row = { group: Group; key: string; title: string; /** Searched and read out, not shown. */ description?: string; /** The small line under the title, only where Daily Log Next shows one. */ sub?: string; /** A grey note under the row, inside the card. */ note?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
   | { kind: 'link'; onPress: () => void; chevron?: boolean }
   | { kind: 'switch'; checked: boolean; onChange: (next: boolean) => void }
@@ -94,6 +97,8 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [pastDay, setPastDay] = useState<string | null>(null);
   const today = useTodayKey();
+  const { data: track } = useTrack(userId, today);
+  const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [lockOn, setLockOn] = useState(false);
@@ -283,6 +288,8 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
       void savePlan({ ...schedule, stopHours: schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1 });
     } },
     { group: 'water', key: 'units', kind: 'link', title: t('settingsPage.waterSizes'), description: `${t('settings.waterUnits')} ${t('settings.waterUnitsHelp')}`, value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
+    { group: 'tracking', key: 'meds', kind: 'link', title: t('track.meds.title'), description: t('track.meds.rowHelp'), value: track.meds.length ? String(track.meds.length) : t('track.none'), icon: Icons.Pill, iconColor: 'catMeds', onPress: () => setTrackOpen('meds') },
+    { group: 'tracking', key: 'habits', kind: 'link', title: t('track.habits.title'), description: t('track.habits.rowHelp'), value: track.habits.length ? String(track.habits.length) : t('track.none'), icon: Icons.Star, iconColor: 'accent', onPress: () => setTrackOpen('habits') },
     { group: 'app', key: 'theme', kind: 'link', title: t('settings.theme'), description: t('settings.themeHelp'), value: `${t(`settings.themeValues.${prefs.mode}`)} · ${t(`settings.paletteValues.${prefs.themeName}`)}`, icon: Icons.PaletteIcon, iconColor: 'catMood', onPress: () => setSheet('theme') },
     { group: 'app', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
     { group: 'app', key: 'remSheet', kind: 'link', title: t('remSheet.title'), value: t('remSheet.rowValue'), description: t('remSheet.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => onOpenReminders?.() },
@@ -382,6 +389,8 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
       <InsightsSheet visible={insightsOpen} onClose={() => setInsightsOpen(false)} userId={userId} goal={schedule.goalMl} today={today} onOpenDay={setPastDay} />
       <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
+      <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
+      <HabitsSheet visible={trackOpen === 'habits'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
       <WelcomeScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
       <GalleryScreen visible={galleryOpen} onClose={() => setGalleryOpen(false)} />

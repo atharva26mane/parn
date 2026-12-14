@@ -238,3 +238,13 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - Contrast stays in This phone next to text size; Daily Log Next has no contrast row, but it is an accessibility setting Parn already had.
 - Delete account stays in Account (Play Store needs it); Daily Log Next has it on the admin side only.
 - Server 0015 (14 Dec) adds medicines, habits, habit ticks, favourite meals and the caffeine cutoff. The owner asked that a habit can't get two ticks on the same day: the server has a unique index on live ticks, and the phone will reuse the same tick row for a habit and day when habits are built.
+
+## Medicines and habits (14 Dec 2026)
+
+- Ported from Daily Log Next PR 25: the rules, checks, limits, icons and gentle streak are the same code, with the same tests.
+- Delete needs two taps (as on Parn's reminders), not one as in Daily Log Next, because a delete can't be undone.
+- Check messages are translated (en, hi, mr); Daily Log Next has English only.
+- A taken dose is a supplement log with the medicine and the time on it, so History and the AI see it like any other supplement.
+- Habit ticks and dose logs use an id made from the habit or medicine, the day and the time. Two phones that tick the same thing make the same row, and the server's one-tick-a-day guard never trips. Untick is a soft delete; ticking again brings the same row back.
+- The book and snowflake icons came from Daily Log Next's icon file; scripts/sync-icons.mjs now reads its new file shape.
+- Medicine dose alerts and the caffeine cutoff come in their own pull requests, so this one stays small.

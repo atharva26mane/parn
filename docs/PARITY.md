@@ -799,3 +799,16 @@ Numbers follow FEATURES.md order. Section 39 (old tests) is not a feature list a
 | 425 | Bottle pace fallback bed time is fixed 22:00 | not needed | Old bug, not copied: use the profile bed time. |
 | 426 | Share picture "day streak" ternary has the same text in both branches | not needed | Old bug, not copied. |
 | 427 | Missing test file | not needed | Points to a missing test in the old app. Parn has its own tests for the same rules. |
+
+### 41. Daily Log Next PR 25: medicines and habits (added 14 Dec 2026)
+
+| # | Item | Status | Notes |
+|---|------|--------|-------|
+| 428 | Medicines list (name, dose, times, days, stock, running low at) | same | Settings, Tracking, Medicines. Up to 6 times, same checks and limits (name 40, dose 40). |
+| 429 | Medicine taken tick on Home with stock going down | same | One dose log per medicine, day and time, so two phones end up with one row. Untick puts the stock back. |
+| 430 | Running low line and toast | same | Home card line and a toast after a tick. |
+| 431 | Medicine dose alerts at their times | missing | Next pull request (reminders side). |
+| 432 | Habits list (name, icon, days), up to 12 | same | Settings, Tracking, Habits. Same 12 icons, name 30, no two with the same name. |
+| 433 | Habit tick on Home, one per day | same | Phone and server both allow one live tick per habit a day. |
+| 434 | Gentle streak with one free day a week (snowflake) | same | freezeStreak ported with its tests. |
+| 435 | Habits and medicines in Settings, Tracking group | same | Rows show the count. Caffeine cutoff comes with its own pull request. |
