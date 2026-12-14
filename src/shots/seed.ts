@@ -87,9 +87,9 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   }
   if (opts.track) {
     // Medicines and habits as in Daily Log Next: one dose taken, one running low, and habits with a streak.
-    const vitD = await saveMed(db, u, { name: 'Vitamin D', dose: '1 tablet', times: ['09:00'], days: [], stock: 30, low: 5 }, now);
-    await saveMed(db, u, { name: 'Iron', dose: '1 tablet', times: ['14:00', '21:00'], days: [], stock: 4, low: 5 }, now);
-    await saveMed(db, u, { name: 'B12', dose: '', times: ['08:00'], days: [0, 3], stock: null, low: null }, now);
+    const vitD = await saveMed(db, u, { name: 'Vitamin D', dose: '1 tablet', times: ['09:00'], days: [], stock: 30, low: 5 }, at(now, 6, 8, 0));
+    await saveMed(db, u, { name: 'Iron', dose: '1 tablet', times: ['14:00', '21:00'], days: [], stock: 4, low: 5 }, at(now, 6, 8, 1));
+    await saveMed(db, u, { name: 'B12', dose: '', times: ['08:00'], days: [0, 3], stock: null, low: null }, at(now, 6, 8, 2));
     await toggleDose(db, u, vitD, '09:00', now);
     const read = await saveHabit(db, u, { name: 'Read 10 pages', icon: 'book', days: [] }, at(now, 6, 9, 0));
     const stretch = await saveHabit(db, u, { name: 'Stretch', icon: 'leaf', days: [] }, at(now, 6, 9, 0));

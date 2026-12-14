@@ -99,7 +99,7 @@ function MedForm({ f, userId, onDone, onSaved }: { f: Form; userId: string; onDo
   };
   return (
     <View style={styles.form} testID="med-form">
-      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} maxLength={MED_NAME_MAX + 10} testID="med-name" />
+      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} maxLength={MED_NAME_MAX} testID="med-name" />
       <TextField label={t('track.meds.dose')} value={v.dose} onChangeText={(dose) => set({ dose })} placeholder={t('track.meds.dosePlaceholder')} maxLength={MED_DOSE_MAX} testID="med-dose" />
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.meds.times')}</KitText>

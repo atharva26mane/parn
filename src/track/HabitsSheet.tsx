@@ -105,7 +105,7 @@ function HabitForm({ f, list, userId, onDone, onSaved }: { f: Form; list: Habit[
   };
   return (
     <View style={styles.form} testID="habit-form">
-      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} placeholder={t('track.habits.namePlaceholder')} maxLength={HABIT_NAME_MAX + 10} testID="habit-name" />
+      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} placeholder={t('track.habits.namePlaceholder')} maxLength={HABIT_NAME_MAX} testID="habit-name" />
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.habits.icon')}</KitText>
         <View style={styles.icons} accessibilityRole="radiogroup" accessibilityLabel={t('track.habits.icon')} testID="habit-icons">
