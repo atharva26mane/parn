@@ -11,6 +11,11 @@ import { CUSTOM_PREFIX, planCustom, type CustomPlan } from './custom';
 import { appLanguage } from './lang';
 import { loadMealCtx, saveMealTimes } from './mealCtx';
 import { mealWhen } from '../add/describe';
+import { listMeds, takenDoses } from '../db/track';
+import { dayKey } from '../lib/day';
+import { doseText } from '../dln/track/meds';
+import { clock } from '../track/text';
+import { nextDayKey, planMedAlerts } from './medAlerts';
 
 /** What a call-like custom reminder carries, so Snooze can bring it back. */
 export type CustomAlertData = { kind: 'custom'; userId: string; id: string; title: string; lang: string };
@@ -42,7 +47,13 @@ async function doSync(userId: string): Promise<void> {
   const db = await getDb();
   const now = new Date();
   const { ctx, times } = await loadMealCtx(db, userId, now);
-  const plan = planCustom(await listReminders(db, userId), now, ctx);
+  const today = dayKey(now);
+  const tomorrow = nextDayKey(today);
+  const taken = { [today]: await takenDoses(db, userId, today), [tomorrow]: await takenDoses(db, userId, tomorrow) };
+  // Medicine doses ring with the person's own reminders, as in Daily Log Next.
+  const doses = planMedAlerts(await listMeds(db, userId), taken, today, now, (m, time, low) =>
+    i18n.t(low ? 'track.meds.alertLow' : 'track.meds.alert', { what: doseText(m), time: clock(time), count: m.stock ?? 0 }));
+  const plan = [...planCustom(await listReminders(db, userId), now, ctx), ...doses];
   const existing = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) => n.identifier.startsWith(CUSTOM_PREFIX));
   await Promise.all(existing.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   cancelCallPrefix(CUSTOM_PREFIX);

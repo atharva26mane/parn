@@ -2378,7 +2378,9 @@
         "low": "\"Running low at\" should be a whole number, like 5.",
         "lowNoStock": "Add how many you have to get a running low note."
       },
-      "lowLine": "Running low: {{list}}."
+      "lowLine": "Running low: {{list}}.",
+      "alert": "{{what}}: your dose for {{time}}.",
+      "alertLow": "{{what}}: your dose for {{time}}. Running low: {{count}} left."
     },
     "habits": {
       "title": "Habits",
