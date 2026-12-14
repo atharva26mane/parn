@@ -72,7 +72,14 @@ export type TodoDue = 'today' | 'tomorrow' | 'week';
 export type PresetKind = 'food' | 'supplement';
 type Stamped = { id: string; user_id: string; created_at: string; updated_at: string; deleted_at: string | null };
 export type FoodLog = Stamped & { day_key: string; meal: Meal; late: number; text: string; fullness: number | null; logged_at: string };
-export type SupplementLog = Stamped & { day_key: string; name: string; dose: string | null; logged_at: string };
+/** med_id and dose_time are set when the log is a ticked medicine dose (server migration 0015). */
+export type SupplementLog = Stamped & { day_key: string; name: string; dose: string | null; logged_at: string; med_id?: string | null; dose_time?: string | null };
+/** A medicine as the phone keeps it: times '09:00,21:00', days '1,3,5' (null = every day), enabled 0/1. */
+export type MedicineRow = Stamped & { name: string; dose: string | null; times: string; days: string | null; stock: number | null; low: number | null; enabled: number };
+/** A habit: days '1,3,5' (null = every day), start_day 'YYYY-MM-DD'. */
+export type HabitRow = Stamped & { name: string; icon: string; days: string | null; start_day: string };
+/** One tick of a habit on one day. Its id comes from the habit and the day, so a day has one row at most. */
+export type HabitTick = Stamped & { habit_id: string; day_key: string };
 export type Note = Stamped & { day_key: string; text: string; logged_at: string };
 /** A free-text line with a category (Daily Log Next's entry). time is HH:MM on day_key. */
 export type Entry = Stamped & { day_key: string; cat: string; text: string; time: string };
@@ -103,7 +110,7 @@ export type CustomReminder = Stamped & {
   is_on?: number | boolean | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries' | 'medicines' | 'habits' | 'habit_ticks';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

@@ -16,7 +16,7 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs', 'feel_logs', 'entries'] as const;
+const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks'] as const;
 type GenericTable = (typeof GENERIC)[number];
 const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENERIC];
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
@@ -26,17 +26,20 @@ const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; j
   body_signals: { cols: ['id', 'day_key', 'signal', 'level', 'logged_at'], bools: [] },
   activity_logs: { cols: ['id', 'day_key', 'kind', 'minutes', 'logged_at'], bools: [] },
   food_logs: { cols: ['id', 'day_key', 'meal', 'late', 'text', 'fullness', 'logged_at'], bools: ['late'] },
-  supplement_logs: { cols: ['id', 'day_key', 'name', 'dose', 'logged_at'], bools: [] },
+  supplement_logs: { cols: ['id', 'day_key', 'name', 'dose', 'logged_at', 'med_id', 'dose_time'], bools: [] },
   notes: { cols: ['id', 'day_key', 'text', 'logged_at'], bools: [] },
   todos: { cols: ['id', 'day_key', 'title', 'due', 'due_day_key', 'done', 'done_at', 'time', 'daily_id'], bools: ['done'] },
   presets: { cols: ['id', 'kind', 'meal', 'text', 'dose', 'use_count', 'last_used_at'], bools: [] },
   sleep_logs: { cols: ['id', 'day_key', 'bed', 'wake', 'minutes', 'quality', 'skipped', 'src'], bools: ['skipped'] },
   feel_logs: { cols: ['id', 'day_key', 'answers', 'logged_at'], bools: [], json: ['answers'] },
   entries: { cols: ['id', 'day_key', 'cat', 'text', 'time'], bools: [] },
+  medicines: { cols: ['id', 'name', 'dose', 'times', 'days', 'stock', 'low', 'enabled'], bools: ['enabled'] },
+  habits: { cols: ['id', 'name', 'icon', 'days', 'start_day'], bools: [] },
+  habit_ticks: { cols: ['id', 'habit_id', 'day_key'], bools: [] },
 };
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs', entries: 'entries' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs', entries: 'entries', medicines: 'medicines', habits: 'habits', habit_ticks: 'habit_ticks' };
 
 /**
  * A reminder as the server keeps it (migration 0012): week days as a smallint array (empty = every day) and the switch as
@@ -64,6 +67,30 @@ function reminderFromServer(row: RemoteRow, c: string): unknown {
   return days == null || days === '' ? null : formatDays(parseDays(String(days)));
 }
 
+/**
+ * Medicines and habits (migration 0015) keep times and days as arrays on the server and as text on the phone. Queued
+ * changes are already in the server's shape; this also turns any text left in a payload into arrays at push time.
+ */
+export function trackToServer(table: SyncTable, payload: Record<string, unknown>): Record<string, unknown> {
+  if (table !== 'medicines' && table !== 'habits') return payload;
+  const out = { ...payload };
+  if ('days' in out && !Array.isArray(out.days)) out.days = parseDays(out.days as string | null);
+  if (table === 'medicines') {
+    if ('times' in out && !Array.isArray(out.times)) out.times = String(out.times ?? '').split(',').filter(Boolean);
+    if ('enabled' in out) out.enabled = !(out.enabled === 0 || out.enabled === false);
+  }
+  return out;
+}
+
+/** The server's medicine and habit arrays back to the phone's text. */
+function trackFromServer(row: RemoteRow, c: string): unknown {
+  const v = row[c];
+  if (c === 'days') return Array.isArray(v) ? formatDays(v.map(Number)) : v == null || v === '' ? null : formatDays(parseDays(String(v)));
+  if (c === 'times') return Array.isArray(v) ? v.map(String).join(',') : String(v ?? '');
+  if (c === 'start_day' && typeof v === 'string') return v.slice(0, 10);
+  return v ?? null;
+}
+
 const lastSyncKey = (userId: string) => `last_sync_at:${userId}`;
 const cursorKey = (userId: string, table: SyncTable) => `pull_cursor:${table}:${userId}`;
 
@@ -85,7 +112,7 @@ export async function pushPending(db: Db, remote: Remote, userId: string): Promi
     if (!item) return { ok: true };
     try {
       const payload = JSON.parse(item.payload) as Record<string, unknown>;
-      await remote.upsert(item.table_name, item.table_name === 'reminders' ? reminderToServer(payload) : payload);
+      await remote.upsert(item.table_name, item.table_name === 'reminders' ? reminderToServer(payload) : trackToServer(item.table_name, payload));
     } catch (e) {
       await db.run('UPDATE sync_queue SET attempts = attempts + 1 WHERE id = ?', [item.id]);
       return { ok: false, error: message(e) }; // stop: later items must not overtake this one
@@ -109,6 +136,8 @@ async function applyRemote(tx: Db, table: SyncTable, userId: string, row: Remote
     const all = [...cols, 'user_id', 'created_at', 'updated_at', 'deleted_at'];
     const local = (c: string) => {
       if (table === 'reminders' && (c === 'is_on' || c === 'days')) return reminderFromServer(row, c);
+      if ((table === 'medicines' || table === 'habits') && (c === 'days' || c === 'times' || c === 'start_day')) return trackFromServer(row, c);
+      if (table === 'habit_ticks' && c === 'day_key' && typeof row[c] === 'string') return String(row[c]).slice(0, 10);
       if (bools.includes(c)) return row[c] === true || row[c] === 1 ? 1 : 0;
       if (json.includes(c) && row[c] != null && typeof row[c] !== 'string') return JSON.stringify(row[c]);
       return row[c] ?? null;
