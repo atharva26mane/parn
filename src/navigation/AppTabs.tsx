@@ -113,7 +113,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
-          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} />}</Tab.Screen>
+          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} invoke={supabaseInvoke} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} />

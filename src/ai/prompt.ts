@@ -1,6 +1,7 @@
 // The words sent to the AI: the rules, the app state and the recent chat. Ported from Daily Log
 // (chatNeeds, buildChatSystem, chatContents) and cut down to what Parn has. English only: the AI
 // replies in simple English and understands Hindi and Marathi words.
+import { toneLine, type ToneId } from '../dln/ai/tone';
 import { ACTION_NAMES } from '../logic/ai/actions';
 import { CHAT_CATEGORIES, describeState, type ChatState } from './state';
 
@@ -26,7 +27,7 @@ const ACTION_RULE =
   'Parn cannot change meal times, categories or the water plan switch from chat. ' +
   'You cannot sign out, delete data or the account, change sync, or change alert permission. If asked, say so in one short line and point to Settings. In your reply say what you will change and ask "Okay?".';
 
-export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string): string {
+export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string, tone?: ToneId): string {
   const cats = CHAT_CATEGORIES.map((c) => `- ${c.id}: ${c.name}`).join('\n');
   const today = s.logs.filter((l) => l.day === s.today).map((l) => `- [${l.cat}] ${l.time} ${l.text}`).join('\n') || '(nothing logged yet)';
   const todos = s.todos.map((t) => `- ${t.title} (${t.due})`).join('\n') || '(none)';
@@ -65,6 +66,8 @@ export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string
     '15. The user may mix English with Hindi or Marathi words (paani = water, khana = food, dawai or goli = medicine, pee liya = drank, kha liya = ate, nahi = no). "haan", "kar do" mean yes. Work out typos from context.',
     '16. If the user asks how to do something in the app, answer in one or two short steps. Set "open" to "water" for the Water screen or "settings" for Settings when that helps, otherwise "none".',
     need.act ? `17. ${ACTION_RULE}` : '',
+    // Settings → AI → Personality: only how replies are worded.
+    tone ? toneLine(tone) : '',
   ].filter(Boolean).join('\n');
 }
 

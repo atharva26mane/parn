@@ -2421,5 +2421,48 @@
         "max": "Up to {{max}} habits."
       }
     }
+  },
+  "aiSettings": {
+    "title": "AI settings",
+    "intro": "AI sorts what you type and powers the chat. It runs on Parn's server, so there is nothing to paste here. When AI is off or busy, Parn's own reader sorts what you type.",
+    "statusOn": "AI help is on",
+    "statusOff": "AI help is off. Simple messages still work.",
+    "personality": "Personality",
+    "personalityNote": "Changes only how the AI talks. It never changes what it is allowed to do.",
+    "picked": "Picked",
+    "chat": "Chat",
+    "starters": "Starter ideas",
+    "startersSub": "Show quick ideas above the typing box when the chat is empty",
+    "checkins": "Check-in cards",
+    "check": "Check my AI access",
+    "diag": {
+      "signedIn": "Signed in as {{email}}",
+      "signedOut": "Not signed in",
+      "on": "AI help is on on this phone",
+      "off": "AI help is off on this phone. Turn it on above.",
+      "testing": "Testing a real AI call...",
+      "worked": "AI call worked ({{secs}} s)",
+      "failed": "AI call failed: {{why}}",
+      "ok": "OK: {{text}}",
+      "problem": "Problem: {{text}}"
+    },
+    "tone": {
+      "calm": {
+        "name": "Calm",
+        "desc": "Gentle"
+      },
+      "coach": {
+        "name": "Coach",
+        "desc": "Upbeat"
+      },
+      "short": {
+        "name": "Short",
+        "desc": "Brief"
+      }
+    },
+    "tile": "AI",
+    "row": "AI helper",
+    "on": "On",
+    "off": "Off"
   }
 }

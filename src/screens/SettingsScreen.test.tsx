@@ -132,13 +132,23 @@ describe('Settings', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('has the Insights, Updates and Theme tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
+  it('has the Insights, Updates, Theme and AI tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
     const updates = jest.fn();
     await show(async () => 'ok', jest.fn(), jest.fn(), updates);
     const keys = screen.getAllByTestId(/^tile-/).map((n) => n.props.testID);
-    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme']);
+    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme', 'tile-ai']);
     await fireEvent.press(screen.getByTestId('tile-updates'));
     expect(updates).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the AI page from its tile and from the AI helper row, with the check-in switches in it', async () => {
+    await show(async () => 'ok');
+    expect(screen.queryByTestId('set-ciOn')).toBeNull();
+    expect(screen.getByTestId('set-ai')).toHaveTextContent(/AI helper/);
+    await fireEvent.press(screen.getByTestId('tile-ai'));
+    await waitFor(() => expect(screen.getByTestId('ai-sheet')).toBeTruthy());
+    expect(screen.getByTestId('ai-ciOn')).toBeTruthy();
+    expect(screen.getByTestId('ai-ciWake')).toBeTruthy();
   });
 
   it('shows Medicines and Habits in Tracking, with how many there are', async () => {

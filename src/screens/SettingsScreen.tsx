@@ -24,6 +24,8 @@ import { cleanName, GOAL_MAX, GOAL_MIN, GOAL_STEP, NAME_MAX, SIGN_OUT_ARM_MS, st
 import type { SlotId, SlotState } from '../logic/checkinSlots';
 import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { HabitsSheet } from '../track/HabitsSheet';
+import { AiSheet } from '../settings/AiSheet';
+import type { Invoke } from '../ai/client';
 import { MedsSheet } from '../track/MedsSheet';
 import { useTrack } from '../track/useTrack';
 import { GalleryScreen } from './GalleryScreen';
@@ -48,7 +50,7 @@ import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 
-type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; /** Updates (the bell's sheet), kept on Home. */ onOpenUpdates?: () => void; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** Today on a past day opened from Insights goes to Home. */ onGoToday?: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; /** Updates (the bell's sheet), kept on Home. */ onOpenUpdates?: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'tracking' | 'app' | 'phone' | 'about';
 const GROUPS: Group[] = ['account', 'profile', 'water', 'tracking', 'app', 'phone', 'about'];
 type Row = { group: Group; key: string; title: string; /** Searched and read out, not shown. */ description?: string; /** The small line under the title, only where Daily Log Next shows one. */ sub?: string; /** A grey note under the row, inside the card. */ note?: string; value?: string; icon: Icon; iconColor?: keyof Palette; danger?: boolean } & (
@@ -82,7 +84,7 @@ function recoveryLine(recovery: RecoveryDiagnostic | null, t: TFunction): string
   return t('recovery.line', { time: shortTime(recovery.at), result: t(`recovery.result.${recovery.result}`), reason: t(`recovery.reason.${recovery.reason}`) });
 }
 
-export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGoToday, onOpenReminders, onOpenUpdates, deleteAccount = deleteMyAccount }: Props) {
+export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGoToday, onOpenReminders, onOpenUpdates, invoke, deleteAccount = deleteMyAccount }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const prefs = usePreferences();
@@ -98,6 +100,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
   const [pastDay, setPastDay] = useState<string | null>(null);
   const today = useTodayKey();
   const { data: track } = useTrack(userId, today);
+  const [aiOpen, setAiOpen] = useState(false);
   const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -296,14 +299,8 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
     { group: 'app', key: 'alerts', kind: 'link', title: t('alerts.title'), description: t('alerts.rowHelp'), icon: Icons.Bell, iconColor: 'catMeds', onPress: () => setSheet('alerts') },
     { group: 'app', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, iconColor: 'catMeds', checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
     { group: 'app', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, iconColor: 'catMeds', onPress: () => setListOpen(true) },
-    { group: 'app', key: 'ciOn', kind: 'switch', title: t('checkin.switch.title'), description: t('checkin.switch.help'), icon: Icons.CheckCircle, iconColor: 'catMood', checked: checkInOn, onChange: (next) => void toggleCheckIn(next) },
-    ...(checkInOn ? ([
-      { group: 'app', key: 'ciWake', kind: 'switch', title: t('checkin.deck.settings.wake'), description: t('checkin.deck.settings.wakeSub'), icon: Icons.Sun, iconColor: 'catSleep', checked: !slotsOff.wake, onChange: (next: boolean) => void toggleSlots(['wake'], next) },
-      { group: 'app', key: 'ciMeals', kind: 'switch', title: t('checkin.deck.settings.meals'), description: t('checkin.deck.settings.mealsSub'), icon: Icons.ForkKnife, iconColor: 'catFood', checked: !(slotsOff.breakfast && slotsOff.lunch && slotsOff.dinner), onChange: (next: boolean) => void toggleSlots(['breakfast', 'lunch', 'dinner'], next) },
-      { group: 'app', key: 'ciSleep', kind: 'switch', title: t('checkin.deck.settings.sleep'), description: t('checkin.deck.settings.sleepSub'), icon: Icons.Moon, iconColor: 'catSleep', checked: !slotsOff.sleep, onChange: (next: boolean) => void toggleSlots(['sleep'], next) },
-    ] as const) : []),
     { group: 'app', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
-    { group: 'app', key: 'ai', kind: 'switch', title: t('ai.settingRow'), description: t('ai.settingHelp'), icon: Icons.Sparkle, checked: aiOn, onChange: toggleAi },
+    { group: 'app', key: 'ai', kind: 'link', title: t('aiSettings.row'), description: t('ai.settingHelp'), value: t(aiOn ? 'aiSettings.on' : 'aiSettings.off'), icon: Icons.Sparkle, onPress: () => setAiOpen(true) },
     { group: 'app', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
     { group: 'phone', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, iconColor: 'catBody', onPress: () => setSheet('text') },
     { group: 'phone', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
@@ -337,6 +334,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
             { key: 'insights', label: t('insights.title'), icon: Icons.ChartBar, color: 'accent', onPress: () => setInsightsOpen(true) },
             ...(onOpenUpdates ? [{ key: 'updates', label: t('home.updates.title'), icon: Icons.Bell, color: 'catMeds' as const, onPress: onOpenUpdates }] : []),
             { key: 'theme', label: t('settings.theme'), icon: Icons.PaletteIcon, color: 'catMood', onPress: () => setSheet('theme') },
+            { key: 'ai', label: t('aiSettings.tile'), icon: Icons.Sparkle, color: 'accent', onPress: () => setAiOpen(true) },
           ]} />
         </View>
       )}
@@ -390,6 +388,23 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
       <InsightsSheet visible={insightsOpen} onClose={() => setInsightsOpen(false)} userId={userId} goal={schedule.goalMl} today={today} onOpenDay={setPastDay} />
       <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
+      <AiSheet
+        visible={aiOpen}
+        onClose={() => setAiOpen(false)}
+        userId={userId}
+        email={email}
+        aiOn={aiOn}
+        onToggleAi={toggleAi}
+        invoke={invoke}
+        checkIns={[
+          { key: 'ciOn', title: t('checkin.switch.title'), sub: t('checkin.switch.help'), on: checkInOn, onChange: (next) => void toggleCheckIn(next) },
+          ...(checkInOn ? [
+            { key: 'ciWake', title: t('checkin.deck.settings.wake'), sub: t('checkin.deck.settings.wakeSub'), on: !slotsOff.wake, onChange: (next: boolean) => void toggleSlots(['wake'], next) },
+            { key: 'ciMeals', title: t('checkin.deck.settings.meals'), sub: t('checkin.deck.settings.mealsSub'), on: !(slotsOff.breakfast && slotsOff.lunch && slotsOff.dinner), onChange: (next: boolean) => void toggleSlots(['breakfast', 'lunch', 'dinner'], next) },
+            { key: 'ciSleep', title: t('checkin.deck.settings.sleep'), sub: t('checkin.deck.settings.sleepSub'), on: !slotsOff.sleep, onChange: (next: boolean) => void toggleSlots(['sleep'], next) },
+          ] : []),
+        ]}
+      />
       <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
       <HabitsSheet visible={trackOpen === 'habits'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
       <ScheduledRemindersScreen visible={listOpen} userId={userId} onClose={() => setListOpen(false)} />
