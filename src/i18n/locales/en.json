@@ -1339,6 +1339,45 @@
       "hint": "Tap the colour after each visit",
       "logged": "Logged {{level}} urine at {{time}}",
       "failed": "Could not log. Open Parn and try again."
+    },
+    "quick": {
+      "title": "Log water",
+      "hint": "Tap an amount to log it",
+      "add": "+{{ml}} ml",
+      "addA11y": "Log {{ml}} ml of water",
+      "logged": "Logged {{ml}} ml at {{time}}",
+      "failed": "Could not log. Open Parn and try again."
+    },
+    "signals": {
+      "title": "How your body feels",
+      "hint": "Tap what fits right now. Your next sip moves with it.",
+      "logA11y": "Log: {{what}}",
+      "logged": "Logged {{what}} at {{time}}",
+      "removed": "Removed",
+      "failed": "Could not log. Open Parn and try again.",
+      "urine": {
+        "label": "Urine"
+      },
+      "lips": {
+        "label": "Lips",
+        "0": "Fine",
+        "1": "Dry"
+      },
+      "sweat": {
+        "label": "Sweat",
+        "0": "Little",
+        "1": "Some",
+        "2": "Heavy"
+      }
+    },
+    "today": {
+      "title": "Today",
+      "water": "Water",
+      "todos": "To-dos",
+      "sleep": "Sleep",
+      "todosValue": "{{done}} of {{total}}",
+      "sleepValue": "{{h}} h",
+      "none": "–"
     }
   },
   "kit": {

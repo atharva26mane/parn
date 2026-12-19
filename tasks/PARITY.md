@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 20 |
-| Partly | 13 |
+| Yes (done) | 21 |
+| Partly | 12 |
 | No (missing) | 12 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -63,7 +63,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | no | Parn still has Settings as the fifth tab. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | partly | + sheet done; choosing and ordering its tiles is missing. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
-| Widgets | `lib/nativeBridge/*` | partly | Next sip and urine slider done. Missing: fixed-amount water, body signals, Today widget (3 rings). | 2 |
+| Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
 | Feedback | `features/feedback` | no | Send feedback sheet; server table `feedback` exists (0008). | 6 |
 | Voice input in Talk to AI | `lib/native/speech.ts` | no | Mic in the chat. | 3 |
 | Left out: admin approval | `lib/admin`, `features/admin` | left out | Anyone who signs in with Google uses Parn. | none |
@@ -91,6 +91,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 1): the 20-minute rule counts any drink the plan counts, not only plain water, because Parn's plan already treats them as water.
 - 19 Dec (Phase 2): "Start new bottle" first logs what is still missing from the old bottle (never twice), then starts the new one, so no water is lost.
 - 19 Dec (Phase 2): the Shore card stays on the Water tab until the 3D shore lands on Home in Phase 7, so the week's shells never disappear in between.
+- 19 Dec (Phase 2): the widget snapshot now also holds water sizes, today's to-do counts and last night's sleep hours (no titles, no other health data), still encrypted on the phone, for the Quick and Today widgets.
+- 19 Dec (Phase 2): the new widgets reuse the existing preview pictures in the widget picker for now.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 

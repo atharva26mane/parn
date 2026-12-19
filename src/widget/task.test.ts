@@ -7,6 +7,7 @@ jest.mock('./refresh', () => ({ refreshWidget: jest.fn(async () => { throw new E
 jest.mock('../reminders/sync', () => ({ resyncReminders: jest.fn(async () => undefined) }));
 const mockAction = { log: jest.fn(), undo: jest.fn() };
 jest.mock('./urineAction', () => ({ logUrineFromWidget: (...a: unknown[]) => mockAction.log(...a), undoUrineFromWidget: (...a: unknown[]) => mockAction.undo(...a) }));
+jest.mock('./moreActions', () => ({ logQuickFromWidget: jest.fn(), undoQuickFromWidget: jest.fn(), logSignalFromWidget: jest.fn(), undoSignalFromWidget: jest.fn() }));
 
 describe('widget task handler in a fresh module state', () => {
   it('registers at module load, and draws a visible state for added, update and resized even if the database is broken', async () => {
