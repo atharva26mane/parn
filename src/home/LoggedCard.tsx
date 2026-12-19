@@ -137,7 +137,7 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
           <View key={row.key}>
             {i ? <Divider /> : null}
             {readOnly ? content : (
-              <SwipeRow label={row.title} onDelete={() => void remove(row)}>
+              <SwipeRow label={row.title} onEdit={row.water && waterEdit ? () => row.water && onEditWater(row.water) : rowEdit ? () => onEditRow?.(row) : undefined} onDelete={() => void remove(row)}>
                 {row.water && waterEdit ? (
                   <Tappable label={t('water.rowEditLabel', { ml: row.water.amount_ml, time })} onPress={() => row.water && onEditWater(row.water)} pressedStyle={{ backgroundColor: colors.surface2 }} style={{ borderRadius: radius.md }}>
                     {content}
