@@ -10,7 +10,9 @@ describe('saveOp', () => {
     expect(saveOp({ kind: 'entry', cat: 'activity', text: 'walk 20 min', time: null }, now)).toMatchObject({ table: 'activity', kind: 'walk', minutes: 20 });
     expect(saveOp({ kind: 'entry', cat: 'symptoms', text: 'headache', time: null }, now)).toMatchObject({ table: 'note', text: 'headache' });
     expect(saveOp({ kind: 'todo', text: 'call mom', when: 'tomorrow', time: '' }, now)).toEqual({ table: 'todo', title: 'Call mom', due: 'tomorrow' });
-    expect(saveOp({ kind: 'todo', text: 'pay rent', when: 'month', time: '' }, now)).toMatchObject({ due: 'week' });
+    // "This month" and "in 2 weeks" keep their own due now (Phase 5).
+    expect(saveOp({ kind: 'todo', text: 'pay rent', when: 'month', time: '' }, now)).toMatchObject({ due: 'month' });
+    expect(saveOp({ kind: 'todo', text: 'renew pass', when: '2weeks', time: '' }, now)).toMatchObject({ due: '2weeks' });
     expect(saveOp({ kind: 'reminder', text: 'meds', time: '21:00', repeat: 'daily' }, now)).toEqual({ table: 'reminder', title: 'Meds', time: '21:00', repeat: 'daily' });
     expect(saveOp({ kind: 'reminder', text: 'meds', time: '21:00', repeat: 'tomorrow' }, now)).toMatchObject({ repeat: 'once' });
   });

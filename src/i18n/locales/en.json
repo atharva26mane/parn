@@ -87,12 +87,16 @@
     "todoAddedFor": {
       "today": "Added for today.",
       "tomorrow": "Added for tomorrow.",
-      "week": "Added for this week."
+      "week": "Added for this week.",
+      "2weeks": "Added for 2 weeks from now.",
+      "month": "Added for this month."
     },
     "due": {
       "today": "Today",
       "tomorrow": "Tomorrow",
-      "week": "This week"
+      "week": "This week",
+      "2weeks": "In 2 weeks",
+      "month": "This month"
     },
     "mood": {
       "low": "Low",
@@ -223,7 +227,16 @@
     "todoEdit": "Edit to-do",
     "todoSave": "Save",
     "todoCancel": "Cancel",
-    "todoSaved": "To-do saved."
+    "todoSaved": "To-do saved.",
+    "todoGroup": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "2weeks": "In 2 weeks",
+      "month": "Later",
+      "done": "Done"
+    }
   },
   "tabs": {
     "home": "Home",

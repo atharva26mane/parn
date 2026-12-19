@@ -68,7 +68,7 @@ export type CheckIn = {
 };
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
-export type TodoDue = 'today' | 'tomorrow' | 'week';
+export type TodoDue = 'today' | 'tomorrow' | 'week' | '2weeks' | 'month';
 export type PresetKind = 'food' | 'supplement';
 type Stamped = { id: string; user_id: string; created_at: string; updated_at: string; deleted_at: string | null };
 export type FoodLog = Stamped & { day_key: string; meal: Meal; late: number; text: string; fullness: number | null; logged_at: string };

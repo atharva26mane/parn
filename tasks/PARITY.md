@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 27 |
-| Partly | 9 |
+| Yes (done) | 28 |
+| Partly | 8 |
 | No (missing) | 9 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -50,7 +50,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | History: calendar, day timeline, search, edit limit, day score, done log | `lib/history/*` (PR 32) | yes | Done in Phase 5d: calendar first, the picked day's lines oldest first (tap or swipe right to edit, swipe left to delete with Undo), Search, Best and worst day and All days in sheets. | 5 |
 | Track: medicines with stock, habits, streak freeze | `lib/track/meds.ts`, `habits.ts`, `freeze.ts` | yes | Nothing (`src/track`). | done |
 | Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | yes | Weight, caffeine and sleep insights (Phase 5a), favourite meals (Phase 5b) and the weekly review card (Phase 5c). | 5 |
-| To-dos: groups, swipe, AI add | `lib/todos/*` | partly | Logic copied. Swipe actions on the to-do sheet and the 2-week and month groups. | 5 |
+| To-dos: groups, swipe, AI add | `lib/todos/*` | yes | Done in Phase 5e: "In 2 weeks" and "This month" choices (the server allows both since 0012), and the sheet in groups: Overdue, Today, Tomorrow, This week, In 2 weeks, Later, Done. Swipe was already there. | 5 |
 | Plans | `lib/plans/*`, `features/plans` | no | Plans sheet, detail and steps. Server table `plans` exists (0012). | 5 |
 | Insights and trends | `lib/insights/*` | partly | Weight trend done (Phase 5a). Left: the stool trend. | 5 |
 | Badges and weekly summary | `lib/rewards/*` | partly | Badge sheet; weekly summary is done. | 5 |
@@ -108,6 +108,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 5c): the weekly review follows Daily Log Next's rules but reads Parn's own tables, and is written in the app's language. The AI gets the week's numbers only, never what was written, and only when AI is on in Settings. The review is kept on the phone (last 8 weeks), not synced.
 - 19 Dec (Phase 5d): the weekly summary stays in History as "See my week" instead of moving to Insights, because its numbers come from History's own data; Insights is opened from Settings.
 - 19 Dec (Phase 5d): swipe right now edits a line on Home too (the same list), as Daily Log Next's day lines do.
+- 19 Dec (Phase 5e): "This week" keeps Parn's rule (the last day of this Monday to Sunday week), so to-dos already saved keep their day. "In 2 weeks" and "This month" use Daily Log Next's rules. The AI's "2 weeks" and "this month" now keep their own choice instead of becoming "this week".
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 
