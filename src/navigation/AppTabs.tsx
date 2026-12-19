@@ -127,7 +127,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} />
       <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
-      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} />
+      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openChat} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />
       {lock.state === 'open' ? <CheckinDeck request={gate.deck} userId={userId} onClosed={gate.deckClosed} /> : null}

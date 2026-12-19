@@ -59,3 +59,23 @@ it('makes a plan, adds steps, sends one to the to-dos, ticks the rest and delete
   await fireEvent.press(screen.getByTestId('plan-delete'));
   await waitFor(async () => expect(await listPlans(mockDb, 'u')).toEqual([]));
 });
+
+it('starts a plan with the AI from the empty list', async () => {
+  mockDb = await createTestDb();
+  const chat = jest.fn();
+  const close = jest.fn();
+  await render(
+    <GestureHandlerRootView>
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+          <ToastProvider>
+            <PlansSheet visible userId="u" onClose={close} onOpenChat={chat} />
+          </ToastProvider>
+        </ThemeProvider>
+      </MotionProvider>
+    </GestureHandlerRootView>,
+  );
+  await fireEvent.press(await screen.findByText('Start with AI'));
+  expect(chat).toHaveBeenCalledWith('Help me make a plan for a big goal.');
+  expect(close).toHaveBeenCalled();
+});

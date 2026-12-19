@@ -8,6 +8,7 @@ import type { ActivityKind, Meal, ReminderRepeat, TodoDue } from '../db/types';
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
 import { minutesToDate } from './model';
 import type { MealLink } from '../reminders/mealLink';
+import type { CleanPlan } from '../dln/plans/plans';
 
 export type SaveOp =
   | { table: 'water'; ml: number; at: Date | null }
@@ -24,7 +25,9 @@ export type SaveOp =
   | { table: 'bottle'; act: 'start'; size: number }
   | { table: 'bottle'; act: 'finish'; ml: number }
   /** From the chat: short facts for the AI to remember (Settings → AI → What the AI remembers). */
-  | { table: 'memory'; notes: string[] };
+  | { table: 'memory'; notes: string[] }
+  /** From the chat: a new plan for a big goal, or a change to one ("replaces" names it). Saved only after Add. */
+  | { table: 'plan'; plan: CleanPlan };
 
 /** A typed time earlier today, or null for now. A time still to come is not allowed for a log, so it means now. */
 export function timeToday(hhmm: string | null, now: Date): Date | null {

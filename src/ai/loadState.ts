@@ -7,6 +7,8 @@ import type { UiSettingKey } from '../logic/ai/actions';
 import { waterUnits } from '../logic/waterParse';
 import { loadBottle } from '../water/bottleStore';
 import { listMemory } from '../db/aiMemory';
+import { listPlans, planTodos } from '../db/plans';
+import { planCtx } from '../dln/plans/plans';
 import { buildChatState, type ChatState, type DayRows } from './state';
 
 async function rowsFor(db: Db, userId: string, day: string): Promise<DayRows> {
@@ -24,7 +26,7 @@ async function rowsFor(db: Db, userId: string, day: string): Promise<DayRows> {
 
 export async function loadChatState(db: Db, userId: string, today: string, ui: Record<UiSettingKey, string>, now: Date = new Date()): Promise<ChatState> {
   const yesterday = shiftKey(today, -1);
-  const [todayRows, yesterdayRows, todos, reminders, profile, goalMl, units, bottle, memory] = await Promise.all([
+  const [todayRows, yesterdayRows, todos, reminders, profile, goalMl, units, bottle, memory, plans, planTodoRows] = await Promise.all([
     rowsFor(db, userId, today),
     rowsFor(db, userId, yesterday),
     listPlanTodos(db, userId, today),
@@ -34,6 +36,8 @@ export async function loadChatState(db: Db, userId: string, today: string, ui: R
     getWaterUnits(db, userId),
     loadBottle(db, userId, now.getTime()),
     listMemory(db, userId).catch(() => []),
+    listPlans(db, userId).catch(() => []),
+    planTodos(db, userId).catch(() => []),
   ]);
   return buildChatState({
     today, yesterday, todayRows, yesterdayRows, todos, reminders,
@@ -45,5 +49,6 @@ export async function loadChatState(db: Db, userId: string, today: string, ui: R
     name: profile?.name ?? '',
     ui,
     memory: memory.map((m) => m.text),
+    plans: planCtx(plans, planTodoRows),
   });
 }

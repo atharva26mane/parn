@@ -17,7 +17,13 @@ import { useTheme } from '../theme';
 import { activePlans, addStep, createPlan, DELETE_ARM_MS, deleteStep, okDate, planDiff, progress, stepDone, stepToTodo, todoOf, toggleStep, type PlanItem, type PlanTodo } from '../dln/plans/plans';
 import { longDay } from '../history/format';
 
-type Props = { visible: boolean; onClose: () => void; userId: string };
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  userId: string;
+  /** Opens the chat with these words sent (Start with AI, Adjust with AI). */
+  onOpenChat?: (text: string) => void;
+};
 
 /** "today", "tomorrow", a weekday or a date, in the app's words. */
 export function niceDay(t: TFunction, lang: string, key: string, now: Date): string {
@@ -29,7 +35,7 @@ export function niceDay(t: TFunction, lang: string, key: string, now: Date): str
   return longDay(lang, key);
 }
 
-export function PlansSheet({ visible, onClose, userId }: Props) {
+export function PlansSheet({ visible, onClose, userId, onOpenChat }: Props) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const { colors, radius } = useTheme();
@@ -61,6 +67,7 @@ export function PlansSheet({ visible, onClose, userId }: Props) {
   useEffect(() => () => { if (sureT.current) clearTimeout(sureT.current); }, []);
 
   const close = () => { setOpen(null); setForm(false); setSure(false); onClose(); };
+  const inChat = (text: string) => { close(); onOpenChat?.(text); };
 
   /** Changes one plan (a copy), saves the list and any to-dos the change made. */
   const change = async (id: string, fn: (p: PlanItem, add: ReturnType<typeof todoCollector>['add']) => string | null | void) => {
@@ -165,6 +172,7 @@ export function PlansSheet({ visible, onClose, userId }: Props) {
             setStep('');
             void change(plan.id, (p) => { addStep(p, v); });
           }} testID="plan-add-step" />
+          {onOpenChat ? <Button full variant="secondary" icon={Icons.Sparkle} label={t('plans.adjustAi')} onPress={() => inChat(t('plans.adjustText', { title: plan.title }))} testID="plan-adjust" /> : null}
           <Button full variant="danger" label={sure ? t('plans.tapAgain') : t('plans.delete')} onPress={() => {
             if (!sure) {
               haptic.tick();
@@ -204,9 +212,13 @@ export function PlansSheet({ visible, onClose, userId }: Props) {
     <BottomSheet visible={visible} onClose={close} title={t('plans.title')} testID="plans-sheet">
       <View style={styles.wrap}>
         {!plans.length && !form ? (
-          <EmptyState icon={Icons.Target} title={t('plans.emptyTitle')} body={t('plans.emptyText')} actionLabel={t('plans.writeOwn')} onAction={() => setForm(true)} />
+          <>
+            <EmptyState icon={Icons.Target} title={t('plans.emptyTitle')} body={t('plans.emptyText')} actionLabel={onOpenChat ? t('plans.startAi') : t('plans.writeOwn')} onAction={() => (onOpenChat ? inChat(t('plans.startText')) : setForm(true))} />
+            {onOpenChat ? <Button full variant="ghost" label={t('plans.orOwn')} onPress={() => setForm(true)} testID="plans-own" /> : null}
+          </>
         ) : null}
         {active.map(card)}
+        {plans.length && !form && onOpenChat ? <Button full icon={Icons.Sparkle} label={t('plans.startAi')} onPress={() => inChat(t('plans.startText'))} testID="plans-ai" /> : null}
         {plans.length && !form ? <Button full variant="secondary" icon={Icons.Plus} label={t('plans.writeOwn')} onPress={() => setForm(true)} testID="plans-new" /> : null}
         {form ? (
           <Card testID="plans-form">

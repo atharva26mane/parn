@@ -17,6 +17,7 @@ import { chatContents, chatNeeds, chatSchema, chatSystem, type HistoryItem } fro
 import { atOf, CHAT_CATEGORIES, realIds, type ChatState } from './state';
 import { looksLikeComplaint, understandFix, type FixOutcome } from './fix';
 import { bottleChat, type OpenBottle } from '../logic/bottle';
+import { planClean } from '../dln/plans/plans';
 import { newNotes } from '../db/aiMemory';
 
 export type CardStatus = 'pending' | 'added' | 'skipped' | 'undone' | 'refused' | 'replaced';
@@ -181,6 +182,9 @@ export function cardsFromAi(out: AiChatOut & { open?: string }, userText: string
   // "remember": short lasting facts, shown as one card; kept only after Add (Parn rule 3).
   const notes = newNotes(s.memory, (out as { remember?: unknown }).remember);
   if (notes.length) saves.push({ kind: 'save', op: { table: 'memory', notes }, status: 'pending' });
+  // "plan": one plan for a big goal, cleaned by Daily Log Next's rules (2 to 10 steps); kept only after Add.
+  const plan = planClean((out as { plan?: unknown }).plan);
+  if (plan) saves.push({ kind: 'save', op: { table: 'plan', plan }, status: 'pending' });
   const all = [...saves, ...cards];
   const open = out.open === 'water' || out.open === 'settings' ? out.open : undefined;
   if (!all.length && refused.length) return local([{ key: 'ai.local.nothingChanged' }, ...refusalSays(refused)], `${debug}: refused`);

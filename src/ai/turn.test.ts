@@ -69,6 +69,14 @@ describe('chat turn with AI', () => {
     ]);
   });
 
+  it('turns a plan into one card, cleaned to Daily Log Next\'s limits, and drops a plan with one step', async () => {
+    const plan = { title: 'Gain 3 kg', why: 'Feel stronger', how: 'Eat more often', due: '2027-02-01', replaces: '', steps: [{ text: 'Buy oats', due: '2026-12-12' }, { text: 'Eat 5 small meals', due: '' }] };
+    const r = await runTurn('make me a plan to gain weight', ctx({ aiOn: true, invoke: answer({ ...base, reply: 'Here is a plan. Okay?', plan }) }));
+    expect(r.msg.proposals).toEqual([expect.objectContaining({ kind: 'save', op: { table: 'plan', plan: expect.objectContaining({ title: 'Gain 3 kg', due: '2027-02-01', steps: [expect.objectContaining({ text: 'Buy oats', due: '2026-12-12' }), expect.objectContaining({ text: 'Eat 5 small meals', due: '' })] }) } })]);
+    const one = await runTurn('make me a plan to gain weight', ctx({ aiOn: true, invoke: answer({ ...base, reply: 'Okay?', plan: { ...plan, steps: [{ text: 'Buy oats' }] } }) }));
+    expect(one.msg.proposals).toBeUndefined();
+  });
+
   it('puts an entry from yesterday on yesterday', async () => {
     const invoke = answer({ ...base, reply: 'I will add khichdi at 21:00 yesterday. Okay?', entries: [{ text: 'khichdi', category: 'food', time: '21:00', day: 'yesterday' }] });
     const r = await runTurn('ate khichdi at 9 pm last night', ctx({ aiOn: true, invoke }));
