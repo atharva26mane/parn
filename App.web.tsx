@@ -26,7 +26,7 @@ export default function ShotsApp() {
   const [ready, setReady] = useState(false);
   const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
   useEffect(() => {
-    void seed({ theme, mode, onboarded: screen === 'app' || screen === 'lock', meal: params.get('meal') === '1', bottle: params.get('bottle') === '1', catchup: params.get('catchup') === '1', urine: params.get('urine') === '1', home: params.get('home') === '1', history: params.get('history') === '1', nosleep: params.get('nosleep') === '1', rem: params.get('rem') === '1', track: params.get('track') === '1', ck: params.get('ck') ?? '' }).then(() => setReady(true), (e) => { console.error('seed failed', e); setReady(true); });
+    void seed({ theme, mode, onboarded: screen === 'app' || screen === 'lock', meal: params.get('meal') === '1', bottle: params.get('bottle') === '1', catchup: params.get('catchup') === '1', urine: params.get('urine') === '1', home: params.get('home') === '1', history: params.get('history') === '1', nosleep: params.get('nosleep') === '1', rem: params.get('rem') === '1', track: params.get('track') === '1', backup: params.get('backup') === '1', ck: params.get('ck') ?? '' }).then(() => setReady(true), (e) => { console.error('seed failed', e); setReady(true); });
   }, []);
   if (!ready || !fontsLoaded) return null;
   return (

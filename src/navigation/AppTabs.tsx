@@ -28,6 +28,8 @@ import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
 import { supabaseInvoke } from '../ai/invoke';
 import { LockScreen } from '../lock/LockScreen';
 import { useAppLock } from '../lock/useAppLock';
+import { runWeeklyBackup } from '../backup/weekly';
+import { getDb } from '../db';
 import { clearPin } from '../lock/pinStore';
 import { cancelAccountDeletion, everythingSaved } from '../lib/accountRemote';
 import { signOut } from '../lib/auth';
@@ -56,6 +58,8 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const lock = useAppLock(userId);
   // Signing in again within 7 days cancels a requested account deletion.
   useEffect(() => { void cancelAccountDeletion(); }, [userId]);
+  // Once a week, a backup file in the app's own folder (Settings > Backup and restore). It never stops the app.
+  useEffect(() => { void getDb().then((db) => runWeeklyBackup(db, userId)).catch(() => undefined); }, [userId]);
   // Forgot PIN: only when every change is saved to the account, remove the lock and sign out.
   const forgotPin = useCallback(async () => {
     if (!(await everythingSaved(userId))) return false;

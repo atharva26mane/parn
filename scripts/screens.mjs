@@ -183,6 +183,8 @@ const SHOTS = [
   { name: '76-habits-form', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-habits')(page); await page.getByTestId('set-habits').click(); await page.waitForTimeout(600); await page.getByTestId('habit-add').click(); await page.waitForTimeout(400); await page.getByTestId('habit-name').fill('Meditate'); await page.getByTestId('habit-icon-moon').click(); } },
   { name: '77-ai-sheet', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-ai').click(); } },
   { name: '78-ai-check', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-ai').click(); await page.waitForTimeout(600); await page.getByTestId('ai-tone-coach').click(); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); await page.getByTestId('ai-check').click(); await page.waitForTimeout(800); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); } },
+  { name: '79-backup-sheet', screen: 'app', query: '&history=1&backup=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-backup').click(); } },
+  { name: '80-settings-data', screen: 'app', viewport: PHONE, tap: settingsAt('set-backup') },
 ];
 
 const browser = await chromium.launch();

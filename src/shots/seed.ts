@@ -6,6 +6,8 @@ import { finishCheckIn } from '../db/checkins';
 import { dayKey } from '../lib/day';
 import { markSlot } from '../home/prefs';
 import { saveHabit, saveMed, toggleDose, toggleHabit } from '../db/track';
+import { backupText, buildBackup, weeklyName } from '../backup/backup';
+import { saveWeekly } from '../backup/files';
 
 export const SHOT_USER = 'shots-user';
 
@@ -24,7 +26,7 @@ const at = (base: Date, daysAgo: number, h: number, m = 0) => new Date(base.getF
  * `rem`: reminders for the Reminders sheet pictures: picked week days, one switched off, one call-like and one normal.
  * `home`: the to-dos of Daily Log Next's Home pictures (one late, with times) and a reminder due within the hour.
  */
-export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; rem?: boolean; track?: boolean; ck?: string }): Promise<void> {
+export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboarded: boolean; meal?: boolean; bottle?: boolean; catchup?: boolean; urine?: boolean; home?: boolean; history?: boolean; nosleep?: boolean; rem?: boolean; track?: boolean; backup?: boolean; ck?: string }): Promise<void> {
   const db = await getDb();
   const u = SHOT_USER;
   const now = new Date();
@@ -125,6 +127,11 @@ export async function seed(opts: { theme: string; mode: 'light' | 'dark'; onboar
   if (opts.urine) {
     await addBodySignals(db, u, { urine: 1 }, at(now, 0, 9, 40));
     await addBodySignals(db, u, { urine: 2 }, new Date(now.getTime() - 10 * 60_000));
+  }
+  if (opts.backup) {
+    // Three weekly copies on this phone, a week apart, for the Backup and restore picture.
+    const text = backupText(await buildBackup(db, u, now));
+    for (const w of [0, 1, 2]) await saveWeekly(weeklyName(dayKey(new Date(now.getTime() - w * 7 * 86400000))), text);
   }
 }
 

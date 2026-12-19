@@ -258,3 +258,11 @@ The owner's "Parn full parity prompt" (13 Dec 2026) overrides older lines here w
 - "Read replies aloud" waits for its own pull request, because it needs the expo-speech package.
 - "Check my AI access" makes one tiny real call ("Reply with the single word ok.") with a 12 second limit, and only when AI is on and someone is signed in.
 
+## Backup and restore page (14 Dec 2026)
+- New dependencies: expo-file-system (write and read backup files, and the file picker for import) and expo-sharing (Android's share sheet for the exported file). Both are Expo SDK 58 packages.
+- The file is Parn's own JSON (`app: "parn"`, version 1, the user id, one list per table). Daily Log Next's day-map format can't hold Parn's tables, so the two apps' files are not mixed; a Daily Log Next file is refused as "not a Parn backup file".
+- Import merges by id and asks first. A row already on the phone, even one deleted since, is left alone, so an old file never undoes a later change. Added rows are queued so they reach the account. The profile (goal, wake and bed times) is not imported.
+- A file from another account is refused, so rows with someone else's ids are never sent to this account.
+- Weekly copies live in the app's own folder (no storage permission). Daily Log Next uses Downloads through its own Android code; Parn has the account as the main copy, so this is the simpler choice. They are removed with the app, which the page says.
+- The weekly copy runs once when the app opens and never stops the app if it fails.
+
