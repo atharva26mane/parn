@@ -1,4 +1,4 @@
-import { BED_QUIET_MS, STEP_MAX_ML, autoMinutes, bottleState, bottleSteps, catchUp, isOpen, setFinishBy, sips, splitDrink, startBottle, tickBottle, validSize } from './bottle';
+import { BED_QUIET_MS, STEP_MAX_ML, autoMinutes, bottleChat, bottleRestToLog, bottleState, bottleSteps, catchUp, countedMl, isOpen, nothingToLog, quickWaterChoice, setFinishBy, sips, splitDrink, startBottle, tickBottle, validSize, withMix } from './bottle';
 
 const MIN = 60000;
 const T0 = 1_000 * MIN;
@@ -179,5 +179,53 @@ describe('safe bottle catch-up', () => {
     const s = bottleState(startBottle(500, T0, 0, { bedMs: bed }), T0, 0);
     expect(s.steps).toEqual([]);
     expect(s.stopsEarly).toBe(true);
+  });
+});
+
+describe('Daily Log Next PR 40 rules', () => {
+  const T0 = new Date(2026, 11, 16, 9, 0).getTime();
+  const MIN = 60000;
+  const open = () => startBottle(1000, T0, 0);
+
+  it('rest to log: the size minus what is logged, nothing under 5 ml', () => {
+    expect(bottleRestToLog(1000, 180)).toBe(820);
+    expect(bottleRestToLog(1000, 998)).toBe(0);
+    expect(bottleRestToLog(1000, 1000)).toBe(0);
+    expect(bottleRestToLog(500, 700)).toBe(0);
+  });
+
+  it('quick water asks once per bottle, then follows the answer', () => {
+    expect(quickWaterChoice(null)).toEqual({ apart: false, ask: false });
+    const o = open();
+    expect(quickWaterChoice(o)).toEqual({ apart: false, ask: true });
+    expect(quickWaterChoice(withMix(o, 'in'))).toEqual({ apart: false, ask: false });
+    const apart = withMix(o, 'apart', 'log-1');
+    expect(quickWaterChoice(apart)).toEqual({ apart: true, ask: false });
+    expect(apart.apart).toEqual(['log-1']);
+    expect(withMix(apart, 'apart', 'log-1').apart).toEqual(['log-1']);
+  });
+
+  it('water kept apart does not count toward the bottle', () => {
+    const o = withMix(open(), 'apart', 'b');
+    expect(countedMl([{ id: 'a', ml: 100 }, { id: 'b', ml: 200 }], o)).toBe(100);
+    expect(countedMl([{ id: 'a', ml: 100 }], {})).toBe(100);
+  });
+
+  it('nothing to log: no bottle, too old, or all sips done', () => {
+    expect(nothingToLog(null, T0)).toBe('none');
+    expect(nothingToLog(open(), T0 + 9 * 60 * MIN)).toBe('old');
+    expect(nothingToLog(open(), T0 + 5 * MIN)).toBeNull();
+    expect(nothingToLog(open(), T0 + 60 * MIN, 1000)).toBe('done');
+  });
+
+  it('bottle chat: start, already open, finish, part of a bottle', () => {
+    expect(bottleChat('drank some water', { size: 1000, open: null })).toBeNull();
+    expect(bottleChat('started my bottle', { size: 0, open: null })).toEqual({ reply: 'needSize', act: null });
+    expect(bottleChat('started my bottle', { size: 750, open: null })).toEqual({ reply: 'started', act: { type: 'start' }, size: 750 });
+    const o = open();
+    expect(bottleChat('filled a new bottle', { size: 750, open: o })).toEqual({ reply: 'alreadyOpen', act: null, size: 1000, start: T0 });
+    expect(bottleChat('finished my bottle', { size: 750, open: o })).toEqual({ reply: 'finished', act: { type: 'finish', ml: 1000 }, from: T0 });
+    expect(bottleChat('drank half the bottle', { size: 750, open: null })).toEqual({ reply: 'finished', act: { type: 'finish', ml: 375 }, from: null });
+    expect(bottleChat('had three quarters of my flask', { size: 1000, open: null })?.act).toEqual({ type: 'finish', ml: 750 });
   });
 });

@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 14 |
-| Partly | 17 |
-| No (missing) | 14 |
+| Yes (done) | 16 |
+| Partly | 16 |
+| No (missing) | 13 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -29,13 +29,13 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | partly | Logic copied in `src/dln/waterPlan/v1`; no on/off switch and no v1 screens yet. | 6 |
 | Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied; the banner on the Water tab is missing. | 2 |
 | Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
-| Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`), `bottleSteps.ts` (`apart`) | partly | Finishing from AI chat must log only what is left; quick water during an open bottle asks once (in the bottle or apart) and "apart" water is not counted in the bottle; "nothing left" message with Finish bottle and Start new bottle. | 1 |
+| Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | partly | Logic done in Phase 1 (rest to log, ask once, apart water, nothing-to-log reasons, bottle chat). Left: the "Keep it apart" toast and "nothing to log" buttons (Phase 2), bottle words in chat (Phase 3). | 2, 3 |
 | Bottle "Drank it" button | `features/water` bottle card | partly | Tap logs the full step (done). Long-press to change the amount is missing. | 2 |
 | Bottle look from Daily Log Next PR 41 | `features/water` | no | Collapsible steps list and the big draining bottle picture. | 2 |
 | Home and next-sip widget follow the bottle | `lib/home/next.ts`, `lib/nativeBridge/widget.ts` | yes | Home "next" card and widget show the bottle step while a bottle is open. | done |
-| Water alert guards | `lib/reminders/schedule.ts` (`waterGuards`) | no | Water and bottle alerts at least 15 minutes apart; no sip alert within 20 minutes of a water log; none between bedtime and wake time. | 1 |
+| Water alert guards | `lib/reminders/schedule.ts` (`waterGuards`) | yes | Done in Phase 1 (`src/reminders/waterGuards.ts`): water and bottle alerts at least 15 minutes apart, no sip alert within 20 minutes of a drink, none between bedtime and wake time. | done |
 | Reminders: custom, days, on/off, snooze, call-like alerts, medicine alerts | `lib/reminders/custom.ts`, `alerts.ts`, `remAdd.ts`, `schedule.ts` | yes | Nothing (`src/reminders`). | done |
-| Meal reminders that move with real meal times | `lib/reminders/meal.ts` | partly | Daily Log Next PR 40: a snack or a drink saved as another meal must not count as this meal. | 1 |
+| Meal reminders that move with real meal times | `lib/reminders/meal.ts` | yes | Daily Log Next PR 40's fix (a snack or drink is not the meal) is already how Parn works: it matches food logs by their meal (`src/reminders/mealLink.ts`). | done |
 | "Vibrations off for today", reminder health check, Home warning card | `lib/reminders/health.ts`, `features/reminders` | no | Quiet for today button, health check in Alerts, warning card on Home. | 4 |
 | AI chat, classify, keywords first, value checks, actions, undo | `lib/ai/chat.ts`, `classify.ts`, `local.ts`, `check.ts`, `actions.ts`, `undo.ts` | yes | Nothing (`src/ai`, `src/logic/ai`). AI keys stay on the server (`supabase/functions/ai`). | done |
 | AI adds reminders and to-dos, AI changes settings | `lib/ai/reminders.ts`, `todoAdd.ts`, `proposals.ts` | yes | Cards wait for Add; settings change only after a tap (Parn rule 3). | done |
@@ -86,6 +86,9 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec: the long map stays in `docs/PARITY.md`; this file is the area map and wins where they differ.
 - 19 Dec: Parn keeps its own bottle code (`src/logic/bottle.ts`), which already follows the same rules and tests, instead of copying Daily Log Next's file over it. Daily Log Next's new rules are added to it.
 - 19 Dec: Daily Log Next's in-app web updates (PR 43 to 48) are left out. They replace the website bundle inside the Capacitor shell, which a React Native app does not have. Parn already has its Updates tile.
+- 19 Dec (Phase 1): water kept apart from a bottle is remembered by log id in the open bottle (phone-only setting), not as a new column, so no database change is needed.
+- 19 Dec (Phase 1): Parn still closes a bottle by itself once its full size is logged; Daily Log Next does the same through "all sips done".
+- 19 Dec (Phase 1): the 20-minute rule counts any drink the plan counts, not only plain water, because Parn's plan already treats them as water.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 

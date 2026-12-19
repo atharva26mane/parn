@@ -4,7 +4,7 @@ import { addLog, listLogsForDay } from '../db/logs';
 import { setSetting } from '../db/profile';
 import { bottleState, bottleSteps } from '../logic/bottle';
 import { addBodySignals } from '../db/dailyLogs';
-import { bedAfter, canUndoBottle, finishBottle, loadBottle, planRate, saveBottleSize, startBottleNow, tickOpen, undoBottle } from './bottleStore';
+import { answerQuickWater, bedAfter, canUndoBottle, finishBottle, loadBottle, planRate, quickWaterAdded, restToLog, saveBottleSize, startBottleNow, tickOpen, undoBottle } from './bottleStore';
 
 jest.mock('../lib/id', () => {
   let n = 0;
@@ -114,5 +114,49 @@ describe('bottle store', () => {
     expect(bedAfter('23:00', t(9))).toBe(t(23));
     expect(bedAfter('00:30', t(22))).toBe(new Date(2026, 11, 13, 0, 30).getTime());
     expect(bedAfter('08:00', t(9))).toBe(new Date(2026, 11, 13, 8).getTime());
+  });
+});
+
+describe('bottle rules from Daily Log Next PR 40', () => {
+  const water = (ml: number, h: number, m: number) => addLog(db, U, { drinkType: 'water', amountMl: ml, loggedAt: new Date(t(h, m)) }, new Date(t(h, m)));
+
+  it('start, 3 x 60 ml, finish: only what is left is logged, so the day holds exactly the bottle', async () => {
+    const open = await startBottleNow(db, U, 1000, t(9), 0);
+    for (const m of [10, 20, 30]) await water(60, 9, m);
+    const rest = await restToLog(db, U, open, 1000, t(11));
+    expect(rest).toBe(820);
+    await finishBottle(db, U, { ml: rest, startMs: t(9), endMs: t(11), day: DAY, now: new Date(t(11)) });
+    const logs = await listLogsForDay(db, U, DAY);
+    expect(logs.reduce((s, l) => s + l.amount_ml, 0)).toBe(1000);
+  });
+
+  it('a finish when everything is already logged logs nothing', async () => {
+    const open = await startBottleNow(db, U, 500, t(9), 0);
+    await water(498, 9, 30);
+    expect(await restToLog(db, U, open, 500, t(10))).toBe(0);
+  });
+
+  it('quick water during an open bottle counts in it and asks once; kept apart, it and later quick water stay out', async () => {
+    let open: Awaited<ReturnType<typeof startBottleNow>> | null = await startBottleNow(db, U, 1000, t(9), 0);
+    const first = await water(200, 9, 10);
+    const a = await quickWaterAdded(db, U, open, first.id);
+    expect(a).toMatchObject({ ask: true, apart: false });
+    expect(a.open?.mix).toBe('in');
+    // A second quick water: already asked for this bottle.
+    const second = await water(100, 9, 12);
+    expect(await quickWaterAdded(db, U, a.open, second.id)).toMatchObject({ ask: false, apart: false });
+    expect((await loadBottle(db, U, t(9, 15))).loggedMl).toBe(300);
+    // The person taps "Keep it apart" on the first one.
+    open = await answerQuickWater(db, U, a.open!, 'apart', first.id);
+    const third = await water(150, 9, 20);
+    const c = await quickWaterAdded(db, U, open, third.id);
+    expect(c).toMatchObject({ ask: false, apart: true });
+    expect((await loadBottle(db, U, t(9, 25))).loggedMl).toBe(100);
+    expect(await restToLog(db, U, c.open, 1000, t(11))).toBe(900);
+  });
+
+  it('no open bottle: quick water is just water', async () => {
+    const w = await water(200, 9, 10);
+    expect(await quickWaterAdded(db, U, null, w.id)).toEqual({ open: null, ask: false, apart: false });
   });
 });

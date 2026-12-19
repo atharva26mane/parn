@@ -17,7 +17,12 @@ export type BottleReplan = { at: number; to: number; base: number; kept: number;
  * `gap`: minutes between catch-up steps (15 or 20, from today's urine). `stop`: no step is planned after this time
  * (2 hours before bedtime).
  */
-export type OpenBottle = { start: number; size: number; by: number; byAuto: boolean; done: number; re?: BottleReplan; gap?: number; stop?: number };
+/**
+ * `mix`: quick water added while this bottle is open counts in it ('in') or is kept apart ('apart'); asked once
+ * per bottle. `apart`: ids of the water logs kept apart, which never count toward the bottle.
+ */
+export type OpenBottle = { start: number; size: number; by: number; byAuto: boolean; done: number; re?: BottleReplan; gap?: number; stop?: number; mix?: BottleMix; apart?: string[] };
+export type BottleMix = 'in' | 'apart';
 /** `mark` is how much of the bottle should be gone once this step is drunk. */
 export type BottleStep = { i: number; at: number; ml: number; mark: number; done: boolean };
 export type BottlePart = { ml: number; at: number };
@@ -243,4 +248,77 @@ export function splitDrink(total: number, startMs: number, endMs: number, daySta
     out.push({ ml, at: Math.round((from + ((i + 1) * span) / n) / MIN) * MIN });
   }
   return out;
+}
+
+// ---------- Daily Log Next PR 40: no double logs, water kept apart, "nothing to log" ----------
+
+/** What is still to log when a bottle is finished: its size (or the part drunk) minus the water already logged for it; 0 when under 5 ml. */
+export function bottleRestToLog(total: number, had: number): number {
+  const rest = Math.round(total - had);
+  return rest >= 5 ? rest : 0;
+}
+
+/**
+ * Quick water while a bottle is open: is it kept apart (the person said so earlier for this bottle), and should we
+ * ask once whether it counts in the bottle? With no open bottle, neither.
+ */
+export function quickWaterChoice(open: OpenBottle | null): { apart: boolean; ask: boolean } {
+  if (!open) return { apart: false, ask: false };
+  return { apart: open.mix === 'apart', ask: !open.mix };
+}
+
+/** The bottle after a quick-water answer: 'in' just remembers the answer; 'apart' also keeps this log out of the bottle. */
+export function withMix(open: OpenBottle, mix: BottleMix, logId?: string): OpenBottle {
+  const apart = open.apart ?? [];
+  if (mix === 'apart' && logId && !apart.includes(logId)) return { ...open, mix, apart: [...apart, logId] };
+  return { ...open, mix };
+}
+
+/** Water that counts toward the bottle: every water log since it started, except the ones kept apart. */
+export function countedMl(logs: { id: string; ml: number }[], open: Pick<OpenBottle, 'apart'>): number {
+  const apart = new Set(open.apart ?? []);
+  return logs.reduce((a, l) => (apart.has(l.id) ? a : a + l.ml), 0);
+}
+
+/**
+ * Why "Drank it" has nothing to log: no bottle is open, the open one is too old (over 8 hours), or all its sips are
+ * done. null when there is a step to log.
+ */
+export type NothingToLog = 'none' | 'old' | 'done';
+export function nothingToLog(saved: OpenBottle | null, now: number, loggedMl = 0): NothingToLog | null {
+  if (!saved) return 'none';
+  if (!isOpen(saved, now)) return 'old';
+  const s = bottleState(saved, now, loggedMl);
+  return s.target ? null : 'done';
+}
+
+/** Amount for a part of the bottle (all, 3/4, 1/2, 1/4), rounded to 5 ml. */
+export function bottleFracMl(total: number, frac: number): number {
+  return Math.round((total * frac) / 5) * 5;
+}
+
+/**
+ * The bottle answers in chat before the AI (Daily Log Next `bottleChat`): "started my bottle", "finished my
+ * bottle", "drank half the bottle". Returns a code for the reply (words live in i18n) and what to do; null when the
+ * text is not about the bottle. For a finish, `ml` is what the person drank; log only `bottleRestToLog(ml, had)`.
+ */
+export type BottleChat =
+  | { reply: 'needSize'; act: null }
+  | { reply: 'alreadyOpen'; act: null; size: number; start: number }
+  | { reply: 'started'; act: { type: 'start' }; size: number }
+  | { reply: 'finished'; act: { type: 'finish'; ml: number }; from: number | null };
+export function bottleChat(text: string, b: { size: number; open: OpenBottle | null }): BottleChat | null {
+  const t = String(text || '').toLowerCase();
+  if (!/\b(bottle|flask|tumbler)\b/.test(t)) return null;
+  const finishWord = /\b(finish|finished|done|drank|drunk|completed|empty|emptied|had)\b/;
+  if (/\b(start|started|starting|filled|refilled|new)\b/.test(t) && !finishWord.test(t)) {
+    if (!b.size) return { reply: 'needSize', act: null };
+    if (b.open) return { reply: 'alreadyOpen', act: null, size: b.open.size, start: b.open.start };
+    return { reply: 'started', act: { type: 'start' }, size: b.size };
+  }
+  if (!finishWord.test(t)) return null;
+  const total = (b.open && b.open.size) || b.size;
+  if (!total) return { reply: 'needSize', act: null };
+  const frac = /\bhalf\b/.test(t) ? 0.5 : /\b(quarter|a fourth)\b/.test(t) ? 0.25 : /\bthree[- ]quarters?\b/.test(t) ? 0.75 : 1;
+  return { reply: 'finished', act: { type: 'finish', ml: bottleFracMl(total, frac) }, from: b.open ? b.open.start : null };
 }
