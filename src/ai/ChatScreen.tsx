@@ -28,6 +28,7 @@ import { loadChatState } from './loadState';
 import type { ChatState } from './state';
 import type { HistoryItem } from './prompt';
 import { runTurn, type AiMsg, type CardStatus, type Proposal, type Say } from './turn';
+import { askedLately, recentPending } from './pendingCards';
 
 export type ChatUi = { values: Record<UiSettingKey, string>; setUi: (key: UiSettingKey, value: string) => void };
 
@@ -265,7 +266,10 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
       const state = await loadState();
       setPage(state);
       const hist = history().slice(0, -1);
-      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0, tone });
+      const recent = recentPending(itemsRef.current);
+      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0, tone, pending: recent.ops, earlier: itemsRef.current.filter((it) => it.role === 'user' && it.id !== userItem.id).map((it) => (it.role === 'user' ? it.text : '')), asked: askedLately(itemsRef.current) });
+      // A correction changed the waiting cards: the old ones step aside for the new ones.
+      if (r.replacePending) setCards(recent.marks, 'replaced');
       const aiItem: Item = { id: nextId.current++, role: 'ai', msg: r.msg, state };
       put([...itemsRef.current.map((it) => (it.id === userItem.id ? { ...userItem, local: r.msg.local } : it)), aiItem]);
       haptic.tick();

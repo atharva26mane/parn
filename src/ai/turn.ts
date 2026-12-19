@@ -15,6 +15,8 @@ import { parnCheck } from './checks';
 import { callAi, type Invoke } from './client';
 import { chatContents, chatNeeds, chatSchema, chatSystem, type HistoryItem } from './prompt';
 import { atOf, CHAT_CATEGORIES, realIds, type ChatState } from './state';
+import { looksLikeComplaint, understandFix, type FixOutcome } from './fix';
+import { bottleChat, type OpenBottle } from '../logic/bottle';
 
 export type CardStatus = 'pending' | 'added' | 'skipped' | 'undone' | 'refused' | 'replaced';
 export type Proposal = ({ kind: 'save'; op: SaveOp } | { kind: 'change'; planned: Planned; raw: { name: string; args: Record<string, unknown> } }) & { status: CardStatus; note?: Refusal };
@@ -31,7 +33,8 @@ export type AiMsg = {
   local?: boolean;
   debug?: string;
 };
-export type TurnResult = { msg: AiMsg; addPending?: boolean };
+/** `replacePending`: the waiting cards were changed by a correction; the new cards take their place. */
+export type TurnResult = { msg: AiMsg; addPending?: boolean; replacePending?: boolean };
 
 export type TurnContext = {
   state: ChatState;
@@ -42,7 +45,41 @@ export type TurnContext = {
   hasPending: boolean;
   /** Settings → AI → Personality. */
   tone?: ToneId;
+  /** The last answer's save cards that still wait for Add: a correction changes these. */
+  pending?: SaveOp[];
+  /** The user's earlier messages, oldest first. */
+  earlier?: string[];
+  /** Questions the chat asked in its last few answers ('what', 'meal'), so one is not asked twice. */
+  asked?: string[];
 };
+
+/**
+ * The bottle answers first (Daily Log Next `bottleChat`): "started my bottle" or "finished my bottle" make one card.
+ * Finishing logs only what is not logged yet, so water is never counted twice. Null when the text is not about it.
+ */
+export function fromBottle(text: string, s: ChatState): TurnResult | null {
+  const size = s.snapshot.units.bottle ?? 0;
+  const open = s.snapshot.bottleOpen ? ({ start: 0, size } as OpenBottle) : null;
+  const r = bottleChat(text, { size, open });
+  if (!r) return null;
+  if (r.reply === 'needSize') return local([{ key: 'ai.bottle.needSize' }], 'bottle: no size');
+  if (r.reply === 'alreadyOpen') return local([{ key: 'ai.bottle.alreadyOpen' }], 'bottle: already open');
+  const op: SaveOp = r.reply === 'started' ? { table: 'bottle', act: 'start', size: r.size } : { table: 'bottle', act: 'finish', ml: r.act.ml };
+  return { msg: { role: 'ai', say: [{ key: r.reply === 'started' ? 'ai.bottle.start' : 'ai.bottle.finish' }], proposals: [{ kind: 'save', op, status: 'pending' }], local: true, debug: 'bottle words, no AI call' } };
+}
+
+/** A correction about the waiting cards, as the chat's answer. */
+export function fromFix(f: FixOutcome): TurnResult {
+  if (f.kind === 'ask') return local([{ key: f.ask === 'meal' ? 'ai.fix.askMeal' : 'ai.fix.askWhat' }], `fix: ask ${f.ask}`);
+  if (f.kind === 'kept') return local([{ key: 'ai.fix.kept' }], 'fix: kept');
+  if (f.kind === 'already') return local([{ key: `ai.fix.already.${f.meal}`, params: { time: f.time } }], 'fix: already');
+  const say: Say[] = [];
+  if (f.meal) say.push({ key: `ai.fix.toMeal.${f.meal}` });
+  if (f.count !== undefined) say.push({ key: 'ai.fix.count', params: { count: f.count } });
+  if (f.time) say.push({ key: 'ai.fix.time', params: { time: f.time } });
+  say.push({ key: 'ai.fix.tapAdd' });
+  return { msg: { role: 'ai', say, proposals: f.ops.map((op) => ({ kind: 'save', op, status: 'pending' })), local: true, debug: 'fix: changed waiting cards' }, replacePending: true };
+}
 
 const YES_RE = /^(yes|yeah|yep|ok|okay|add it|add|confirm|haan|ha|kar do)[.! ]*$/i;
 
@@ -96,6 +133,8 @@ export function cardsFromAi(out: AiChatOut & { open?: string }, userText: string
   const saves: Proposal[] = [];
   const times: { time?: string | null }[] = [];
   for (const e of entries) {
+    // The person's complaint about the app is never saved as food or any other log.
+    if (looksLikeComplaint(e.text, userText)) continue;
     const time = pad(e.time ?? '');
     times.push({ time });
     const card = { kind: 'entry' as const, cat: e.category, text: e.text, time: time || null, ...(e.category === 'water' ? { ml: extractWaterMl(e.text) } : {}) };
@@ -147,6 +186,11 @@ export function cardsFromAi(out: AiChatOut & { open?: string }, userText: string
 export async function runTurn(text: string, ctx: TurnContext): Promise<TurnResult> {
   const { state: s, now } = ctx;
   if (YES_RE.test(text.trim()) && ctx.hasPending) return { msg: { role: 'ai', say: [{ key: 'ai.local.added' }], local: true, debug: 'yes, no AI call' }, addPending: true };
+  const bottle = fromBottle(text, s);
+  if (bottle) return bottle;
+  // "sorry 11 am", "not lunch but snack", "you are adding it as Lunch": change the waiting cards, add nothing new.
+  const fix = ctx.pending?.length ? understandFix(text, ctx.pending, ctx.earlier ?? [], ctx.asked ?? [], now) : null;
+  if (fix) return fromFix(fix);
   const cmd = fromCommand(text, s);
   if (cmd) return cmd;
   const read = fromReader(text, s, now);

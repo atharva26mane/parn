@@ -35,3 +35,29 @@ it('saves each card to its own table, then the undo takes all of them back', asy
   for (const t of ['water_logs', 'food_logs', 'supplement_logs', 'activity_logs', 'notes', 'todos', 'reminders']) expect(await live(t)).toBe(0);
   off();
 });
+
+describe('bottle from the chat (Daily Log Next PR 40: no double log)', () => {
+  const waterMl = async () => (await mockDb.all<{ amount_ml: number }>('SELECT amount_ml FROM water_logs WHERE deleted_at IS NULL')).reduce((a, r) => a + r.amount_ml, 0);
+  const { loadBottle, saveBottleSize } = jest.requireActual('../water/bottleStore') as typeof import('../water/bottleStore');
+
+  it('starts the bottle, and Undo closes it again', async () => {
+    await saveBottleSize(mockDb, U, 1000, null);
+    const saved = await saveOps(U, [{ table: 'bottle', act: 'start', size: 1000 }], now);
+    expect((await loadBottle(mockDb, U, now.getTime())).open?.size).toBe(1000);
+    await undoSaved(U, saved);
+    expect((await loadBottle(mockDb, U, now.getTime())).open).toBeNull();
+  });
+
+  it('finishing from chat logs only what is left, so the day holds exactly the bottle', async () => {
+    await saveBottleSize(mockDb, U, 1000, null);
+    const start = new Date(2026, 11, 12, 11, 0);
+    await saveOps(U, [{ table: 'bottle', act: 'start', size: 1000 }], start);
+    await saveOps(U, [{ table: 'water', ml: 180, at: new Date(2026, 11, 12, 12, 0) }], new Date(2026, 11, 12, 12, 0));
+    const saved = await saveOps(U, [{ table: 'bottle', act: 'finish', ml: 1000 }], now);
+    expect(await waterMl()).toBe(1000);
+    expect((await loadBottle(mockDb, U, now.getTime())).open).toBeNull();
+    await undoSaved(U, saved);
+    expect(await waterMl()).toBe(180);
+    expect((await loadBottle(mockDb, U, now.getTime())).open?.size).toBe(1000);
+  });
+});

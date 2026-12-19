@@ -19,7 +19,10 @@ export type SaveOp =
   | { table: 'sleep'; dayKey: string; bed: string | null; wake: string | null; quality: number | null; skipped?: boolean; src: SleepSrc }
   | { table: 'feel'; answers: SignalAnswers; at: Date | null }
   | { table: 'todo'; title: string; due: TodoDue }
-  | { table: 'reminder'; title: string; time: string; repeat: ReminderRepeat; link?: MealLink };
+  | { table: 'reminder'; title: string; time: string; repeat: ReminderRepeat; link?: MealLink }
+  /** From the chat ("started my bottle", "finished my bottle"): start the bottle, or finish it, logging only what is left. */
+  | { table: 'bottle'; act: 'start'; size: number }
+  | { table: 'bottle'; act: 'finish'; ml: number };
 
 /** A typed time earlier today, or null for now. A time still to come is not allowed for a log, so it means now. */
 export function timeToday(hhmm: string | null, now: Date): Date | null {
