@@ -1,8 +1,9 @@
 // Insights sheet, matched to Daily Log Next (Settings > Insights): streaks, water for the last 7 days with the goal
-// line, the 5-week map, the sleep trend, and a summary of the last 7 days to copy.
+// line, the 5-week map, the weight trend (with Log weight), the sleep trend with yesterday's caffeine and what goes
+// with better nights, and a summary of the last 7 days to copy.
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, Divider, Icons, KitText, Tappable, useToast } from '../components/kit';
 import { useTheme } from '../theme';
@@ -13,11 +14,19 @@ import { copyText } from '../lib/copy';
 import { keyToDate, shiftKey } from '../logic/dates';
 import { mix } from '../water/walk';
 import { BAR_H, heatMap, insightBars, insightStats, weekCopyText, weekStats } from '../dln/insights/streaks';
-import { sleepView } from '../dln/insights/trends';
+import { sleepView, weightView } from '../dln/insights/trends';
+import { saveOps } from '../home/saveCards';
+import { emitDayChanged } from '../lib/dayEvents';
+import { WeightForm } from '../track/WeightForm';
+import { clock } from '../track/text';
+import { cafSettings, cafSummary, getCafCutoff, sleepFacts } from '../track/trackLogic';
 import type { AllData } from '../dln/storage/types';
 import { copyDeps } from './dayCopy';
 import { formatDayForCopy } from '../dln/copy/dayCopy';
 import { dateYear } from './format';
+
+/** "+1.5" / "-0.8" / "0", to one decimal. */
+const signed = (d: number) => { const r = Math.round(d * 10) / 10; return (r > 0 ? '+' : '') + String(r); };
 
 const SPAN = 70; // enough for 5 weeks, 14 nights and the week before
 
@@ -31,13 +40,20 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   const toast = useToast();
   const { colors, radius } = useTheme();
   const [data, setData] = useState<AllData>({});
+  const [cutoff, setCutoff] = useState('16:00');
+  const [logWeight, setLogWeight] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!visible) return;
     let live = true;
-    void getDb().then((db) => loadDiary(db, userId, shiftKey(today, -SPAN), today)).then((d) => { if (live) setData(d); });
+    void getDb().then(async (db) => {
+      const [d, c] = await Promise.all([loadDiary(db, userId, shiftKey(today, -SPAN), today), getCafCutoff(db, userId)]);
+      if (live) { setData(d); setCutoff(c); }
+    });
     return () => { live = false; };
-  }, [visible, today, userId]);
+  }, [visible, today, userId, reload]);
 
   const now = useMemo(() => noonOf(today), [today]);
   const ctx = useMemo(() => ({ data, target: goal }), [data, goal]);
@@ -46,6 +62,27 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   const heat = useMemo(() => heatMap(ctx, now), [ctx, now]);
   const sleep = useMemo(() => sleepView(data, now), [data, now]);
   const week = useMemo(() => weekStats(ctx, now), [ctx, now]);
+  const weight = useMemo(() => weightView(data, now), [data, now]);
+  const caf = useMemo(() => cafSummary(data, shiftKey(today, -1), cutoff), [data, today, cutoff]);
+  const facts = useMemo(() => sleepFacts(data, cafSettings(cutoff, goal), now), [data, cutoff, goal, now]);
+
+  const saveWeight = async (op: Parameters<typeof saveOps>[1][number]) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await saveOps(userId, [op]);
+      haptic.success();
+      toast({ message: t('track.weight.saved'), kind: 'success' });
+      emitDayChanged();
+      setLogWeight(false);
+      setReload((n) => n + 1);
+    } catch {
+      haptic.warn();
+      toast({ message: t('water.saveFailed'), kind: 'warning' });
+    } finally {
+      setBusy(false);
+    }
+  };
   const lang = i18n.language;
   const dayShort = (k: string) => keyToDate(k).toLocaleDateString(lang, { weekday: 'short' });
 
@@ -132,6 +169,29 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
         ))}
       </View>
 
+      <KitText size="subhead" role="bodyBold" header>{t('track.weight.title')}</KitText>
+      {weight.pts.length ? (
+        <View style={styles.gap8} testID="ins-weight">
+          <View style={styles.sleepHead}>
+            <KitText size="heading" role="displayBold" tabular>{t('track.weight.kg', { kg: String(weight.pts[weight.pts.length - 1].v) })}</KitText>
+            <KitText size="label" tone="text2">{weight.pts.length > 1 ? t('track.weight.since', { kg: signed(weight.pts[weight.pts.length - 1].v - weight.pts[0].v), day: dateYear(lang, weight.pts[0].k) }) : t('track.weight.first')}</KitText>
+          </View>
+          <Svg width="100%" height={110} viewBox="0 0 300 110" preserveAspectRatio="none">
+            <Path d={weight.area} fill={colors.accentSoft} />
+            <Path d={weight.line} stroke={colors.accent} strokeWidth={2} fill="none" />
+            {weight.dots.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3} fill={colors.accent} />)}
+          </Svg>
+          <KitText size="label" tone="text2">{t('track.weight.note')}</KitText>
+        </View>
+      ) : (
+        <KitText tone="text2">{t('track.weight.empty')}</KitText>
+      )}
+      {logWeight ? (
+        <WeightForm userId={userId} data={data} busy={busy} onSave={(op) => void saveWeight(op)} />
+      ) : (
+        <Button variant="outline" icon={Icons.Scales} label={t('track.weight.log')} onPress={() => setLogWeight(true)} testID="ins-log-weight" />
+      )}
+
       <KitText size="subhead" role="bodyBold" header>{t('insights.sleep')}</KitText>
       {sleep.view ? (
         <View style={styles.gap8} testID="ins-sleep">
@@ -154,6 +214,21 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
       ) : (
         <KitText tone="text2">{t('insights.sleepEmpty')}</KitText>
       )}
+      {caf.cups ? <KitText size="label" tone="text2">{t('track.caf.yesterday', { count: caf.cups, time: clock(caf.last || '00:00') })}</KitText> : null}
+      <View style={styles.gap8} testID="ins-sleep-facts">
+        {facts.left ? (
+          <KitText size="label" tone="text2">{t('track.sleep.wait', { count: facts.left })}</KitText>
+        ) : facts.facts.length ? (
+          facts.facts.map((f) => (
+            <KitText key={f.kind} tone="text2">
+              {t(`track.sleep.${f.kind}.${f.more ? 'more' : 'less'}`, { time: f.min >= 60 ? t('insights.hm', { h: Math.floor(f.min / 60), m: f.min % 60 }) : t('track.sleep.min', { m: f.min }), litres: f.litres })}
+            </KitText>
+          ))
+        ) : (
+          <KitText tone="text2">{t('track.sleep.nothing')}</KitText>
+        )}
+        {!facts.left ? <KitText size="caption" tone="text3">{t('track.sleep.note')}</KitText> : null}
+      </View>
 
       <KitText size="subhead" role="bodyBold" header>{t('insights.week')}</KitText>
       <KitText tone="text2">{week.logged.length ? t('insights.weekNote', { logged: week.logged.length, met: week.met, avg: week.avg }) : t('insights.weekNone')}</KitText>

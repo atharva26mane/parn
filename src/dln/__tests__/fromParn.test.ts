@@ -37,3 +37,22 @@ describe('Parn records as a Daily Log diary', () => {
     expect(text).toContain('750');
   });
 });
+
+describe('lines saved by category', () => {
+  const at2 = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
+  test('come in as their own category, and a typed sleep line counts only on a day with no sleep record', () => {
+    const data = toAllData({
+      sleep: [{ id: 'z1', day_key: '2026-12-12', bed: '23:00', wake: '06:30', skipped: 0, created_at: at2(12, 7) }],
+      entries: [
+        { id: 'e1', day_key: '2026-12-12', cat: 'weight', text: 'Weight 72.5 kg', time: '08:00', created_at: at2(12, 8), deleted_at: null },
+        { id: 'e2', day_key: '2026-12-12', cat: 'sleep', text: 'slept 11pm woke 6:30am', time: '07:00', created_at: at2(12, 7), deleted_at: null },
+        { id: 'e3', day_key: '2026-12-11', cat: 'sleep', text: 'slept 11pm woke 6am', time: '07:00', created_at: at2(11, 7), deleted_at: null },
+        { id: 'e4', day_key: '2026-12-11', cat: 'stool', text: 'normal', time: '09:00', created_at: at2(11, 9), deleted_at: at2(11, 10) },
+      ],
+    });
+    expect(data['2026-12-12'].map((e) => e.id)).toEqual(['z1', 'e1']);
+    expect(data['2026-12-12'].find((e) => e.id === 'e1')).toMatchObject({ cat: 'weight', text: 'Weight 72.5 kg', time: '08:00' });
+    expect(data['2026-12-11'].map((e) => e.id)).toEqual(['e3']);
+    expect(sleepHours(data, '2026-12-11')).toBe(7);
+  });
+});

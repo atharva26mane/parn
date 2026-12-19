@@ -9,8 +9,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 | In Parn? | Areas |
 |---|---|
 | Yes (done) | 25 |
-| Partly | 10 |
-| No (missing) | 10 |
+| Partly | 11 |
+| No (missing) | 9 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -49,10 +49,10 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Check-in cards (sleep faces, bed and wake feed the plan) | `lib/checkins/*` | yes | Nothing (`src/checkin`). | done |
 | History: calendar, day timeline, search, edit limit, day score, done log | `lib/history/*` (PR 32) | partly | Logic copied. Daily Log Next PR 32 now opens on the calendar with the day timeline; search and best day moved into sheets. | 5 |
 | Track: medicines with stock, habits, streak freeze | `lib/track/meds.ts`, `habits.ts`, `freeze.ts` | yes | Nothing (`src/track`). | done |
-| Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | no | All five. Server already has `entries`, `fav_meals` and `profiles.caffeine_cutoff`. | 5 |
+| Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | partly | Weight, caffeine and sleep insights done (Phase 5a). Left: favourite meals and the weekly review card. | 5 |
 | To-dos: groups, swipe, AI add | `lib/todos/*` | partly | Logic copied. Swipe actions on the to-do sheet and the 2-week and month groups. | 5 |
 | Plans | `lib/plans/*`, `features/plans` | no | Plans sheet, detail and steps. Server table `plans` exists (0012). | 5 |
-| Insights and trends | `lib/insights/*` | partly | Weight and stool trends wait for the weight screen. | 5 |
+| Insights and trends | `lib/insights/*` | partly | Weight trend done (Phase 5a). Left: the stool trend. | 5 |
 | Badges and weekly summary | `lib/rewards/*` | partly | Badge sheet; weekly summary is done. | 5 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
 | Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
@@ -100,6 +100,10 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 4): Quiet for today turns every alert into a plain notification on a silent category until 4 AM, with no "vibrate on silent" buzz and no call-like screen. Settings still show the styles the person picked. A daily reminder due in the quiet time goes out silent today and by date on the next 7 days, until the app opens again after 4 AM.
 - 19 Dec (Phase 4): the health check has no "Alarms and reminders" line, because Parn uses inexact alarms on purpose and never asks for the exact-alarm permission. Battery counts as fine unless Android restricts Parn (restricted mode or the restricted standby bucket); "Optimised" battery is not flagged, since Parn's alarms still come in Doze.
 - 19 Dec (Phase 4): the health check has no "This app sends my alerts" line yet. Seeing the owner's other apps would need a package query in Parn's manifest; this comes with the Daily Log data move, which is left out for now.
+- 19 Dec (Phase 5a): weight, caffeine and sleep insights reuse Daily Log Next's logic file by file (`src/dln/track`); Parn shows their numbers in its own words (English, Hindi, Marathi). A caffeine tile logs a plain food line ("Chai"), as in Daily Log Next.
+- 19 Dec (Phase 5a): the caffeine cutoff is kept on the phone for now, with chips on the Caffeine panel. The server's `profiles.caffeine_cutoff` column is left for the profile sync work, so sync is not touched here.
+- 19 Dec (Phase 5a): Insights and the day copy now also read lines saved by category (weight, stool, fibre and your own categories). A typed sleep line counts only on a day with no sleep record, so a night is never counted twice.
+- 19 Dec (Phase 5a): Weight and Caffeine are new tiles on the + sheet; the editable tile list comes with Phase 6.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 
