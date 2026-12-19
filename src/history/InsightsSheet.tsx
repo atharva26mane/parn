@@ -14,7 +14,7 @@ import { copyText } from '../lib/copy';
 import { keyToDate, shiftKey } from '../logic/dates';
 import { mix } from '../water/walk';
 import { BAR_H, heatMap, insightBars, insightStats, weekCopyText, weekStats } from '../dln/insights/streaks';
-import { sleepView, weightView } from '../dln/insights/trends';
+import { sleepView, stoolView, weightView } from '../dln/insights/trends';
 import { saveOps } from '../home/saveCards';
 import { emitDayChanged } from '../lib/dayEvents';
 import { WeightForm } from '../track/WeightForm';
@@ -63,6 +63,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   const sleep = useMemo(() => sleepView(data, now), [data, now]);
   const week = useMemo(() => weekStats(ctx, now), [ctx, now]);
   const weight = useMemo(() => weightView(data, now), [data, now]);
+  const stool = useMemo(() => stoolView(data, now), [data, now]);
   const caf = useMemo(() => cafSummary(data, shiftKey(today, -1), cutoff), [data, today, cutoff]);
   const facts = useMemo(() => sleepFacts(data, cafSettings(cutoff, goal), now), [data, cutoff, goal, now]);
 
@@ -229,6 +230,28 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
         )}
         {!facts.left ? <KitText size="caption" tone="text3">{t('track.sleep.note')}</KitText> : null}
       </View>
+
+      {/* Stool is hidden for new users, so its trend shows only once there are entries. */}
+      {stool.view ? (
+        <View style={styles.gap8} testID="ins-stool">
+          <KitText size="subhead" role="bodyBold" header>{t('insights.stool')}</KitText>
+          <View style={styles.sleepHead}>
+            <KitText size="heading" role="displayBold" tabular>{t('insights.perDay', { n: parseFloat(stool.view.top) })}</KitText>
+            <KitText size="label" tone="text2">{t('insights.stoolAvg')}</KitText>
+          </View>
+          <View style={[styles.chart, { height: BAR_H }]}>
+            {stool.view.bars.map((b, i) => (
+              <View key={i} style={styles.sleepCol}>
+                <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
+              </View>
+            ))}
+          </View>
+          <View style={styles.labels}>
+            {stool.view.days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
+          </View>
+          <KitText size="label" tone="text2">{t('insights.stoolNote')}</KitText>
+        </View>
+      ) : null}
 
       <KitText size="subhead" role="bodyBold" header>{t('insights.week')}</KitText>
       <KitText tone="text2">{week.logged.length ? t('insights.weekNote', { logged: week.logged.length, met: week.met, avg: week.avg }) : t('insights.weekNone')}</KitText>

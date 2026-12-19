@@ -80,4 +80,21 @@ it('shows the weight trend, logs a weight from it, and the sleep insights wait a
   await fireEvent.press(screen.getByTestId('weight-save'));
   expect(await screen.findByText('70 kg')).toBeTruthy();
   expect(screen.getByText(/-1 kg since/)).toBeTruthy();
+  expect(screen.queryByTestId('ins-stool')).toBeNull();
+});
+
+it('shows the stool trend from lines saved by category', async () => {
+  mockDb = await createTestDb();
+  await addEntry(mockDb, U, { cat: 'stool', text: 'normal', at: at(shiftKey(today, -1), 9) }, at(shiftKey(today, -1), 9));
+  await render(
+    <MotionProvider enabled={false}>
+      <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+        <ToastProvider>
+          <InsightsSheet visible onClose={jest.fn()} userId={U} goal={2500} today={today} onOpenDay={jest.fn()} />
+        </ToastProvider>
+      </ThemeProvider>
+    </MotionProvider>,
+  );
+  expect(await screen.findByTestId('ins-stool')).toBeTruthy();
+  expect(screen.getByText('0.1/day')).toBeTruthy();
 });
