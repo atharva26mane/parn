@@ -6,7 +6,7 @@ import type { Db } from '../db/types';
 import type { SyncResult } from '../sync/engine';
 
 /** Every phone table that holds a person's rows. */
-export const USER_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'reminders', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks', 'ai_memory', 'fav_meals', 'sync_queue', 'profile'] as const;
+export const USER_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'reminders', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks', 'ai_memory', 'fav_meals', 'plans', 'sync_queue', 'profile'] as const;
 
 export type DeletionDeps = {
   sync: () => Promise<SyncResult>;

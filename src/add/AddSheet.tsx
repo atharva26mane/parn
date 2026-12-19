@@ -33,6 +33,7 @@ type Props = {
   onOpenTodos?: () => void;
   onOpenReminders?: () => void;
   onOpenCheckIn?: () => void;
+  onOpenPlans?: () => void;
   target?: AddTarget | null;
 };
 
@@ -54,7 +55,7 @@ const fromTarget = (target?: AddTarget | null): Open => {
  * Daily Log Next's + sheet: Ask AI with suggestions, the Track signal card, Quick tiles and Log by category.
  * Add entry and Track signal open inside the sheet. Whatever it saves gets a 5-second undo.
  */
-export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, target }: Props) {
+export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, onOpenPlans, target }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const [open, setOpen] = useState<Open>({ panel: null });
@@ -142,6 +143,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
   ];
   tiles.push({ key: 'weight', label: t('add.quickTiles.weight'), icon: Icons.Scales, color: 'catBody', onPress: () => setOpen({ panel: 'weight' }) });
+  if (onOpenPlans) tiles.push({ key: 'plans', label: t('add.quickTiles.plans'), icon: Icons.Target, color: 'accent', onPress: then(onOpenPlans) });
   tiles.push({ key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Icons.Flame, color: 'catFood', onPress: () => setOpen({ panel: 'caffeine' }) });
   if (onOpenTodos) tiles.push({ key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) });
   if (onOpenReminders) tiles.push({ key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) });

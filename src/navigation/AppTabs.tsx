@@ -14,6 +14,7 @@ import { usePreferences, useTheme } from '../theme';
 import { useReminders } from '../reminders';
 import { RemindersSheet } from '../reminders/RemindersSheet';
 import { AlertsSheet } from '../settings/AlertsSheet';
+import { PlansSheet } from '../plans/PlansSheet';
 import { FullScreenAsk } from '../settings/FullScreenAsk';
 import { useWidgetRefresh } from '../widget/useWidgetRefresh';
 import { useWidgetLink } from '../widget/useWidgetLink';
@@ -101,8 +102,10 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const openReminders = useCallback(() => setRemSheet('reminders'), []);
   const closeRemSheet = useCallback(() => setRemSheet(null), []);
   const openAlerts = useCallback(() => setRemSheet('alerts'), []);
+  const [plansOpen, setPlansOpen] = useState(false);
+  const openPlans = useCallback(() => setPlansOpen(true), []);
   // The check-in cards never pop up over the + sheet, the chat, a reminders sheet or the lock.
-  const gate = useCheckInGate(userId, add.open || chat.open || remSheet !== null || lock.state !== 'open');
+  const gate = useCheckInGate(userId, add.open || chat.open || remSheet !== null || plansOpen || lock.state !== 'open');
   const chatUi: ChatUi = {
     values: { mode: prefs.mode, text_size: prefs.textScale === 'extraLarge' ? 'xlarge' : prefs.textScale, vibration: prefs.haptics ? 'on' : 'off', water_sound: 'off' },
     setUi: (key, value) => {
@@ -115,15 +118,16 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} invoke={supabaseInvoke} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
-      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} />
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} />
       <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
+      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />
       {lock.state === 'open' ? <CheckinDeck request={gate.deck} userId={userId} onClosed={gate.deckClosed} /> : null}

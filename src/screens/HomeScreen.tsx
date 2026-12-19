@@ -25,6 +25,8 @@ import { TodayTodosCard } from '../home/TodayTodosCard';
 import { TodosSheet } from '../home/TodosSheet';
 import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
+import { usePlans } from '../plans/usePlans';
+import { activePlans, progress, stepDone } from '../dln/plans/plans';
 import type { Invoke } from '../ai/client';
 import { HabitsSheet } from '../track/HabitsSheet';
 import { MedsSheet } from '../track/MedsSheet';
@@ -54,6 +56,8 @@ type Props = {
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
   onOpenReminders?: () => void;
+  /** Opens Plans (the plan strip). */
+  onOpenPlans?: () => void;
   /** The AI call for the weekly review (null: written from the numbers). */
   invoke?: Invoke | null;
   /** Opens Settings → Alerts at the health check (the "Some reminders may not ring" card). */
@@ -67,7 +71,7 @@ type Props = {
 /** Home's check-in card icons (Daily Log Next: sun, bowl, moon). */
 const ROW_ICON = { sun: Icons.Sun, bowl: Icons.Bowl, moon: Icons.Moon } as const;
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, invoke = null, todosSignal = 0, updatesSignal = 0 }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, onOpenPlans, invoke = null, todosSignal = 0, updatesSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -78,6 +82,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const track = useTrack(userId, today);
   const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [updatesOpen, setUpdatesOpen] = useState(false);
+  const plansData = usePlans(userId);
   // Reminders counted when Updates was last opened today; the bell clears on open.
   const [seen, setSeen] = useState<{ day: string; ids: string[] }>({ day: '', ids: [] });
   const [todos, setTodos] = useState<{ open: boolean; editId: string | null }>({ open: false, editId: null });
@@ -105,6 +110,17 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const checkin = ck ? homeCheckin(ck.routine, ck.slots, now, ck.enabled, { welcomeAnswered: ck.welcomeAnswered, eaten: (m) => ck.eaten[m] }) : null;
   const morning = summaryText(data.sleep, t);
   const sleepCard = data.ready && sleepCardShows(now, data.welcomeOpen);
+  // Daily Log Next's plan strip: the first active plan, its progress and its next step (shown while a plan is open).
+  const active = activePlans(plansData.plans);
+  const planLine = active.length ? (() => {
+    const p = active[0];
+    const g = progress(p, plansData.todos);
+    const next = p.steps.find((s) => !stepDone({ ...s }, plansData.todos));
+    return {
+      title: active.length === 1 ? t('plans.strip.one', { title: p.title, pct: g.pct }) : t('plans.strip.many', { count: active.length, title: p.title, pct: g.pct }),
+      sub: next ? t('plans.next', { text: next.text }) : t('plans.strip.allDone'),
+    };
+  })() : null;
   // Reminder health check (Daily Log Next PR 24): a card when something on the phone can stop reminders.
   const health = useHealth();
   const problems = health ? healthProblems(health.st, health.ctx, t) : [];
@@ -179,6 +195,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         onSeeAll={() => setTodos({ open: true, editId: null })}
       />
       <ReviewCard userId={userId} now={now} invoke={invoke} />
+      {planLine ? <RowCard testID="home-plans" icon={Icons.Target} iconColor="accent" title={planLine.title} subtitle={planLine.sub} onPress={() => onOpenPlans?.()} /> : null}
       <HabitsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
       <MedsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
 

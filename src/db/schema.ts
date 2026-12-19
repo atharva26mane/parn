@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -277,6 +277,22 @@ CREATE TABLE IF NOT EXISTS fav_meals (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_fav_meals_user ON fav_meals (user_id, use_count);
+
+-- Version 18: plans (big goals in small steps, at most 12). Steps are JSON text. Syncs with the server's plans (0012).
+CREATE TABLE IF NOT EXISTS plans (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  why TEXT NOT NULL DEFAULT '',
+  how TEXT NOT NULL DEFAULT '',
+  due TEXT,
+  steps TEXT NOT NULL DEFAULT '[]',
+  done_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_plans_user ON plans (user_id, created_at);
 
 CREATE TABLE IF NOT EXISTS sync_queue (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
