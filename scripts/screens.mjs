@@ -26,21 +26,27 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(8765, r));
 
-const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
+// Settings opens from the More tab.
+const tab = (name) => async (page) => {
+  if (name !== 'Settings') return page.getByTestId(`tab-${name}`).click();
+  await page.getByTestId('tab-More').click();
+  await page.waitForTimeout(800);
+  await page.getByTestId('more-settings').click();
+};
 const PHONE = { width: 390, height: 844 };
 const openAdd = async (page) => {
   await page.getByTestId('tab-plus').click();
   await page.waitForTimeout(1200);
 };
 const openReminders = async (page) => {
-  await page.getByTestId('tab-Settings').click();
+  await tab('Settings')(page);
   await page.waitForTimeout(1200);
   await page.getByTestId('set-remSheet').scrollIntoViewIfNeeded();
   await page.getByTestId('set-remSheet').click();
   await page.waitForTimeout(1000);
 };
 const settingsAt = (testId) => async (page) => {
-  await page.getByTestId('tab-Settings').click();
+  await tab('Settings')(page);
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
@@ -97,6 +103,7 @@ const SHOTS = [
   { name: '05-water', screen: 'app', tap: tab('Water') },
   { name: '06-history', screen: 'app', tap: tab('History') },
   { name: '07-settings', screen: 'app', tap: tab('Settings') },
+  { name: '07-more', screen: 'app', viewport: PHONE, tap: tab('More') },
   { name: '08-lock', screen: 'lock' },
   // The morning welcome pops up by itself before 12:00 while last night's sleep is not answered.
   { name: '09-welcome-message', screen: 'app', time: MORNING, viewport: PHONE },
@@ -136,13 +143,13 @@ const SHOTS = [
   // History and Insights as in Daily Log Next's pictures (390x844): six weeks of days, today light.
   { name: '36-history-top', screen: 'app', query: '&history=1', viewport: PHONE, tap: tab('History') },
   { name: '37-history-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => page.getByTestId('day-2026-12-10').click()) },
-  { name: '38-history-search', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-search', async (page) => page.getByTestId('search-text').fill('banana')) },
-  { name: '39-history-best-worst', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-bestworst', async (page) => page.getByTestId('bw-lastmonth').click()) },
-  { name: '40-history-all-days', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-alldays') },
+  { name: '38-history-search', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-search', async (page) => { await page.getByTestId('history-open-search').click(); await page.waitForTimeout(800); await page.getByTestId('search-text').fill('banana'); }) },
+  { name: '39-history-best-worst', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-bestworst', async (page) => { await page.getByTestId('history-open-bw').click(); await page.waitForTimeout(800); await page.getByTestId('bw-lastmonth').click(); }) },
+  { name: '40-history-all-days', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-alldays', async (page) => page.getByTestId('history-open-all').click()) },
   { name: '41-history-week', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-weekly', async (page) => page.getByTestId('history-see-week').click()) },
   { name: '42-past-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => { await page.getByTestId('day-2026-12-09').click(); await page.getByTestId('history-open-day').click(); }) },
-  { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); } },
-  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
+  { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); } },
+  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
   { name: '45-welcome-sleep', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(2) },
   { name: '46-welcome-night', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(3) },
   // The Saved screen closes by itself after 1.1 s, so this one is taken soon after the tap.

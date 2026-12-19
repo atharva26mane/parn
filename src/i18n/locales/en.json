@@ -242,7 +242,8 @@
     "home": "Home",
     "water": "Water",
     "history": "History",
-    "settings": "Settings"
+    "settings": "Settings",
+    "more": "More"
   },
   "add": {
     "open": "Add",
@@ -2836,5 +2837,9 @@
     "failed": "Could not send. Try again.",
     "row": "Send feedback",
     "rowHelp": "An idea or a problem"
+  },
+  "more": {
+    "title": "More",
+    "settingsSub": "Account, water, reminders, theme, backup"
   }
 }

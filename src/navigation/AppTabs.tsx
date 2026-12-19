@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { MoreScreen } from '../more/MoreScreen';
 import { AddSheet, type AddTarget } from '../add/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
@@ -43,8 +44,10 @@ const openHomeTab = () => { if (navigationRef.isReady()) navigationRef.navigate(
 const openWaterTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Water' as never); };
 function AppTabBar({ state, navigation, plusOpen, onPlus }: BottomTabBarProps & { plusOpen: boolean; onPlus: () => void }) {
   const { t } = useTranslation();
-  const current = state.routes[state.index]?.name as TabKey;
-  return <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={plusOpen} onPlus={onPlus} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'Water', label: t('tabs.water') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />;
+  // Settings opens from More, which stays lit (Daily Log Next litTab).
+  const route = state.routes[state.index]?.name as TabKey;
+  const current: TabKey = route === 'Settings' ? 'More' : route;
+  return <TabBar current={current} onTab={(key) => navigation.navigate(key)} plusOpen={plusOpen} onPlus={onPlus} plusLabel={t('add.open')} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'Water', label: t('tabs.water') }, { key: 'History', label: t('tabs.history') }, { key: 'More', label: t('tabs.more') }]} />;
 }
 type Undo = LoggedResult & { key: number };
 
@@ -123,6 +126,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} trackSignal={trackSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
+          <Tab.Screen name="More">{() => <MoreScreen userId={userId} onOpenPlans={openPlans} onOpenReminders={openReminders} onOpenTrack={openTrack} onOpenWeight={() => openAdd({ panel: 'weight' })} onOpenDay={openHistoryDay} onOpenSettings={openSettingsTab} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} invoke={supabaseInvoke} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>

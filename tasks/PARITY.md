@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 33 |
+| Yes (done) | 34 |
 | Partly | 5 |
-| No (missing) | 7 |
+| No (missing) | 6 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -60,7 +60,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | no | 1080 x 1350 themed picture with preview, Share and Save. | 6 |
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | partly | Page and search done; Daily Log Next now groups it shorter and closes rare options under Advanced. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
-| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | no | Parn still has Settings as the fifth tab. | 6 |
+| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends, Share today and Invite join it with their phases. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
@@ -119,6 +119,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 6a): "Show copy buttons" is kept per user on the phone (`copy.buttons:<user>`), not synced, as Daily Log Next keeps it on the device. The two buttons sit at the bottom of Home, where Daily Log Next has its bottom bar.
 - 19 Dec (Phase 6b): Send feedback asks Idea or Problem, because Parn's server table keeps that, and keeps messages to 1000 letters, its server limit (Daily Log Next allows 1500). Name and email are not sent; the table has the user id.
 - 19 Dec (Phase 6c): the + sheet's tile layout is kept per user on the phone (`plus.tiles:<user>`); Daily Log Next keeps it in synced settings, but Parn has no synced settings table and this needs no database change. Parn adds Plans to Daily Log Next's nine tiles; Medicines and Habits open their sheets on Home. Weight and Plans now start under More, as Daily Log Next's defaults show six tiles.
+- 19 Dec (Phase 6d): Settings moved from the tab bar into More, as in Daily Log Next. More shows only places Parn has today, so no tile opens an empty page; Snippets stays out.
 
 ## Database asks (each needs the owner's yes, add-only)
 

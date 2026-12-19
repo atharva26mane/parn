@@ -2,14 +2,14 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/core';
 import { size } from '../../theme/tokens';
-import { ClockCounterClockwise, Drop, GearSix, House, type Icon } from './icons';
+import { ClockCounterClockwise, DotsThree, Drop, GearSix, House, type Icon } from './icons';
 import { Fab } from './Fab';
 import { CountDot } from './CountDot';
 import { KitText } from './KitText';
 import { Tappable } from './Tappable';
 
-export type TabKey = 'Home' | 'Water' | 'History' | 'Settings';
-const ICONS: Record<TabKey, Icon> = { Home: House, Water: Drop, History: ClockCounterClockwise, Settings: GearSix };
+export type TabKey = 'Home' | 'Water' | 'History' | 'More' | 'Settings';
+const ICONS: Record<TabKey, Icon> = { Home: House, Water: Drop, History: ClockCounterClockwise, More: DotsThree, Settings: GearSix };
 
 /**
  * Daily Log's .ds-tabbar: a floating rounded bar (64 tall, radius 28, deep shadow) with the round + (52) inside it.
