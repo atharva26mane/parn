@@ -100,6 +100,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const [remSheet, setRemSheet] = useState<'reminders' | 'alerts' | null>(null);
   const openReminders = useCallback(() => setRemSheet('reminders'), []);
   const closeRemSheet = useCallback(() => setRemSheet(null), []);
+  const openAlerts = useCallback(() => setRemSheet('alerts'), []);
   // The check-in cards never pop up over the + sheet, the chat, a reminders sheet or the lock.
   const gate = useCheckInGate(userId, add.open || chat.open || remSheet !== null || lock.state !== 'open');
   const chatUi: ChatUi = {
@@ -114,7 +115,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} invoke={supabaseInvoke} />}</Tab.Screen>

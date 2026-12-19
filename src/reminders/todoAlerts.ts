@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { channelAt } from './quiet';
 import i18n from '../i18n';
 import { getDb, setTodoDone } from '../db';
 import type { Db, Todo } from '../db/types';
@@ -55,7 +56,7 @@ async function scheduleNormal(id: string, at: Date, d: TodoAlertData): Promise<v
   await Notifications.scheduleNotificationAsync({
     identifier: id,
     content: { title: t('reminders.todo.title'), body: d.title, data: d, categoryIdentifier: TODO_CATEGORY },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: channelAt(at, CHANNEL_ID) },
   });
 }
 

@@ -1,13 +1,14 @@
 // Home, matched to Daily Log Next (src/features/today/HomeNext.tsx): the hero with the proverb, greeting and bell,
 // the week, Next up, the check-in of the moment and Today's to-dos. Today's logs are one tap away in History.
-import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
 import { SyncDot } from '../components/SyncDot';
 import { DayDetailSheet } from '../components/DayDetailSheet';
-import { Alert, Card, Icons, KitText, RowCard, WeekStrip, useToast } from '../components/kit';
+import { Alert, Button, Card, Icons, KitText, RowCard, WeekStrip, useToast } from '../components/kit';
+import { healthProblems, healthRefresh, useHealth, warnText } from '../reminders/health';
 import { useTheme } from '../theme';
 import { size } from '../theme/tokens';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -51,6 +52,8 @@ type Props = {
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
   onOpenReminders?: () => void;
+  /** Opens Settings → Alerts at the health check (the "Some reminders may not ring" card). */
+  onOpenAlerts?: () => void;
   /** Goes up by one each time the + sheet's To-do tile asks Home to open the to-do sheet. */
   todosSignal?: number;
   /** Goes up by one each time the Water tab's bell asks Home to open Updates. */
@@ -60,7 +63,7 @@ type Props = {
 /** Home's check-in card icons (Daily Log Next: sun, bowl, moon). */
 const ROW_ICON = { sun: Icons.Sun, bowl: Icons.Bowl, moon: Icons.Moon } as const;
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, todosSignal = 0, updatesSignal = 0 }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, todosSignal = 0, updatesSignal = 0 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -98,6 +101,14 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const checkin = ck ? homeCheckin(ck.routine, ck.slots, now, ck.enabled, { welcomeAnswered: ck.welcomeAnswered, eaten: (m) => ck.eaten[m] }) : null;
   const morning = summaryText(data.sleep, t);
   const sleepCard = data.ready && sleepCardShows(now, data.welcomeOpen);
+  // Reminder health check (Daily Log Next PR 24): a card when something on the phone can stop reminders.
+  const health = useHealth();
+  const problems = health ? healthProblems(health.st, health.ctx, t) : [];
+  useEffect(() => {
+    healthRefresh(userId);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') healthRefresh(userId); });
+    return () => sub.remove();
+  }, [userId]);
 
   const log = useCallback(async (ml: number) => {
     // The next card's "Drank it" is a bottle step while a bottle is open; otherwise it is quick water.
@@ -126,6 +137,15 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
       {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
       {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
+      {problems.length ? (
+        <Alert
+          tone="warn"
+          title={t('alerts.health.warnTitle')}
+          text={warnText(problems, t)}
+          actions={onOpenAlerts ? <Button small variant="secondary" label={t('alerts.health.fix')} onPress={onOpenAlerts} testID="home-health-fix" /> : undefined}
+          testID="home-health"
+        />
+      ) : null}
 
       <Card style={styles.week} testID="home-week">
         <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />

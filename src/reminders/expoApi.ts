@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { channelAt } from './quiet';
 import type { NotificationsApi, ScheduledInfo } from './scheduler';
 import { REMINDER_PREFIX } from './planner';
 import type { ReminderData } from './actions';
@@ -29,7 +30,7 @@ export const expoApi: NotificationsApi = {
     await Notifications.scheduleNotificationAsync({
       identifier: item.id,
       content: { title: item.title, body: item.body, data, categoryIdentifier: CATEGORY_ID },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: CHANNEL_ID },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: channelAt(item.at, CHANNEL_ID) },
     });
   },
   async cancel(ids) {

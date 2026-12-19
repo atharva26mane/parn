@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 24 |
+| Yes (done) | 25 |
 | Partly | 10 |
-| No (missing) | 11 |
+| No (missing) | 10 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -36,7 +36,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Water alert guards | `lib/reminders/schedule.ts` (`waterGuards`) | yes | Done in Phase 1 (`src/reminders/waterGuards.ts`): water and bottle alerts at least 15 minutes apart, no sip alert within 20 minutes of a drink, none between bedtime and wake time. | done |
 | Reminders: custom, days, on/off, snooze, call-like alerts, medicine alerts | `lib/reminders/custom.ts`, `alerts.ts`, `remAdd.ts`, `schedule.ts` | yes | Nothing (`src/reminders`). | done |
 | Meal reminders that move with real meal times | `lib/reminders/meal.ts` | yes | Daily Log Next PR 40's fix (a snack or drink is not the meal) is already how Parn works: it matches food logs by their meal (`src/reminders/mealLink.ts`). | done |
-| "Vibrations off for today", reminder health check, Home warning card | `lib/reminders/health.ts`, `features/reminders` | no | Quiet for today button, health check in Alerts, warning card on Home. | 4 |
+| "Vibrations off for today", reminder health check, Home warning card | `lib/reminders/health.ts`, `features/reminders` | yes | Done in Phase 4: Quiet for today switch, health check in Settings → Alerts with Fix buttons, warning card on Home. | 4 |
 | AI chat, classify, keywords first, value checks, actions, undo | `lib/ai/chat.ts`, `classify.ts`, `local.ts`, `check.ts`, `actions.ts`, `undo.ts` | yes | Nothing (`src/ai`, `src/logic/ai`). AI keys stay on the server (`supabase/functions/ai`). | done |
 | AI adds reminders and to-dos, AI changes settings | `lib/ai/reminders.ts`, `todoAdd.ts`, `proposals.ts` | yes | Cards wait for Add; settings change only after a tap (Parn rule 3). | done |
 | AI follow-ups, corrections and meals | `lib/ai/fix.ts`, `lib/ai/meals.ts` (PR 27) | yes | Phase 3: "sorry 11 am", "not lunch but snack", "make it 2", "you are adding it as Lunch" change the waiting cards and never add new ones; a question is asked once; a complaint is never saved as food. Coffee and tea cups come with caffeine (Phase 5). | done |
@@ -97,6 +97,9 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 3): starting or finishing a bottle from chat is a card with Add, not done at once as in Daily Log Next (Parn rule 3).
 - 19 Dec (Phase 3): memory notes are suggested as a card and kept only after Add (Parn rule 3). Checked live: the server's ai_memory table (0012) already has every column, so no SQL was needed.
 - 19 Dec (Phase 3): voice input waits until the end, because it needs a new native package, a phone test and the speech leaves the phone.
+- 19 Dec (Phase 4): Quiet for today turns every alert into a plain notification on a silent category until 4 AM, with no "vibrate on silent" buzz and no call-like screen. Settings still show the styles the person picked. A daily reminder due in the quiet time goes out silent today and by date on the next 7 days, until the app opens again after 4 AM.
+- 19 Dec (Phase 4): the health check has no "Alarms and reminders" line, because Parn uses inexact alarms on purpose and never asks for the exact-alarm permission. Battery counts as fine unless Android restricts Parn (restricted mode or the restricted standby bucket); "Optimised" battery is not flagged, since Parn's alarms still come in Doze.
+- 19 Dec (Phase 4): the health check has no "This app sends my alerts" line yet. Seeing the owner's other apps would need a package query in Parn's manifest; this comes with the Daily Log data move, which is left out for now.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 

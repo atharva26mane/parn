@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
+import { healthSet } from '../reminders/health';
 import { HomeScreen } from './HomeScreen';
 
 const RAW = 'Error: fetch failed';
@@ -155,6 +156,19 @@ describe('Home', () => {
     mockTodos.mockResolvedValue([]);
     mockReminders.mockResolvedValue([]);
     jest.useRealTimers();
+    warn.mockRestore();
+  });
+  it('shows the reminder health card when something can stop reminders, and Fix opens Alerts', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const open = jest.fn();
+    healthSet({ st: { notes: false }, ctx: { anyCall: false, alertsOn: true } });
+    await render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onOpenAlerts={open} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+    expect(await screen.findByText('alerts.health.warnTitle')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-health-fix'));
+    expect(open).toHaveBeenCalled();
+    healthSet({ st: { notes: true }, ctx: { anyCall: false, alertsOn: true } });
+    await waitFor(() => expect(screen.queryByTestId('home-health')).toBeNull());
+    healthSet(null);
     warn.mockRestore();
   });
 });

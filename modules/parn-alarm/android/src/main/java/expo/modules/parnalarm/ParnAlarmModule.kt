@@ -59,6 +59,34 @@ class ParnAlarmModule : Module() {
       Call.canFullScreen(context)
     }
 
+    /**
+     * Reminder health check (Daily Log Next PR 24): whether the battery saver may put Parn to sleep, Android's standby
+     * bucket (45 = restricted) and the phone maker. No exact-alarm check: Parn uses inexact alarms on purpose. JSON.
+     */
+    Function("phoneStatus") {
+      val out = JSONObject()
+      try {
+        val act = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        out.put("restricted", if (Build.VERSION.SDK_INT >= 28) act.isBackgroundRestricted else false)
+        val usage = context.getSystemService(Context.USAGE_STATS_SERVICE) as? android.app.usage.UsageStatsManager
+        out.put("bucket", if (Build.VERSION.SDK_INT >= 28) (usage?.appStandbyBucket ?: 0) else 0)
+        val power = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        out.put("unrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
+      } catch (e: Exception) {
+        out.put("error", true)
+      }
+      out.put("maker", Build.MANUFACTURER.lowercase())
+      out.put("sdk", Build.VERSION.SDK_INT)
+      out.toString()
+    }
+
+    /** Parn's App info page, where Battery is set to Unrestricted. */
+    Function("openAppInfo") {
+      val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(intent)
+    }
+
     /** Android 14 and later: the page where the user allows full-screen alerts for Parn. Older: Parn's notification settings. */
     Function("openFullScreenSettings") {
       val intent = if (Build.VERSION.SDK_INT >= 34) {

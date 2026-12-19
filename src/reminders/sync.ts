@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { channelAt, isQuietAt } from './quiet';
 import i18n from '../i18n';
 import { getDb } from '../db';
 import { dayKey } from '../lib/day';
@@ -79,8 +80,9 @@ async function doResync(userId: string, now: Date): Promise<void> {
   const alarm = await getAlarmStyle(db, userId);
   // "Vibrate on silent" is for normal notifications only: a call-like alert vibrates on silent by itself.
   const water = (await expoApi.listScheduled()).map((n) => ({ id: n.id, at: new Date(n.at) }));
-  mirrorBuzzes(REMINDER_PREFIX, water, alarm, now);
-  mirrorBuzzes(BOTTLE_PREFIX, bottleLook ? [] : bottles, alarm, now);
+  // Quiet for today: no "vibrate on silent" buzz before 4 AM.
+  mirrorBuzzes(REMINDER_PREFIX, water.filter((w) => !isQuietAt(w.at)), alarm, now);
+  mirrorBuzzes(BOTTLE_PREFIX, bottleLook ? [] : bottles.filter((b) => !isQuietAt(b.at)), alarm, now);
 }
 
 /** Water alerts as the user set them: call-like (with the look) or normal. */
@@ -115,7 +117,7 @@ function bottleContent(d: BottleStepData): Notifications.NotificationContentInpu
 export type BottleScheduler = (id: string, at: Date, d: BottleStepData) => Promise<void>;
 
 async function scheduleBottle(id: string, at: Date, d: BottleStepData): Promise<void> {
-  await Notifications.scheduleNotificationAsync({ identifier: id, content: bottleContent(d), trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL_ID } });
+  await Notifications.scheduleNotificationAsync({ identifier: id, content: bottleContent(d), trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: channelAt(at, CHANNEL_ID) } });
 }
 
 /** A bottle step as a call-like alert, with the same words and buttons. */

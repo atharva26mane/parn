@@ -6,6 +6,8 @@ import { createTestDb } from '../db/testDb';
 import type { CustomReminder, Db } from '../db/types';
 import { getAlertStyle, getStopAfter } from '../reminders/alerts';
 import { setCallNativeForTests } from '../reminders/call';
+import { healthSet } from '../reminders/health';
+import { loadQuiet } from '../reminders/quiet';
 import { installFakeCallNative } from '../reminders/fakeCallNative';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
@@ -23,7 +25,7 @@ const theme = buildTheme({ name: 'forest', dark: false });
 const wrap = (el: React.ReactElement) => render(<GestureHandlerRootView><MotionProvider enabled={false}><ThemeProvider theme={theme}>{el}</ThemeProvider></MotionProvider></GestureHandlerRootView>);
 
 beforeEach(async () => { mockDb = await createTestDb(); mockChanged.mockReset(); });
-afterEach(() => setCallNativeForTests(null));
+afterEach(() => { setCallNativeForTests(null); healthSet(null); });
 
 describe('Settings → Alerts', () => {
   it('shows the defaults and saves a new choice for a kind and the stop time', async () => {
@@ -62,6 +64,28 @@ describe('Settings → Alerts', () => {
     await wrap(<AlertsSheet visible userId="u" onClose={() => undefined} />);
     await waitFor(() => expect(screen.getByTestId('alerts-water')).toBeTruthy());
     expect(screen.queryByTestId('alerts-permission')).toBeNull();
+  });
+
+  it('turns Quiet for today on and off, keeping the styles the user picked on screen', async () => {
+    await wrap(<AlertsSheet visible userId="u" onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId('alerts-quiet')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('switch', { name: 'Quiet for today' }));
+    await waitFor(async () => expect(await loadQuiet(mockDb, 'u')).toBeGreaterThan(0));
+    expect(screen.getByText('Quiet until 4:00 AM')).toBeTruthy();
+    expect(mockChanged).toHaveBeenCalled();
+    expect(within(screen.getByTestId('alerts-bottle')).getByRole('radio', { name: 'Call-like' }).props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Quiet for today' }));
+    await waitFor(async () => expect(await loadQuiet(mockDb, 'u')).toBe(0));
+  });
+
+  it('shows the health check with a Fix button only on red lines', async () => {
+    healthSet({ st: { notes: true, restricted: true, bucket: 10, maker: 'google', planned: 2, nextAt: 0 }, ctx: { anyCall: false, alertsOn: true } });
+    await wrap(<AlertsSheet visible userId="u" onClose={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId('alerts-health')).toBeTruthy());
+    expect(screen.getByText('Battery and sleeping apps')).toBeTruthy();
+    expect(screen.getByTestId('alerts-fix-battery')).toBeTruthy();
+    expect(screen.queryByTestId('alerts-fix-notes')).toBeNull();
+    expect(screen.getByText('2 alerts')).toBeTruthy();
   });
 });
 
