@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 25 |
-| Partly | 11 |
+| Yes (done) | 26 |
+| Partly | 10 |
 | No (missing) | 9 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -49,7 +49,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Check-in cards (sleep faces, bed and wake feed the plan) | `lib/checkins/*` | yes | Nothing (`src/checkin`). | done |
 | History: calendar, day timeline, search, edit limit, day score, done log | `lib/history/*` (PR 32) | partly | Logic copied. Daily Log Next PR 32 now opens on the calendar with the day timeline; search and best day moved into sheets. | 5 |
 | Track: medicines with stock, habits, streak freeze | `lib/track/meds.ts`, `habits.ts`, `freeze.ts` | yes | Nothing (`src/track`). | done |
-| Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | partly | Weight, caffeine and sleep insights done (Phase 5a); favourite meals done (Phase 5b). Left: the weekly review card. | 5 |
+| Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | yes | Weight, caffeine and sleep insights (Phase 5a), favourite meals (Phase 5b) and the weekly review card (Phase 5c). | 5 |
 | To-dos: groups, swipe, AI add | `lib/todos/*` | partly | Logic copied. Swipe actions on the to-do sheet and the 2-week and month groups. | 5 |
 | Plans | `lib/plans/*`, `features/plans` | no | Plans sheet, detail and steps. Server table `plans` exists (0012). | 5 |
 | Insights and trends | `lib/insights/*` | partly | Weight trend done (Phase 5a). Left: the stool trend. | 5 |
@@ -105,6 +105,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 5a): Insights and the day copy now also read lines saved by category (weight, stool, fibre and your own categories). A typed sleep line counts only on a day with no sleep record, so a night is never counted twice.
 - 19 Dec (Phase 5a): Weight and Caffeine are new tiles on the + sheet; the editable tile list comes with Phase 6.
 - 19 Dec (Phase 5b): favourite meals are a phone table (schema 17) synced with the server's `fav_meals` (0015, checked live: no SQL needed). Saved with the star under a food line in Add entry; logged with one tap from the + sheet, most used first, at most 12.
+- 19 Dec (Phase 5c): the weekly review follows Daily Log Next's rules but reads Parn's own tables, and is written in the app's language. The AI gets the week's numbers only, never what was written, and only when AI is on in Settings. The review is kept on the phone (last 8 weeks), not synced.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 
