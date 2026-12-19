@@ -634,13 +634,14 @@
       "account": "खाता",
       "about": "जानकारी",
       "water": "पानी",
-      "reminders": "रिमाइंडर",
+      "reminders": "रिमाइंडर और अलर्ट",
       "checkin": "चेक-इन",
       "app": "ऐप",
       "profile": "प्रोफ़ाइल",
       "phone": "यह फ़ोन",
       "tracking": "ट्रैकिंग",
-      "data": "डेटा"
+      "data": "डेटा",
+      "advanced": "उन्नत"
     },
     "language": "भाषा",
     "languageHelp": "अंग्रेज़ी, हिंदी या मराठी चुनें।",
@@ -687,7 +688,10 @@
     "account": {
       "signedIn": "साइन इन है",
       "signedInHelp": "Google से साइन इन है। आपके लॉग आपके खाते में सहेजे जाते हैं।"
-    }
+    },
+    "advanced": "उन्नत",
+    "advancedCount_one": "{{count}} चीज़",
+    "advancedCount_other": "{{count}} चीज़ें"
   },
   "common": {
     "loading": "लोड हो रहा है…",

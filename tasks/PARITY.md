@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 34 |
-| Partly | 5 |
+| Yes (done) | 35 |
+| Partly | 4 |
 | No (missing) | 6 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -58,7 +58,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
 | Copy Today with a switch | `lib/copy/*` | yes | Settings → App → "Show copy buttons" (off at first) shows Copy today and Last 3 days at the bottom of Home. | 6 |
 | Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | no | 1080 x 1350 themed picture with preview, Share and Save. | 6 |
-| Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | partly | Page and search done; Daily Log Next now groups it shorter and closes rare options under Advanced. | 6 |
+| Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | yes | Account, Profile, Water and meals, Reminders and alerts, Tracking, Appearance, Data, About, then Advanced (closed; a search opens it). The tiles left Settings: Insights is in More, Updates is the bell on Home. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
 | More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends, Share today and Invite join it with their phases. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
@@ -120,6 +120,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 6b): Send feedback asks Idea or Problem, because Parn's server table keeps that, and keeps messages to 1000 letters, its server limit (Daily Log Next allows 1500). Name and email are not sent; the table has the user id.
 - 19 Dec (Phase 6c): the + sheet's tile layout is kept per user on the phone (`plus.tiles:<user>`); Daily Log Next keeps it in synced settings, but Parn has no synced settings table and this needs no database change. Parn adds Plans to Daily Log Next's nine tiles; Medicines and Habits open their sheets on Home. Weight and Plans now start under More, as Daily Log Next's defaults show six tiles.
 - 19 Dec (Phase 6d): Settings moved from the tab bar into More, as in Daily Log Next. More shows only places Parn has today, so no tile opens an empty page; Snippets stays out.
+- 19 Dec (Phase 6e): Advanced holds high contrast, vibration, Show copy buttons and the two check lines (last recovery, last widget tap). Language sits in Appearance, as Daily Log Next has no language row. Version, Send feedback and About are under About.
 
 ## Database asks (each needs the owner's yes, add-only)
 

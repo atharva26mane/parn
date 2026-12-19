@@ -45,13 +45,13 @@ jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
 jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn(), onOpenUpdates = jest.fn()) =>
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} onOpenUpdates={onOpenUpdates} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -66,17 +66,28 @@ beforeEach(async () => {
 describe('Settings', () => {
   it('shows every group, the notifications warning and the not-medical-advice note, and search filters rows', async () => {
     await show(async () => 'ok');
-    for (const g of ['account', 'profile', 'water', 'app', 'phone', 'about']) expect(screen.getByTestId(`set-group-${g}`)).toBeTruthy();
+    for (const g of ['account', 'profile', 'water', 'reminders', 'tracking', 'look', 'data', 'about', 'advanced']) expect(screen.getByTestId(`set-group-${g}`)).toBeTruthy();
     expect(screen.getByText('asha@example.com')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('set-sync')).toHaveTextContent('Synced'));
-    expect(screen.getByText('Insights')).toBeTruthy();
     expect(screen.getByText('Reminders are off on this phone')).toBeTruthy();
     expect(screen.getByText(/not medical advice/)).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('settings-search'), 'pin');
     expect(screen.getByTestId('set-lock')).toBeTruthy();
     expect(screen.queryByTestId('set-goal')).toBeNull();
     expect(screen.queryByTestId('set-group-water')).toBeNull();
-    expect(screen.queryByText('Insights')).toBeNull();
+  });
+
+  it('keeps Advanced closed until tapped, and a search finds rows inside it', async () => {
+    await show(async () => 'ok');
+    expect(screen.queryByTestId('set-contrast')).toBeNull();
+    expect(screen.getByTestId('set-advanced')).toHaveTextContent(/5 items/);
+    await fireEvent.press(screen.getByTestId('set-advanced'));
+    expect(screen.getByTestId('set-contrast')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('set-advanced'));
+    expect(screen.queryByTestId('set-contrast')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('settings-search'), 'vibration');
+    expect(screen.getByTestId('set-haptics')).toBeTruthy();
+    expect(screen.queryByTestId('set-advanced')).toBeNull();
   });
 
   it('signs out only on a second tap within 4 seconds, as in Daily Log Next', async () => {
@@ -135,27 +146,18 @@ describe('Settings', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('has the Insights, Updates, Theme, AI and Backup tiles in Daily Log Next order, and Updates opens the bell sheet', async () => {
-    const updates = jest.fn();
-    await show(async () => 'ok', jest.fn(), jest.fn(), updates);
-    const keys = screen.getAllByTestId(/^tile-/).map((n) => n.props.testID);
-    expect(keys).toEqual(['tile-insights', 'tile-updates', 'tile-theme', 'tile-ai', 'tile-backup']);
-    await fireEvent.press(screen.getByTestId('tile-updates'));
-    expect(updates).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens Backup and restore from its tile and from the Data group', async () => {
+  it('opens Backup and restore from the Data group', async () => {
     await show(async () => 'ok');
     expect(screen.getByTestId('set-group-data')).toHaveTextContent(/Backup and restore/);
-    await fireEvent.press(screen.getByTestId('tile-backup'));
+    await fireEvent.press(screen.getByTestId('set-backup'));
     await waitFor(() => expect(screen.getByTestId('backup-sheet')).toBeTruthy());
   });
 
-  it('opens the AI page from its tile and from the AI helper row, with the check-in switches in it', async () => {
+  it('opens the AI page from the AI helper row, with the check-in switches in it', async () => {
     await show(async () => 'ok');
     expect(screen.queryByTestId('set-ciOn')).toBeNull();
     expect(screen.getByTestId('set-ai')).toHaveTextContent(/AI helper/);
-    await fireEvent.press(screen.getByTestId('tile-ai'));
+    await fireEvent.press(screen.getByTestId('set-ai'));
     await waitFor(() => expect(screen.getByTestId('ai-sheet')).toBeTruthy());
     expect(screen.getByTestId('ai-ciOn')).toBeTruthy();
     expect(screen.getByTestId('ai-ciWake')).toBeTruthy();
@@ -170,6 +172,7 @@ describe('Settings', () => {
 
   it('turns the Home copy buttons on and off, off at first', async () => {
     await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-advanced'));
     const sw = () => screen.getByRole('switch', { name: 'Show copy buttons' });
     await waitFor(() => expect(sw()).toBeTruthy());
     expect(sw().props.accessibilityState?.checked).toBe(false);
