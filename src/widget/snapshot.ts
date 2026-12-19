@@ -27,6 +27,12 @@ export type WidgetSnapshot = {
   at: number;
   /** The app's colour theme, so the widget matches it. Missing in older snapshots: forest. */
   th?: ThemeName;
+  /** Quick water widget: the person's glass, cup and katori, in ml. */
+  q?: [number, number, number];
+  /** Today widget: today's to-dos [done, total]. Counts only, no titles. */
+  td?: [number, number];
+  /** Today widget: hours slept last night (one decimal), or null when not logged. */
+  sl?: number | null;
 };
 
 export const MAX_SNAPSHOT_BYTES = 1500; // SecureStore values should stay well under 2 KB
@@ -45,8 +51,8 @@ export function bottleSlot(now: Date, b: SnapshotBottle): string {
   return `bottle:${dayKey(now)}:${b.start}.${b.step}`;
 }
 
-export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date; theme?: string | null; bottle?: SnapshotBottle | null }): WidgetSnapshot {
-  const { userId, plan, logs, lang, now, theme, bottle } = input;
+export function buildSnapshot(input: { userId: string; plan: Plan; logs: SnapshotLog[]; lang: string; now: Date; theme?: string | null; bottle?: SnapshotBottle | null; units?: { glass: number; cup: number; katori: number } | null; todos?: { done: number; total: number } | null; sleepHours?: number | null }): WidgetSnapshot {
+  const { userId, plan, logs, lang, now, theme, bottle, units, todos, sleepHours } = input;
   const planState: WidgetState = plan.state === 'goalReached' ? 'goalReached' : plan.state === 'beforeWake' ? 'beforeWake' : plan.state === 'active' && plan.nextSip ? 'normal' : plan.state === 'invalid' ? 'invalid' : 'noMore';
   const state: WidgetState = bottle ? 'normal' : planState;
   const next = plan.nextSip;
@@ -66,6 +72,9 @@ export function buildSnapshot(input: { userId: string; plan: Plan; logs: Snapsho
     k: lang === 'hi' || lang === 'mr' ? lang : 'en',
     at: now.getTime(),
     th: (THEME_NAMES as readonly string[]).includes(theme ?? '') ? (theme as ThemeName) : 'forest',
+    ...(units ? { q: [units.glass, units.cup, units.katori] as [number, number, number] } : {}),
+    ...(todos ? { td: [todos.done, todos.total] as [number, number] } : {}),
+    ...(sleepHours !== undefined ? { sl: sleepHours == null ? null : Math.round(sleepHours * 10) / 10 } : {}),
   };
 }
 
