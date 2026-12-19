@@ -8,7 +8,16 @@ import { BOTTLE_MAX_ML, BOTTLE_MIN_ML, bottleState, validSize } from '../logic/b
 import { BOTTLE_SIZES, type BottleData } from './bottleStore';
 import { checkFinish, DRANK_PARTS, type DrankPart } from './bottleFinish';
 
-export type BottleSheetMode = 'size' | 'sizeThenStart' | 'finish';
+export type BottleSheetMode = 'size' | 'sizeThenStart' | 'finish' | 'step';
+
+/** Amounts "Drank it" can log after a hold. */
+export const STEP_MIN_ML = 5;
+export const STEP_MAX_TYPED_ML = 1500;
+
+/** Half, the plan's amount and one and a half times it, rounded to 5 ml, without repeats (Daily Log Next). */
+export function stepChoices(ml: number): number[] {
+  return Array.from(new Set([Math.max(STEP_MIN_ML, Math.round(ml / 2 / 5) * 5), ml, Math.round((ml * 1.5) / 5) * 5]));
+}
 
 type Props = {
   mode: BottleSheetMode | null;
@@ -19,19 +28,43 @@ type Props = {
   onLog: (input: { ml: number; startMs: number; endMs: number }) => void;
   onChangeSize: () => void;
   onDrop: () => void;
+  /** 'step' mode: the step's planned ml, and logging the amount picked. */
+  stepMl?: number;
+  onLogStep?: (ml: number) => void;
 };
 
 /** The bottle's small sheet, from Daily Log: set the size, or finish the bottle with start and finish times and how much was drunk. */
-export function BottleSheet({ mode, bottle, day, onClose, onSaveSize, onLog, onChangeSize, onDrop }: Props) {
+export function BottleSheet({ mode, bottle, day, onClose, onSaveSize, onLog, onChangeSize, onDrop, stepMl = 100, onLogStep }: Props) {
   const { t } = useTranslation();
   return (
-    <BottomSheet visible={mode != null} onClose={onClose} title={mode === 'finish' ? t('waterScreen.bottle.finishTitle') : t('waterScreen.bottle.sizeTitle')} testID="bottle-sheet">
-      {mode === 'finish' ? (
+    <BottomSheet visible={mode != null} onClose={onClose} title={mode === 'finish' ? t('waterScreen.bottle.finishTitle') : mode === 'step' ? t('waterScreen.bottle.stepTitle') : t('waterScreen.bottle.sizeTitle')} testID="bottle-sheet">
+      {mode === 'step' ? (
+        <StepForm key={`step-${stepMl}`} ml={stepMl} onLog={(ml) => onLogStep?.(ml)} />
+      ) : mode === 'finish' ? (
         <FinishForm key="finish" bottle={bottle} day={day} onLog={onLog} onChangeSize={onChangeSize} onDrop={onDrop} />
       ) : mode ? (
         <SizeForm key={mode} size={bottle.size} thenStart={mode === 'sizeThenStart' && !bottle.open} onSave={onSaveSize} />
       ) : null}
     </BottomSheet>
+  );
+}
+
+function StepForm({ ml, onLog }: { ml: number; onLog: (ml: number) => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(String(ml));
+  const n = Math.round(Number(text));
+  const ok = Number.isFinite(n) && n >= STEP_MIN_ML && n <= STEP_MAX_TYPED_ML;
+  return (
+    <View style={styles.form}>
+      <KitText tone="text2">{t('waterScreen.bottle.stepNote', { ml })}</KitText>
+      <View style={styles.chips}>
+        {stepChoices(ml).map((o) => (
+          <Chip key={o} selected={String(o) === text} label={t('waterScreen.mlValue', { ml: o })} onPress={() => setText(String(o))} testID={`bottle-step-${o}`} />
+        ))}
+      </View>
+      <TextField label={t('waterScreen.bottle.stepType')} value={text} onChangeText={setText} error={text && !ok ? t('waterScreen.bottle.stepError') : undefined} keyboardType="number-pad" testID="bottle-step-input" />
+      <Button full disabled={!ok} label={t('waterScreen.bottle.stepLog', { ml: ok ? n : '' })} onPress={() => onLog(n)} testID="bottle-step-log" />
+    </View>
   );
 }
 

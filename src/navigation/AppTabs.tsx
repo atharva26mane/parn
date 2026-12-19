@@ -128,7 +128,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
       {lock.state === 'open' ? <CheckinDeck request={gate.deck} userId={userId} onClosed={gate.deckClosed} /> : null}
       {sleepUndo ? <SleepUndo key={sleepUndo.key} userId={userId} dayKey={sleepUndo.dayKey} saved={sleepUndo.saved} /> : null}
       {lock.state === 'open' && !gate.open ? <FullScreenAsk userId={userId} /> : null}
-      {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} onDone={closeUndo} /> : null}
+      {undo ? <UndoToast key={undo.key} logId={undo.log.id} userId={userId} ml={undo.ml} slowDown={undo.slowDown} bottle={undo.bottle} onDone={closeUndo} /> : null}
       {lock.state === 'checking' ? <View testID="lock-cover" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.bg }} /> : null}
       {lock.state === 'locked' ? <LockScreen mode="unlock" userId={userId} onDone={lock.unlock} onForgot={forgotPin} /> : null}
     </ToastProvider>

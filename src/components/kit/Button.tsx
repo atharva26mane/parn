@@ -11,7 +11,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'dan
  * Daily Log's .ds-btn. One filled "primary" button per screen (rule 2); everything else is secondary, outline or ghost.
  * Pill shaped, 48 tall, bold 16. Pressed: a darker fill. Danger is red text that turns into a soft red fill when pressed.
  */
-export function Button({ label, onPress, variant = 'primary', icon: IconC, loading, disabled, full, small, hint, testID }: { label: string; onPress: () => void; variant?: ButtonVariant; icon?: Icon; loading?: boolean; disabled?: boolean; full?: boolean; small?: boolean; hint?: string; testID?: string }) {
+export function Button({ label, onPress, onLongPress, variant = 'primary', icon: IconC, loading, disabled, full, small, hint, testID }: { label: string; onPress: () => void; onLongPress?: () => void; variant?: ButtonVariant; icon?: Icon; loading?: boolean; disabled?: boolean; full?: boolean; small?: boolean; hint?: string; testID?: string }) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const look = {
@@ -28,6 +28,7 @@ export function Button({ label, onPress, variant = 'primary', icon: IconC, loadi
       label={label}
       hint={hint}
       onPress={onPress}
+      onLongPress={onLongPress}
       disabled={disabled || loading}
       state={{ busy: !!loading }}
       hapticKind={variant === 'danger' ? 'warn' : 'tap'}

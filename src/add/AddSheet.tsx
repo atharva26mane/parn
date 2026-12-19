@@ -112,7 +112,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     if (busy) return;
     setBusy(true);
     try {
-      const result = await logWater(userId, sip);
+      const result = await logWater(userId, sip, undefined, { quick: true });
       haptic.success();
       onClose();
       onLogged(result);
