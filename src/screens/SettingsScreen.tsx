@@ -26,6 +26,7 @@ import { ScheduledRemindersScreen } from './ScheduledRemindersScreen';
 import { HabitsSheet } from '../track/HabitsSheet';
 import { AiSheet } from '../settings/AiSheet';
 import { BackupSheet } from '../settings/BackupSheet';
+import { FeedbackSheet } from '../feedback/FeedbackSheet';
 import type { Invoke } from '../ai/client';
 import { MedsSheet } from '../track/MedsSheet';
 import { useTrack } from '../track/useTrack';
@@ -104,6 +105,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
   const { data: track } = useTrack(userId, today);
   const [aiOpen, setAiOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [picker, setPicker] = useState<Picker>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -318,6 +320,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
     { group: 'phone', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, iconColor: 'catBody', onPress: () => setSheet('text') },
     { group: 'phone', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
     { group: 'phone', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
+    { group: 'about', key: 'feedback', kind: 'link', title: t('feedback.row'), description: t('feedback.rowHelp'), value: t('feedback.rowHelp'), icon: Icons.NoteIcon, iconColor: 'catMood', onPress: () => setFeedbackOpen(true) },
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'about', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), sub: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'about', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), sub: lastTapLine(lastTap, t), icon: Icons.Info },
@@ -402,6 +405,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onGo
       <DeleteAccountSheet visible={del.open} code={del.code} onClose={() => setDel({ open: false, code: '' })} onDelete={confirmDelete} />
       <InsightsSheet visible={insightsOpen} onClose={() => setInsightsOpen(false)} userId={userId} goal={schedule.goalMl} today={today} onOpenDay={setPastDay} />
       <PastDaySheet userId={userId} dayKey={pastDay} today={today} onClose={() => setPastDay(null)} onToday={() => { setPastDay(null); onGoToday?.(); }} />
+      <FeedbackSheet visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} userId={userId} />
       <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} userId={userId} />
       <AiSheet
         visible={aiOpen}
