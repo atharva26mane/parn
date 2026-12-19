@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { channelAt, isQuietAt, quietDailyTimes } from './quiet';
 import { getDb, listReminders } from '../db';
 import i18n from '../i18n';
 import { mirrorBuzzes, nextDaily } from './alarm';
@@ -71,16 +72,29 @@ async function doSync(userId: string): Promise<void> {
     }
     normal.push(p);
     const content = { title: i18n.t('app.name'), body, data: { kind: 'custom' } };
+    // Quiet for today: a daily reminder due before 4 AM goes out silent today, then by date on the next days.
+    const quietDays = p.kind === 'daily' ? quietDailyTimes(p.id, p.hour, p.minute, now, CHANNEL_ID) : [];
+    if (quietDays.length) {
+      for (const q of quietDays) {
+        await Notifications.scheduleNotificationAsync({ identifier: q.id, content, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: q.at, channelId: q.channel } });
+      }
+      continue;
+    }
     await Notifications.scheduleNotificationAsync({
       identifier: p.id,
       content,
       trigger: p.kind === 'daily'
         ? { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: p.hour, minute: p.minute, channelId: CHANNEL_ID }
-        : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: CHANNEL_ID },
+        : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at, channelId: channelAt(p.at, CHANNEL_ID) },
     });
   }
   const planned: Record<string, string> = {};
   for (const p of plan) if (p.kind === 'date' && p.reason) planned[p.id.slice(CUSTOM_PREFIX.length)] = p.at.toISOString();
   await saveMealTimes(db, userId, times, planned, now);
-  mirrorBuzzes(CUSTOM_PREFIX, normal.map((p) => ({ id: p.id, at: nextAt(p, now), daily: p.kind === 'daily' })), await getAlarmStyle(db, userId), now);
+  // Quiet for today: no buzz before 4 AM; a quiet daily reminder buzzes by date on the next days instead.
+  const buzzes = normal.flatMap((p) => {
+    const q = p.kind === 'daily' ? quietDailyTimes(p.id, p.hour, p.minute, now, CHANNEL_ID) : [];
+    return q.length ? q.map((x) => ({ id: x.id, at: x.at })) : [{ id: p.id, at: nextAt(p, now), daily: p.kind === 'daily' }];
+  });
+  mirrorBuzzes(CUSTOM_PREFIX, buzzes.filter((b) => !isQuietAt(b.at)), await getAlarmStyle(db, userId), now);
 }

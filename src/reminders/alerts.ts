@@ -1,5 +1,6 @@
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
+import { loadQuiet } from './quiet';
 
 // Settings → Alerts: call-like (full screen, vibrates until answered) or normal (a plain notification), for each kind.
 export type AlertKind = 'water' | 'bottle' | 'reminder' | 'todo';
@@ -22,9 +23,16 @@ const askedKey = (userId: string) => `alerts.fullScreenAsked:${userId}`;
 
 export const isAlertStyle = (v: unknown): v is AlertStyle => v === 'call' || v === 'normal';
 
-export async function getAlertStyle(db: Db, userId: string, kind: AlertKind): Promise<AlertStyle> {
+/** The style the user picked, shown in Settings. */
+export async function getSavedAlertStyle(db: Db, userId: string, kind: AlertKind): Promise<AlertStyle> {
   const v = await getSetting(db, styleKey(userId, kind));
   return isAlertStyle(v) ? v : DEFAULT_ALERT_STYLE[kind];
+}
+
+/** The style alerts go out in now: always normal while Quiet for today is on (no call-like alert until 4 AM). */
+export async function getAlertStyle(db: Db, userId: string, kind: AlertKind): Promise<AlertStyle> {
+  if (await loadQuiet(db, userId)) return 'normal';
+  return getSavedAlertStyle(db, userId, kind);
 }
 
 export async function setAlertStyle(db: Db, userId: string, kind: AlertKind, style: AlertStyle): Promise<void> {
@@ -34,6 +42,13 @@ export async function setAlertStyle(db: Db, userId: string, kind: AlertKind, sty
 export async function getAlertStyles(db: Db, userId: string): Promise<Record<AlertKind, AlertStyle>> {
   const out = { ...DEFAULT_ALERT_STYLE };
   for (const k of ALERT_KINDS) out[k] = await getAlertStyle(db, userId, k);
+  return out;
+}
+
+/** The styles the user picked, for Settings (Quiet for today does not change them). */
+export async function getSavedAlertStyles(db: Db, userId: string): Promise<Record<AlertKind, AlertStyle>> {
+  const out = { ...DEFAULT_ALERT_STYLE };
+  for (const k of ALERT_KINDS) out[k] = await getSavedAlertStyle(db, userId, k);
   return out;
 }
 

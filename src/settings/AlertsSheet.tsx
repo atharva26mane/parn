@@ -1,14 +1,16 @@
-// Settings → Alerts: call-like or normal for each kind of alert, how long a call-like alert vibrates, each reminder's
-// own choice, and the full-screen permission. Every choice applies at once; the sheet stays open.
+// Settings → Alerts: Quiet for today, call-like or normal for each kind of alert, how long a call-like alert vibrates,
+// each reminder's own choice, the full-screen permission and the health check. Every choice applies at once.
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Alert, BottomSheet, Button, Chip, KitText, SegmentedControl } from '../components/kit';
+import { Alert, BottomSheet, Button, Chip, Icons, KitText, SegmentedControl, SettingsGroup, SettingsRow } from '../components/kit';
 import { editReminder, getDb, listReminders, type CustomReminder } from '../db';
 import { haptic } from '../lib/haptics';
-import { ALERT_KINDS, getAlertStyles, getStopAfter, setAlertStyle, setStopAfter, STOP_AFTER, DEFAULT_ALERT_STYLE, type AlertKind, type AlertStyle, type StopAfter } from '../reminders/alerts';
+import { ALERT_KINDS, getSavedAlertStyles, getStopAfter, setAlertStyle, setStopAfter, STOP_AFTER, DEFAULT_ALERT_STYLE, type AlertKind, type AlertStyle, type StopAfter } from '../reminders/alerts';
 import { callsAvailable, canFullScreen, openFullScreenSettings } from '../reminders/call';
 import { emitRemindersChanged } from '../reminders/events';
+import { healthItems, healthRefresh, runFix, useHealth } from '../reminders/health';
+import { loadQuiet, setQuiet } from '../reminders/quiet';
 
 type Own = 'default' | AlertStyle;
 
@@ -18,22 +20,37 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
   const [stop, setStop] = useState<StopAfter>('2m');
   const [reminders, setReminders] = useState<CustomReminder[]>([]);
   const [fullScreen, setFullScreen] = useState(true);
+  const [quiet, setQuietOn] = useState(false);
+  const health = useHealth();
 
   const load = useCallback(async () => {
     const db = await getDb();
-    setStyles(await getAlertStyles(db, userId));
+    setStyles(await getSavedAlertStyles(db, userId));
     setStop(await getStopAfter(db, userId));
     setReminders(await listReminders(db, userId));
     setFullScreen(!callsAvailable() || canFullScreen());
+    setQuietOn((await loadQuiet(db, userId)) > 0);
+    healthRefresh(userId);
   }, [userId]);
 
   useEffect(() => {
     if (!visible) return;
     void Promise.resolve().then(load);
     // Coming back from Android's settings page: check the permission again.
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') setFullScreen(!callsAvailable() || canFullScreen()); });
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      setFullScreen(!callsAvailable() || canFullScreen());
+      healthRefresh(userId);
+    });
     return () => sub.remove();
-  }, [visible, load]);
+  }, [visible, load, userId]);
+
+  const pickQuiet = async (on: boolean) => {
+    haptic.tick();
+    setQuietOn(on);
+    await setQuiet(await getDb(), userId, on);
+    emitRemindersChanged();
+  };
 
   const pickStyle = async (kind: AlertKind, v: AlertStyle) => {
     setStyles((s) => ({ ...s, [kind]: v }));
@@ -56,10 +73,23 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
 
   const styleOptions = (['call', 'normal'] as AlertStyle[]).map((v) => ({ value: v, label: t(`alerts.style.${v}`) }));
   const anyCall = ALERT_KINDS.some((k) => styles_[k] === 'call') || reminders.some((r) => r.alert_style === 'call');
+  const checks = health ? healthItems(health.st, health.ctx, t) : [];
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('alerts.title')} testID="alerts-sheet">
       <View style={s.body}>
+        <SettingsGroup testID="alerts-quiet-group">
+          <SettingsRow
+            kind="switch"
+            icon={Icons.Moon}
+            iconColor="catSleep"
+            title={t('alerts.quiet.title')}
+            description={quiet ? t('alerts.quiet.until') : t('alerts.quiet.sub')}
+            checked={quiet}
+            onChange={(v) => void pickQuiet(v)}
+            testID="alerts-quiet"
+          />
+        </SettingsGroup>
         {!fullScreen && anyCall ? (
           <Alert
             tone="warn"
@@ -98,6 +128,22 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
               );
             })}
           </View>
+        ) : null}
+        {checks.length ? (
+          <SettingsGroup title={t('alerts.health.title')} testID="alerts-health">
+            {checks.map((c) => (
+              <SettingsRow
+                key={c.key}
+                kind="custom"
+                icon={c.ok ? Icons.CheckCircle : Icons.Warning}
+                iconColor={c.ok ? 'good' : 'warn'}
+                title={c.label}
+                description={c.sub}
+                right={!c.ok && c.fix ? <Button small variant="secondary" label={t('alerts.health.fix')} onPress={() => runFix(c, openFullScreenSettings)} testID={`alerts-fix-${c.key}`} /> : null}
+                testID={`alerts-health-${c.key}`}
+              />
+            ))}
+          </SettingsGroup>
         ) : null}
         <KitText size="label" tone="text3">{t('alerts.note')}</KitText>
       </View>

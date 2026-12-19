@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, KitText } from '../components/kit';
 import { getDb } from '../db';
-import { ALERT_KINDS, fullScreenAsked, getAlertStyles, markFullScreenAsked } from '../reminders/alerts';
+import { ALERT_KINDS, fullScreenAsked, getSavedAlertStyles, markFullScreenAsked } from '../reminders/alerts';
 import { callsAvailable, canFullScreen, openFullScreenSettings } from '../reminders/call';
 
 /** True when the one-time question should show: call-like alerts are in use here and the permission is missing. */
@@ -13,7 +13,7 @@ export async function shouldAskFullScreen(userId: string): Promise<boolean> {
   if (!callsAvailable() || canFullScreen()) return false;
   const db = await getDb();
   if (await fullScreenAsked(db, userId)) return false;
-  const styles = await getAlertStyles(db, userId);
+  const styles = await getSavedAlertStyles(db, userId);
   return ALERT_KINDS.some((k) => styles[k] === 'call');
 }
 

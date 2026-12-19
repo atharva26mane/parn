@@ -10,7 +10,7 @@ import { mealWhen } from '../add/describe';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import { stripMealBits } from '../logic/localParse';
-import { DEFAULT_ALERT_STYLE, getAlertStyles, getStopAfter, type AlertKind, type AlertStyle, type StopAfter } from './alerts';
+import { DEFAULT_ALERT_STYLE, getSavedAlertStyles, getStopAfter, type AlertKind, type AlertStyle, type StopAfter } from './alerts';
 import { mealToday, type MealCtx } from './custom';
 import { emitRemindersChanged } from './events';
 import { loadMealCtx } from './mealCtx';
@@ -53,7 +53,7 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan }: Props) {
   const load = useCallback(async () => {
     const db = await getDb();
     const now = new Date();
-    const [list, styles, stop, waterOn, meal] = await Promise.all([listReminders(db, userId), getAlertStyles(db, userId), getStopAfter(db, userId), getRemindersEnabled(db, userId), loadMealCtx(db, userId, now)]);
+    const [list, styles, stop, waterOn, meal] = await Promise.all([listReminders(db, userId), getSavedAlertStyles(db, userId), getStopAfter(db, userId), getRemindersEnabled(db, userId), loadMealCtx(db, userId, now)]);
     setData({ list, styles, stop, waterOn, meal: meal.ctx });
   }, [userId]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);

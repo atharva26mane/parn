@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { QUIET_CHANNEL_ID } from './quiet';
 import { AndroidImportance } from 'expo-notifications';
 import type { TFunction } from 'i18next';
 import { ACTION_DONE, ACTION_SNOOZE } from './actions';
@@ -27,6 +28,14 @@ export async function setupChannelAndActions(t: TFunction): Promise<void> {
     enableVibrate: true,
     vibrationPattern: [0, 250, 250, 250],
     sound: 'default',
+  });
+  // Quiet for today: the same alerts, with no sound and no vibration (until 4 AM).
+  await Notifications.setNotificationChannelAsync(QUIET_CHANNEL_ID, {
+    name: t('alerts.quiet.channel'),
+    description: t('alerts.quiet.channelDesc'),
+    importance: AndroidImportance.DEFAULT,
+    enableVibrate: false,
+    sound: null,
   });
   await Notifications.setNotificationCategoryAsync(CATEGORY_ID, [
     { identifier: ACTION_DONE, buttonTitle: t('reminders.actions.done'), options: { opensAppToForeground: ACTIONS_OPEN_APP } },
