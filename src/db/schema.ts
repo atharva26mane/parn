@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -264,6 +264,19 @@ CREATE TABLE IF NOT EXISTS ai_memory (
   deleted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_ai_memory_user ON ai_memory (user_id, created_at);
+
+-- Version 17: favourite meals (at most 12), logged again with one tap. Syncs with the server's fav_meals (migration 0015).
+CREATE TABLE IF NOT EXISTS fav_meals (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  use_count INTEGER NOT NULL DEFAULT 0,
+  last_used_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_fav_meals_user ON fav_meals (user_id, use_count);
 
 CREATE TABLE IF NOT EXISTS sync_queue (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

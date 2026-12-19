@@ -2,8 +2,8 @@ import { supabase } from '../lib/supabase';
 import type { Remote, RemoteRow } from './engine';
 
 const PAGE = 500;
-const CONFLICT = { profiles: 'user_id', water_logs: 'id', check_ins: 'user_id,day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id' } as const;
-const ORDER = { profiles: 'user_id', water_logs: 'id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id' } as const;
+const CONFLICT = { profiles: 'user_id', water_logs: 'id', check_ins: 'user_id,day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id', fav_meals: 'id' } as const;
+const ORDER = { profiles: 'user_id', water_logs: 'id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id', fav_meals: 'id' } as const;
 
 export const supabaseRemote: Remote = {
   async upsert(table, row) {
