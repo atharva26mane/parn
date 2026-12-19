@@ -2617,6 +2617,38 @@
       "title": "Favourite meals",
       "add": "Add to favourite meals",
       "saved": "In favourite meals"
+    },
+    "review": {
+      "title": "Your week",
+      "wellLabel": "Went well",
+      "slippedLabel": "Slipped",
+      "nextLabel": "Try next week",
+      "numbers": "Written from your numbers.",
+      "busy": "Looking at your week.",
+      "well": {
+        "water_one": "You reached your water goal on {{count}} day this week.",
+        "water_other": "You reached your water goal on {{count}} days this week.",
+        "habits": "You kept up your habits: {{done}} of {{due}} done.",
+        "todos_one": "You finished {{count}} to-do this week.",
+        "todos_other": "You finished {{count}} to-dos this week.",
+        "sleep": "You slept {{h}} h a night on average.",
+        "logging": "You kept logging this week, and that is the base for everything else."
+      },
+      "slipped": {
+        "water_one": "Water fell short of {{ml}} ml on {{count}} day.",
+        "water_other": "Water fell short of {{ml}} ml on {{count}} days.",
+        "caffeine_one": "Caffeine came after your cutoff on {{count}} day.",
+        "caffeine_other": "Caffeine came after your cutoff on {{count}} days.",
+        "habits": "Habits slipped: {{done}} of {{due}} done.",
+        "sleep": "Sleep was {{h}} h a night on average.",
+        "nothing": "Nothing big slipped this week."
+      },
+      "next": {
+        "water": "Try one glass of water before lunch every day.",
+        "caffeine": "Try your last chai or coffee before your cutoff.",
+        "sleep": "Try going to bed 20 minutes earlier on two nights.",
+        "habit": "Pick one small habit and do it on three days."
+      }
     }
   },
   "aiSettings": {
