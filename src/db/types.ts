@@ -110,7 +110,7 @@ export type CustomReminder = Stamped & {
   is_on?: number | boolean | null;
 };
 
-export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries' | 'medicines' | 'habits' | 'habit_ticks';
+export type SyncTable = 'water_logs' | 'profiles' | 'check_ins' | 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'sleep_logs' | 'feel_logs' | 'entries' | 'medicines' | 'habits' | 'habit_ticks' | 'ai_memory';
 export type SyncOperation = 'insert' | 'update' | 'delete' | 'restore';
 
 export type QueueItem = {

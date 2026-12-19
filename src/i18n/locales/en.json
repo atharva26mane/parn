@@ -281,7 +281,9 @@
       "sleepSkipped": "Sleep skipped",
       "bottleStart": "Start your {{ml}} ml bottle",
       "bottleFinish": "Finish your bottle ({{ml}} ml drunk)",
-      "bottleFinishSub": "Logs only what is not logged yet"
+      "bottleFinishSub": "Logs only what is not logged yet",
+      "memory": "Remember: {{text}}",
+      "memorySub": "The AI uses this later. See it in Settings, AI."
     },
     "saved": {
       "one": "Added: {{what}}",
@@ -2551,7 +2553,14 @@
     "tile": "AI",
     "row": "AI helper",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "memory": {
+      "title": "What the AI remembers",
+      "empty": "Nothing yet. When you tell the AI something lasting, like your gym days, it asks to remember it.",
+      "remove": "Remove",
+      "removeHint": "Removes: {{text}}",
+      "note": "The AI keeps at most 20 short notes, never health conditions, money or passwords."
+    }
   },
   "backup": {
     "title": "Backup and restore",

@@ -17,6 +17,7 @@ import { chatContents, chatNeeds, chatSchema, chatSystem, type HistoryItem } fro
 import { atOf, CHAT_CATEGORIES, realIds, type ChatState } from './state';
 import { looksLikeComplaint, understandFix, type FixOutcome } from './fix';
 import { bottleChat, type OpenBottle } from '../logic/bottle';
+import { newNotes } from '../db/aiMemory';
 
 export type CardStatus = 'pending' | 'added' | 'skipped' | 'undone' | 'refused' | 'replaced';
 export type Proposal = ({ kind: 'save'; op: SaveOp } | { kind: 'change'; planned: Planned; raw: { name: string; args: Record<string, unknown> } }) & { status: CardStatus; note?: Refusal };
@@ -177,6 +178,9 @@ export function cardsFromAi(out: AiChatOut & { open?: string }, userText: string
   for (const c of cards) if (c.kind === 'change') for (const t of c.planned.times) times.push({ time: t });
   if (!cardTimesOk(out.reply, userText, times, nowHHMM)) return local([{ key: 'ai.ask.time' }], `time check failed: ${times.map((t) => t.time || 'none').join(',')}`);
 
+  // "remember": short lasting facts, shown as one card; kept only after Add (Parn rule 3).
+  const notes = newNotes(s.memory, (out as { remember?: unknown }).remember);
+  if (notes.length) saves.push({ kind: 'save', op: { table: 'memory', notes }, status: 'pending' });
   const all = [...saves, ...cards];
   const open = out.open === 'water' || out.open === 'settings' ? out.open : undefined;
   if (!all.length && refused.length) return local([{ key: 'ai.local.nothingChanged' }, ...refusalSays(refused)], `${debug}: refused`);

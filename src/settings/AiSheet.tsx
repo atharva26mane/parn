@@ -12,6 +12,7 @@ import { haptic } from '../lib/haptics';
 import { callAi, type Invoke } from '../ai/client';
 import { getAiStarters, getAiTone, setAiStarters, setAiTone } from '../ai/aiPrefs';
 import { TONES, type ToneId } from '../dln/ai/tone';
+import { deleteMemory, listMemory, type MemoryNote } from '../db/aiMemory';
 
 export type CheckInSwitch = { key: string; title: string; sub: string; on: boolean; onChange: (on: boolean) => void };
 type Line = { ok: boolean; text: string };
@@ -36,13 +37,14 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
   const [starters, setStartersState] = useState(true);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notes, setNotes] = useState<MemoryNote[]>([]);
 
   useEffect(() => {
     if (!visible) return;
     let live = true;
     void getDb().then(async (db) => {
-      const [tn, st] = await Promise.all([getAiTone(db, userId), getAiStarters(db, userId)]);
-      if (live) { setToneState(tn); setStartersState(st); setLines(null); }
+      const [tn, st, mem] = await Promise.all([getAiTone(db, userId), getAiStarters(db, userId), listMemory(db, userId).catch(() => [])]);
+      if (live) { setToneState(tn); setStartersState(st); setNotes(mem); setLines(null); }
     }).catch(() => undefined);
     return () => { live = false; };
   }, [visible, userId]);
@@ -55,6 +57,14 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
   const flipStarters = async (on: boolean) => {
     setStartersState(on);
     await setAiStarters(await getDb(), userId, on);
+  };
+
+  /** What the AI remembers: each note can be removed (Daily Log Next's memory page). */
+  const forget = async (id: string) => {
+    haptic.warn();
+    const db = await getDb();
+    await deleteMemory(db, userId, id);
+    setNotes(await listMemory(db, userId));
   };
 
   // Daily Log Next's "Check my AI access": who is signed in, whether AI is on, then one tiny real call.
@@ -102,6 +112,15 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
         <SettingsGroup title={t('aiSettings.chat')} testID="ai-group-chat">
           <SettingsRow kind="switch" title={t('aiSettings.starters')} description={t('aiSettings.startersSub')} checked={starters} onChange={(on) => void flipStarters(on)} testID="ai-starters" />
         </SettingsGroup>
+        <SettingsGroup title={t('aiSettings.memory.title')} testID="ai-group-memory">
+          {notes.length ? notes.map((n) => (
+            <View key={n.id} style={s.note}>
+              <KitText style={s.grow}>{n.text}</KitText>
+              <Button small variant="ghost" label={t('aiSettings.memory.remove')} hint={t('aiSettings.memory.removeHint', { text: n.text })} onPress={() => void forget(n.id)} testID={`ai-memory-remove-${n.id}`} />
+            </View>
+          )) : <KitText size="label" tone="text2">{t('aiSettings.memory.empty')}</KitText>}
+        </SettingsGroup>
+        <KitText size="label" tone="text3">{t('aiSettings.memory.note')}</KitText>
         <SettingsGroup title={t('aiSettings.checkins')} testID="ai-group-checkins">
           {checkIns.map((c) => <SettingsRow key={c.key} kind="switch" title={c.title} description={c.sub} checked={c.on} onChange={c.onChange} testID={`ai-${c.key}`} />)}
         </SettingsGroup>
@@ -122,4 +141,6 @@ const s = StyleSheet.create({
   body: { gap: 20, paddingBottom: 8 },
   block: { gap: 8 },
   diag: { gap: 4 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
+  grow: { flex: 1 },
 });

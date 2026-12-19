@@ -4,6 +4,7 @@
 import { toneLine, type ToneId } from '../dln/ai/tone';
 import { ACTION_NAMES } from '../logic/ai/actions';
 import { CHAT_CATEGORIES, describeState, type ChatState } from './state';
+import { memoryContext } from '../db/aiMemory';
 
 export type Needs = { water: boolean; todo: boolean; history: boolean; act: boolean };
 
@@ -42,6 +43,7 @@ export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string
     `Water goal is ${s.snapshot.waterGoalMl} ml per day. The day starts at 4 AM, so times from 00:00 to 03:59 belong to the previous day.`,
     `RIGHT NOW: ${now.toDateString()}, time ${nowHHMM} (24-hour), time zone ${zone}.`,
     s.snapshot.name ? `The user's name is ${s.snapshot.name}.` : '',
+    memoryContext(s.memory.map((text) => ({ id: '', text }))),
     `Water drunk so far today: ${s.waterToday} ml.`,
     'ALREADY LOGGED today:',
     today,
@@ -66,6 +68,7 @@ export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string
     '15. The user may mix English with Hindi or Marathi words (paani = water, khana = food, dawai or goli = medicine, pee liya = drank, kha liya = ate, nahi = no). "haan", "kar do" mean yes. Work out typos from context.',
     '16. If the user asks how to do something in the app, answer in one or two short steps. Set "open" to "water" for the Water screen or "settings" for Settings when that helps, otherwise "none".',
     need.act ? `17. ${ACTION_RULE}` : '',
+    '18. REMEMBER. When the user tells you something lasting about their own routine or preferences that helps you help them later (wake or sleep time, bottle size, a diet like vegetarian, a usual gym day, what they call a medicine), put it in "remember" as a very short fact in their words. Never remember health conditions, diagnoses, money, passwords, ID numbers or other people. Do not remember one-time things. Usually "remember" is empty.',
     // Settings → AI → Personality: only how replies are worded.
     tone ? toneLine(tone) : '',
   ].filter(Boolean).join('\n');
@@ -111,6 +114,7 @@ export function chatSchema(need: Needs) {
             },
           }
         : {}),
+      remember: { type: 'ARRAY', items: { type: 'STRING' } },
       entries: {
         type: 'ARRAY',
         items: {

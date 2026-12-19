@@ -7,13 +7,14 @@ import { emitRemindersChanged } from '../reminders/events';
 import { addFeel, removeWellbeing, saveSleepRecord } from '../db/wellbeing';
 import type { SaveOp } from './cardSave';
 import type { Db } from '../db/types';
+import { addMemory, deleteMemory } from '../db/aiMemory';
 import { dayKey } from '../lib/day';
 import { loadPlanInputs } from '../lib/planData';
 import { buildPlan } from '../plan/engine';
 import { finishBottle, loadBottle, planRate, restToLog, saveOpen, startBottleNow, undoBottle } from '../water/bottleStore';
 
 /** `undo`: how to take back a step that is not one row (the bottle). */
-export type Saved = { table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs' | 'bottle'; id: string; undo?: () => Promise<void> };
+export type Saved = { table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs' | 'step'; id: string; undo?: () => Promise<void> };
 
 export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Date()): Promise<Saved[]> {
   const db = await getDb();
@@ -33,6 +34,9 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
     else if (op.table === 'bottle') {
       const b = await bottleStep(db, userId, op, now);
       if (b) out.push(b);
+    } else if (op.table === 'memory') {
+      const ids = await addMemory(db, userId, op.notes, now);
+      if (ids.length) out.push({ table: 'step', id: `memory:${ids.join(',')}`, undo: async () => { for (const id of ids) await deleteMemory(db, userId, id); } });
     } else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
     else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat, link: op.link ?? null }, now)).id });
   }
@@ -46,7 +50,7 @@ export async function undoSaved(userId: string, saved: Saved[]): Promise<void> {
     if (s.undo) await s.undo();
     else if (s.table === 'water_logs') await removeWater(userId, s.id);
     else if (s.table === 'sleep_logs' || s.table === 'feel_logs') await removeWellbeing(db, userId, s.table, s.id);
-    else if (s.table !== 'bottle') await deleteEntry(db, userId, s.table, s.id);
+    else if (s.table !== 'step') await deleteEntry(db, userId, s.table, s.id);
   }
   announce(saved);
 }
@@ -65,7 +69,7 @@ async function bottleStep(db: Db, userId: string, op: Extract<SaveOp, { table: '
     const open = await startBottleNow(db, userId, op.size, now.getTime(), planRate(plan.goalMl, plan.consumedMl, plan.cutoffAt, now.getTime()));
     emitWaterChanged();
     emitRemindersChanged();
-    return { table: 'bottle', id: `start:${open.start}`, undo: async () => { const cur = await loadBottle(db, userId, open.start); if (cur.open?.start === open.start) await saveOpen(db, userId, null); emitWaterChanged(); emitRemindersChanged(); } };
+    return { table: 'step', id: `start:${open.start}`, undo: async () => { const cur = await loadBottle(db, userId, open.start); if (cur.open?.start === open.start) await saveOpen(db, userId, null); emitWaterChanged(); emitRemindersChanged(); } };
   }
   const open = b.open;
   const start = open ? open.start : now.getTime() - 90 * 60_000;
@@ -73,7 +77,7 @@ async function bottleStep(db: Db, userId: string, op: Extract<SaveOp, { table: '
   const last = await finishBottle(db, userId, { ml: rest, startMs: start, endMs: now.getTime(), day: dayKey(now), now });
   emitWaterChanged();
   emitRemindersChanged();
-  return { table: 'bottle', id: `finish:${start}`, undo: async () => { if (last) await undoBottle(db, userId, last); if (open) await saveOpen(db, userId, open); emitWaterChanged(); emitRemindersChanged(); } };
+  return { table: 'step', id: `finish:${start}`, undo: async () => { if (last) await undoBottle(db, userId, last); if (open) await saveOpen(db, userId, open); emitWaterChanged(); emitRemindersChanged(); } };
 }
 
 function announce(saved: Saved[]) {
