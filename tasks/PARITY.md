@@ -1,0 +1,95 @@
+# Parn parity with Daily Log Next: area map
+
+Checked on 19 Dec 2026 against Daily Log Next (`atharva26mane/daily-log-react`) main **9162fbc** (PR 48) and Parn main **e412675** (PR 55, Backup page, merged today).
+
+This file is the short, area-by-area map that the owner's plan of 19 Dec asks for. The long item-by-item map from 13 to 14 Dec stays in `docs/PARITY.md` (427 rows from Daily Log Next's FEATURES.md, with the reason for every "not needed" row). When the two disagree, this file is newer.
+
+## Counts
+
+| In Parn? | Areas |
+|---|---|
+| Yes (done) | 14 |
+| Partly | 17 |
+| No (missing) | 14 |
+| Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
+
+## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
+
+PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar first · PR 33 Share today picture · PR 34 Today strip, slim Friends row, Customise Home · PR 35 Settings in groups with Advanced closed · PR 36 + sheet with Edit tiles · PR 37 one place for each thing · PR 39 water alert guards · PR 40 bottle fixes · PR 41 Water tab walk under tank, collapsible bottle steps, big draining bottle · PR 42 3D shore on Home · PR 43 to 48 in-app web updates.
+
+## Area map
+
+| Area | Daily Log Next file(s) | In Parn? | What is missing | Phase |
+|---|---|---|---|---|
+| Water amount, quick add, tank, day timeline | `lib/water/amount.ts`, `quick.ts`, `tank.ts`, `dayTimeline.ts`; `features/water` | yes | Nothing (`src/dln/water`, `src/water`). | done |
+| Urine visits that move the plan | `lib/water/urine.ts` | yes | Nothing (`src/logic/urine.ts`, urine scale and widget). | done |
+| Dynamic water plan v2 and its engine | `lib/waterPlan/v2/*` | yes | Nothing (`src/plan`). | done |
+| Body signals card that moves the plan | `lib/waterPlan/signal.ts`; `features/water` | partly | Signal sheet wording and one result line differ (docs/PARITY.md 5c). | 2 |
+| Water walk | `lib/waterPlan/walk.ts` | partly | Logic done. Daily Log Next PR 41 moved the walk under the tank. | 2 |
+| Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | partly | Logic copied in `src/dln/waterPlan/v1`; no on/off switch and no v1 screens yet. | 6 |
+| Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied; the banner on the Water tab is missing. | 2 |
+| Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
+| Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`), `bottleSteps.ts` (`apart`) | partly | Finishing from AI chat must log only what is left; quick water during an open bottle asks once (in the bottle or apart) and "apart" water is not counted in the bottle; "nothing left" message with Finish bottle and Start new bottle. | 1 |
+| Bottle "Drank it" button | `features/water` bottle card | partly | Tap logs the full step (done). Long-press to change the amount is missing. | 2 |
+| Bottle look from Daily Log Next PR 41 | `features/water` | no | Collapsible steps list and the big draining bottle picture. | 2 |
+| Home and next-sip widget follow the bottle | `lib/home/next.ts`, `lib/nativeBridge/widget.ts` | yes | Home "next" card and widget show the bottle step while a bottle is open. | done |
+| Water alert guards | `lib/reminders/schedule.ts` (`waterGuards`) | no | Water and bottle alerts at least 15 minutes apart; no sip alert within 20 minutes of a water log; none between bedtime and wake time. | 1 |
+| Reminders: custom, days, on/off, snooze, call-like alerts, medicine alerts | `lib/reminders/custom.ts`, `alerts.ts`, `remAdd.ts`, `schedule.ts` | yes | Nothing (`src/reminders`). | done |
+| Meal reminders that move with real meal times | `lib/reminders/meal.ts` | partly | Daily Log Next PR 40: a snack or a drink saved as another meal must not count as this meal. | 1 |
+| "Vibrations off for today", reminder health check, Home warning card | `lib/reminders/health.ts`, `features/reminders` | no | Quiet for today button, health check in Alerts, warning card on Home. | 4 |
+| AI chat, classify, keywords first, value checks, actions, undo | `lib/ai/chat.ts`, `classify.ts`, `local.ts`, `check.ts`, `actions.ts`, `undo.ts` | yes | Nothing (`src/ai`, `src/logic/ai`). AI keys stay on the server (`supabase/functions/ai`). | done |
+| AI adds reminders and to-dos, AI changes settings | `lib/ai/reminders.ts`, `todoAdd.ts`, `proposals.ts` | yes | Cards wait for Add; settings change only after a tap (Parn rule 3). | done |
+| AI follow-ups, corrections and meals | `lib/ai/fix.ts`, `lib/ai/meals.ts` (PR 27) | no | "No, make it 300", "that was lunch" and meal words in chat. | 3 |
+| AI memory and tone | `lib/ai/memory.ts`, `tone.ts`; "What the AI remembers" | partly | Tone done (AI page). Memory notes missing; server table `ai_memory` already exists (0012). | 3 |
+| Home: greeting, proverb, hero, next card, week strip | `lib/home/greeting.ts`, `proverb.ts`, `hero.ts`, `next.ts` | yes | Nothing (`src/home`). | done |
+| Home: Today strip, Customise Home | `lib/home/todayStrip.ts`, `layout.ts` (PR 34) | no | Progress strip under the scene card; card order and hidden cards. | 7 |
+| Home: friends row and leaderboard | `lib/home/friendsCard.ts`, `lib/social/leaderboard.ts`, `rpc.ts` | no | Needs server functions (a database ask). | 7 |
+| Home: 3D shore under the week strip (Forest only) | `features/forest`, `lib/forest/*` (PR 42) | no | Tide from today's water, 7 shells that open History, crab, on/off switch, never crashes Home. Parn's old Shore card on the Water tab goes away, as in Daily Log Next. | 7 |
+| Welcome and morning card | `lib/welcome/*` | yes | Nothing (`src/welcome`). | done |
+| Check-in cards (sleep faces, bed and wake feed the plan) | `lib/checkins/*` | yes | Nothing (`src/checkin`). | done |
+| History: calendar, day timeline, search, edit limit, day score, done log | `lib/history/*` (PR 32) | partly | Logic copied. Daily Log Next PR 32 now opens on the calendar with the day timeline; search and best day moved into sheets. | 5 |
+| Track: medicines with stock, habits, streak freeze | `lib/track/meds.ts`, `habits.ts`, `freeze.ts` | yes | Nothing (`src/track`). | done |
+| Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | no | All five. Server already has `entries`, `fav_meals` and `profiles.caffeine_cutoff`. | 5 |
+| To-dos: groups, swipe, AI add | `lib/todos/*` | partly | Logic copied. Swipe actions on the to-do sheet and the 2-week and month groups. | 5 |
+| Plans | `lib/plans/*`, `features/plans` | no | Plans sheet, detail and steps. Server table `plans` exists (0012). | 5 |
+| Insights and trends | `lib/insights/*` | partly | Weight and stool trends wait for the weight screen. | 5 |
+| Badges and weekly summary | `lib/rewards/*` | partly | Badge sheet; weekly summary is done. | 5 |
+| PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
+| Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
+| Copy Today with a switch | `lib/copy/*` | partly | Copy text is ported; the Settings switch "Show copy buttons" and the Home button are missing. | 6 |
+| Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | no | 1080 x 1350 themed picture with preview, Share and Save. | 6 |
+| Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | partly | Page and search done; Daily Log Next now groups it shorter and closes rare options under Advanced. | 6 |
+| Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
+| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | no | Parn still has Settings as the fifth tab. | 6 |
+| + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | partly | + sheet done; choosing and ordering its tiles is missing. | 6 |
+| Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
+| Widgets | `lib/nativeBridge/*` | partly | Next sip and urine slider done. Missing: fixed-amount water, body signals, Today widget (3 rings). | 2 |
+| Feedback | `features/feedback` | no | Send feedback sheet; server table `feedback` exists (0008). | 6 |
+| Voice input in Talk to AI | `lib/native/speech.ts` | no | Mic in the chat. | 3 |
+| Left out: admin approval | `lib/admin`, `features/admin` | left out | Anyone who signs in with Google uses Parn. | none |
+| Left out: Snippets | `lib/social/snippets.ts`, `features/snippets` | left out | Not for now. | none |
+| Left out: data move from Daily Log | none | left out | A later, separate job. | none |
+
+## Phase plan
+
+1. **Water logic, bottle rules, reminder guards** (logic and tests only): water alert guards, bottle rest-to-log for every finish path, "apart" water, ask-once state, nothing-left state, meal reminder fix.
+2. **Water tab and Home "next" card screens, widgets**: Drank it long-press, apart question, nothing-left buttons, collapsible steps, big bottle, walk under tank, nudge banner, signal sheet; new widgets.
+3. **AI**: follow-ups and corrections, meals, memory notes, voice input.
+4. **Welcome, check-ins, meal reminders, call-like alerts**: these are done, so this phase is Quiet for today, the reminder health check and the Home warning card.
+5. **History, Track, insights, badges**: calendar-first History, weight, favourite meals, caffeine, sleep insights, weekly review, plans, to-do sheet, badge sheet.
+6. **Settings, lock, backup, Copy and Share, themes**: More tab, shorter Settings with Advanced, + sheet tiles, Copy switch, Share picture, feedback, water plan v1 switch.
+7. **Home extras**: Today strip, Customise Home, 3D shore, friends row, leaderboard and invite.
+
+## Decisions (made without asking, per the owner's rule 4)
+
+- 19 Dec: PR 55 (Backup) merged as it was; its checks passed on 14 Dec and the last commit only added screenshots.
+- 19 Dec: the long map stays in `docs/PARITY.md`; this file is the area map and wins where they differ.
+- 19 Dec: Parn keeps its own bottle code (`src/logic/bottle.ts`), which already follows the same rules and tests, instead of copying Daily Log Next's file over it. Daily Log Next's new rules are added to it.
+- 19 Dec: Daily Log Next's in-app web updates (PR 43 to 48) are left out. They replace the website bundle inside the Capacitor shell, which a React Native app does not have. Parn already has its Updates tile.
+- 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
+- 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
+
+## Database asks (each needs the owner's yes, add-only)
+
+- Phase 7, friends row and leaderboard: server functions like Daily Log Next's `social/rpc.ts`. SQL will be shown first.
+- No other phase needs a database change: entries, plans, ai_memory, fav_meals, medicines, habits and caffeine cutoff are already on Parn's server (0012, 0015).
