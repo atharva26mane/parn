@@ -236,6 +236,48 @@
       "2weeks": "In 2 weeks",
       "month": "Later",
       "done": "Done"
+    },
+    "strip": {
+      "pct": "{{pct}}%",
+      "water": "of water goal",
+      "todos": "{{done}}/{{total}}",
+      "todosSub": "to-dos done",
+      "log": "Log",
+      "sleepLog": "last night's sleep",
+      "slept": "slept last night"
+    },
+    "custom": {
+      "open": "Customise Home",
+      "title": "Customise Home",
+      "hint": "Show or hide each card and move it up or down. The top card stays on top.",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "show": "Show {{name}}",
+      "reset": "Reset to default",
+      "cards": {
+        "today": "Today strip",
+        "week": "Week strip",
+        "sleep": "Sleep line",
+        "next": "Next up",
+        "checkin": "Check-ins",
+        "todos": "Today's to-dos",
+        "review": "Your week",
+        "plans": "Plans",
+        "habits": "Habits",
+        "meds": "Medicines"
+      },
+      "subs": {
+        "today": "Water, to-dos and sleep at a glance",
+        "week": "Monday to Sunday water rings",
+        "sleep": "Last night in one line, or a card to log it",
+        "next": "The next thing to do today",
+        "checkin": "Shows while a check-in is open",
+        "todos": "Open to-dos for today",
+        "review": "Sunday evening look back at the week",
+        "plans": "Shows while a plan is open",
+        "habits": "Today's habits",
+        "meds": "Today's medicines"
+      }
     }
   },
   "tabs": {

@@ -26,13 +26,16 @@ import { TodosSheet } from '../home/TodosSheet';
 import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
 import { CopyBar } from '../home/CopyBar';
+import { CustomiseHome } from '../home/CustomiseHome';
+import { TodayStripCard } from '../home/TodayStripCard';
+import { homeLayout, loadHomeLayout, saveHomeLayout, shownCards, todayStrip, type HomeCardId, type HomeLayout } from '../home/layout';
 import { usePlans } from '../plans/usePlans';
 import { activePlans, progress, stepDone } from '../dln/plans/plans';
 import type { Invoke } from '../ai/client';
 import { HabitsSheet } from '../track/HabitsSheet';
 import { MedsSheet } from '../track/MedsSheet';
 import { useTrack } from '../track/useTrack';
-import { todayTodos } from '../home/todayTodos';
+import { stripTodos, todayTodos } from '../home/todayTodos';
 import { Hero, UpdatesSheet } from '../home/Hero';
 import { bellCount, dueSoon, seenNow } from '../home/updates';
 import type { AddTarget } from '../add/AddSheet';
@@ -86,6 +89,17 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [updatesOpen, setUpdatesOpen] = useState(false);
   const plansData = usePlans(userId);
+  const [layout, setLayout] = useState<HomeLayout>(() => homeLayout(null));
+  const [customOpen, setCustomOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getDb().then((db) => loadHomeLayout(db, userId)).then((l) => { if (live) setLayout(l); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [userId]);
+  const saveLayout = useCallback((l: HomeLayout) => {
+    setLayout(l);
+    void getDb().then((db) => saveHomeLayout(db, userId, l)).catch(() => undefined);
+  }, [userId]);
   // Reminders counted when Updates was last opened today; the bell clears on open.
   const [seen, setSeen] = useState<{ day: string; ids: string[] }>({ day: '', ids: [] });
   const [todos, setTodos] = useState<{ open: boolean; editId: string | null }>({ open: false, editId: null });
@@ -160,6 +174,67 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
     toast({ message: t('home.todoDeleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, 'todos', id).then(emitDayChanged) });
   }, [toast, t, userId]);
 
+  // Customise Home: the cards below the hero follow the saved order and hidden list (Daily Log Next PR 34).
+  const strip = todayStrip({ waterMl: data.total, goalMl: data.goal, todos: stripTodos(data.todos, today, now), sleepHours: data.sleep && !data.sleep.skipped ? data.sleep.hours : null });
+  const card = (id: HomeCardId) => {
+    switch (id) {
+      case 'today':
+        return data.ready ? <TodayStripCard strip={strip} onWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))} onTodos={() => setTodos({ open: true, editId: null })} onSleep={() => onLogSleep?.()} /> : null;
+      case 'week':
+        return (
+          <Card style={styles.week} testID="home-week">
+            <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
+          </Card>
+        );
+      case 'sleep':
+        return (
+          <View style={styles.stack}>
+            {morning ? (
+              <View style={styles.morning} testID="home-morning">
+                <Icons.Moon size={size.iconSm} color={theme.colors.catSleep} />
+                <KitText size="label" role="bodySemi" tone="text2">{morning}</KitText>
+              </View>
+            ) : null}
+            {sleepCard ? <RowCard testID="home-log-sleep" icon={Icons.Moon} iconColor="catSleep" title={t('welcome.cardTitle')} subtitle={t('welcome.cardSub')} onPress={() => onLogSleep?.()} /> : null}
+          </View>
+        );
+      case 'next':
+        return (
+          <NextUpCard
+            model={model}
+            now={now}
+            onLog={(ml) => void log(ml)}
+            onDone={(id2) => void tick(id2, true)}
+            onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))}
+            onOpenTodos={() => setTodos({ open: true, editId: null })}
+            onOpenReminders={() => onOpenReminders?.()}
+          />
+        );
+      case 'checkin':
+        return checkin ? <RowCard testID="home-checkin" icon={ROW_ICON[HOME_ICON[checkin.slot]]} iconColor="catSleep" title={t(`checkin.deck.title.${checkin.slot}`)} subtitle={checkin.count ? t('checkin.deck.home.sub', { count: checkin.count }) : t('checkin.deck.home.few')} onPress={() => onOpenCheckin?.(checkin.slot)} /> : null;
+      case 'todos':
+        return (
+          <TodayTodosCard
+            view={todoView}
+            onTick={(id2, on) => void tick(id2, on)}
+            onEdit={(id2) => setTodos({ open: true, editId: id2 })}
+            onDelete={(id2) => void remove(id2)}
+            onSeeAll={() => setTodos({ open: true, editId: null })}
+          />
+        );
+      case 'review':
+        return <ReviewCard userId={userId} now={now} invoke={invoke} />;
+      case 'plans':
+        return planLine ? <RowCard testID="home-plans" icon={Icons.Target} iconColor="accent" title={planLine.title} subtitle={planLine.sub} onPress={() => onOpenPlans?.()} /> : null;
+      case 'habits':
+        return <HabitsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />;
+      case 'meds':
+        return <MedsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 12 }]}>
       <Hero now={now} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
@@ -176,38 +251,12 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         />
       ) : null}
 
-      <Card style={styles.week} testID="home-week">
-        <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
-      </Card>
-      {morning ? (
-        <View style={styles.morning} testID="home-morning">
-          <Icons.Moon size={size.iconSm} color={theme.colors.catSleep} />
-          <KitText size="label" role="bodySemi" tone="text2">{morning}</KitText>
-        </View>
-      ) : null}
-      {sleepCard ? <RowCard testID="home-log-sleep" icon={Icons.Moon} iconColor="catSleep" title={t('welcome.cardTitle')} subtitle={t('welcome.cardSub')} onPress={() => onLogSleep?.()} /> : null}
-      <NextUpCard
-        model={model}
-        now={now}
-        onLog={(ml) => void log(ml)}
-        onDone={(id) => void tick(id, true)}
-        onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))}
-        onOpenTodos={() => setTodos({ open: true, editId: null })}
-        onOpenReminders={() => onOpenReminders?.()}
-      />
-      {checkin ? <RowCard testID="home-checkin" icon={ROW_ICON[HOME_ICON[checkin.slot]]} iconColor="catSleep" title={t(`checkin.deck.title.${checkin.slot}`)} subtitle={checkin.count ? t('checkin.deck.home.sub', { count: checkin.count }) : t('checkin.deck.home.few')} onPress={() => onOpenCheckin?.(checkin.slot)} /> : null}
-      <TodayTodosCard
-        view={todoView}
-        onTick={(id, on) => void tick(id, on)}
-        onEdit={(id) => setTodos({ open: true, editId: id })}
-        onDelete={(id) => void remove(id)}
-        onSeeAll={() => setTodos({ open: true, editId: null })}
-      />
-      <ReviewCard userId={userId} now={now} invoke={invoke} />
-      {planLine ? <RowCard testID="home-plans" icon={Icons.Target} iconColor="accent" title={planLine.title} subtitle={planLine.sub} onPress={() => onOpenPlans?.()} /> : null}
-      <HabitsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
-      <MedsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
+      {shownCards(layout).map((id) => <View key={id}>{card(id)}</View>)}
       <CopyBar userId={userId} goal={data.goal} />
+      <View style={styles.custom}>
+        <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
+      </View>
+      <CustomiseHome visible={customOpen} onClose={() => setCustomOpen(false)} layout={layout} onChange={saveLayout} />
 
       <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
       <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
@@ -222,4 +271,6 @@ const styles = StyleSheet.create({
   container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
   week: { padding: 8 },
   morning: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  stack: { gap: 16 },
+  custom: { alignItems: 'center' },
 });
