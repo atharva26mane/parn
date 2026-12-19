@@ -61,3 +61,13 @@ describe('bottle from the chat (Daily Log Next PR 40: no double log)', () => {
     expect((await loadBottle(mockDb, U, now.getTime())).open?.size).toBe(1000);
   });
 });
+
+describe('memory notes from the chat', () => {
+  it('Add keeps the notes; Undo removes them', async () => {
+    const { listMemory } = jest.requireActual('../db/aiMemory') as typeof import('../db/aiMemory');
+    const saved = await saveOps(U, [{ table: 'memory', notes: ['gym on Monday'] }], now);
+    expect((await listMemory(mockDb, U)).map((n) => n.text)).toEqual(['gym on Monday']);
+    await undoSaved(U, saved);
+    expect(await listMemory(mockDb, U)).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 import type { Db } from './types';
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS profile (
@@ -253,6 +253,17 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT
 );
+
+-- Version 16: short notes the AI may remember (at most 20). Syncs with the server's ai_memory table (migration 0012).
+CREATE TABLE IF NOT EXISTS ai_memory (
+  id TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ai_memory_user ON ai_memory (user_id, created_at);
 
 CREATE TABLE IF NOT EXISTS sync_queue (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

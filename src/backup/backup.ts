@@ -8,7 +8,7 @@ export const BACKUP_APP = 'parn';
 export const BACKUP_VERSION = 1;
 
 /** The tables a backup holds, with how each row is found and how it goes to the server. The profile stays as it is. */
-export const BACKUP_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'reminders', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks'] as const;
+export const BACKUP_TABLES = ['water_logs', 'check_ins', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'activity_logs', 'body_signals', 'reminders', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks', 'ai_memory'] as const;
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 type Row = Record<string, unknown>;
 

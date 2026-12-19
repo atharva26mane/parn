@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 23 |
-| Partly | 11 |
+| Yes (done) | 24 |
+| Partly | 10 |
 | No (missing) | 11 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -40,7 +40,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | AI chat, classify, keywords first, value checks, actions, undo | `lib/ai/chat.ts`, `classify.ts`, `local.ts`, `check.ts`, `actions.ts`, `undo.ts` | yes | Nothing (`src/ai`, `src/logic/ai`). AI keys stay on the server (`supabase/functions/ai`). | done |
 | AI adds reminders and to-dos, AI changes settings | `lib/ai/reminders.ts`, `todoAdd.ts`, `proposals.ts` | yes | Cards wait for Add; settings change only after a tap (Parn rule 3). | done |
 | AI follow-ups, corrections and meals | `lib/ai/fix.ts`, `lib/ai/meals.ts` (PR 27) | yes | Phase 3: "sorry 11 am", "not lunch but snack", "make it 2", "you are adding it as Lunch" change the waiting cards and never add new ones; a question is asked once; a complaint is never saved as food. Coffee and tea cups come with caffeine (Phase 5). | done |
-| AI memory and tone | `lib/ai/memory.ts`, `tone.ts`; "What the AI remembers" | partly | Tone done (AI page). Memory notes missing; server table `ai_memory` already exists (0012). | 3 |
+| AI memory and tone | `lib/ai/memory.ts`, `tone.ts`; "What the AI remembers" | yes | Phase 3: the AI suggests short lasting facts as a Remember card; Add keeps them (at most 20, never health, money or passwords). They sync with the server's `ai_memory` table and can be removed in Settings, AI. | done |
 | Home: greeting, proverb, hero, next card, week strip | `lib/home/greeting.ts`, `proverb.ts`, `hero.ts`, `next.ts` | yes | Nothing (`src/home`). | done |
 | Home: Today strip, Customise Home | `lib/home/todayStrip.ts`, `layout.ts` (PR 34) | no | Progress strip under the scene card; card order and hidden cards. | 7 |
 | Home: friends row and leaderboard | `lib/home/friendsCard.ts`, `lib/social/leaderboard.ts`, `rpc.ts` | no | Needs server functions (a database ask). | 7 |
@@ -65,7 +65,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
 | Feedback | `features/feedback` | no | Send feedback sheet; server table `feedback` exists (0008). | 6 |
-| Voice input in Talk to AI | `lib/native/speech.ts` | no | Mic in the chat. | 3 |
+| Voice input in Talk to AI | `lib/native/speech.ts` | no | Moved to the end of Phase 7: it needs a new native speech package and a test on the phone, and the speech goes to the phone's speech service. | 7 |
 | Left out: admin approval | `lib/admin`, `features/admin` | left out | Anyone who signs in with Google uses Parn. | none |
 | Left out: Snippets | `lib/social/snippets.ts`, `features/snippets` | left out | Not for now. | none |
 | Left out: data move from Daily Log | none | left out | A later, separate job. | none |
@@ -74,7 +74,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 
 1. **Water logic, bottle rules, reminder guards** (logic and tests only): water alert guards, bottle rest-to-log for every finish path, "apart" water, ask-once state, nothing-left state, meal reminder fix.
 2. **Water tab and Home "next" card screens, widgets**: Drank it long-press, apart question, nothing-left buttons, collapsible steps, big bottle, walk under tank, nudge banner, signal sheet; new widgets.
-3. **AI**: follow-ups and corrections, meals, memory notes, voice input.
+3. **AI**: follow-ups and corrections, meals, memory notes (voice input moved to the end of Phase 7).
 4. **Welcome, check-ins, meal reminders, call-like alerts**: these are done, so this phase is Quiet for today, the reminder health check and the Home warning card.
 5. **History, Track, insights, badges**: calendar-first History, weight, favourite meals, caffeine, sleep insights, weekly review, plans, to-do sheet, badge sheet.
 6. **Settings, lock, backup, Copy and Share, themes**: More tab, shorter Settings with Advanced, + sheet tiles, Copy switch, Share picture, feedback, water plan v1 switch.
@@ -95,6 +95,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 2): the new widgets reuse the existing preview pictures in the widget picker for now.
 - 19 Dec (Phase 3): a correction changes cards that still wait for Add. A card already added is changed through the AI's normal change card, so nothing is saved without a tap (Parn rule 3).
 - 19 Dec (Phase 3): starting or finishing a bottle from chat is a card with Add, not done at once as in Daily Log Next (Parn rule 3).
+- 19 Dec (Phase 3): memory notes are suggested as a card and kept only after Add (Parn rule 3). Checked live: the server's ai_memory table (0012) already has every column, so no SQL was needed.
+- 19 Dec (Phase 3): voice input waits until the end, because it needs a new native package, a phone test and the speech leaves the phone.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 
