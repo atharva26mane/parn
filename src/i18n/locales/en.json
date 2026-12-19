@@ -2367,7 +2367,11 @@
     "copyNote": "Paste it into Claude to review your week.",
     "copied": "Copied your week!",
     "copyFail": "Copy failed",
-    "copyEmpty": "Nothing logged in the last 7 days"
+    "copyEmpty": "Nothing logged in the last 7 days",
+    "stool": "Stool",
+    "perDay": "{{n}}/day",
+    "stoolAvg": "average per day, last 14 days",
+    "stoolNote": "Dark bars are days with at least one entry."
   },
   "remSheet": {
     "title": "Reminders",

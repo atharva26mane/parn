@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 28 |
-| Partly | 8 |
+| Yes (done) | 29 |
+| Partly | 7 |
 | No (missing) | 9 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -52,8 +52,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | yes | Weight, caffeine and sleep insights (Phase 5a), favourite meals (Phase 5b) and the weekly review card (Phase 5c). | 5 |
 | To-dos: groups, swipe, AI add | `lib/todos/*` | yes | Done in Phase 5e: "In 2 weeks" and "This month" choices (the server allows both since 0012), and the sheet in groups: Overdue, Today, Tomorrow, This week, In 2 weeks, Later, Done. Swipe was already there. | 5 |
 | Plans | `lib/plans/*`, `features/plans` | no | Plans sheet, detail and steps. Server table `plans` exists (0012). | 5 |
-| Insights and trends | `lib/insights/*` | partly | Weight trend done (Phase 5a). Left: the stool trend. | 5 |
-| Badges and weekly summary | `lib/rewards/*` | partly | Badge sheet; weekly summary is done. | 5 |
+| Insights and trends | `lib/insights/*` | yes | Weight trend (Phase 5a) and stool trend (Phase 5f) done. | 5 |
+| Badges and weekly summary | `lib/rewards/*` | partly | Weekly summary done. Badges show in the weekly summary; Daily Log Next's badge row and "new badge" note live in the Forest sheet, so they come with the shore. | 7 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
 | Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
 | Copy Today with a switch | `lib/copy/*` | partly | Copy text is ported; the Settings switch "Show copy buttons" and the Home button are missing. | 6 |
@@ -109,6 +109,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 5d): the weekly summary stays in History as "See my week" instead of moving to Insights, because its numbers come from History's own data; Insights is opened from Settings.
 - 19 Dec (Phase 5d): swipe right now edits a line on Home too (the same list), as Daily Log Next's day lines do.
 - 19 Dec (Phase 5e): "This week" keeps Parn's rule (the last day of this Monday to Sunday week), so to-dos already saved keep their day. "In 2 weeks" and "This month" use Daily Log Next's rules. The AI's "2 weeks" and "this month" now keep their own choice instead of becoming "this week".
+- 19 Dec (Phase 5f): the stool trend shows in Insights only once there are stool entries, because Stool is hidden for new users.
+- 19 Dec (Phase 5f): the badge row and the "new badge" note move to Phase 7, because Daily Log Next shows them in the Forest (shore) sheet.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 
