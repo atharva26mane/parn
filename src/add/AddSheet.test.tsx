@@ -30,18 +30,24 @@ jest.mock('../db', () => ({
   LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500 },
 }));
 
+let mockTiles: unknown = null;
+jest.mock('./tiles', () => {
+  const real = jest.requireActual('./tiles');
+  return { ...real, loadPlusLayout: async () => real.plusLayout(mockTiles), savePlusLayout: async (_db: unknown, _u: string, l: unknown) => { mockTiles = l; } };
+});
+
 let mockFavs: { id: string; text: string; n: number }[] = [];
 const mockAdded: string[] = [];
 const mockUsed: string[] = [];
 const theme = buildTheme({ name: 'forest', dark: false });
-type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenTodos?: () => void; onOpenReminders?: () => void; onOpenCheckIn?: () => void; onLogged?: () => void; target?: AddTarget };
-const show = (p: Extra = {}) =>
-  render(
+type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenTodos?: () => void; onOpenReminders?: () => void; onOpenCheckIn?: () => void; onOpenTrack?: (w: 'meds' | 'habits') => void; onLogged?: () => void; target?: AddTarget };
+const show = async (p: Extra = {}) =>
+  await render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <AddSheet visible userId="u1" onClose={p.onClose ?? jest.fn()} onLogged={p.onLogged ?? jest.fn()} onOpenChat={p.onOpenChat} onOpenTodos={p.onOpenTodos} onOpenReminders={p.onOpenReminders} onOpenCheckIn={p.onOpenCheckIn} target={p.target} />
+            <AddSheet visible userId="u1" onClose={p.onClose ?? jest.fn()} onLogged={p.onLogged ?? jest.fn()} onOpenChat={p.onOpenChat} onOpenTodos={p.onOpenTodos} onOpenReminders={p.onOpenReminders} onOpenCheckIn={p.onOpenCheckIn} onOpenTrack={p.onOpenTrack} target={p.target} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -49,7 +55,7 @@ const show = (p: Extra = {}) =>
   );
 
 describe('+ sheet', () => {
-  beforeEach(() => { mockSave.mockClear(); mockLogWater.mockClear(); });
+  beforeEach(() => { mockSave.mockClear(); mockLogWater.mockClear(); mockTiles = null; });
 
   it('shows Ask AI, Track signal, the Quick tiles and Log by category, as in Daily Log Next', async () => {
     await show({ onOpenChat: jest.fn(), onOpenTodos: jest.fn(), onOpenReminders: jest.fn(), onOpenCheckIn: jest.fn() });
@@ -57,12 +63,30 @@ describe('+ sheet', () => {
     expect(screen.getByText('Drank 500 ml water')).toBeTruthy();
     expect(screen.getByText('Track signal')).toBeTruthy();
     expect(screen.getByText('Quick')).toBeTruthy();
-    for (const k of ['water', 'entry', 'weight', 'caffeine', 'todo', 'reminder', 'checkin']) expect(screen.getByTestId(`tile-${k}`)).toBeTruthy();
+    for (const k of ['water', 'entry', 'caffeine', 'todo', 'reminder', 'checkin']) expect(screen.getByTestId(`tile-${k}`)).toBeTruthy();
+    // Weight starts under More, as in Daily Log Next.
+    expect(screen.queryByTestId('tile-weight')).toBeNull();
+    expect(screen.getByTestId('add-tiles-more')).toHaveTextContent(/Weight/);
     expect(screen.getByText('Log by category')).toBeTruthy();
     // New users: Gudlax, Fibre and Stool are hidden.
     expect(screen.getByTestId('add-cat-medicines')).toBeTruthy();
     expect(screen.queryByTestId('add-cat-gudlax')).toBeNull();
     expect(await screen.findByText('300 ml')).toBeTruthy();
+  });
+
+  it('lets you pick and order the tiles, kept for next time, and Medicines opens on Home', async () => {
+    const onOpenTrack = jest.fn();
+    await show({ onOpenTrack });
+    await fireEvent.press(screen.getByTestId('add-tiles-edit'));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Show Medicines in the tiles' }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Show Water in the tiles' }));
+    await fireEvent.press(screen.getByTestId('add-tiles-up-entry'));
+    await fireEvent.press(screen.getByTestId('add-tiles-edit'));
+    expect(screen.queryByTestId('tile-water')).toBeNull();
+    expect(mockTiles).toMatchObject({ shown: ['entry', 'todo', 'reminder', 'checkin', 'caffeine', 'meds'] });
+    expect((mockTiles as { order: string[] }).order.slice(0, 2)).toEqual(['entry', 'water']);
+    await fireEvent.press(screen.getByTestId('tile-meds'));
+    expect(onOpenTrack).toHaveBeenCalledWith('meds');
   });
 
   it('leaves out a tile with nowhere to go', async () => {
@@ -164,6 +188,7 @@ describe('+ sheet', () => {
   });
   it('saves a weight (waist optional) as a weight line, and says what is wrong with a bad box', async () => {
     await show();
+    await fireEvent.press(screen.getByTestId('add-tiles-more'));
     await fireEvent.press(screen.getByTestId('tile-weight'));
     expect(screen.getByTestId('weight-form')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('weight-save'));
