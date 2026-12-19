@@ -1,6 +1,7 @@
 import { dayKey } from '../lib/day';
 import { shiftKey as shiftKeyBy } from '../lib/water';
 import { newId } from '../lib/id';
+import { dueFor } from '../logic/todoDue';
 import { enqueue } from './queue';
 import type { CustomReminder, ReminderRepeat, BodySignalName, BodySignal, ActivityKind, ActivityLog, Db, Entry, FoodLog, Meal, Note, Preset, PresetKind, SupplementLog, Todo, TodoDue } from './types';
 import { getProfile } from './profile';
@@ -14,7 +15,7 @@ export const BODY_SIGNALS: readonly BodySignalName[] = ['energy', 'headache', 's
 const SIGNAL_MAX: Partial<Record<BodySignalName, number>> = { urine: 3 };
 export const ACTIVITY_KINDS: readonly ActivityKind[] = ['walk', 'run', 'gym', 'other'];
 export const ACTIVITY_MINUTES: readonly number[] = [15, 30, 45, 60];
-export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week'];
+export const TODO_DUES: readonly TodoDue[] = ['today', 'tomorrow', 'week', '2weeks', 'month'];
 export type DailyLogTable = 'reminders' | 'body_signals' | 'activity_logs' | 'food_logs' | 'supplement_logs' | 'notes' | 'todos' | 'presets' | 'entries';
 
 export class DailyLogError extends Error {
@@ -212,11 +213,15 @@ export async function recentLines(db: Db, userId: string, fromKey: string): Prom
   return rows;
 }
 
-/** "today" and "tomorrow" follow the 4 AM day rule. "week" is due the last day of the current Mon-Sun week. */
+/**
+ * "today" and "tomorrow" follow the 4 AM day rule. "week" is due the last day of the current Mon-Sun week. "2weeks" is
+ * 14 days on, and "month" the month's last day (next month's when fewer than 3 days are left), as Daily Log Next.
+ */
 export function dueDayKey(due: TodoDue, now: Date): string {
   const today = dayKey(now);
   if (due === 'today') return today;
   if (due === 'tomorrow') return shiftKeyBy(today, 1);
+  if (due === '2weeks' || due === 'month') return dueFor(due, today);
   const [y, m, d] = today.split('-').map(Number);
   const weekday = new Date(y, m - 1, d).getDay(); // 0 = Sunday
   return shiftKeyBy(today, weekday === 0 ? 0 : 7 - weekday);

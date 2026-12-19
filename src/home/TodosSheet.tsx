@@ -1,5 +1,6 @@
-// The full to-do list, opened from "See all" on Home and from Next up's "To-do list": tick to finish, swipe right
-// to edit, swipe left to delete (each can be undone for 5 seconds), and add a new one for today, tomorrow or this week.
+// The full to-do list, opened from "See all" on Home and from Next up's "To-do list", in Daily Log Next's groups:
+// Overdue, Today, Tomorrow, This week, In 2 weeks, Later, then Done. Tick to finish, swipe right to edit, swipe left
+// to delete (each can be undone for 5 seconds), and add a new one for today, tomorrow, this week, 2 weeks or this month.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -8,8 +9,18 @@ import type { TodoDue } from '../db/types';
 import { BottomSheet, Button, Chip, Divider, Icons, KitText, SwipeRow, TextField, Tick, useToast } from '../components/kit';
 import { emitDayChanged } from '../lib/dayEvents';
 import { haptic } from '../lib/haptics';
+import { dayKey } from '../lib/day';
+import { bucket } from '../logic/todoDue';
 
-const DUES: TodoDue[] = ['today', 'tomorrow', 'week'];
+const DUES: TodoDue[] = ['today', 'tomorrow', 'week', '2weeks', 'month'];
+const GROUPS = ['overdue', 'today', 'tomorrow', 'week', '2weeks', 'month', 'done'] as const;
+type Group = (typeof GROUPS)[number];
+
+/** The sheet's groups, in order, with the empty ones left out. */
+export function todoGroups(todos: readonly TodoRow[], today: string): { key: Group; rows: TodoRow[] }[] {
+  const of = (r: TodoRow): Group => (r.done ? 'done' : r.due_day_key < today ? 'overdue' : bucket(r.due_day_key, today));
+  return GROUPS.map((key) => ({ key, rows: todos.filter((r) => of(r) === key) })).filter((g) => g.rows.length);
+}
 
 export function TodosSheet({ visible, onClose, userId, todos, editId }: { visible: boolean; onClose: () => void; userId: string; todos: TodoRow[]; editId?: string | null }) {
   const { t } = useTranslation();
@@ -83,18 +94,22 @@ export function TodosSheet({ visible, onClose, userId, todos, editId }: { visibl
   return (
     <BottomSheet visible={visible} onClose={close} title={t('home.allTodos')} testID="home-todos-sheet">
       {todos.length === 0 ? <KitText tone="text2">{t('home.todoEmpty')}</KitText> : null}
-      {todos.map((row, i) => (
-        <View key={row.id}>
-          {i ? <Divider /> : null}
-          <SwipeRow label={row.title} onEdit={() => startEdit(row)} onDelete={() => void remove(row)}>
-            <View style={styles.row}>
-              <Tick label={row.done ? t('home.markOpenHint', { title: row.title }) : t('home.markDoneHint', { title: row.title })} checked={!!row.done} onChange={() => void toggle(row)} />
-              <View style={styles.grow}>
-                <KitText tone={row.done ? 'text3' : 'text'} style={row.done ? styles.struck : null}>{row.title}</KitText>
-                {row.carried ? <KitText size="caption" tone="bad">{t('home.todoSub.earlierDay')}</KitText> : null}
-              </View>
+      {todoGroups(todos, dayKey(new Date())).map((g) => (
+        <View key={g.key} style={styles.group} testID={`todo-group-${g.key}`}>
+          <KitText size="label" role="bodyBold" tone={g.key === 'overdue' ? 'bad' : 'text2'} header>{t(`home.todoGroup.${g.key}`)}</KitText>
+          {g.rows.map((row, i) => (
+            <View key={row.id}>
+              {i ? <Divider /> : null}
+              <SwipeRow label={row.title} onEdit={() => startEdit(row)} onDelete={() => void remove(row)}>
+                <View style={styles.row}>
+                  <Tick label={row.done ? t('home.markOpenHint', { title: row.title }) : t('home.markDoneHint', { title: row.title })} checked={!!row.done} onChange={() => void toggle(row)} />
+                  <View style={styles.grow}>
+                    <KitText tone={row.done ? 'text3' : 'text'} style={row.done ? styles.struck : null}>{row.title}</KitText>
+                  </View>
+                </View>
+              </SwipeRow>
             </View>
-          </SwipeRow>
+          ))}
         </View>
       ))}
       <Divider />
@@ -115,6 +130,7 @@ export function TodosSheet({ visible, onClose, userId, todos, editId }: { visibl
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   grow: { flex: 1 },
+  group: { gap: 4, marginBottom: 12 },
   struck: { textDecorationLine: 'line-through' },
   dues: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   addRow: { flexDirection: 'row', gap: 8, marginTop: 12 },

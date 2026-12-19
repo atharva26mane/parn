@@ -57,7 +57,7 @@ export function activityOf(text: string): { kind: ActivityKind; minutes: number 
   return { kind, minutes: Math.min(600, Math.max(1, minutes)) };
 }
 
-const DUE: Record<string, TodoDue> = { today: 'today', daily: 'today', tomorrow: 'tomorrow', week: 'week', '2weeks': 'week', month: 'week' };
+const DUE: Record<string, TodoDue> = { today: 'today', daily: 'today', tomorrow: 'tomorrow', week: 'week', '2weeks': '2weeks', month: 'month' };
 
 /** Sentence case for a title read from words: "take iron" becomes "Take iron". The rest stays as typed. */
 export const sentence = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
