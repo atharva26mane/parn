@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AIInputBar, Alert, BottomSheet, Button, Chip, Icons, KitText, RowCard, TileGrid, useToast, type Tile } from '../components/kit';
 import { AiMark } from '../components/AiMark';
-import { getDb, getWaterUnits, type Meal } from '../db';
+import { getDb, getWaterUnits, type Meal, favUsed, listFavs, type FavMeal } from '../db';
 import { haptic } from '../lib/haptics';
 import { loadPlan } from '../lib/planData';
 import { logWater, type LoggedResult } from '../lib/waterActions';
@@ -17,6 +17,7 @@ import { SignalPanel } from './SignalPanel';
 import { EntryPanel, catName } from './EntryPanel';
 import { WeightForm } from '../track/WeightForm';
 import { CafPanel } from '../track/CafPanel';
+import { mealFor } from '../home/cardSave';
 
 export type AddPanel = 'entry' | 'signal' | 'water' | 'weight' | 'caffeine';
 /** Open straight on one part: Add entry (a category picked first), Food for a meal (a check-in card), Track signal, Water. */
@@ -61,6 +62,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
   const [busy, setBusy] = useState(false);
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [sip, setSip] = useState(SIP_FALLBACK);
+  const [favs, setFavs] = useState<FavMeal[]>([]);
   const st = DEFAULT_STATE;
 
   // Each time the sheet opens: start clean (or on the asked-for part).
@@ -80,6 +82,8 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
       .then(async (db) => {
         const u = await getWaterUnits(db, userId);
         if (live) setUnits(waterUnits(u));
+        const f = await listFavs(db, userId).catch(() => []);
+        if (live) setFavs(f);
         const { plan } = await loadPlan(db, userId, new Date());
         if (live) setSip(plan.nextSip && plan.nextSip.ml > 0 ? Math.round(plan.nextSip.ml) : SIP_FALLBACK);
       })
@@ -106,6 +110,12 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     } finally {
       setBusy(false);
     }
+  };
+
+  /** A favourite meal: logged now as food, with the usual undo, and counted as one more use. */
+  const logFav = async (f: FavMeal) => {
+    await save([{ table: 'food', meal: mealFor(f.text, new Date()), text: f.text, at: null }]);
+    void getDb().then((db) => favUsed(db, userId, f.id)).catch(() => undefined);
   };
 
   /** Close the sheet, then go on (another sheet, a tab or the chat). */
@@ -186,6 +196,14 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
             <RowCard title={t('add.track.title')} subtitle={t('add.track.sub')} icon={Icons.Thermometer} iconColor="catBody" onPress={() => setOpen({ panel: 'signal' })} testID="add-track" />
             <KitText size="label" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
             <TileGrid tiles={tiles} />
+            {favs.length ? (
+              <>
+                <KitText size="label" role="bodyBold" tone="text2" header>{t('track.fav.title')}</KitText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sugg} testID="add-favs">
+                  {favs.map((f) => <Chip key={f.id} label={f.text} onPress={() => void logFav(f)} testID={`add-fav-${f.id}`} />)}
+                </ScrollView>
+              </>
+            ) : null}
             <KitText size="label" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
             <View style={styles.chips}>
               {visibleCategories(st).map((c) => (

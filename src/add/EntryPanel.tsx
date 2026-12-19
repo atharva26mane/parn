@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button, Chip, KitText, TextField } from '../components/kit';
-import { getDb, LIMITS, recentLines, type Meal } from '../db';
+import { Button, Chip, Icons, KitText, TextField } from '../components/kit';
+import { addFav, findFav, getDb, LIMITS, recentLines, removeFav, type Meal } from '../db';
+import { haptic } from '../lib/haptics';
 import { dayKey } from '../lib/day';
 import { resolveTodayTime, shiftKey } from '../lib/water';
 import { inputErrorText } from '../components/inputError';
@@ -44,6 +45,8 @@ export function EntryPanel({ userId, units, pick, meal, busy, onSave, onCancel }
   const [textError, setTextError] = useState<string | undefined>();
   const [timeError, setTimeError] = useState<string | undefined>();
   const [again, setAgain] = useState<AgainItem[]>([]);
+  // Favourite meals (Daily Log Next's star under a food line): the id when the typed meal is saved as one.
+  const [fav, setFav] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -54,6 +57,22 @@ export function EntryPanel({ userId, units, pick, meal, busy, onSave, onCancel }
       .catch(() => undefined);
     return () => { live = false; };
   }, [userId]);
+
+  useEffect(() => {
+    if (cat !== 'food' || !text.trim()) return;
+    let live = true;
+    void getDb().then((db) => findFav(db, userId, text)).then((f) => { if (live) setFav(f?.id ?? null); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [cat, text, userId]);
+
+  const isFood = cat === 'food' && !!text.trim();
+  const shownFav = isFood ? fav : null;
+  const toggleFav = async () => {
+    haptic.tick();
+    const db = await getDb();
+    if (shownFav) { await removeFav(db, userId, shownFav); setFav(null); }
+    else setFav(await addFav(db, userId, text));
+  };
 
   const pickCat = (id: string) => { setCat(id); setLocked(true); setAuto(false); setTextError(undefined); };
   const type = (v: string) => {
@@ -101,6 +120,11 @@ export function EntryPanel({ userId, units, pick, meal, busy, onSave, onCancel }
           ))}
         </View>
       </View>
+      {isFood ? (
+        <View style={styles.star}>
+          <Button small variant={shownFav ? 'secondary' : 'ghost'} icon={Icons.Star} label={t(shownFav ? 'track.fav.saved' : 'track.fav.add')} onPress={() => void toggleFav()} testID="entry-fav" />
+        </View>
+      ) : null}
       <TextField label={t('add.entry.time')} value={time} onChangeText={(v) => { setTime(v); setTimeError(undefined); }} placeholder="08:30" keyboardType="numbers-and-punctuation" error={timeError} testID="entry-time" />
       <View style={styles.actions}>
         <View style={styles.grow}><Button full variant="outline" label={t('add.entry.cancel')} onPress={onCancel} testID="entry-cancel" /></View>
@@ -116,4 +140,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   actions: { flexDirection: 'row', gap: 8 },
   grow: { flex: 1 },
+  star: { alignItems: 'flex-start' },
 });

@@ -22,9 +22,17 @@ jest.mock('../db', () => ({
   getDb: async () => ({}),
   getWaterUnits: async () => ({ glass: 200, cup: 250, katori: 100, bottle: 0 }),
   recentLines: () => mockLines(),
+  listFavs: async () => mockFavs,
+  findFav: async (_db: unknown, _u: string, text: string) => mockFavs.find((f) => f.text.toLowerCase() === text.toLowerCase()) ?? null,
+  addFav: async (_db: unknown, _u: string, text: string) => { mockAdded.push(text); return 'new'; },
+  removeFav: async () => undefined,
+  favUsed: async (_db: unknown, _u: string, id: string) => { mockUsed.push(id); },
   LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500 },
 }));
 
+let mockFavs: { id: string; text: string; n: number }[] = [];
+const mockAdded: string[] = [];
+const mockUsed: string[] = [];
 const theme = buildTheme({ name: 'forest', dark: false });
 type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenTodos?: () => void; onOpenReminders?: () => void; onOpenCheckIn?: () => void; onLogged?: () => void; target?: AddTarget };
 const show = (p: Extra = {}) =>
@@ -175,5 +183,22 @@ describe('+ sheet', () => {
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'food', text: 'Coffee', at: null })]));
     expect(await screen.findByText(/It is after 4:00 pm, so this one may make sleep a little harder tonight/)).toBeTruthy();
     jest.useRealTimers();
+  });
+  it('logs a favourite meal with one tap, and saves a typed food as a favourite with the star', async () => {
+    mockFavs = [{ id: 'f1', text: 'Poha with tea', n: 3 }];
+    await show();
+    await fireEvent.press(await screen.findByTestId('add-fav-f1'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'food', text: 'Poha with tea', at: null })]));
+    await waitFor(() => expect(mockUsed).toEqual(['f1']));
+    mockFavs = [];
+  });
+
+  it('shows the star only for a food line', async () => {
+    await show({ target: { panel: 'entry', pick: 'food' } });
+    expect(screen.queryByTestId('entry-fav')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'Upma');
+    await fireEvent.press(await screen.findByText('Add to favourite meals'));
+    await waitFor(() => expect(mockAdded).toEqual(['Upma']));
+    expect(await screen.findByText('In favourite meals')).toBeTruthy();
   });
 });

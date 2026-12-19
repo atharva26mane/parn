@@ -104,7 +104,9 @@ describe('migrate from schema version 10', () => {
     await migrate(db);
 
     expect(await db.first<{ user_version: number }>('PRAGMA user_version')).toEqual({ user_version: SCHEMA_VERSION });
-    expect(SCHEMA_VERSION).toBe(16);
+    expect(SCHEMA_VERSION).toBe(17);
+    // Version 17 adds favourite meals.
+    expect(await db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fav_meals'")).toEqual([{ name: 'fav_meals' }]);
     // Version 16 adds the AI's memory notes; old data stays as it was.
     expect(await db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ai_memory'")).toEqual([{ name: 'ai_memory' }]);
     // Version 13 adds the entries table.

@@ -2612,6 +2612,11 @@
       },
       "nothing": "Nothing stands out yet. Your nights look about the same whatever the day was like.",
       "note": "From your own logs only. Things that go together are not always the cause."
+    },
+    "fav": {
+      "title": "Favourite meals",
+      "add": "Add to favourite meals",
+      "saved": "In favourite meals"
     }
   },
   "aiSettings": {
