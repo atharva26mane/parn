@@ -41,3 +41,9 @@ export function todoClock(min: number): string {
   const m = min % 60;
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
+
+/** Today's to-dos for the Today strip: open ones due by today, and ones done today. */
+export function stripTodos<T extends Pick<Todo, 'due_day_key' | 'done' | 'done_at'>>(todos: readonly T[], today: string, now: Date): T[] {
+  const day = localDay(now.toISOString());
+  return todos.filter((x) => x.due_day_key <= today && (!x.done || !x.done_at || localDay(x.done_at) === day));
+}

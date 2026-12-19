@@ -158,6 +158,17 @@ describe('Home', () => {
     jest.useRealTimers();
     warn.mockRestore();
   });
+  it('shows the Today strip, and Customise Home hides a card', async () => {
+    await renderHome();
+    expect(await screen.findByTestId('home-today')).toBeTruthy();
+    expect(screen.getByTestId('home-today-sleep')).toHaveTextContent(/home.strip.log/);
+    await fireEvent.press(screen.getByTestId('home-customise'));
+    await fireEvent.press(screen.getByTestId('home-custom-show-week'));
+    await waitFor(() => expect(screen.queryByTestId('home-week')).toBeNull());
+    await fireEvent.press(screen.getByTestId('home-custom-reset'));
+    await waitFor(() => expect(screen.getByTestId('home-week')).toBeTruthy());
+  });
+
   it('shows the reminder health card when something can stop reminders, and Fix opens Alerts', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const open = jest.fn();
