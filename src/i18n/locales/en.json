@@ -630,17 +630,18 @@
     "noResults": "No settings found.",
     "sections": {
       "language": "Language",
-      "look": "Look",
+      "look": "Appearance",
       "account": "Account",
       "about": "About",
-      "water": "Water",
-      "reminders": "Reminders",
+      "water": "Water and meals",
+      "reminders": "Reminders and alerts",
       "checkin": "Check-in",
       "app": "App",
       "profile": "Profile",
       "phone": "This phone",
       "tracking": "Tracking",
-      "data": "Data"
+      "data": "Data",
+      "advanced": "Advanced"
     },
     "language": "Language",
     "languageHelp": "Choose English, Hindi, or Marathi.",
@@ -687,7 +688,10 @@
     "account": {
       "signedIn": "Signed in",
       "signedInHelp": "Signed in with Google. Your logs are saved to your account."
-    }
+    },
+    "advanced": "Advanced",
+    "advancedCount_one": "{{count}} item",
+    "advancedCount_other": "{{count}} items"
   },
   "common": {
     "loading": "Loading…",

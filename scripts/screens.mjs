@@ -179,7 +179,7 @@ const SHOTS = [
   { name: '66-settings-top', screen: 'app', viewport: PHONE, tap: tab('Settings') },
   { name: '67-settings-water', screen: 'app', viewport: PHONE, tap: settingsAt('set-meal-dinner') },
   { name: '68-settings-app', screen: 'app', viewport: PHONE, tap: settingsAt('set-language') },
-  { name: '69-settings-bottom', screen: 'app', viewport: PHONE, tap: settingsAt('set-widgetTap') },
+  { name: '69-settings-bottom', screen: 'app', viewport: PHONE, tap: async (page) => { await settingsAt('set-advanced')(page); await page.getByTestId('set-advanced').click(); await page.waitForTimeout(400); await page.getByTestId('set-widgetTap').scrollIntoViewIfNeeded(); } },
   { name: '70-settings-signout-armed', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-signOut').click(); await page.waitForTimeout(300); } },
   // Medicines and habits (Daily Log Next PR 25): Home cards, Tracking rows, each sheet and its form.
   { name: '71-home-track', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await page.getByTestId('home-habits').scrollIntoViewIfNeeded(); } },
@@ -188,9 +188,9 @@ const SHOTS = [
   { name: '74-meds-form', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-meds')(page); await page.getByTestId('set-meds').click(); await page.waitForTimeout(600); await page.getByTestId('med-add').click(); await page.waitForTimeout(400); await page.getByTestId('med-name').fill('Omega 3'); await page.getByTestId('med-add-time').click(); } },
   { name: '75-habits-sheet', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-habits')(page); await page.getByTestId('set-habits').click(); } },
   { name: '76-habits-form', screen: 'app', query: '&track=1', viewport: PHONE, tap: async (page) => { await settingsAt('set-habits')(page); await page.getByTestId('set-habits').click(); await page.waitForTimeout(600); await page.getByTestId('habit-add').click(); await page.waitForTimeout(400); await page.getByTestId('habit-name').fill('Meditate'); await page.getByTestId('habit-icon-moon').click(); } },
-  { name: '77-ai-sheet', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-ai').click(); } },
-  { name: '78-ai-check', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-ai').click(); await page.waitForTimeout(600); await page.getByTestId('ai-tone-coach').click(); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); await page.getByTestId('ai-check').click(); await page.waitForTimeout(800); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); } },
-  { name: '79-backup-sheet', screen: 'app', query: '&history=1&backup=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-backup').click(); } },
+  { name: '77-ai-sheet', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-ai').scrollIntoViewIfNeeded(); await page.getByTestId('set-ai').click(); } },
+  { name: '78-ai-check', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-ai').scrollIntoViewIfNeeded(); await page.getByTestId('set-ai').click(); await page.waitForTimeout(600); await page.getByTestId('ai-tone-coach').click(); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); await page.getByTestId('ai-check').click(); await page.waitForTimeout(800); await page.getByTestId('ai-check').scrollIntoViewIfNeeded(); } },
+  { name: '79-backup-sheet', screen: 'app', query: '&history=1&backup=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-backup').scrollIntoViewIfNeeded(); await page.getByTestId('set-backup').click(); } },
   { name: '80-settings-data', screen: 'app', viewport: PHONE, tap: settingsAt('set-backup') },
 ];
 

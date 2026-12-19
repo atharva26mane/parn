@@ -634,13 +634,14 @@
       "account": "खाते",
       "about": "माहिती",
       "water": "पाणी",
-      "reminders": "स्मरणे",
+      "reminders": "स्मरणे आणि सूचना",
       "checkin": "चेक-इन",
       "app": "ॲप",
       "profile": "प्रोफाइल",
       "phone": "हा फोन",
       "tracking": "ट्रॅकिंग",
-      "data": "डेटा"
+      "data": "डेटा",
+      "advanced": "प्रगत"
     },
     "language": "भाषा",
     "languageHelp": "इंग्रजी, हिंदी किंवा मराठी निवडा.",
@@ -687,7 +688,10 @@
     "account": {
       "signedIn": "साइन इन आहे",
       "signedInHelp": "Google ने साइन इन आहे. तुमचे लॉग तुमच्या खात्यात जतन होतात."
-    }
+    },
+    "advanced": "प्रगत",
+    "advancedCount_one": "{{count}} गोष्ट",
+    "advancedCount_other": "{{count}} गोष्टी"
   },
   "common": {
     "loading": "लोड होत आहे…",
