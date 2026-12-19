@@ -9,7 +9,7 @@ import { dayBoundsUtc } from '../lib/day';
 import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planDefaults';
 import { listUrineSince } from '../db/wellbeing';
 import { urineGap } from '../logic/urine';
-import { bottleState, catchUp, isOpen, splitDrink, startBottle, tickBottle, setFinishBy, validSize, type FinishChoice, type OpenBottle } from '../logic/bottle';
+import { bottleRestToLog, bottleState, catchUp, countedMl, isOpen, quickWaterChoice, splitDrink, startBottle, tickBottle, setFinishBy, validSize, withMix, type BottleMix, type FinishChoice, type OpenBottle } from '../logic/bottle';
 
 export const BOTTLE_SIZES = [330, 500, 650, 750, 1000, 1500] as const;
 /** Undo stays on offer this long after a bottle was logged. */
@@ -44,7 +44,36 @@ export function bedAfter(hhmm: string, fromMs: number): number {
 /** Water (not other drinks) logged from the bottle's start until now. */
 export async function bottleLoggedMl(db: Db, userId: string, open: OpenBottle, now: number): Promise<number> {
   const logs = await logsBetween(db, userId, open.start, now + 1);
-  return logs.filter((l) => l.drink_type === 'water').reduce((a, l) => a + l.amount_ml, 0);
+  // Water the person kept apart from this bottle (asked once per bottle) never counts toward it.
+  return countedMl(logs.filter((l) => l.drink_type === 'water').map((l) => ({ id: l.id, ml: l.amount_ml })), open);
+}
+
+/**
+ * The answer to "does this quick water count in your bottle?", asked once per bottle. 'apart' keeps `logId` (and
+ * every later quick water for this bottle) out of it. Returns the saved bottle.
+ */
+export async function answerQuickWater(db: Db, userId: string, open: OpenBottle, mix: BottleMix, logId?: string): Promise<OpenBottle> {
+  const next = withMix(open, mix, logId);
+  await saveOpen(db, userId, next);
+  return next;
+}
+
+/**
+ * Call after quick water was logged (`logId`) while a bottle is open. The first time for this bottle it counts in
+ * and `ask` is true (offer "Keep it apart" once); after the person chose apart, it is kept out of the bottle too.
+ */
+export async function quickWaterAdded(db: Db, userId: string, open: OpenBottle | null, logId: string): Promise<{ open: OpenBottle | null; ask: boolean; apart: boolean }> {
+  const c = quickWaterChoice(open);
+  if (!open) return { open, ask: false, apart: false };
+  if (c.apart) return { open: await answerQuickWater(db, userId, open, 'apart', logId), ask: false, apart: true };
+  if (c.ask) return { open: await answerQuickWater(db, userId, open, 'in'), ask: true, apart: false };
+  return { open, ask: false, apart: false };
+}
+
+/** What a finish should log: the ml drunk minus the water already logged for this bottle (never twice). */
+export async function restToLog(db: Db, userId: string, open: OpenBottle | null, drankMl: number, now: number): Promise<number> {
+  const had = open ? await bottleLoggedMl(db, userId, open, now) : 0;
+  return bottleRestToLog(drankMl, had);
 }
 
 /**

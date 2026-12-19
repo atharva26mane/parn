@@ -17,6 +17,7 @@ import { ACTION_BOTTLE_DONE, ACTION_BOTTLE_SNOOZE, BOTTLE_CATEGORY, BOTTLE_SNOOZ
 import { CHANNEL_ID, TEST_ID, expoApi } from './expoApi';
 import { getAlarmStyle, getRemindersEnabled } from './prefs';
 import { REMINDER_PREFIX, planReminders } from './planner';
+import { guardWaterAndBottle, lastWaterAt } from './waterGuards';
 import { cancelAllWaterReminders, reconcile, type Content, type NotificationsApi } from './scheduler';
 import { setupChannelAndActions } from './setup';
 import { appLanguage } from './lang';
@@ -60,7 +61,11 @@ async function doResync(userId: string, now: Date): Promise<void> {
   const { settings, logs, extras } = await loadPlanInputs(db, userId, dayKey(now));
   const bottle = await loadBottle(db, userId, now.getTime());
   const quietUntil = bottleQuietUntil(bottle.open, bottle.loggedMl);
-  const { reminders, keepSnoozes } = planReminders({ now, settings, logs, extras, enabled, quietUntil });
+  const planned = planReminders({ now, settings, logs, extras, enabled, quietUntil });
+  const { keepSnoozes } = planned;
+  // Water and bottle alerts pass the last rules together: none at night, none within 20 minutes of a drink, 15 minutes apart.
+  const kept = guardWaterAndBottle(planned.reminders, planBottleReminders(bottle.open, now.getTime(), bottle.loggedMl), { wake: settings.wake, sleep: settings.sleep, lastWaterAt: lastWaterAt(logs, now), now });
+  const reminders = kept.water;
   // Each kind goes out the way Settings → Alerts says: call-like (native, full screen) or a normal notification.
   const styles = await getAlertStyles(db, userId);
   const look = callsAvailable() ? await callLook(db, userId, lang) : null;
@@ -70,7 +75,7 @@ async function doResync(userId: string, now: Date): Promise<void> {
   if (waterLook) await cancelAllWaterReminders(expoApi);
   else cancelCallPrefix(REMINDER_PREFIX);
   await reconcile(waterLook ? callWaterApi(waterLook) : expoApi, reminders, { userId, lang, keepSnoozes, content: (ml) => contentFor(lang, ml) });
-  const bottles = await syncBottleReminders(userId, lang, now, bottleLook);
+  const bottles = await syncBottleReminders(userId, lang, now, bottleLook, kept.bottleIds);
   const alarm = await getAlarmStyle(db, userId);
   // "Vibrate on silent" is for normal notifications only: a call-like alert vibrates on silent by itself.
   const water = (await expoApi.listScheduled()).map((n) => ({ id: n.id, at: new Date(n.at) }));
@@ -126,14 +131,14 @@ function bottleScheduler(look: CallLook | null): BottleScheduler {
  * Bottle step reminders: one for each step still ahead while a bottle is open, rebuilt each time the plan moves.
  * A snoozed step stays unless its bottle is closed. Returns what was scheduled.
  */
-async function syncBottleReminders(userId: string, lang: string, now: Date, look: CallLook | null = null): Promise<{ id: string; at: Date }[]> {
+async function syncBottleReminders(userId: string, lang: string, now: Date, look: CallLook | null = null, keep?: Set<string>): Promise<{ id: string; at: Date }[]> {
   await cancelBottleReminders();
   const { open, loggedMl } = await loadBottle(await getDb(), userId, now.getTime());
   const otherBottle = (id: string) => !open || !id.startsWith(`${BOTTLE_SNOOZE_PREFIX}${open.start}:`);
   const snoozed = (await Notifications.getAllScheduledNotificationsAsync()).filter((n) => n.identifier.startsWith(BOTTLE_SNOOZE_PREFIX));
   await Promise.all(snoozed.filter((n) => otherBottle(n.identifier)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   scheduledCalls(BOTTLE_SNOOZE_PREFIX).filter((c) => otherBottle(c.id)).forEach((c) => cancelCall(c.id));
-  const plan = planBottleReminders(open, now.getTime(), loggedMl);
+  const plan = planBottleReminders(open, now.getTime(), loggedMl).filter((r) => !keep || keep.has(r.id));
   if (!open) return [];
   const schedule = bottleScheduler(look);
   for (const r of plan) await schedule(r.id, r.at, { kind: 'bottle', userId, start: open.start, step: r.mark - 1, mark: r.mark, ml: r.ml, last: r.last, lang });
