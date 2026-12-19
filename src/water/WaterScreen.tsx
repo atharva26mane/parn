@@ -10,7 +10,7 @@ import { emitWaterChanged } from '../lib/waterEvents';
 import { addBodySignals, deleteEntry } from '../db/dailyLogs';
 import type { UrineLevel } from '../logic/urine';
 import { emitRemindersChanged } from '../reminders/events';
-import { logWater, removeWater } from '../lib/waterActions';
+import { keepApart, logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
 import { bottleState, type FinishChoice, type OpenBottle } from '../logic/bottle';
@@ -18,7 +18,7 @@ import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { BottleCard } from './BottleCard';
 import { BottleSheet, type BottleSheetMode } from './BottleSheet';
-import { finishBottle, finishIn, planRate, saveBottleSize, saveOpen, startBottleNow, undoBottle } from './bottleStore';
+import { finishBottle, finishIn, planRate, restToLog, saveBottleSize, saveOpen, startBottleNow, undoBottle } from './bottleStore';
 import { PlanCard } from './PlanCard';
 import { SignalsCard } from './SignalsCard';
 import { Tank } from './Tank';
@@ -55,6 +55,9 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
   const today = useTodayKey();
   const { data, now, reload } = useWaterData(userId, today, true);
   const [sheet, setSheet] = useState<BottleSheetMode | null>(null);
+  // "Drank it" held down: the step's planned ml, for the "How much did you drink?" sheet.
+  const [stepMl, setStepMl] = useState(0);
+  const setStep = (ml: number) => { setStepMl(ml); setSheet('step'); };
   const plan = data.plan;
   const total = plan?.consumedMl ?? data.logs.reduce((s, l) => s + l.amount_ml, 0);
   const goal = plan?.goalMl ?? 0;
@@ -75,11 +78,18 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
   const sleepAt = data.settings ? scheduleFor(now, data.settings).sleepAt : timeline?.end ?? now;
   const next = timeline?.next ? { at: timeline.next.at, ml: timeline.next.ml } : plan?.nextSip ?? null;
 
-  const log = async (ml: number) => {
+  /** `quick`: tank, plan and walk buttons (asked once whether it counts in an open bottle); false for a bottle step. */
+  const log = async (ml: number, quick = true) => {
     try {
       const before = total;
-      const r = await logWater(userId, ml);
-      if (goal > 0 && before < goal && before + ml >= goal) {
+      const r = await logWater(userId, ml, undefined, { quick });
+      if (r.bottle === 'ask') {
+        haptic.success();
+        toast({ message: t('waterScreen.bottle.countedIn', { ml: fmt(ml) }), kind: 'success', actionLabel: t('waterScreen.bottle.keepApart'), onAction: () => void keepApart(userId, r.log.id).then(() => toast({ message: t('waterScreen.bottle.keptApart'), kind: 'success' })) });
+      } else if (r.bottle === 'apart') {
+        haptic.success();
+        toast({ message: t('waterScreen.bottle.addedApart', { ml: fmt(ml) }), kind: 'success', actionLabel: t('water.undo'), onAction: () => void removeWater(userId, r.log.id) });
+      } else if (goal > 0 && before < goal && before + ml >= goal) {
         haptic.success();
         toast({ message: t('waterScreen.goalToast'), kind: 'success', actionLabel: t('water.undo'), onAction: () => void removeWater(userId, r.log.id) });
       } else {
@@ -125,6 +135,18 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
       toast({ message: t('waterScreen.bottle.logged', { ml: fmt(last.ml), count: last.parts }), kind: 'success', actionLabel: t('water.undo'), onAction: () => void withDb(async (d) => { await undoBottle(d, userId, last); emitWaterChanged(); }, t('waterScreen.bottle.removed')) });
     });
   };
+  /** All sips done: log what is still missing (never twice), then start a fresh bottle of the same size. */
+  const startNew = () => withDb(async (db) => {
+    const open = data.bottle.open;
+    const nowMs = Date.now();
+    if (open) {
+      const rest = await restToLog(db, userId, open, open.size, nowMs);
+      await finishBottle(db, userId, { ml: rest, startMs: open.start, endMs: nowMs, day: today, now: new Date(nowMs) });
+      emitWaterChanged();
+    }
+    haptic.success();
+    await startBottleNow(db, userId, data.bottle.size || open?.size || 0, nowMs, rate());
+  }, t('waterScreen.bottle.startedToast', { time: formatTime(new Date()) }));
   const undoLast = () => {
     const last = data.bottle.last;
     if (!last) return;
@@ -180,7 +202,9 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
             now={now}
             onSetup={() => setSheet(data.bottle.size ? 'size' : 'sizeThenStart')}
             onStart={() => void start()}
-            onDone={(ml) => void log(ml)}
+            onDone={(ml) => void log(ml, false)}
+            onHoldDone={(ml) => setStep(ml)}
+            onStartNew={() => void startNew()}
             onFinishIn={(o, c) => void by(o, c)}
             onFinish={() => setSheet('finish')}
             onUndo={undoLast}
@@ -201,7 +225,7 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
         </Animated.View>
         <KitText size="caption" tone="text3">{t('waterScreen.notMedical')}</KitText>
       </ScrollView>
-      <BottleSheet mode={sheet} bottle={data.bottle} day={today} onClose={() => setSheet(null)} onSaveSize={saveSize} onLog={finish} onChangeSize={() => setSheet('size')} onDrop={drop} />
+      <BottleSheet mode={sheet} bottle={data.bottle} day={today} stepMl={stepMl} onLogStep={(ml) => { setSheet(null); void log(ml, false); }} onClose={() => setSheet(null)} onSaveSize={saveSize} onLog={finish} onChangeSize={() => setSheet('size')} onDrop={drop} />
     </View>
   );
 }

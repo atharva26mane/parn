@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 16 |
-| Partly | 16 |
-| No (missing) | 13 |
+| Yes (done) | 18 |
+| Partly | 15 |
+| No (missing) | 12 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -29,9 +29,9 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | partly | Logic copied in `src/dln/waterPlan/v1`; no on/off switch and no v1 screens yet. | 6 |
 | Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied; the banner on the Water tab is missing. | 2 |
 | Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
-| Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | partly | Logic done in Phase 1 (rest to log, ask once, apart water, nothing-to-log reasons, bottle chat). Left: the "Keep it apart" toast and "nothing to log" buttons (Phase 2), bottle words in chat (Phase 3). | 2, 3 |
-| Bottle "Drank it" button | `features/water` bottle card | partly | Tap logs the full step (done). Long-press to change the amount is missing. | 2 |
-| Bottle look from Daily Log Next PR 41 | `features/water` | no | Collapsible steps list and the big draining bottle picture. | 2 |
+| Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | partly | Logic done in Phase 1 (rest to log, ask once, apart water, nothing-to-log reasons, bottle chat). Phase 2: "Keep it apart" on the toast after quick water (Water tab, + sheet, Home), Finish bottle and Start new bottle when all sips are done. Left: bottle words in chat (Phase 3). | 3 |
+| Bottle "Drank it" button | `features/water` bottle card | yes | Phase 2: a tap logs the step; holding it opens "How much did you drink?" (half, the plan, one and a half, or typed). | done |
+| Bottle look from Daily Log Next PR 41 | `features/water` | yes | Phase 2: big draining bottle with 100 ml marks, "ml left of" line, steps list that starts closed. The waves stand still (Parn rule 9, battery). | done |
 | Home and next-sip widget follow the bottle | `lib/home/next.ts`, `lib/nativeBridge/widget.ts` | yes | Home "next" card and widget show the bottle step while a bottle is open. | done |
 | Water alert guards | `lib/reminders/schedule.ts` (`waterGuards`) | yes | Done in Phase 1 (`src/reminders/waterGuards.ts`): water and bottle alerts at least 15 minutes apart, no sip alert within 20 minutes of a drink, none between bedtime and wake time. | done |
 | Reminders: custom, days, on/off, snooze, call-like alerts, medicine alerts | `lib/reminders/custom.ts`, `alerts.ts`, `remAdd.ts`, `schedule.ts` | yes | Nothing (`src/reminders`). | done |
@@ -89,6 +89,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 1): water kept apart from a bottle is remembered by log id in the open bottle (phone-only setting), not as a new column, so no database change is needed.
 - 19 Dec (Phase 1): Parn still closes a bottle by itself once its full size is logged; Daily Log Next does the same through "all sips done".
 - 19 Dec (Phase 1): the 20-minute rule counts any drink the plan counts, not only plain water, because Parn's plan already treats them as water.
+- 19 Dec (Phase 2): "Start new bottle" first logs what is still missing from the old bottle (never twice), then starts the new one, so no water is lost.
+- 19 Dec (Phase 2): the Shore card stays on the Water tab until the 3D shore lands on Home in Phase 7, so the week's shells never disappear in between.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 

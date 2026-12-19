@@ -100,9 +100,10 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const sleepCard = data.ready && sleepCardShows(now, data.welcomeOpen);
 
   const log = useCallback(async (ml: number) => {
-    const result = await logWater(userId, ml);
+    // The next card's "Drank it" is a bottle step while a bottle is open; otherwise it is quick water.
+    const result = await logWater(userId, ml, undefined, { quick: !bottle });
     onLogged?.(result);
-  }, [onLogged, userId]);
+  }, [onLogged, userId, bottle]);
 
   const tick = useCallback(async (id: string, on: boolean) => {
     const db = await getDb();

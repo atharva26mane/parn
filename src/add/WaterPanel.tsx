@@ -27,7 +27,7 @@ export function WaterPanel({ userId, onLogged, onDone }: { userId: string; onLog
 
   const submit = useMemo(() => singleFlight(async (ml: number, when: Date | null) => {
     try {
-      onLogged(await logWater(userId, ml, when ?? undefined));
+      onLogged(await logWater(userId, ml, when ?? undefined, { quick: true }));
       onDone();
     } catch {
       setSaveError(true);
