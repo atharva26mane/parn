@@ -16,7 +16,7 @@ export interface Remote {
 
 export type SyncResult = { ok: true } | { ok: false; error: string };
 
-const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks', 'ai_memory', 'fav_meals'] as const;
+const GENERIC = ['reminders', 'body_signals', 'activity_logs', 'food_logs', 'supplement_logs', 'notes', 'todos', 'presets', 'sleep_logs', 'feel_logs', 'entries', 'medicines', 'habits', 'habit_ticks', 'ai_memory', 'fav_meals', 'plans'] as const;
 type GenericTable = (typeof GENERIC)[number];
 const PULL_TABLES: SyncTable[] = ['profiles', 'water_logs', 'check_ins', ...GENERIC];
 // Columns copied from the server for the daily-log tables. user_id is always the signed-in user. Booleans are stored 0/1 locally,
@@ -38,10 +38,11 @@ const GENERIC_COLUMNS: Record<GenericTable, { cols: string[]; bools: string[]; j
   habit_ticks: { cols: ['id', 'habit_id', 'day_key'], bools: [] },
   ai_memory: { cols: ['id', 'text'], bools: [] },
   fav_meals: { cols: ['id', 'text', 'use_count', 'last_used_at'], bools: [] },
+  plans: { cols: ['id', 'title', 'why', 'how', 'due', 'steps', 'done_at'], bools: [], json: ['steps'] },
 };
 // check_ins is keyed by (user_id, day_key); user_id is always part of the lookup below.
-const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id', fav_meals: 'id' };
-const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs', entries: 'entries', medicines: 'medicines', habits: 'habits', habit_ticks: 'habit_ticks', ai_memory: 'ai_memory', fav_meals: 'fav_meals' };
+const PK: Record<SyncTable, string> = { water_logs: 'id', profiles: 'user_id', check_ins: 'day_key', reminders: 'id', body_signals: 'id', activity_logs: 'id', food_logs: 'id', supplement_logs: 'id', notes: 'id', todos: 'id', presets: 'id', sleep_logs: 'id', feel_logs: 'id', entries: 'id', medicines: 'id', habits: 'id', habit_ticks: 'id', ai_memory: 'id', fav_meals: 'id', plans: 'id' };
+const LOCAL_TABLE: Record<SyncTable, string> = { water_logs: 'water_logs', profiles: 'profile', check_ins: 'check_ins', reminders: 'reminders', body_signals: 'body_signals', activity_logs: 'activity_logs', food_logs: 'food_logs', supplement_logs: 'supplement_logs', notes: 'notes', todos: 'todos', presets: 'presets', sleep_logs: 'sleep_logs', feel_logs: 'feel_logs', entries: 'entries', medicines: 'medicines', habits: 'habits', habit_ticks: 'habit_ticks', ai_memory: 'ai_memory', fav_meals: 'fav_meals', plans: 'plans' };
 
 /**
  * A reminder as the server keeps it (migration 0012): week days as a smallint array (empty = every day) and the switch as
@@ -74,6 +75,20 @@ function reminderFromServer(row: RemoteRow, c: string): unknown {
  * changes are already in the server's shape; this also turns any text left in a payload into arrays at push time.
  */
 export function trackToServer(table: SyncTable, payload: Record<string, unknown>): Record<string, unknown> {
+  if (table === 'plans') {
+    // Steps are JSON text on the phone and a JSON array on the server; an empty goal date is no date.
+    const out = { ...payload };
+    if (typeof out.steps === 'string') {
+      try {
+        out.steps = JSON.parse(out.steps);
+      } catch {
+        out.steps = [];
+      }
+    }
+    if (!Array.isArray(out.steps)) out.steps = [];
+    if (out.due === '') out.due = null;
+    return out;
+  }
   if (table !== 'medicines' && table !== 'habits') return payload;
   const out = { ...payload };
   if ('days' in out && !Array.isArray(out.days)) out.days = parseDays(out.days as string | null);

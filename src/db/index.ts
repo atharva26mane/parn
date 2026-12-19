@@ -10,3 +10,4 @@ export * from './queue';
 export * from './types';
 export * from './dailyLogs';
 export * from './favMeals';
+export * from './plans';

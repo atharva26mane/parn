@@ -433,7 +433,8 @@
       "checkin": "Check-in",
       "ml": "{{ml}} ml",
       "weight": "Weight",
-      "caffeine": "Caffeine"
+      "caffeine": "Caffeine",
+      "plans": "Plans"
     },
     "entry": {
       "title": "Add entry",
@@ -2754,5 +2755,48 @@
     "tile": "Backup",
     "row": "Backup and restore",
     "rowHelp": "Export, import and weekly copies"
+  },
+  "plans": {
+    "title": "Plans",
+    "back": "All plans",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "doneOf": "{{d}} of {{n}} steps done",
+    "doneOfGoal": "{{d}} of {{n}} steps done · goal {{day}}",
+    "goal": "goal {{day}}",
+    "next": "Next: {{text}}",
+    "how": "How to do it",
+    "markDone": "Mark \"{{text}}\" done",
+    "markOpen": "Mark \"{{text}}\" not done",
+    "complete": "Plan complete. Well done",
+    "inTodos": "In to-dos",
+    "toTodo": "To-do",
+    "addedTodo": "Added to your to-dos for {{day}}",
+    "removeStep": "Remove \"{{text}}\"",
+    "noSteps": "No steps yet. Add the first small step.",
+    "addStep": "Add a step",
+    "stepPlaceholder": "For example: buy oats",
+    "addStepButton": "Add step",
+    "delete": "Delete plan",
+    "tapAgain": "Tap again to delete",
+    "deleted": "Plan deleted",
+    "emptyTitle": "No plans yet",
+    "emptyText": "Pick one big goal, like gaining weight or finishing a course, and break it into small steps.",
+    "writeOwn": "Write my own plan",
+    "name": "Plan name",
+    "namePlaceholder": "For example: Gain 3 kg",
+    "nameError": "Give the plan a name",
+    "goalDate": "Goal date (optional)",
+    "noDate": "No date",
+    "cancel": "Cancel",
+    "create": "Make plan",
+    "done": "Done",
+    "strip": {
+      "one": "{{title}} · {{pct}}%",
+      "many_one": "{{count}} plan · {{title}} {{pct}}%",
+      "many_other": "{{count}} plans · {{title}} {{pct}}%",
+      "allDone": "Every step is done"
+    }
   }
 }

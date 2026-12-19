@@ -227,11 +227,12 @@ export function dueDayKey(due: TodoDue, now: Date): string {
   return shiftKeyBy(today, weekday === 0 ? 0 : 7 - weekday);
 }
 
-export async function addTodo(db: Db, userId: string, input: { title: string; due: TodoDue }, now: Date = new Date()): Promise<Todo> {
+/** `id` lets a plan step link to the to-do it makes. */
+export async function addTodo(db: Db, userId: string, input: { title: string; due: TodoDue; id?: string }, now: Date = new Date()): Promise<Todo> {
   if (!TODO_DUES.includes(input.due)) throw new DailyLogError('invalid');
   const title = cleanText(input.title, LIMITS.todo) as string;
   const stamp = now.toISOString();
-  return insert<Todo>(db, userId, 'todos', { id: newId(), user_id: userId, day_key: dayKey(now), title, due: input.due, due_day_key: dueDayKey(input.due, now), done: 0, done_at: null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  return insert<Todo>(db, userId, 'todos', { id: input.id ?? newId(), user_id: userId, day_key: dayKey(now), title, due: input.due, due_day_key: dueDayKey(input.due, now), done: 0, done_at: null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
 }
 
 export async function setTodoDone(db: Db, userId: string, id: string, done: boolean, now: Date = new Date()): Promise<Todo> {
