@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 30 |
-| Partly | 7 |
+| Yes (done) | 31 |
+| Partly | 6 |
 | No (missing) | 8 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -56,7 +56,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Badges and weekly summary | `lib/rewards/*` | partly | Weekly summary done. Badges show in the weekly summary; Daily Log Next's badge row and "new badge" note live in the Forest sheet, so they come with the shore. | 7 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
 | Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
-| Copy Today with a switch | `lib/copy/*` | partly | Copy text is ported; the Settings switch "Show copy buttons" and the Home button are missing. | 6 |
+| Copy Today with a switch | `lib/copy/*` | yes | Settings → App → "Show copy buttons" (off at first) shows Copy today and Last 3 days at the bottom of Home. | 6 |
 | Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | no | 1080 x 1350 themed picture with preview, Share and Save. | 6 |
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | partly | Page and search done; Daily Log Next now groups it shorter and closes rare options under Advanced. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
@@ -116,6 +116,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 5h): the AI's plan is a card with Add, as every AI change in Parn (rule 3); Add saves it with Daily Log Next's planAdd (a plan with the same title as "replaces" is changed, keeping ticked steps), and Undo takes the plan and its new to-dos back. The AI gets the open plans' titles, progress and next step only.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
+- 19 Dec (Phase 6a): "Show copy buttons" is kept per user on the phone (`copy.buttons:<user>`), not synced, as Daily Log Next keeps it on the device. The two buttons sit at the bottom of Home, where Daily Log Next has its bottom bar.
 
 ## Database asks (each needs the owner's yes, add-only)
 

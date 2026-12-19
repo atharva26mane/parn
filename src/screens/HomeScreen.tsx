@@ -25,6 +25,7 @@ import { TodayTodosCard } from '../home/TodayTodosCard';
 import { TodosSheet } from '../home/TodosSheet';
 import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
+import { CopyBar } from '../home/CopyBar';
 import { usePlans } from '../plans/usePlans';
 import { activePlans, progress, stepDone } from '../dln/plans/plans';
 import type { Invoke } from '../ai/client';
@@ -198,6 +199,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       {planLine ? <RowCard testID="home-plans" icon={Icons.Target} iconColor="accent" title={planLine.title} subtitle={planLine.sub} onPress={() => onOpenPlans?.()} /> : null}
       <HabitsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
       <MedsCard userId={userId} today={today} data={track.data} changed={track.changed} onOpenHabits={() => setTrackOpen('habits')} onOpenMeds={() => setTrackOpen('meds')} />
+      <CopyBar userId={userId} goal={data.goal} />
 
       <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
       <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />

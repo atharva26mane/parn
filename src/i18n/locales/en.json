@@ -2484,7 +2484,9 @@
     "goalNote": "Goal in ml. Changes by 250 each tap.",
     "waterSizes": "Water sizes",
     "account": "Signed in",
-    "syncHelp": "Your account and whether your logs have reached it."
+    "syncHelp": "Your account and whether your logs have reached it.",
+    "copyButtons": "Show copy buttons",
+    "copyButtonsHelp": "Copy today and Last 3 days on Home"
   },
   "track": {
     "everyDay": "Every day",
@@ -2808,5 +2810,14 @@
     "adjustAi": "Adjust with AI",
     "startText": "Help me make a plan for a big goal.",
     "adjustText": "I want to change my plan \"{{title}}\"."
+  },
+  "copyBar": {
+    "today": "Copy today",
+    "last3": "Last 3 days",
+    "todayOk": "Copied today!",
+    "daysOk_one": "Copied {{count}} day!",
+    "daysOk_other": "Copied {{count}} days!",
+    "empty": "Nothing logged in the last 3 days",
+    "failed": "Copy failed"
   }
 }

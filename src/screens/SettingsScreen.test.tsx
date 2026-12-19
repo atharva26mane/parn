@@ -9,6 +9,7 @@ import type { Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { SettingsScreen } from './SettingsScreen';
+import { getCopyButtons } from '../home/copyButtons';
 
 let mockDb: Db;
 const mockStore = new Map<string, string>();
@@ -164,6 +165,16 @@ describe('Settings', () => {
     expect(screen.getByTestId('set-group-tracking')).toBeTruthy();
     expect(screen.getByTestId('set-meds')).toHaveTextContent(/Medicines/);
     expect(screen.getByTestId('set-habits')).toHaveTextContent(/Habits/);
+  });
+
+  it('turns the Home copy buttons on and off, off at first', async () => {
+    await show(async () => 'ok');
+    const sw = () => screen.getByRole('switch', { name: 'Show copy buttons' });
+    await waitFor(() => expect(sw()).toBeTruthy());
+    expect(sw().props.accessibilityState?.checked).toBe(false);
+    await fireEvent.press(sw());
+    await waitFor(() => expect(sw().props.accessibilityState?.checked).toBe(true));
+    expect(await getCopyButtons(mockDb, 'u1')).toBe(true);
   });
 
   it('opens Settings → Alerts from the reminders group', async () => {
