@@ -33,6 +33,8 @@ export function describeOp(t: TFunction, op: SaveOp): { title: string; sub: stri
     case 'reminder':
       if (op.link) return { title: op.title, sub: t(`add.confirm.reminder.meal.${op.repeat}`, { when: mealWhen(t, op.link) }) };
       return { title: op.title, sub: t(`add.confirm.reminder.${op.repeat}`, { time: op.time }) };
+    case 'bottle':
+      return op.act === 'start' ? { title: t('add.confirm.bottleStart', { ml: op.size }), sub: '' } : { title: t('add.confirm.bottleFinish', { ml: op.ml }), sub: t('add.confirm.bottleFinishSub') };
   }
 }
 

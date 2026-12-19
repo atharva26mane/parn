@@ -6,8 +6,14 @@ import { logWater, removeWater } from '../lib/waterActions';
 import { emitRemindersChanged } from '../reminders/events';
 import { addFeel, removeWellbeing, saveSleepRecord } from '../db/wellbeing';
 import type { SaveOp } from './cardSave';
+import type { Db } from '../db/types';
+import { dayKey } from '../lib/day';
+import { loadPlanInputs } from '../lib/planData';
+import { buildPlan } from '../plan/engine';
+import { finishBottle, loadBottle, planRate, restToLog, saveOpen, startBottleNow, undoBottle } from '../water/bottleStore';
 
-export type Saved = { table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs'; id: string };
+/** `undo`: how to take back a step that is not one row (the bottle). */
+export type Saved = { table: DailyLogTable | 'water_logs' | 'sleep_logs' | 'feel_logs' | 'bottle'; id: string; undo?: () => Promise<void> };
 
 export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Date()): Promise<Saved[]> {
   const db = await getDb();
@@ -24,7 +30,10 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
     else if (op.table === 'feel') out.push({ table: 'feel_logs', id: (await addFeel(db, userId, op.answers, op.at, now)).id });
     else if (op.table === 'note') out.push({ table: 'notes', id: (await addNote(db, userId, { text: op.text, loggedAt }, now)).id });
     else if (op.table === 'entry') out.push({ table: 'entries', id: (await addEntry(db, userId, { cat: op.cat, text: op.text, at: loggedAt }, now)).id });
-    else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
+    else if (op.table === 'bottle') {
+      const b = await bottleStep(db, userId, op, now);
+      if (b) out.push(b);
+    } else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
     else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat, link: op.link ?? null }, now)).id });
   }
   announce(out);
@@ -34,11 +43,37 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
 export async function undoSaved(userId: string, saved: Saved[]): Promise<void> {
   const db = await getDb();
   for (const s of [...saved].reverse()) {
-    if (s.table === 'water_logs') await removeWater(userId, s.id);
+    if (s.undo) await s.undo();
+    else if (s.table === 'water_logs') await removeWater(userId, s.id);
     else if (s.table === 'sleep_logs' || s.table === 'feel_logs') await removeWellbeing(db, userId, s.table, s.id);
-    else await deleteEntry(db, userId, s.table, s.id);
+    else if (s.table !== 'bottle') await deleteEntry(db, userId, s.table, s.id);
   }
   announce(saved);
+}
+
+/**
+ * The bottle from the chat. Start: opens a bottle of the saved size at the plan's pace. Finish: logs only what is
+ * still missing from the open bottle (Daily Log Next PR 40: never twice), spread from its start to now.
+ */
+async function bottleStep(db: Db, userId: string, op: Extract<SaveOp, { table: 'bottle' }>, now: Date): Promise<Saved | null> {
+  const b = await loadBottle(db, userId, now.getTime());
+  if (op.act === 'start') {
+    if (b.open || !op.size) return null;
+    const key = dayKey(now);
+    const { settings, logs, extras } = await loadPlanInputs(db, userId, key);
+    const plan = buildPlan({ now, settings, logs, extras });
+    const open = await startBottleNow(db, userId, op.size, now.getTime(), planRate(plan.goalMl, plan.consumedMl, plan.cutoffAt, now.getTime()));
+    emitWaterChanged();
+    emitRemindersChanged();
+    return { table: 'bottle', id: `start:${open.start}`, undo: async () => { const cur = await loadBottle(db, userId, open.start); if (cur.open?.start === open.start) await saveOpen(db, userId, null); emitWaterChanged(); emitRemindersChanged(); } };
+  }
+  const open = b.open;
+  const start = open ? open.start : now.getTime() - 90 * 60_000;
+  const rest = await restToLog(db, userId, open, op.ml, now.getTime());
+  const last = await finishBottle(db, userId, { ml: rest, startMs: start, endMs: now.getTime(), day: dayKey(now), now });
+  emitWaterChanged();
+  emitRemindersChanged();
+  return { table: 'bottle', id: `finish:${start}`, undo: async () => { if (last) await undoBottle(db, userId, last); if (open) await saveOpen(db, userId, open); emitWaterChanged(); emitRemindersChanged(); } };
 }
 
 function announce(saved: Saved[]) {

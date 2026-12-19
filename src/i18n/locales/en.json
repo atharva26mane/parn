@@ -278,7 +278,10 @@
       },
       "slept": "Slept {{h}} h {{m}} min",
       "sleepTimes": "{{bed}} to {{wake}}",
-      "sleepSkipped": "Sleep skipped"
+      "sleepSkipped": "Sleep skipped",
+      "bottleStart": "Start your {{ml}} ml bottle",
+      "bottleFinish": "Finish your bottle ({{ml}} ml drunk)",
+      "bottleFinishSub": "Logs only what is not logged yet"
     },
     "saved": {
       "one": "Added: {{what}}",
@@ -2122,6 +2125,32 @@
       "hintApply": "Nothing changes until you tap Apply.",
       "addAll_one": "Add 1",
       "addAll_other": "Add all ({{count}})"
+    },
+    "fix": {
+      "askWhat": "What should I change: the time, the meal or the amount?",
+      "askMeal": "Which meal is it: breakfast, lunch, snack or dinner?",
+      "kept": "Okay, I kept it as it was.",
+      "toMeal": {
+        "breakfast": "Changed to Breakfast.",
+        "lunch": "Changed to Lunch.",
+        "snack": "Changed to Snack.",
+        "dinner": "Changed to Dinner."
+      },
+      "already": {
+        "breakfast": "It's set as Breakfast at {{time}}. Nothing new was added.",
+        "lunch": "It's set as Lunch at {{time}}. Nothing new was added.",
+        "snack": "It's set as Snack at {{time}}. Nothing new was added.",
+        "dinner": "It's set as Dinner at {{time}}. Nothing new was added."
+      },
+      "count": "Changed the amount to {{count}}.",
+      "time": "The time is now {{time}}.",
+      "tapAdd": "Tap Add when it looks right."
+    },
+    "bottle": {
+      "needSize": "Tell me your bottle size first: Settings, My water bottle. Then I can track it.",
+      "alreadyOpen": "Your bottle is already open. Tell me when you finish it.",
+      "start": "Tap Add to start your bottle. Tell me when you finish it.",
+      "finish": "Tap Add to finish your bottle. Water you already logged from it is not counted twice."
     }
   },
   "lock": {
