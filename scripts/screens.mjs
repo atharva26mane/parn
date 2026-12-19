@@ -143,13 +143,13 @@ const SHOTS = [
   // History and Insights as in Daily Log Next's pictures (390x844): six weeks of days, today light.
   { name: '36-history-top', screen: 'app', query: '&history=1', viewport: PHONE, tap: tab('History') },
   { name: '37-history-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => page.getByTestId('day-2026-12-10').click()) },
-  { name: '38-history-search', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-search', async (page) => page.getByTestId('search-text').fill('banana')) },
-  { name: '39-history-best-worst', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-bestworst', async (page) => page.getByTestId('bw-lastmonth').click()) },
-  { name: '40-history-all-days', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-alldays') },
+  { name: '38-history-search', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-search', async (page) => { await page.getByTestId('history-open-search').click(); await page.waitForTimeout(800); await page.getByTestId('search-text').fill('banana'); }) },
+  { name: '39-history-best-worst', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-bestworst', async (page) => { await page.getByTestId('history-open-bw').click(); await page.waitForTimeout(800); await page.getByTestId('bw-lastmonth').click(); }) },
+  { name: '40-history-all-days', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-alldays', async (page) => page.getByTestId('history-open-all').click()) },
   { name: '41-history-week', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-weekly', async (page) => page.getByTestId('history-see-week').click()) },
   { name: '42-past-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => { await page.getByTestId('day-2026-12-09').click(); await page.getByTestId('history-open-day').click(); }) },
-  { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); } },
-  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
+  { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); } },
+  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
   { name: '45-welcome-sleep', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(2) },
   { name: '46-welcome-night', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(3) },
   // The Saved screen closes by itself after 1.1 s, so this one is taken soon after the tap.
