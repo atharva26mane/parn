@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 31 |
+| Yes (done) | 32 |
 | Partly | 6 |
-| No (missing) | 8 |
+| No (missing) | 7 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -64,7 +64,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | partly | + sheet done; choosing and ordering its tiles is missing. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
-| Feedback | `features/feedback` | no | Send feedback sheet; server table `feedback` exists (0008). | 6 |
+| Feedback | `features/feedback` | yes | Settings → About → Send feedback. Sends to Parn's `feedback` table; there is no admin page to read it, as admin was left out. | 6 |
 | Voice input in Talk to AI | `lib/native/speech.ts` | no | Moved to the end of Phase 7: it needs a new native speech package and a test on the phone, and the speech goes to the phone's speech service. | 7 |
 | Left out: admin approval | `lib/admin`, `features/admin` | left out | Anyone who signs in with Google uses Parn. | none |
 | Left out: Snippets | `lib/social/snippets.ts`, `features/snippets` | left out | Not for now. | none |
@@ -117,6 +117,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 - 19 Dec (Phase 6a): "Show copy buttons" is kept per user on the phone (`copy.buttons:<user>`), not synced, as Daily Log Next keeps it on the device. The two buttons sit at the bottom of Home, where Daily Log Next has its bottom bar.
+- 19 Dec (Phase 6b): Send feedback asks Idea or Problem, because Parn's server table keeps that, and keeps messages to 1000 letters, its server limit (Daily Log Next allows 1500). Name and email are not sent; the table has the user id.
 
 ## Database asks (each needs the owner's yes, add-only)
 

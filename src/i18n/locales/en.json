@@ -2819,5 +2819,20 @@
     "daysOk_other": "Copied {{count}} days!",
     "empty": "Nothing logged in the last 3 days",
     "failed": "Copy failed"
+  },
+  "feedback": {
+    "title": "Send feedback",
+    "note": "Tell me what is confusing, missing or broken. I read every message.",
+    "kind": "What is it?",
+    "idea": "Idea",
+    "problem": "Problem",
+    "label": "Your message",
+    "placeholder": "Your message",
+    "send": "Send feedback",
+    "sent": "Thank you. Sent.",
+    "empty": "Write a message first",
+    "failed": "Could not send. Try again.",
+    "row": "Send feedback",
+    "rowHelp": "An idea or a problem"
   }
 }

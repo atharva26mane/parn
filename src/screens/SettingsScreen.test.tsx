@@ -25,6 +25,7 @@ jest.mock('expo-secure-store', () => ({
 jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'SHA256' }, randomUUID: () => 'salt', digestStringAsync: async (_a: string, s: string) => `h${s}` }));
 jest.mock('../lib/auth', () => ({ signOut: jest.fn(async () => undefined) }));
 jest.mock('../lib/accountRemote', () => ({ deleteMyAccount: jest.fn(), cancelAccountDeletion: jest.fn(), everythingSaved: jest.fn() }));
+jest.mock('../lib/supabase', () => ({ supabase: { from: () => ({ insert: async () => ({ error: null }) }) } }));
 jest.mock('../reminders', () => ({
   cancelWaterReminders: jest.fn(async () => undefined),
   emitRemindersChanged: jest.fn(),
@@ -175,6 +176,12 @@ describe('Settings', () => {
     await fireEvent.press(sw());
     await waitFor(() => expect(sw().props.accessibilityState?.checked).toBe(true));
     expect(await getCopyButtons(mockDb, 'u1')).toBe(true);
+  });
+
+  it('opens Send feedback from About', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-feedback'));
+    await waitFor(() => expect(screen.getByTestId('feedback-send')).toBeTruthy());
   });
 
   it('opens Settings → Alerts from the reminders group', async () => {
