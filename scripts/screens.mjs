@@ -26,21 +26,27 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(8765, r));
 
-const tab = (name) => async (page) => page.getByTestId(`tab-${name}`).click();
+// Settings opens from the More tab.
+const tab = (name) => async (page) => {
+  if (name !== 'Settings') return page.getByTestId(`tab-${name}`).click();
+  await page.getByTestId('tab-More').click();
+  await page.waitForTimeout(800);
+  await page.getByTestId('more-settings').click();
+};
 const PHONE = { width: 390, height: 844 };
 const openAdd = async (page) => {
   await page.getByTestId('tab-plus').click();
   await page.waitForTimeout(1200);
 };
 const openReminders = async (page) => {
-  await page.getByTestId('tab-Settings').click();
+  await tab('Settings')(page);
   await page.waitForTimeout(1200);
   await page.getByTestId('set-remSheet').scrollIntoViewIfNeeded();
   await page.getByTestId('set-remSheet').click();
   await page.waitForTimeout(1000);
 };
 const settingsAt = (testId) => async (page) => {
-  await page.getByTestId('tab-Settings').click();
+  await tab('Settings')(page);
   await page.waitForTimeout(1200);
   await page.getByTestId(testId).scrollIntoViewIfNeeded();
 };
@@ -97,6 +103,7 @@ const SHOTS = [
   { name: '05-water', screen: 'app', tap: tab('Water') },
   { name: '06-history', screen: 'app', tap: tab('History') },
   { name: '07-settings', screen: 'app', tap: tab('Settings') },
+  { name: '07-more', screen: 'app', viewport: PHONE, tap: tab('More') },
   { name: '08-lock', screen: 'lock' },
   // The morning welcome pops up by itself before 12:00 while last night's sleep is not answered.
   { name: '09-welcome-message', screen: 'app', time: MORNING, viewport: PHONE },
