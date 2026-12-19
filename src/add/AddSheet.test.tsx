@@ -49,7 +49,7 @@ describe('+ sheet', () => {
     expect(screen.getByText('Drank 500 ml water')).toBeTruthy();
     expect(screen.getByText('Track signal')).toBeTruthy();
     expect(screen.getByText('Quick')).toBeTruthy();
-    for (const k of ['water', 'entry', 'todo', 'reminder', 'checkin']) expect(screen.getByTestId(`tile-${k}`)).toBeTruthy();
+    for (const k of ['water', 'entry', 'weight', 'caffeine', 'todo', 'reminder', 'checkin']) expect(screen.getByTestId(`tile-${k}`)).toBeTruthy();
     expect(screen.getByText('Log by category')).toBeTruthy();
     // New users: Gudlax, Fibre and Stool are hidden.
     expect(screen.getByTestId('add-cat-medicines')).toBeTruthy();
@@ -153,5 +153,27 @@ describe('+ sheet', () => {
     expect(screen.getByText('These are simple tips, not medical advice.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('signal-save'));
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'feel', answers: { thirst: 2 }, at: null }]));
+  });
+  it('saves a weight (waist optional) as a weight line, and says what is wrong with a bad box', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('tile-weight'));
+    expect(screen.getByTestId('weight-form')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('weight-save'));
+    expect(screen.getByText('Type your weight in kg.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('weight-kg'), '72,5');
+    await fireEvent.changeText(screen.getByTestId('weight-waist'), '82');
+    await fireEvent.press(screen.getByTestId('weight-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'entry', cat: 'weight', text: 'Weight 72.5 kg, waist 82 cm', at: null }]));
+  });
+
+  it('logs a caffeine drink as food, with the gentle note past the cutoff', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 19, 18, 0), doNotFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask'] });
+    await show();
+    await fireEvent.press(screen.getByTestId('tile-caffeine'));
+    expect(screen.getByTestId('caf-panel')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tile-caf-coffee'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'food', text: 'Coffee', at: null })]));
+    expect(await screen.findByText(/It is after 4:00 pm, so this one may make sleep a little harder tonight/)).toBeTruthy();
+    jest.useRealTimers();
   });
 });

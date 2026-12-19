@@ -418,7 +418,9 @@
       "todo": "To-do",
       "reminder": "Reminder",
       "checkin": "Check-in",
-      "ml": "{{ml}} ml"
+      "ml": "{{ml}} ml",
+      "weight": "Weight",
+      "caffeine": "Caffeine"
     },
     "entry": {
       "title": "Add entry",
@@ -2549,6 +2551,67 @@
         "same": "You have this one already.",
         "max": "Up to {{max}} habits."
       }
+    },
+    "weight": {
+      "title": "Weight",
+      "kg": "{{kg}} kg",
+      "weekAvg": "Average this week",
+      "same": "About the same as last month",
+      "less": "{{kg}} kg less than last month",
+      "more": "{{kg}} kg more than last month",
+      "kgLabel": "Weight (kg)",
+      "waistLabel": "Waist (cm, optional)",
+      "save": "Save weight",
+      "saved": "Weight saved",
+      "log": "Log weight",
+      "since": "{{kg}} kg since {{day}}",
+      "first": "First weight",
+      "note": "Last 30 days. Uses the last weight you logged each day.",
+      "empty": "No weight yet. Tap Log weight to add one.",
+      "error": {
+        "kgEmpty": "Type your weight in kg.",
+        "kgNumber": "Weight should be a number, like 72.5.",
+        "kgRange": "Weight should be between 20 and 300 kg.",
+        "waistNumber": "Waist should be a number, like 82.",
+        "waistRange": "Waist should be between 40 and 200 cm."
+      }
+    },
+    "caf": {
+      "title": "Caffeine",
+      "drink": {
+        "chai": "Chai",
+        "coffee": "Coffee",
+        "tea": "Tea",
+        "cola": "Cola"
+      },
+      "cutoff": "Caffeine cutoff",
+      "cutoffNote": "After {{time}}, a drink may make sleep a little harder tonight.",
+      "late": "Logged. It is after {{time}}, so this one may make sleep a little harder tonight.",
+      "yesterday_one": "Yesterday: {{count}} cup of caffeine, last at {{time}}.",
+      "yesterday_other": "Yesterday: {{count}} cups of caffeine, last at {{time}}."
+    },
+    "sleep": {
+      "wait_one": "Log {{count}} more night of sleep to see what goes with your better nights.",
+      "wait_other": "Log {{count}} more nights of sleep to see what goes with your better nights.",
+      "min": "{{m}} min",
+      "water": {
+        "more": "After days with {{litres}} L of water or more by 6 PM, you slept {{time}} longer on average.",
+        "less": "After days with {{litres}} L of water or more by 6 PM, you slept {{time}} less on average."
+      },
+      "caffeine": {
+        "more": "On nights after caffeine past your cutoff, you slept {{time}} more on average.",
+        "less": "On nights after caffeine past your cutoff, you slept {{time}} less on average."
+      },
+      "dinner": {
+        "more": "After a dinner at 9 PM or later, you slept {{time}} more on average.",
+        "less": "After a dinner at 9 PM or later, you slept {{time}} less on average."
+      },
+      "bed": {
+        "more": "When you went to bed by 11:30 PM, you slept {{time}} longer on average.",
+        "less": "When you went to bed by 11:30 PM, you slept {{time}} less on average."
+      },
+      "nothing": "Nothing stands out yet. Your nights look about the same whatever the day was like.",
+      "note": "From your own logs only. Things that go together are not always the cause."
     }
   },
   "aiSettings": {

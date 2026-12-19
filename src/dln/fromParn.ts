@@ -3,7 +3,7 @@
 // copy text, badges, the weekly summary and the v1 water plan. Read-only: nothing is written back.
 // The words follow Daily Log's own entries ("water 250ml", "slept 23:00 woke 06:30", "urine dark yellow"), because
 // its logic reads amounts, times and colours out of the text.
-import type { ActivityLog, BodySignal, FoodLog, Note, SupplementLog, WaterLog } from '../db/types';
+import type { ActivityLog, BodySignal, Entry as ParnEntry, FoodLog, Note, SupplementLog, WaterLog } from '../db/types';
 import type { AllData, Entry } from './storage/types';
 
 export type ParnSleep = { id: string; day_key: string; bed: string | null; wake: string | null; skipped: number; created_at: string; deleted_at?: string | null };
@@ -16,6 +16,8 @@ export type ParnRecords = {
   activity?: Pick<ActivityLog, 'id' | 'day_key' | 'kind' | 'minutes' | 'logged_at' | 'deleted_at'>[];
   signals?: Pick<BodySignal, 'id' | 'day_key' | 'signal' | 'level' | 'logged_at' | 'deleted_at'>[];
   sleep?: ParnSleep[];
+  /** Lines saved by category (weight, stool, fibre, symptoms, your own categories), already in Daily Log's words. */
+  entries?: Pick<ParnEntry, 'id' | 'day_key' | 'cat' | 'text' | 'time' | 'created_at' | 'deleted_at'>[];
 };
 
 /** Parn's urine colour (0 to 3) in Daily Log's words, so "dark" and "pale" checks read the same. */
@@ -58,6 +60,12 @@ export function toAllData(r: ParnRecords): AllData {
     if (s.skipped || (!s.bed && !s.wake)) continue;
     const parts = [s.bed ? 'slept ' + s.bed : '', s.wake ? 'woke ' + s.wake : ''].filter(Boolean);
     push(out, s.day_key, { id: s.id, cat: 'sleep', text: parts.join(' '), time: s.wake ?? s.bed ?? '00:00', createdAt: new Date(s.created_at).getTime() });
+  }
+  // A typed sleep line counts only on a day with no sleep record, so a night is never counted twice.
+  const sleptOn = new Set(live(r.sleep).filter((s) => !s.skipped && (s.bed || s.wake)).map((s) => s.day_key));
+  for (const e of live(r.entries)) {
+    if (e.cat === 'sleep' && sleptOn.has(e.day_key)) continue;
+    push(out, e.day_key, { id: e.id, cat: e.cat, text: e.text, time: e.time, createdAt: new Date(e.created_at).getTime() });
   }
   for (const k of Object.keys(out)) out[k].sort((a, b) => a.time.localeCompare(b.time) || a.createdAt - b.createdAt);
   return out;

@@ -15,10 +15,12 @@ import { describeOp } from './describe';
 import { WaterPanel } from './WaterPanel';
 import { SignalPanel } from './SignalPanel';
 import { EntryPanel, catName } from './EntryPanel';
+import { WeightForm } from '../track/WeightForm';
+import { CafPanel } from '../track/CafPanel';
 
-export type AddPanel = 'entry' | 'signal' | 'water';
+export type AddPanel = 'entry' | 'signal' | 'water' | 'weight' | 'caffeine';
 /** Open straight on one part: Add entry (a category picked first), Food for a meal (a check-in card), Track signal, Water. */
-export type AddTarget = { panel: 'entry'; pick?: string } | { panel: 'food'; meal?: Meal } | { panel: 'signal' } | { panel: 'water' };
+export type AddTarget = { panel: 'entry'; pick?: string } | { panel: 'food'; meal?: Meal } | { panel: 'signal' } | { panel: 'water' } | { panel: 'weight' };
 
 type Props = {
   visible: boolean;
@@ -43,6 +45,7 @@ const fromTarget = (target?: AddTarget | null): Open => {
   if (!target) return { panel: null };
   if (target.panel === 'food') return { panel: 'entry', pick: 'food', meal: target.meal };
   if (target.panel === 'entry') return { panel: 'entry', pick: target.pick };
+  if (target.panel === 'weight') return { panel: 'weight' };
   return { panel: target.panel };
 };
 
@@ -84,7 +87,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     return () => { live = false; };
   }, [userId, visible]);
 
-  const save = async (list: SaveOp[]) => {
+  const save = async (list: SaveOp[], note?: string) => {
     if (busy || !list.length) return;
     setBusy(true);
     try {
@@ -92,7 +95,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
       haptic.success();
       onClose();
       toast({
-        message: list.length === 1 ? t('add.saved.one', { what: describeOp(t, list[0]).title }) : t('add.saved.many', { count: list.length }),
+        message: note ?? (list.length === 1 ? t('add.saved.one', { what: describeOp(t, list[0]).title }) : t('add.saved.many', { count: list.length })),
         kind: 'success',
         actionLabel: t('home.undo'),
         onAction: () => void undoSaved(userId, saved),
@@ -128,11 +131,14 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     { key: 'water', label: t('add.quickTiles.water'), sub: t('add.quickTiles.ml', { ml: sip }), icon: Icons.Drop, color: 'catWater', onPress: () => void logSip() },
     { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
   ];
+  tiles.push({ key: 'weight', label: t('add.quickTiles.weight'), icon: Icons.Scales, color: 'catBody', onPress: () => setOpen({ panel: 'weight' }) });
+  tiles.push({ key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Icons.Flame, color: 'catFood', onPress: () => setOpen({ panel: 'caffeine' }) });
   if (onOpenTodos) tiles.push({ key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) });
   if (onOpenReminders) tiles.push({ key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) });
   if (onOpenCheckIn) tiles.push({ key: 'checkin', label: t('add.quickTiles.checkin'), icon: Icons.Check, color: 'catMood', onPress: then(onOpenCheckIn) });
 
-  const title = open.panel === 'entry' ? t('add.entry.title') : open.panel === 'signal' ? t('add.track.title') : open.panel === 'water' ? t('add.quickTiles.water') : undefined;
+  const TITLES: Record<AddPanel, string> = { entry: 'add.entry.title', signal: 'add.track.title', water: 'add.quickTiles.water', weight: 'track.weight.title', caffeine: 'track.caf.title' };
+  const title = open.panel ? t(TITLES[open.panel]) : undefined;
 
   const body = () => {
     switch (open.panel) {
@@ -142,6 +148,10 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
         return <SignalPanel onSave={(l: SaveOp[]) => void save(l)} />;
       case 'water':
         return <WaterPanel userId={userId} onLogged={onLogged} onDone={onClose} />;
+      case 'weight':
+        return <WeightForm userId={userId} busy={busy} onSave={(op) => void save([op])} />;
+      case 'caffeine':
+        return <CafPanel userId={userId} onSave={(op, note) => void save([op], note)} />;
       default:
         return null;
     }

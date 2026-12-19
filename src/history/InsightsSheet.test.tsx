@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import '../i18n';
 import { ToastProvider } from '../components/kit';
 import { addLog } from '../db/logs';
+import { addEntry, addFood } from '../db/dailyLogs';
 import { saveSleepRecord } from '../db/wellbeing';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
@@ -54,4 +55,29 @@ it('shows streaks, the 7 days, the 5 weeks and sleep, opens a day and copies the
   await fireEvent.press(screen.getByTestId('insights-copy'));
   await waitFor(() => expect(copied[0]).toMatch(/^WEEK SUMMARY: /));
   expect(await screen.findByText('Copied your week!')).toBeTruthy();
+});
+
+it('shows the weight trend, logs a weight from it, and the sleep insights wait and caffeine line', async () => {
+  mockDb = await createTestDb();
+  await addEntry(mockDb, U, { cat: 'weight', text: 'Weight 71 kg', at: at(shiftKey(today, -3), 8) }, at(shiftKey(today, -3), 8));
+  await addFood(mockDb, U, { meal: 'breakfast', text: 'Chai', loggedAt: at(shiftKey(today, -1), 9) }, at(shiftKey(today, -1), 9));
+  await saveSleepRecord(mockDb, U, { dayKey: shiftKey(today, -1), bed: '23:00', wake: '06:30', src: 'welcome' }, at(shiftKey(today, -1), 8));
+  await render(
+    <MotionProvider enabled={false}>
+      <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+        <ToastProvider>
+          <InsightsSheet visible onClose={jest.fn()} userId={U} goal={2500} today={today} onOpenDay={jest.fn()} />
+        </ToastProvider>
+      </ThemeProvider>
+    </MotionProvider>,
+  );
+  expect(await screen.findByText('71 kg')).toBeTruthy();
+  expect(screen.getByText('First weight')).toBeTruthy();
+  expect(screen.getByText('Log 6 more nights of sleep to see what goes with your better nights.')).toBeTruthy();
+  expect(screen.getByText(/Yesterday: 1 cup of caffeine, last at 9:00 am/)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('ins-log-weight'));
+  await fireEvent.changeText(screen.getByTestId('weight-kg'), '70');
+  await fireEvent.press(screen.getByTestId('weight-save'));
+  expect(await screen.findByText('70 kg')).toBeTruthy();
+  expect(screen.getByText(/-1 kg since/)).toBeTruthy();
 });
