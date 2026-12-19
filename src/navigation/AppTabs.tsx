@@ -87,6 +87,8 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   // The + sheet's To-do tile: go Home and open the to-do sheet there.
   const [todosSignal, setTodosSignal] = useState(0);
   const openTodos = useCallback(() => { openHome(); setTodosSignal((n) => n + 1); }, []);
+  const [trackSignal, setTrackSignal] = useState<{ which: 'meds' | 'habits'; n: number }>({ which: 'meds', n: 0 });
+  const openTrack = useCallback((which: 'meds' | 'habits') => { openHome(); setTrackSignal((s) => ({ which, n: s.n + 1 })); }, []);
   const [updatesSignal, setUpdatesSignal] = useState(0);
   const openUpdates = useCallback(() => { openHome(); setUpdatesSignal((n) => n + 1); }, []);
   // A shell on the Water tab's "Your week": open that day in History.
@@ -118,13 +120,13 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
         <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} />}</Tab.Screen>
+          <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} trackSignal={trackSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
           <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onGoToday={openHomeTab} onOpenReminders={openReminders} onOpenUpdates={openUpdates} invoke={supabaseInvoke} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
-      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} />
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} onOpenTrack={openTrack} />
       <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
       <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openChat} />

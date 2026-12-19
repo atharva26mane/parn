@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { QuickTiles } from './QuickTiles';
+import type { PlusTileId } from './tiles';
 import { useTranslation } from 'react-i18next';
-import { AIInputBar, Alert, BottomSheet, Button, Chip, Icons, KitText, RowCard, TileGrid, useToast, type Tile } from '../components/kit';
+import { AIInputBar, Alert, BottomSheet, Button, Chip, Icons, KitText, RowCard, useToast, type Tile } from '../components/kit';
 import { AiMark } from '../components/AiMark';
 import { getDb, getWaterUnits, type Meal, favUsed, listFavs, type FavMeal } from '../db';
 import { haptic } from '../lib/haptics';
@@ -34,6 +36,8 @@ type Props = {
   onOpenReminders?: () => void;
   onOpenCheckIn?: () => void;
   onOpenPlans?: () => void;
+  /** Opens Medicines or Habits on Home. */
+  onOpenTrack?: (which: 'meds' | 'habits') => void;
   target?: AddTarget | null;
 };
 
@@ -55,7 +59,7 @@ const fromTarget = (target?: AddTarget | null): Open => {
  * Daily Log Next's + sheet: Ask AI with suggestions, the Track signal card, Quick tiles and Log by category.
  * Add entry and Track signal open inside the sheet. Whatever it saves gets a 5-second undo.
  */
-export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, onOpenPlans, target }: Props) {
+export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, onOpenPlans, onOpenTrack, target }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const [open, setOpen] = useState<Open>({ panel: null });
@@ -138,16 +142,20 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     }
   };
 
-  const tiles: Tile[] = [
-    { key: 'water', label: t('add.quickTiles.water'), sub: t('add.quickTiles.ml', { ml: sip }), icon: Icons.Drop, color: 'catWater', onPress: () => void logSip() },
-    { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
-  ];
-  tiles.push({ key: 'weight', label: t('add.quickTiles.weight'), icon: Icons.Scales, color: 'catBody', onPress: () => setOpen({ panel: 'weight' }) });
-  if (onOpenPlans) tiles.push({ key: 'plans', label: t('add.quickTiles.plans'), icon: Icons.Target, color: 'accent', onPress: then(onOpenPlans) });
-  tiles.push({ key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Icons.Flame, color: 'catFood', onPress: () => setOpen({ panel: 'caffeine' }) });
-  if (onOpenTodos) tiles.push({ key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) });
-  if (onOpenReminders) tiles.push({ key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) });
-  if (onOpenCheckIn) tiles.push({ key: 'checkin', label: t('add.quickTiles.checkin'), icon: Icons.Check, color: 'catMood', onPress: then(onOpenCheckIn) });
+  const tiles: Partial<Record<PlusTileId, Tile>> = {
+    water: { key: 'water', label: t('add.quickTiles.water'), sub: t('add.quickTiles.ml', { ml: sip }), icon: Icons.Drop, color: 'catWater', onPress: () => void logSip() },
+    entry: { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
+    weight: { key: 'weight', label: t('add.quickTiles.weight'), icon: Icons.Scales, color: 'catBody', onPress: () => setOpen({ panel: 'weight' }) },
+    caffeine: { key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Icons.Flame, color: 'catFood', onPress: () => setOpen({ panel: 'caffeine' }) },
+  };
+  if (onOpenPlans) tiles.plans = { key: 'plans', label: t('add.quickTiles.plans'), icon: Icons.Target, color: 'accent', onPress: then(onOpenPlans) };
+  if (onOpenTodos) tiles.todo = { key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) };
+  if (onOpenReminders) tiles.reminder = { key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) };
+  if (onOpenCheckIn) tiles.checkin = { key: 'checkin', label: t('add.quickTiles.checkin'), icon: Icons.Check, color: 'catMood', onPress: then(onOpenCheckIn) };
+  if (onOpenTrack) {
+    tiles.meds = { key: 'meds', label: t('add.quickTiles.meds'), icon: Icons.Pill, color: 'catMeds', onPress: then(() => onOpenTrack('meds')) };
+    tiles.habits = { key: 'habits', label: t('add.quickTiles.habits'), icon: Icons.Star, color: 'accent', onPress: then(() => onOpenTrack('habits')) };
+  }
 
   const TITLES: Record<AddPanel, string> = { entry: 'add.entry.title', signal: 'add.track.title', water: 'add.quickTiles.water', weight: 'track.weight.title', caffeine: 'track.caf.title' };
   const title = open.panel ? t(TITLES[open.panel]) : undefined;
@@ -196,8 +204,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
               </View>
             ) : null}
             <RowCard title={t('add.track.title')} subtitle={t('add.track.sub')} icon={Icons.Thermometer} iconColor="catBody" onPress={() => setOpen({ panel: 'signal' })} testID="add-track" />
-            <KitText size="label" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
-            <TileGrid tiles={tiles} />
+            <QuickTiles userId={userId} tiles={tiles} />
             {favs.length ? (
               <>
                 <KitText size="label" role="bodyBold" tone="text2" header>{t('track.fav.title')}</KitText>

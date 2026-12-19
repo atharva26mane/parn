@@ -315,14 +315,14 @@
     },
     "byCategory": "Log by category",
     "tiles": {
-      "water": "Water",
-      "food": "Food",
-      "meds": "Medicine",
-      "activity": "Walk",
-      "sleep": "Sleep",
-      "signal": "How I feel",
-      "note": "Note",
-      "todo": "To-do"
+      "edit": "Edit",
+      "done": "Done",
+      "hint": "Turn on the tiles you want and move them into your order. The rest go under More.",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "show": "Show {{name}} in the tiles",
+      "reset": "Reset to default",
+      "more": "More"
     },
     "form": {
       "required": "Please fill this in."
@@ -438,7 +438,9 @@
       "ml": "{{ml}} ml",
       "weight": "Weight",
       "caffeine": "Caffeine",
-      "plans": "Plans"
+      "plans": "Plans",
+      "meds": "Medicines",
+      "habits": "Habits"
     },
     "entry": {
       "title": "Add entry",

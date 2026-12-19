@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 32 |
-| Partly | 6 |
+| Yes (done) | 33 |
+| Partly | 5 |
 | No (missing) | 7 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -61,7 +61,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | partly | Page and search done; Daily Log Next now groups it shorter and closes rare options under Advanced. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
 | More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | no | Parn still has Settings as the fifth tab. | 6 |
-| + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | partly | + sheet done; choosing and ordering its tiles is missing. | 6 |
+| + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
 | Feedback | `features/feedback` | yes | Settings → About → Send feedback. Sends to Parn's `feedback` table; there is no admin page to read it, as admin was left out. | 6 |
@@ -118,6 +118,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 - 19 Dec (Phase 6a): "Show copy buttons" is kept per user on the phone (`copy.buttons:<user>`), not synced, as Daily Log Next keeps it on the device. The two buttons sit at the bottom of Home, where Daily Log Next has its bottom bar.
 - 19 Dec (Phase 6b): Send feedback asks Idea or Problem, because Parn's server table keeps that, and keeps messages to 1000 letters, its server limit (Daily Log Next allows 1500). Name and email are not sent; the table has the user id.
+- 19 Dec (Phase 6c): the + sheet's tile layout is kept per user on the phone (`plus.tiles:<user>`); Daily Log Next keeps it in synced settings, but Parn has no synced settings table and this needs no database change. Parn adds Plans to Daily Log Next's nine tiles; Medicines and Habits open their sheets on Home. Weight and Plans now start under More, as Daily Log Next's defaults show six tiles.
 
 ## Database asks (each needs the owner's yes, add-only)
 

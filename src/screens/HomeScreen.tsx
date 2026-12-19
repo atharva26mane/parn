@@ -67,12 +67,14 @@ type Props = {
   todosSignal?: number;
   /** Goes up by one each time the Water tab's bell asks Home to open Updates. */
   updatesSignal?: number;
+  /** Goes up by one each time the + sheet's Medicines or Habits tile asks Home to open that sheet. */
+  trackSignal?: { which: 'meds' | 'habits'; n: number };
 };
 
 /** Home's check-in card icons (Daily Log Next: sun, bowl, moon). */
 const ROW_ICON = { sun: Icons.Sun, bowl: Icons.Bowl, moon: Icons.Moon } as const;
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, onOpenPlans, invoke = null, todosSignal = 0, updatesSignal = 0 }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, onOpenPlans, invoke = null, todosSignal = 0, updatesSignal = 0, trackSignal }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -96,6 +98,12 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   if (updatesSignal !== lastUpdates) {
     setLastUpdates(updatesSignal);
     if (updatesSignal) setUpdatesOpen(true);
+  }
+
+  const [lastTrack, setLastTrack] = useState(trackSignal?.n ?? 0);
+  if (trackSignal && trackSignal.n !== lastTrack) {
+    setLastTrack(trackSignal.n);
+    setTrackOpen(trackSignal.which);
   }
 
   // The plan is built at the last load; planAt only moves the time forward.
