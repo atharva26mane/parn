@@ -8,10 +8,10 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 35 |
-| Partly | 4 |
-| No (missing) | 6 |
-| Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
+| Yes (done) | 38 |
+| Partly | 1 |
+| No (missing) | 5 |
+| Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1 by decision) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
 
@@ -26,8 +26,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Dynamic water plan v2 and its engine | `lib/waterPlan/v2/*` | yes | Nothing (`src/plan`). | done |
 | Body signals card that moves the plan | `lib/waterPlan/signal.ts`; `features/water` | yes | Checked 19 Dec: Parn's How I feel has the body and mind rows, urine shades, mood, note and the tips (`src/add/SignalPanel.tsx`, `src/logic/trackSignal.ts`); the older map rows were out of date. | done |
 | Water walk | `lib/waterPlan/walk.ts` | yes | Phase 2: the walk now sits right under the tank, as in Daily Log Next PR 41. | done |
-| Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | partly | Logic copied in `src/dln/waterPlan/v1`; no on/off switch and no v1 screens yet. | 6 |
-| Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied. Daily Log Next shows the banner only when the dynamic plan is off, so it comes with that switch. | 6 |
+| Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | left out (decision) | Parn keeps the dynamic plan always on. The older plan is copied in `src/dln/waterPlan/v1` but has no switch or screens; see Decisions. | none |
+| Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | yes | Logic copied. Daily Log Next hides the banner while the dynamic plan is on, and in Parn the plan is always on, so the banner never shows, the same as Daily Log Next with the plan on. | done |
 | Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
 | Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | yes | Phase 1 logic, Phase 2 screens, Phase 3 chat: "started my bottle" and "finished my bottle" make one card; a finish from chat logs only what is left. | done |
 | Bottle "Drank it" button | `features/water` bottle card | yes | Phase 2: a tap logs the step; holding it opens "How much did you drink?" (half, the plan, one and a half, or typed). | done |
@@ -55,9 +55,9 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Insights and trends | `lib/insights/*` | yes | Weight trend (Phase 5a) and stool trend (Phase 5f) done. | 5 |
 | Badges and weekly summary | `lib/rewards/*` | partly | Weekly summary done. Badges show in the weekly summary; Daily Log Next's badge row and "new badge" note live in the Forest sheet, so they come with the shore. | 7 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
-| Backup | `lib/backup/backup.ts`, `weekly.ts` | partly | Export, import and weekly phone copies done (PR 55). Daily Log Next keeps weekly copies on the phone too, not on Google Drive. | 6 |
+| Backup | `lib/backup/backup.ts`, `weekly.ts` | yes | Export, import and weekly phone copies (PR 55), the same as Daily Log Next, which also keeps its weekly copies on the phone. | done |
 | Copy Today with a switch | `lib/copy/*` | yes | Settings → App → "Show copy buttons" (off at first) shows Copy today and Last 3 days at the bottom of Home. | 6 |
-| Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | no | 1080 x 1350 themed picture with preview, Share and Save. | 6 |
+| Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | yes | More → Share today: a 1080 x 1350 picture in the current theme (water ring, to-dos, sleep, days in a row, trees) with a preview and Share. | 6 |
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | yes | Account, Profile, Water and meals, Reminders and alerts, Tracking, Appearance, Data, About, then Advanced (closed; a search opens it). The tiles left Settings: Insights is in More, Updates is the bell on Home. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
 | More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends, Share today and Invite join it with their phases. | 6 |
@@ -121,6 +121,9 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 6c): the + sheet's tile layout is kept per user on the phone (`plus.tiles:<user>`); Daily Log Next keeps it in synced settings, but Parn has no synced settings table and this needs no database change. Parn adds Plans to Daily Log Next's nine tiles; Medicines and Habits open their sheets on Home. Weight and Plans now start under More, as Daily Log Next's defaults show six tiles.
 - 19 Dec (Phase 6d): Settings moved from the tab bar into More, as in Daily Log Next. More shows only places Parn has today, so no tile opens an empty page; Snippets stays out.
 - 19 Dec (Phase 6e): Advanced holds high contrast, vibration, Show copy buttons and the two check lines (last recovery, last widget tap). Language sits in Appearance, as Daily Log Next has no language row. Version, Send feedback and About are under About.
+- 19 Dec (Phase 6f): Share today draws the picture as an SVG and shares it as a PNG through Android's share sheet, where it can also be saved to Photos or Files. No new package: Parn already had the SVG, file and share parts. Daily Log Next's separate "Save to gallery" button is left out, because it needs a new photo-library package and permission.
+- 19 Dec (Phase 6f): water plan v1 is left out by decision. Daily Log Next keeps it only for people who switch the dynamic plan off; in Parn the dynamic plan is always on and already handles wake, sleep and meals. Adding v1 would mean a second version of the tank, Home's next card and the water reminders (about 2,500 lines), which risks the reminders that work today. It can come later if wanted.
+- 19 Dec: Backup is marked done: weekly copies stay on the phone, as in Daily Log Next.
 
 ## Database asks (each needs the owner's yes, add-only)
 

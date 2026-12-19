@@ -1,5 +1,6 @@
 // The More tab (Daily Log Next features/more, PR 30): one page with the places that are not logging, then Settings
-// at the bottom. Places that Parn does not have yet (your forest, friends, invite, share) come with their phase.
+// at the bottom, with Share today above it. Places that Parn does not have yet (your forest, friends, invite) come
+// with their phase.
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDailyGoal, getDb } from '../db';
 import { Icons, PageHeader, SettingsGroup, SettingsRow, TileGrid, type Tile } from '../components/kit';
 import { InsightsSheet } from '../history/InsightsSheet';
+import { ShareSheet } from '../share/ShareSheet';
 import { DEFAULT_GOAL_ML } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
 import { useTheme } from '../theme';
@@ -27,6 +29,7 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenTrack, 
   const insets = useSafeAreaInsets();
   const today = useTodayKey();
   const [insights, setInsights] = useState(false);
+  const [share, setShare] = useState(false);
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
 
   useEffect(() => {
@@ -50,8 +53,12 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenTrack, 
       <PageHeader title={t('more.title')} />
       <TileGrid tiles={places} columns={3} />
       <SettingsGroup>
+        <SettingsRow title={t('share.row')} description={t('share.rowSub')} icon={Icons.ShareIcon} iconColor="catMove" chevron={false} onPress={() => setShare(true)} testID="more-share" />
+      </SettingsGroup>
+      <SettingsGroup>
         <SettingsRow title={t('tabs.settings')} description={t('more.settingsSub')} icon={Icons.GearSix} iconColor="catSleep" onPress={onOpenSettings} testID="more-settings" />
       </SettingsGroup>
+      <ShareSheet visible={share} onClose={() => setShare(false)} userId={userId} />
       <InsightsSheet visible={insights} onClose={() => setInsights(false)} userId={userId} goal={goal} today={today} onOpenDay={(key) => { setInsights(false); onOpenDay(key); }} />
     </ScrollView>
   );

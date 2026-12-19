@@ -2845,5 +2845,27 @@
   "more": {
     "title": "More",
     "settingsSub": "Account, water, reminders, theme, backup"
+  },
+  "share": {
+    "title": "Share today",
+    "making": "Making your picture…",
+    "failed": "Could not make the picture",
+    "share": "Share",
+    "who": "{{name}}'s day",
+    "myDay": "My day",
+    "ml": "{{ml}} ml",
+    "of": "of {{ml}} ml",
+    "water": "Water",
+    "noSleep": "Not logged",
+    "hours": "{{h}}h {{m}}m",
+    "todos": "{{done}} of {{total}}",
+    "none": "None",
+    "todosSub": "to-dos done",
+    "sleepSub": "sleep last night",
+    "streakSub_one": "day in a row",
+    "streakSub_other": "days in a row",
+    "alt": "Today's picture: water, to-dos, sleep and streak",
+    "row": "Share today",
+    "rowSub": "Your day as a picture"
   }
 }
