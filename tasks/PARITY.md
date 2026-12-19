@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 18 |
-| Partly | 15 |
+| Yes (done) | 20 |
+| Partly | 13 |
 | No (missing) | 12 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -24,10 +24,10 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Water amount, quick add, tank, day timeline | `lib/water/amount.ts`, `quick.ts`, `tank.ts`, `dayTimeline.ts`; `features/water` | yes | Nothing (`src/dln/water`, `src/water`). | done |
 | Urine visits that move the plan | `lib/water/urine.ts` | yes | Nothing (`src/logic/urine.ts`, urine scale and widget). | done |
 | Dynamic water plan v2 and its engine | `lib/waterPlan/v2/*` | yes | Nothing (`src/plan`). | done |
-| Body signals card that moves the plan | `lib/waterPlan/signal.ts`; `features/water` | partly | Signal sheet wording and one result line differ (docs/PARITY.md 5c). | 2 |
-| Water walk | `lib/waterPlan/walk.ts` | partly | Logic done. Daily Log Next PR 41 moved the walk under the tank. | 2 |
+| Body signals card that moves the plan | `lib/waterPlan/signal.ts`; `features/water` | yes | Checked 19 Dec: Parn's How I feel has the body and mind rows, urine shades, mood, note and the tips (`src/add/SignalPanel.tsx`, `src/logic/trackSignal.ts`); the older map rows were out of date. | done |
+| Water walk | `lib/waterPlan/walk.ts` | yes | Phase 2: the walk now sits right under the tank, as in Daily Log Next PR 41. | done |
 | Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | partly | Logic copied in `src/dln/waterPlan/v1`; no on/off switch and no v1 screens yet. | 6 |
-| Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied; the banner on the Water tab is missing. | 2 |
+| Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | partly | Logic copied. Daily Log Next shows the banner only when the dynamic plan is off, so it comes with that switch. | 6 |
 | Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
 | Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | partly | Logic done in Phase 1 (rest to log, ask once, apart water, nothing-to-log reasons, bottle chat). Phase 2: "Keep it apart" on the toast after quick water (Water tab, + sheet, Home), Finish bottle and Start new bottle when all sips are done. Left: bottle words in chat (Phase 3). | 3 |
 | Bottle "Drank it" button | `features/water` bottle card | yes | Phase 2: a tap logs the step; holding it opens "How much did you drink?" (half, the plan, one and a half, or typed). | done |

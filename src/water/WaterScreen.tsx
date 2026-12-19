@@ -190,12 +190,17 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
         <Animated.View entering={enter(0)}>
           <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} since={drinks} ghost={ghost} crab={{ wakeAt: plan?.wakeAt ?? null, sleepAt: plan?.wakeAt ? sleepAt : null, behind: timeline?.status === 'behind', next: next ? { ...next, now: !!timeline?.due } : null }} />
         </Animated.View>
-        {plan ? (
+        {plan && timeline ? (
           <Animated.View entering={enter(1)}>
+            <WaterWalk plan={plan} now={now} sleepAt={sleepAt} slotMin={data.settings?.slotMinutes ?? 60} meals={walkMeals} drinks={drinks} next={next} due={!!timeline.due} sips={timeline.planned.map((p) => ({ at: p.at, ml: p.ml }))} onLog={(ml) => void log(ml)} />
+          </Animated.View>
+        ) : null}
+        {plan ? (
+          <Animated.View entering={enter(2)}>
             <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} settings={data.settings} meals={data.meals} drinks={drinks} onLog={(ml) => void log(ml)} />
           </Animated.View>
         ) : null}
-        <Animated.View entering={enter(2)}>
+        <Animated.View entering={enter(3)}>
           <BottleCard
             bottle={data.bottle}
             day={today}
@@ -210,11 +215,6 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
             onUndo={undoLast}
           />
         </Animated.View>
-        {plan && timeline ? (
-          <Animated.View entering={enter(3)}>
-            <WaterWalk plan={plan} now={now} sleepAt={sleepAt} slotMin={data.settings?.slotMinutes ?? 60} meals={walkMeals} drinks={drinks} next={next} due={!!timeline.due} sips={timeline.planned.map((p) => ({ at: p.at, ml: p.ml }))} onLog={(ml) => void log(ml)} />
-          </Animated.View>
-        ) : null}
         {data.ready ? (
           <Animated.View entering={enter(4)}>
             <Shore list={week} onOpenDay={(key) => onOpenDay?.(key)} />
