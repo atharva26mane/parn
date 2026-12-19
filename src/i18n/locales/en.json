@@ -547,7 +547,8 @@
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
       "empty": "Your days show here once you log something.",
-      "more": "Show more days"
+      "more": "Show more days",
+      "view": "View all days"
     },
     "weekly": {
       "title": "Weekly summary",

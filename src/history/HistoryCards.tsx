@@ -138,37 +138,6 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
   );
 }
 
-/* ---------- The picked day ---------- */
-
-export function DayPanel({ dayKey, rows, ml, viewOnly, onOpen }: { dayKey: string; rows: LoggedRow[]; ml: number; viewOnly: boolean; onOpen: () => void }) {
-  const { t, i18n } = useTranslation();
-  const title = longDay(i18n.language, dayKey);
-  // Oldest first, as Daily Log Next lists a day.
-  const ordered = useMemo(() => [...rows].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()), [rows]);
-  return (
-    <Card testID="history-day">
-      <View>
-        <KitText size="title" role="bodyBold" header>{title}</KitText>
-        <KitText size="label" tone="text2">{t('history.day.summary', { ml, count: rows.length })}</KitText>
-      </View>
-      {rows.length ? (
-        <View>
-          {ordered.map((r, i) => (
-            <View key={r.key}>
-              {i ? <Rule /> : null}
-              <EntryLine time={timeText(r.at)} cat={r.cat} text={r.title} onPress={onOpen} label={t('history.day.rowLabel', { text: r.title, day: title })} testID={`day-row-${r.key}`} />
-            </View>
-          ))}
-        </View>
-      ) : (
-        <KitText tone="text2">{t('history.day.empty')}</KitText>
-      )}
-      {viewOnly ? <KitText size="label" tone="text2">{t('history.day.viewOnly')}</KitText> : null}
-      <Button full label={t('history.day.open')} onPress={onOpen} testID="history-open-day" />
-    </Card>
-  );
-}
-
 /* ---------- Search ---------- */
 
 const PAGE = 30;

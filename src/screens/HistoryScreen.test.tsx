@@ -68,7 +68,10 @@ describe('History', () => {
     expect(screen.getByText('2000 ml to go of 2500')).toBeTruthy();
 
     const food = (await listFoodForDay(mockDb, U, yesterday))[0];
-    await fireEvent.press(await screen.findByTestId(`row-edit-f${food.id}`));
+    // The row is editable on the History page and in the open day; this edits it in the open day.
+    const rows = await screen.findAllByTestId(`row-edit-f${food.id}`);
+    expect(rows).toHaveLength(2);
+    await fireEvent.press(rows[rows.length - 1]);
     await fireEvent.changeText(screen.getByTestId('edit-text'), 'dal khichdi');
     await fireEvent.press(screen.getByTestId('edit-save'));
     await waitFor(async () => expect((await listFoodForDay(mockDb, U, yesterday))[0].text).toBe('dal khichdi'));
@@ -93,6 +96,9 @@ describe('History', () => {
     await addNote(mockDb, U, { text: 'old headache note', loggedAt: noon(old) }, noon(old));
     await show();
     await waitFor(() => expect(screen.getByTestId(`day-${yesterday}`)).toBeTruthy());
+    // Search opens from the header as a sheet.
+    expect(screen.queryByTestId('search-text')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-open-search'));
     expect(screen.getByText('Type a word, or pick a category or dates.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('search-text'), 'headache');
     expect(await screen.findByText('1 result')).toBeTruthy();
@@ -100,7 +106,9 @@ describe('History', () => {
     expect(await screen.findByText('View only. This day is older than 30 days.')).toBeTruthy();
     expect(screen.queryByTestId(/^row-edit-/)).toBeNull();
     await fireEvent.press(screen.getByTestId('past-history'));
-    await fireEvent.press(screen.getByTestId('search-clear'));
+    await fireEvent.press(screen.getByTestId('history-open-search'));
+    await fireEvent.changeText(screen.getByTestId('search-text'), 'headache');
+    await fireEvent.press(await screen.findByTestId('search-clear'));
     expect(screen.getByText('Type a word, or pick a category or dates.')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('search-cat'));
@@ -111,10 +119,13 @@ describe('History', () => {
 
   it('lists days with entries, needs two days to compare, and copies the week', async () => {
     await show();
+    await waitFor(() => expect(screen.getByTestId(`day-${yesterday}`)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('history-open-all'));
     await waitFor(() => expect(screen.getByTestId(`alldays-${yesterday}`)).toBeTruthy());
     expect(screen.getByText('2 entries')).toBeTruthy();
     expect(screen.queryByTestId(`alldays-${today}`)).toBeNull();
-    await fireEvent.press(screen.getByTestId('bw-lastmonth'));
+    await fireEvent.press(screen.getByTestId('history-open-bw'));
+    await fireEvent.press(await screen.findByTestId('bw-lastmonth'));
     expect(screen.getAllByText('Not enough days yet. It needs 2 finished days with entries.').length).toBe(1);
 
     await fireEvent.press(screen.getByTestId('history-see-week'));
@@ -123,5 +134,13 @@ describe('History', () => {
     expect(await screen.findByText('Summary copied')).toBeTruthy();
     expect(copied.some((c) => c.startsWith('My week'))).toBe(true);
     await act(async () => undefined);
+  });
+  it('lists the picked day oldest first; swipe-left delete has an undo', async () => {
+    await addFood(mockDb, U, { meal: 'breakfast', text: 'poha', loggedAt: new Date(noon(yesterday).getTime() - 3 * 3600_000) }, noon(yesterday));
+    await show({ key: yesterday, n: 1 });
+    expect(await screen.findByText('Breakfast: poha')).toBeTruthy();
+    const titles = screen.getAllByText(/^(Breakfast: poha|Lunch: dal rice)$/).map((n) => n.props.children);
+    expect(titles).toEqual(['Breakfast: poha', 'Lunch: dal rice']);
+    expect(screen.getByText('500 ml · 3 entries')).toBeTruthy();
   });
 });
