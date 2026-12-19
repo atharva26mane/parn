@@ -133,7 +133,7 @@ const SHOTS = [
   // The Water tab as in Daily Log Next's pictures (390x844): the water walk, its full-day sheet and your week.
   { name: '28-water-walk', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: openWaterAt('water-walk') },
   { name: '29-water-walk-sheet', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-walk')(page); await page.getByTestId('water-walk').click(); await page.waitForTimeout(800); } },
-  { name: '30-water-week', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await openWaterAt('water-shore')(page); await page.mouse.wheel(0, 300); } },
+  { name: '30-home-shore', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await page.waitForTimeout(1200); const shore = page.getByTestId('home-shore'); if (await shore.count()) await shore.scrollIntoViewIfNeeded(); else await openWaterAt('water-shore')(page); } },
   // Talk to AI as in Daily Log Next's pictures (390x844): empty page, its menu, a saved water card, a change card and an answer with AI off.
   { name: '31-ai-empty', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: askAi('') },
   { name: '32-ai-menu', screen: 'app', query: '&home=1', viewport: PHONE, time: DLN_HOME, tap: async (page) => { await askAi('')(page); await page.getByTestId('chat-menu').click(); } },

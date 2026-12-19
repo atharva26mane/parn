@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 39 |
+| Yes (done) | 40 |
 | Partly | 1 |
-| No (missing) | 4 |
+| No (missing) | 3 |
 | Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1 by decision) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -44,7 +44,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Home: greeting, proverb, hero, next card, week strip | `lib/home/greeting.ts`, `proverb.ts`, `hero.ts`, `next.ts` | yes | Nothing (`src/home`). | done |
 | Home: Today strip, Customise Home | `lib/home/todayStrip.ts`, `layout.ts` (PR 34) | yes | Today strip (water %, to-dos done, last night) under the hero; Customise Home at the bottom shows, hides and moves each card. The friends row joins the list with the leaderboard. | 7 |
 | Home: friends row and leaderboard | `lib/home/friendsCard.ts`, `lib/social/leaderboard.ts`, `rpc.ts` | no | Needs server functions (a database ask). | 7 |
-| Home: 3D shore under the week strip (Forest only) | `features/forest`, `lib/forest/*` (PR 42) | no | Tide from today's water, 7 shells that open History, crab, on/off switch, never crashes Home. Parn's old Shore card on the Water tab goes away, as in Daily Log Next. | 7 |
+| Home: 3D shore under the week strip (Forest only) | `features/forest`, `lib/forest/*` (PR 42) | yes | Drawn as a picture, not WebGL (see Decisions): the sea rises with today's water, 7 shells open that day in History, the crab digs, walks and dances at the goal, Move the shore switch (Advanced), and it never takes Home down. It is a card in Customise Home. | 7 |
 | Welcome and morning card | `lib/welcome/*` | yes | Nothing (`src/welcome`). | done |
 | Check-in cards (sleep faces, bed and wake feed the plan) | `lib/checkins/*` | yes | Nothing (`src/checkin`). | done |
 | History: calendar, day timeline, search, edit limit, day score, done log | `lib/history/*` (PR 32) | yes | Done in Phase 5d: calendar first, the picked day's lines oldest first (tap or swipe right to edit, swipe left to delete with Undo), Search, Best and worst day and All days in sheets. | 5 |
@@ -125,6 +125,8 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 6f): water plan v1 is left out by decision. Daily Log Next keeps it only for people who switch the dynamic plan off; in Parn the dynamic plan is always on and already handles wake, sleep and meals. Adding v1 would mean a second version of the tank, Home's next card and the water reminders (about 2,500 lines), which risks the reminders that work today. It can come later if wanted.
 - 19 Dec: Backup is marked done: weekly copies stay on the phone, as in Daily Log Next.
 - 19 Dec (Phase 7a): the Home layout is kept per user on the phone (`home.layout:<user>`), like the + sheet tiles. Parn's own cards (Your week, Plans, Habits, Medicines) can be moved and hidden too. The Today strip sits first, as in Daily Log Next, and shows once Home's data has loaded.
+- 19 Dec (Phase 7b): the shore is drawn as a picture (SVG with a moving crab), not with WebGL. WebGL on Android needs a new native 3D package (expo-gl) and a GPU path that can fail on some phones, and the plan says the shore must never crash Home; the picture keeps every part of the behaviour (tide, 7 shells, crab, switch) with no new package. The crab and sea stand still when the phone asks for less motion or Move the shore is off.
+- 19 Dec (Phase 7b): in Forest the week's shells move from the Water tab to Home's shore, as in Daily Log Next. Volcano and Himalaya have no shore on Home, so they keep the shells card on the Water tab.
 
 ## Database asks (each needs the owner's yes, add-only)
 

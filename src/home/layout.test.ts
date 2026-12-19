@@ -20,7 +20,7 @@ describe('Customise Home', () => {
 
   it('moves, hides and shows cards, kept per user', async () => {
     let l = moveCard(homeLayout(null), 'next', -1);
-    expect(l.order.slice(2, 4)).toEqual(['next', 'sleep']);
+    expect(l.order.slice(3, 5)).toEqual(['next', 'sleep']);
     expect(moveCard(l, 'today', -1)).toBe(l);
     l = showCard(l, 'habits', false);
     expect(shownCards(l)).not.toContain('habits');

@@ -4,7 +4,7 @@
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
 
-export const HOME_CARDS = ['today', 'week', 'sleep', 'next', 'checkin', 'todos', 'review', 'plans', 'habits', 'meds'] as const;
+export const HOME_CARDS = ['today', 'week', 'shore', 'sleep', 'next', 'checkin', 'todos', 'review', 'plans', 'habits', 'meds'] as const;
 export type HomeCardId = (typeof HOME_CARDS)[number];
 
 export interface HomeLayout {

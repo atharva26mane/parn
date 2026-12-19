@@ -25,11 +25,11 @@ jest.mock('../lib/id', () => {
 
 const U = 'user-w';
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (props: Partial<React.ComponentProps<typeof WaterScreen>> = {}) =>
+const show = (props: Partial<React.ComponentProps<typeof WaterScreen>> = {}, look = theme) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
-        <ThemeProvider theme={theme}>
+        <ThemeProvider theme={look}>
           <ToastProvider><WaterScreen userId={U} onTrackSignal={jest.fn()} {...props} /></ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -151,7 +151,16 @@ describe('water screen', () => {
     jest.useRealTimers();
   });
 
-  it('shows the water walk with its full day, and the week of shells opens a day', async () => {
+  it('keeps the week of shells on the Water tab outside Forest, and a shell opens its day', async () => {
+    const onOpenDay = jest.fn();
+    await show({ onOpenDay }, buildTheme({ name: 'volcano', dark: false }));
+    await waitFor(() => expect(screen.getByTestId('water-shore')).toBeTruthy());
+    const today = dayKey(new Date());
+    await fireEvent.press(screen.getByTestId(`water-shell-${today}`));
+    expect(onOpenDay).toHaveBeenCalledWith(today);
+  });
+
+  it('shows the water walk with its full day; in Forest the shells live on Home', async () => {
     jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     await saveProfile(mockDb, U, { wake_time: '07:00', sleep_time: '23:00' });
     const onOpenDay = jest.fn();
@@ -164,12 +173,9 @@ describe('water screen', () => {
     await waitFor(() => expect(screen.getByText("Today's water plan")).toBeTruthy());
     expect(screen.getByText('Wake up')).toBeTruthy();
     expect(screen.getByText('Sleep')).toBeTruthy();
-    expect(screen.getByText('Your week on the shore')).toBeTruthy();
+    expect(screen.queryByTestId('water-shore')).toBeNull();
     await fireEvent.press(screen.getByTestId('water-crab'));
     expect(await screen.findByText(/^I am drying out\.\.\. \d+ ml (now|at .+)\?$/)).toBeTruthy();
-    const today = dayKey(new Date());
-    await fireEvent.press(screen.getByTestId(`water-shell-${today}`));
-    expect(onOpenDay).toHaveBeenCalledWith(today);
     jest.useRealTimers();
   });
 });

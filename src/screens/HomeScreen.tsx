@@ -26,6 +26,8 @@ import { TodosSheet } from '../home/TodosSheet';
 import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
 import { CopyBar } from '../home/CopyBar';
+import { ShoreStrip } from '../shore/ShoreStrip';
+import { shells } from '../water/walk';
 import { CustomiseHome } from '../home/CustomiseHome';
 import { TodayStripCard } from '../home/TodayStripCard';
 import { homeLayout, loadHomeLayout, saveHomeLayout, shownCards, todayStrip, type HomeCardId, type HomeLayout } from '../home/layout';
@@ -60,6 +62,8 @@ type Props = {
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
   onOpenReminders?: () => void;
+  /** Opens a day in History (a shell on the shore). */
+  onOpenDay?: (key: string) => void;
   /** Opens Plans (the plan strip). */
   onOpenPlans?: () => void;
   /** The AI call for the weekly review (null: written from the numbers). */
@@ -77,7 +81,7 @@ type Props = {
 /** Home's check-in card icons (Daily Log Next: sun, bowl, moon). */
 const ROW_ICON = { sun: Icons.Sun, bowl: Icons.Bowl, moon: Icons.Moon } as const;
 
-export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, onOpenPlans, invoke = null, todosSignal = 0, updatesSignal = 0, trackSignal }: Props) {
+export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNotice, onLogged, onAdd, onLogSleep, onOpenCheckin, onOpenWater, onOpenReminders, onOpenAlerts, onOpenPlans, onOpenDay, invoke = null, todosSignal = 0, updatesSignal = 0, trackSignal }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -186,6 +190,8 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
             <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
           </Card>
         );
+      case 'shore':
+        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} /> : null;
       case 'sleep':
         return (
           <View style={styles.stack}>
