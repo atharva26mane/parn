@@ -296,7 +296,11 @@
       "bottleFinish": "Finish your bottle ({{ml}} ml drunk)",
       "bottleFinishSub": "Logs only what is not logged yet",
       "memory": "Remember: {{text}}",
-      "memorySub": "The AI uses this later. See it in Settings, AI."
+      "memorySub": "The AI uses this later. See it in Settings, AI.",
+      "plan": "Plan: {{title}}",
+      "planChange": "Change plan: {{title}}",
+      "planSteps_one": "{{count}} step",
+      "planSteps_other": "{{count}} steps"
     },
     "saved": {
       "one": "Added: {{what}}",
@@ -2124,7 +2128,8 @@
         "sleep": "Sleep",
         "feel": "How I feel",
         "todo": "To-do",
-        "reminder": "Reminder"
+        "reminder": "Reminder",
+        "plan": "Plan"
       },
       "repeat": {
         "once": "once",
@@ -2797,6 +2802,11 @@
       "many_one": "{{count}} plan · {{title}} {{pct}}%",
       "many_other": "{{count}} plans · {{title}} {{pct}}%",
       "allDone": "Every step is done"
-    }
+    },
+    "startAi": "Start with AI",
+    "orOwn": "or write it myself",
+    "adjustAi": "Adjust with AI",
+    "startText": "Help me make a plan for a big goal.",
+    "adjustText": "I want to change my plan \"{{title}}\"."
   }
 }

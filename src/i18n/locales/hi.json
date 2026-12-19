@@ -296,7 +296,11 @@
       "bottleFinish": "अपनी बोतल खत्म करें ({{ml}} ml पिया)",
       "bottleFinishSub": "सिर्फ वही लिखता है जो अभी तक नहीं लिखा",
       "memory": "याद रखें: {{text}}",
-      "memorySub": "AI इसे बाद में काम में लेगा। सेटिंग्स, AI में देखें।"
+      "memorySub": "AI इसे बाद में काम में लेगा। सेटिंग्स, AI में देखें।",
+      "plan": "योजना: {{title}}",
+      "planChange": "योजना बदलें: {{title}}",
+      "planSteps_one": "{{count}} कदम",
+      "planSteps_other": "{{count}} कदम"
     },
     "saved": {
       "one": "जोड़ा: {{what}}",
@@ -2124,7 +2128,8 @@
         "sleep": "नींद",
         "feel": "मैं कैसा महसूस करता हूँ",
         "todo": "काम",
-        "reminder": "रिमाइंडर"
+        "reminder": "रिमाइंडर",
+        "plan": "योजना"
       },
       "repeat": {
         "once": "एक बार",
@@ -2797,6 +2802,11 @@
       "many_one": "{{count}} योजना · {{title}} {{pct}}%",
       "many_other": "{{count}} योजनाएँ · {{title}} {{pct}}%",
       "allDone": "हर कदम पूरा हो गया"
-    }
+    },
+    "startAi": "AI के साथ शुरू करें",
+    "orOwn": "या ख़ुद लिखें",
+    "adjustAi": "AI से बदलें",
+    "startText": "एक बड़े लक्ष्य के लिए योजना बनाने में मदद करो।",
+    "adjustText": "मुझे अपनी योजना \"{{title}}\" बदलनी है।"
   }
 }

@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 29 |
-| Partly | 8 |
+| Yes (done) | 30 |
+| Partly | 7 |
 | No (missing) | 8 |
 | Left out on purpose | 3 (admin approval, Snippets, data move from Daily Log) |
 
@@ -51,7 +51,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Track: medicines with stock, habits, streak freeze | `lib/track/meds.ts`, `habits.ts`, `freeze.ts` | yes | Nothing (`src/track`). | done |
 | Track: weight, favourite meals, caffeine, sleep insights, weekly review | `lib/track/weight.ts`, `favs.ts`, `caffeine.ts`, `sleepInsights.ts`, `weekReview.ts` | yes | Weight, caffeine and sleep insights (Phase 5a), favourite meals (Phase 5b) and the weekly review card (Phase 5c). | 5 |
 | To-dos: groups, swipe, AI add | `lib/todos/*` | yes | Done in Phase 5e: "In 2 weeks" and "This month" choices (the server allows both since 0012), and the sheet in groups: Overdue, Today, Tomorrow, This week, In 2 weeks, Later, Done. Swipe was already there. | 5 |
-| Plans | `lib/plans/*`, `features/plans` | partly | Phase 5g: plans sheet, a plan's steps (tick, to-do, remove, add), Delete plan, Write my own, Plans tile and Home strip; phone table synced with `plans` (0012). Left: the AI's plan cards (Start with AI, Adjust with AI). | 5 |
+| Plans | `lib/plans/*`, `features/plans` | yes | Phase 5g: plans sheet, a plan's steps (tick, to-do, remove, add), Delete plan, Write my own, Plans tile and Home strip; phone table synced with `plans` (0012). Phase 5h: the AI's plan cards, Start with AI and Adjust with AI. | 5 |
 | Insights and trends | `lib/insights/*` | yes | Weight trend (Phase 5a) and stool trend (Phase 5f) done. | 5 |
 | Badges and weekly summary | `lib/rewards/*` | partly | Weekly summary done. Badges show in the weekly summary; Daily Log Next's badge row and "new badge" note live in the Forest sheet, so they come with the shore. | 7 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
@@ -113,6 +113,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 5f): the badge row and the "new badge" note move to Phase 7, because Daily Log Next shows them in the Forest (shore) sheet.
 - 19 Dec (Phase 5g): plans are a phone table (schema 18) synced with the server's `plans` (0012, columns checked in the migration: no SQL needed). Steps stay JSON, as on the server. A step's to-do is a normal to-do; its due choice comes from the step's day (today, tomorrow, this week, 2 weeks or this month).
 - 19 Dec (Phase 5g): Home shows the plan strip only while a plan is open, and Plans is a tile on the + sheet, so Home stays short for people with no plans. "Start with AI" and "Adjust with AI" come with the AI's plan cards in the next step, so no button opens a chat that cannot save a plan yet.
+- 19 Dec (Phase 5h): the AI's plan is a card with Add, as every AI change in Parn (rule 3); Add saves it with Daily Log Next's planAdd (a plan with the same title as "replaces" is changed, keeping ticked steps), and Undo takes the plan and its new to-dos back. The AI gets the open plans' titles, progress and next step only.
 - 19 Dec: AI never changes a setting without a tap on its card (Parn rule 3), the same as Daily Log Next's proposal cards.
 - 19 Dec: fast checks before each merge, following the owner's plan of 19 Dec: typecheck, lint, the unit tests for the changed code, at most one on-screen check. This replaces the older "plan first, wait for approval" line in CLAUDE.md for this work, because the owner asked for it.
 

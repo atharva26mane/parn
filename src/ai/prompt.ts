@@ -6,7 +6,7 @@ import { ACTION_NAMES } from '../logic/ai/actions';
 import { CHAT_CATEGORIES, describeState, type ChatState } from './state';
 import { memoryContext } from '../db/aiMemory';
 
-export type Needs = { water: boolean; todo: boolean; history: boolean; act: boolean };
+export type Needs = { water: boolean; todo: boolean; history: boolean; act: boolean; plan?: boolean };
 
 export function chatNeeds(recentUserTexts: string[]): Needs {
   const us = recentUserTexts.slice(-3).join(' ').toLowerCase();
@@ -14,6 +14,7 @@ export function chatNeeds(recentUserTexts: string[]): Needs {
     water: /water|paani|pani|glass|katori|bottle|\bml\b|litre|thirst|hydrat|drink|urine|sip/.test(us),
     todo: /to-?do|to do|remind|remember|forget|need to|have to|should|must|want to|will |going to|plan|task|list|tomorrow|tonight|later|this week|buy|call|appointment|every ?day|daily|roz|routine|habit|alarm/.test(us),
     history: /yesterday|last (night|week)|week|days|average|trend|so far|usually/.test(us),
+    plan: /\bplans?\b|\bgoal\b|step by step|break (it|this) (in|into)|yojana|lakshya/.test(us),
     act: /\b(change|edit|set|turn|switch|move|update|delete|remove|rename|correct|cancel|enable|disable|fix)\b|\b(wake|sleep|bed)\s*time|goal|settings?|theme|mode|text size|vibration|my name|bottle|katori|glass size/.test(us),
   };
 }
@@ -68,6 +69,7 @@ export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string
     '15. The user may mix English with Hindi or Marathi words (paani = water, khana = food, dawai or goli = medicine, pee liya = drank, kha liya = ate, nahi = no). "haan", "kar do" mean yes. Work out typos from context.',
     '16. If the user asks how to do something in the app, answer in one or two short steps. Set "open" to "water" for the Water screen or "settings" for Settings when that helps, otherwise "none".',
     need.act ? `17. ${ACTION_RULE}` : '',
+    need.plan ? `19. PLANS. When the user asks for a plan for a big goal (gain weight, finish a course, sleep earlier), or to change one of their plans, put ONE plan in "plan": "title" (max 60 letters), "why" (one short line), "how" (two or three short lines), "due" (YYYY-MM-DD goal date, or empty), "steps" (2 to 10 small, concrete steps, each {"text", "due" YYYY-MM-DD or empty}), and "replaces" (the exact title of the plan it changes, or empty). Say what the plan is in one line and ask "Okay?". Never give medical advice in a plan.\n${s.plans}` : '',
     '18. REMEMBER. When the user tells you something lasting about their own routine or preferences that helps you help them later (wake or sleep time, bottle size, a diet like vegetarian, a usual gym day, what they call a medicine), put it in "remember" as a very short fact in their words. Never remember health conditions, diagnoses, money, passwords, ID numbers or other people. Do not remember one-time things. Usually "remember" is empty.',
     // Settings → AI → Personality: only how replies are worded.
     tone ? toneLine(tone) : '',
@@ -115,6 +117,17 @@ export function chatSchema(need: Needs) {
           }
         : {}),
       remember: { type: 'ARRAY', items: { type: 'STRING' } },
+      ...(need.plan
+        ? {
+            plan: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING' }, why: { type: 'STRING' }, how: { type: 'STRING' }, due: { type: 'STRING' }, replaces: { type: 'STRING' },
+                steps: { type: 'ARRAY', items: { type: 'OBJECT', properties: { text: { type: 'STRING' }, due: { type: 'STRING' } }, required: ['text'] } },
+              },
+            },
+          }
+        : {}),
       entries: {
         type: 'ARRAY',
         items: {

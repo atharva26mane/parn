@@ -62,6 +62,20 @@ describe('bottle from the chat (Daily Log Next PR 40: no double log)', () => {
   });
 });
 
+describe('a plan from the chat', () => {
+  it('Add saves the plan and makes to-dos for steps due today or tomorrow; Undo takes both back', async () => {
+    const { listPlans } = jest.requireActual('../db/plans') as typeof import('../db/plans');
+    const plan = { title: 'Gain 3 kg', why: '', how: '', due: '', replaces: '', steps: [{ id: 's1', text: 'Buy oats', due: '2026-12-12', done: false }, { id: 's2', text: 'Eat 5 meals', due: '', done: false }] };
+    const saved = await saveOps(U, [{ table: 'plan', plan }], now);
+    const [p] = await listPlans(mockDb, U);
+    expect(p.title).toBe('Gain 3 kg');
+    expect(await live('todos')).toBe(1);
+    await undoSaved(U, saved);
+    expect(await listPlans(mockDb, U)).toEqual([]);
+    expect(await live('todos')).toBe(0);
+  });
+});
+
 describe('memory notes from the chat', () => {
   it('Add keeps the notes; Undo removes them', async () => {
     const { listMemory } = jest.requireActual('../db/aiMemory') as typeof import('../db/aiMemory');

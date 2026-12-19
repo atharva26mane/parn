@@ -23,6 +23,8 @@ export type ChatState = {
   waterToday: number;
   /** What the AI remembers (Settings → AI → What the AI remembers). */
   memory: string[];
+  /** The open plans as lines for the AI (Daily Log Next's planCtx). */
+  plans: string;
 };
 
 export type DayRows = { water: WaterLog[]; food: FoodLog[]; meds: SupplementLog[]; activity: ActivityLog[]; notes: Note[]; sleep: SleepRecord | null; feel: FeelRow[] };
@@ -79,6 +81,7 @@ export type StateInput = {
   name: string;
   ui: Record<UiSettingKey, string>;
   memory?: string[];
+  plans?: string;
 };
 
 export function buildChatState(i: StateInput): ChatState {
@@ -104,7 +107,7 @@ export function buildChatState(i: StateInput): ChatState {
     customCategoryCount: 0,
   };
   const waterToday = i.todayRows.water.reduce((s, w) => s + w.amount_ml, 0);
-  return { snapshot, logs, todos, reminders, ids, today: i.today, yesterday: i.yesterday, waterToday, memory: i.memory ?? [] };
+  return { snapshot, logs, todos, reminders, ids, today: i.today, yesterday: i.yesterday, waterToday, memory: i.memory ?? [], plans: i.plans ?? 'PLANS: (none)' };
 }
 
 /** Swap the AI's short ids (L1, T1, R1) for real ones. An id it made up stays as it is and is then not found. */

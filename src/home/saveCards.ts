@@ -8,6 +8,8 @@ import { addFeel, removeWellbeing, saveSleepRecord } from '../db/wellbeing';
 import type { SaveOp } from './cardSave';
 import type { Db } from '../db/types';
 import { addMemory, deleteMemory } from '../db/aiMemory';
+import { flushTodos, listPlans, savePlans, todoCollector } from '../db/plans';
+import { planAdd } from '../dln/plans/plans';
 import { dayKey } from '../lib/day';
 import { loadPlanInputs } from '../lib/planData';
 import { buildPlan } from '../plan/engine';
@@ -37,6 +39,20 @@ export async function saveOps(userId: string, ops: SaveOp[], now: Date = new Dat
     } else if (op.table === 'memory') {
       const ids = await addMemory(db, userId, op.notes, now);
       if (ids.length) out.push({ table: 'step', id: `memory:${ids.join(',')}`, undo: async () => { for (const id of ids) await deleteMemory(db, userId, id); } });
+    } else if (op.table === 'plan') {
+      // Daily Log Next's planAdd: a new plan, or the one it replaces; steps due today or tomorrow become to-dos.
+      const before = await listPlans(db, userId);
+      const todo = todoCollector(now);
+      const r = planAdd(before, op.plan, { now, todoAdd: todo.add });
+      if (r) {
+        await flushTodos(db, userId, todo.pending, now);
+        await savePlans(db, userId, r.plans, now);
+        const made = todo.pending.map((p) => p.id);
+        out.push({ table: 'step', id: `plan:${r.plan.id}`, undo: async () => {
+          await savePlans(db, userId, before);
+          for (const id of made) await deleteEntry(db, userId, 'todos', id);
+        } });
+      }
     } else if (op.table === 'todo') out.push({ table: 'todos', id: (await addTodo(db, userId, { title: op.title, due: op.due }, now)).id });
     else out.push({ table: 'reminders', id: (await addReminder(db, userId, { title: op.title, time: op.time, repeat: op.repeat, link: op.link ?? null }, now)).id });
   }
