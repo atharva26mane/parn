@@ -48,7 +48,7 @@ const MEALS: MealId[] = ['breakfast', 'lunch', 'dinner'];
  */
 export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }: Props) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, name: themeName } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const moving = useMotionEnabled();
@@ -215,7 +215,8 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
             onUndo={undoLast}
           />
         </Animated.View>
-        {data.ready ? (
+        {/* In Forest the shells live on Home's shore (Daily Log Next PR 42); other themes keep them here. */}
+        {data.ready && themeName !== 'forest' ? (
           <Animated.View entering={enter(4)}>
             <Shore list={week} onOpenDay={(key) => onOpenDay?.(key)} />
           </Animated.View>

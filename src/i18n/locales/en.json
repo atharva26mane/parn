@@ -264,7 +264,8 @@
         "review": "Your week",
         "plans": "Plans",
         "habits": "Habits",
-        "meds": "Medicines"
+        "meds": "Medicines",
+        "shore": "Shore"
       },
       "subs": {
         "today": "Water, to-dos and sleep at a glance",
@@ -276,7 +277,8 @@
         "review": "Sunday evening look back at the week",
         "plans": "Shows while a plan is open",
         "habits": "Today's habits",
-        "meds": "Today's medicines"
+        "meds": "Today's medicines",
+        "shore": "The sea rises with today's water (Forest theme)"
       }
     }
   },
@@ -2535,7 +2537,9 @@
     "account": "Signed in",
     "syncHelp": "Your account and whether your logs have reached it.",
     "copyButtons": "Show copy buttons",
-    "copyButtonsHelp": "Copy today and Last 3 days on Home"
+    "copyButtonsHelp": "Copy today and Last 3 days on Home",
+    "shoreAnim": "Move the shore",
+    "shoreAnimHelp": "The sea and the crab move on Home (Forest theme)"
   },
   "track": {
     "everyDay": "Every day",
@@ -2909,5 +2913,9 @@
     "alt": "Today's picture: water, to-dos, sleep and streak",
     "row": "Share today",
     "rowSub": "Your day as a picture"
+  },
+  "shore": {
+    "stopped": "The shore stopped. The rest of Home works as usual.",
+    "label": "Your week on the shore. The sea is at {{pct}}% of today's water."
   }
 }

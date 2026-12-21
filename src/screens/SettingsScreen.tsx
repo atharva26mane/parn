@@ -35,6 +35,7 @@ import { THEME_NAMES, usePreferences, useTheme, type Palette, type TextScale, ty
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
 import { emitCopyButtons, getCopyButtons, setCopyButtons } from '../home/copyButtons';
+import { emitShoreAnim, getShoreAnim, setShoreAnim } from '../shore/shore';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { emitDayChanged } from '../lib/dayEvents';
 import { DEFAULT_MEAL_TIMES, LINK_MEALS, usualMeals, type LinkMeal, type UsualMeals } from '../reminders/mealLink';
@@ -112,6 +113,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
   const [del, setDel] = useState({ open: false, code: '' });
   const [alarmOn, setAlarmOn] = useState(false);
   const [copyOn, setCopyOn] = useState(false);
+  const [shoreOn, setShoreOn] = useState(true);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
   const [checkInOn, setCheckInOn] = useState(true);
@@ -140,6 +142,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
       setUnits(await getWaterUnits(db, userId));
       setAlarmOn(await getAlarmStyle(db, userId));
       setCopyOn(await getCopyButtons(db, userId));
+      setShoreOn(await getShoreAnim(db, userId));
       setRecovery(await readRecoveryDiagnostic());
       setCheckInOn(await getCheckInEnabled(db, userId));
       setSlotsOffState(await getSlotsOff(db, userId));
@@ -193,6 +196,12 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
   }
 
   // Vibrate on silent: each reminder also gets a quiet alarm that vibrates when the phone is on silent.
+  async function toggleShore(next: boolean) {
+    setShoreOn(next);
+    await setShoreAnim(await getDb(), userId, next);
+    emitShoreAnim(next);
+  }
+
   async function toggleCopy(next: boolean) {
     setCopyOn(next);
     await setCopyButtons(await getDb(), userId, next);
@@ -312,6 +321,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
     { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, iconColor: 'catMeds', onPress: () => setListOpen(true) },
     { group: 'reminders', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
     { group: 'tracking', key: 'ai', kind: 'link', title: t('aiSettings.row'), description: t('ai.settingHelp'), value: t(aiOn ? 'aiSettings.on' : 'aiSettings.off'), icon: Icons.Sparkle, onPress: () => setAiOpen(true) },
+    { group: 'advanced', key: 'shoreAnim', kind: 'switch', title: t('settingsPage.shoreAnim'), description: t('settingsPage.shoreAnimHelp'), icon: Icons.Drop, iconColor: 'catWater', checked: shoreOn, onChange: (next) => void toggleShore(next) },
     { group: 'advanced', key: 'copyButtons', kind: 'switch', title: t('settingsPage.copyButtons'), description: t('settingsPage.copyButtonsHelp'), icon: Icons.CopyIcon, iconColor: 'catBody', checked: copyOn, onChange: (next) => void toggleCopy(next) },
     { group: 'look', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
     { group: 'data', key: 'backup', kind: 'link', title: t('backup.row'), description: t('backup.rowHelp'), icon: Icons.Download, iconColor: 'catBody', onPress: () => setBackupOpen(true) },
@@ -322,7 +332,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'advanced', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), sub: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'advanced', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), sub: lastTapLine(lastTap, t), icon: Icons.Info },
-  ], [name, email, t, syncWord, signOutArmed, nameDraft, savedName, schedule, meals, units, alarmOn, copyOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [name, email, t, syncWord, signOutArmed, nameDraft, savedName, schedule, meals, units, alarmOn, copyOn, shoreOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.sub ?? ''} ${r.note ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
