@@ -11,7 +11,7 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 | Yes (done) | 40 |
 | Partly | 1 |
 | No (missing) | 3 |
-| Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1 by decision) |
+| Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1, left out on purpose) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
 
@@ -26,7 +26,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Dynamic water plan v2 and its engine | `lib/waterPlan/v2/*` | yes | Nothing (`src/plan`). | done |
 | Body signals card that moves the plan | `lib/waterPlan/signal.ts`; `features/water` | yes | Checked 19 Dec: Parn's How I feel has the body and mind rows, urine shades, mood, note and the tips (`src/add/SignalPanel.tsx`, `src/logic/trackSignal.ts`); the older map rows were out of date. | done |
 | Water walk | `lib/waterPlan/walk.ts` | yes | Phase 2: the walk now sits right under the tank, as in Daily Log Next PR 41. | done |
-| Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | left out (decision) | Parn keeps the dynamic plan always on. The older plan is copied in `src/dln/waterPlan/v1` but has no switch or screens; see Decisions. | none |
+| Water plan v1 (used when the dynamic plan is off) | `lib/waterPlan/v1/*` | left out on purpose | Left out on purpose (Badshah, 21 Dec). Parn keeps the dynamic plan always on. The older plan is copied in `src/dln/waterPlan/v1` but has no switch or screens; see Decisions. | none |
 | Water nudge banner | `lib/water/nudge.ts`, `lib/reminders/nudge.ts` | yes | Logic copied. Daily Log Next hides the banner while the dynamic plan is on, and in Parn the plan is always on, so the banner never shows, the same as Daily Log Next with the plan on. | done |
 | Bottle: size, steps, pace, catch-up, finish moves later | `lib/water/bottle.ts`, `bottlePace.ts`, `bottleSteps.ts` | yes | Steps at most 250 ml and 15 to 20 minutes apart, finish time moves later when behind (`src/logic/bottle.ts`). | done |
 | Bottle rules from Daily Log Next PR 40 | `lib/water/bottle.ts` (`bottleRestToLog`, `mix`, `bottleChat`), `bottleSteps.ts` (`apart`) | yes | Phase 1 logic, Phase 2 screens, Phase 3 chat: "started my bottle" and "finished my bottle" make one card; a finish from chat logs only what is left. | done |
@@ -77,7 +77,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 3. **AI**: follow-ups and corrections, meals, memory notes (voice input moved to the end of Phase 7).
 4. **Welcome, check-ins, meal reminders, call-like alerts**: these are done, so this phase is Quiet for today, the reminder health check and the Home warning card.
 5. **History, Track, insights, badges**: calendar-first History, weight, favourite meals, caffeine, sleep insights, weekly review, plans, to-do sheet, badge sheet.
-6. **Settings, lock, backup, Copy and Share, themes**: More tab, shorter Settings with Advanced, + sheet tiles, Copy switch, Share picture, feedback, water plan v1 switch.
+6. **Settings, lock, backup, Copy and Share, themes**: More tab, shorter Settings with Advanced, + sheet tiles, Copy switch, Share picture, feedback. (The water plan v1 switch is left out on purpose.)
 7. **Home extras**: Today strip, Customise Home, 3D shore, friends row, leaderboard and invite.
 
 ## Decisions (made without asking, per the owner's rule 4)
@@ -122,10 +122,11 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 6d): Settings moved from the tab bar into More, as in Daily Log Next. More shows only places Parn has today, so no tile opens an empty page; Snippets stays out.
 - 19 Dec (Phase 6e): Advanced holds high contrast, vibration, Show copy buttons and the two check lines (last recovery, last widget tap). Language sits in Appearance, as Daily Log Next has no language row. Version, Send feedback and About are under About.
 - 19 Dec (Phase 6f): Share today draws the picture as an SVG and shares it as a PNG through Android's share sheet, where it can also be saved to Photos or Files. No new package: Parn already had the SVG, file and share parts. Daily Log Next's separate "Save to gallery" button is left out, because it needs a new photo-library package and permission.
-- 19 Dec (Phase 6f): water plan v1 is left out by decision. Daily Log Next keeps it only for people who switch the dynamic plan off; in Parn the dynamic plan is always on and already handles wake, sleep and meals. Adding v1 would mean a second version of the tank, Home's next card and the water reminders (about 2,500 lines), which risks the reminders that work today. It can come later if wanted.
+- 19 Dec (Phase 6f): water plan v1 is left out on purpose (confirmed by Badshah on 21 Dec). Daily Log Next keeps it only for people who switch the dynamic plan off; in Parn the dynamic plan is always on and already handles wake, sleep and meals. Adding v1 would mean a second version of the tank, Home's next card and the water reminders (about 2,500 lines), which risks the reminders that work today. It can come later if wanted.
 - 19 Dec: Backup is marked done: weekly copies stay on the phone, as in Daily Log Next.
 - 19 Dec (Phase 7a): the Home layout is kept per user on the phone (`home.layout:<user>`), like the + sheet tiles. Parn's own cards (Your week, Plans, Habits, Medicines) can be moved and hidden too. The Today strip sits first, as in Daily Log Next, and shows once Home's data has loaded.
 - 19 Dec (Phase 7b): the shore is drawn as a picture (SVG with a moving crab), not with WebGL. WebGL on Android needs a new native 3D package (expo-gl) and a GPU path that can fail on some phones, and the plan says the shore must never crash Home; the picture keeps every part of the behaviour (tide, 7 shells, crab, switch) with no new package. The crab and sea stand still when the phone asks for less motion or Move the shore is off.
+- 21 Dec (Phase 7b): the crab also stops while nobody can see it: when Home is not the open tab, when the app is in the background, and when the shore is scrolled off screen.
 - 19 Dec (Phase 7b): in Forest the week's shells move from the Water tab to Home's shore, as in Daily Log Next. Volcano and Himalaya have no shore on Home, so they keep the shells card on the Water tab.
 
 ## Database asks (each needs the owner's yes, add-only)

@@ -55,3 +55,9 @@ export const SHORE_C = {
   pupil: '#151515',
   foam: '#ffffff',
 } as const;
+
+/** True while any of the shore is inside the visible part of Home (box from its layout, view from the scroll). */
+export function onScreen(box: { y: number; h: number } | null, view: { y: number; h: number }): boolean {
+  if (!box || view.h <= 0) return true;
+  return box.y + box.h > view.y && box.y < view.y + view.h;
+}

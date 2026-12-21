@@ -23,7 +23,18 @@ class ShoreGuard extends Component<{ children: ReactNode; label: string }, { fai
   }
 }
 
-export function ShoreStrip(props: { userId: string; list: readonly Shell[]; total: number; goal: number; now: Date; onOpenDay: (key: string) => void }) {
+type ShoreProps = {
+  userId: string;
+  list: readonly Shell[];
+  total: number;
+  goal: number;
+  now: Date;
+  onOpenDay: (key: string) => void;
+  /** False while Home is not the open tab, the app is in the background or the shore is scrolled off screen. */
+  active?: boolean;
+};
+
+export function ShoreStrip(props: ShoreProps) {
   const { t } = useTranslation();
   return (
     <ShoreGuard label={t('shore.stopped')}>
@@ -35,7 +46,7 @@ export function ShoreStrip(props: { userId: string; list: readonly Shell[]; tota
 const PINES: [number, number][] = [[20, 46], [52, 34], [88, 52], [270, 40], [300, 56], [334, 38]];
 const SHELL = 'M0 -9 C-7 -8 -10 -2 -8 4 C-6 8 -3 9 0 9 C3 9 6 8 8 4 C10 -2 7 -8 0 -9Z';
 
-function ShoreInner({ userId, list, total, goal, now, onOpenDay }: { userId: string; list: readonly Shell[]; total: number; goal: number; now: Date; onOpenDay: (key: string) => void }) {
+function ShoreInner({ userId, list, total, goal, now, onOpenDay, active = true }: ShoreProps) {
   const { t, i18n } = useTranslation();
   const { colors, radius, dark } = useTheme();
   const { width: winW } = useWindowDimensions();
@@ -56,7 +67,8 @@ function ShoreInner({ userId, list, total, goal, now, onOpenDay }: { userId: str
   const mood = crabMood(pct);
   const min = now.getHours() * 60 + now.getMinutes() + (now.getHours() < 4 ? 1440 : 0);
   const [top, bottom] = sky(skyT(min));
-  const animate = motion && animOn;
+  // Nothing moves with Reduce Motion, battery saver, the Settings switch off, or when nobody can see the shore.
+  const animate = motion && animOn && active;
 
   // The crab: walks left and right, dances at the goal, and peeks from the sand before any water.
   const x = useSharedValue(0);
@@ -126,7 +138,7 @@ function ShoreInner({ userId, list, total, goal, now, onOpenDay }: { userId: str
           </Tappable>
         );
       })}
-      <Animated.View pointerEvents="none" style={[styles.crab, { left: (SHORE_W / 2 - 16) * scale, top: (SAND_Y - 12) * scale }, crabStyle]} testID={`home-crab-${mood}`}>
+      <Animated.View pointerEvents="none" style={[styles.crab, { left: (SHORE_W / 2 - 16) * scale, top: (SAND_Y - 12) * scale }, crabStyle]} testID={`home-crab-${mood}`} nativeID={animate ? 'shore-moving' : 'shore-still'}>
         <Svg width={32 * scale} height={22 * scale} viewBox="0 0 32 22">
           <Ellipse cx={16} cy={14} rx={10} ry={7} fill={SHORE_C.crab} />
           <Path d="M6 12 L1 8 M26 12 L31 8 M8 18 L3 21 M24 18 L29 21" stroke={SHORE_C.crab} strokeWidth={2} strokeLinecap="round" />

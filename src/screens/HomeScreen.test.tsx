@@ -18,7 +18,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, o?: { returnObjects?: boolean }) => (o?.returnObjects && key === 'home.proverbs' ? ['Proverb one', 'Proverb two'] : key), i18n: { language: 'en' } }),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
-jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined }));
+jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined, useIsFocused: () => true }));
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: () => () => undefined }));
 jest.mock('../sync/supabaseRemote', () => ({ supabaseRemote: {} }));
 jest.mock('../sync/engine', () => ({
@@ -74,6 +74,25 @@ const theme = buildTheme({ name: 'forest', dark: false });
 const renderHome = (onLogSleep?: () => void) => render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onLogSleep={onLogSleep} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
 
 describe('Home', () => {
+  it('shows the shore in Forest: a shell opens that day, and the crab stops once the shore is scrolled off screen', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const onOpenDay = jest.fn();
+    await render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onOpenDay={onOpenDay} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+    await screen.findByTestId('home-shore');
+    const shells = screen.getAllByTestId(/^home-shell-/);
+    expect(shells).toHaveLength(7);
+    await fireEvent.press(shells[6]);
+    expect(onOpenDay).toHaveBeenCalledWith(shells[6].props.testID.replace('home-shell-', ''));
+    const crab = () => screen.getByTestId(/^home-crab-/).props.nativeID as string;
+    expect(crab()).toBe('shore-moving');
+    await fireEvent(screen.getByTestId('home-card-shore'), 'layout', { nativeEvent: { layout: { x: 0, y: 900, width: 360, height: 200 } } });
+    await fireEvent.scroll(screen.getByTestId('home-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 0 }, layoutMeasurement: { width: 360, height: 700 }, contentSize: { width: 360, height: 2000 } } });
+    expect(crab()).toBe('shore-still');
+    await fireEvent.scroll(screen.getByTestId('home-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 500 }, layoutMeasurement: { width: 360, height: 700 }, contentSize: { width: 360, height: 2000 } } });
+    expect(crab()).toBe('shore-moving');
+    warn.mockRestore();
+  });
+
   it('never shows the raw sync error text; the amber Waiting dot is shown and the error goes to the log', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     await renderHome();

@@ -1,7 +1,7 @@
 // Home, matched to Daily Log Next (src/features/today/HomeNext.tsx): the hero with the proverb, greeting and bell,
 // the week, Next up, the check-in of the moment and Today's to-dos. Today's logs are one tap away in History.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
@@ -27,6 +27,8 @@ import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
 import { CopyBar } from '../home/CopyBar';
 import { ShoreStrip } from '../shore/ShoreStrip';
+import { onScreen } from '../shore/shore';
+import { useIsFocused } from '@react-navigation/native';
 import { shells } from '../water/walk';
 import { CustomiseHome } from '../home/CustomiseHome';
 import { TodayStripCard } from '../home/TodayStripCard';
@@ -178,6 +180,30 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
     toast({ message: t('home.todoDeleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, 'todos', id).then(emitDayChanged) });
   }, [toast, t, userId]);
 
+  // The shore only moves while someone can see it: Home is the open tab, the app is in front and it is on screen.
+  const focused = useIsFocused();
+  const [appActive, setAppActive] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => setAppActive(st === 'active'));
+    return () => sub.remove();
+  }, []);
+  const shoreBox = useRef<{ y: number; h: number } | null>(null);
+  const scrollView = useRef({ y: 0, h: 0 });
+  const [shoreSeen, setShoreSeen] = useState(true);
+  const checkShore = useCallback(() => setShoreSeen(onScreen(shoreBox.current, scrollView.current)), []);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollView.current = { y: e.nativeEvent.contentOffset.y, h: e.nativeEvent.layoutMeasurement.height };
+    checkShore();
+  }, [checkShore]);
+  const onViewLayout = useCallback((e: LayoutChangeEvent) => {
+    scrollView.current = { ...scrollView.current, h: e.nativeEvent.layout.height };
+    checkShore();
+  }, [checkShore]);
+  const onShoreLayout = useCallback((e: LayoutChangeEvent) => {
+    shoreBox.current = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height };
+    checkShore();
+  }, [checkShore]);
+
   // Customise Home: the cards below the hero follow the saved order and hidden list (Daily Log Next PR 34).
   const strip = todayStrip({ waterMl: data.total, goalMl: data.goal, todos: stripTodos(data.todos, today, now), sleepHours: data.sleep && !data.sleep.skipped ? data.sleep.hours : null });
   const card = (id: HomeCardId) => {
@@ -191,7 +217,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
           </Card>
         );
       case 'shore':
-        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} /> : null;
+        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
       case 'sleep':
         return (
           <View style={styles.stack}>
@@ -242,7 +268,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 12 }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 12 }]} onScroll={onScroll} scrollEventThrottle={250} onLayout={onViewLayout} testID="home-scroll">
       <Hero now={now} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
       {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
       {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
@@ -257,7 +283,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         />
       ) : null}
 
-      {shownCards(layout).map((id) => <View key={id}>{card(id)}</View>)}
+      {shownCards(layout).map((id) => <View key={id} testID={`home-card-${id}`} onLayout={id === 'shore' ? onShoreLayout : undefined}>{card(id)}</View>)}
       <CopyBar userId={userId} goal={data.goal} />
       <View style={styles.custom}>
         <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
