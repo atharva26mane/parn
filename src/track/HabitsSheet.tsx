@@ -29,6 +29,7 @@ export function HabitsSheet(props: Props) {
 }
 
 type Form = { id: string; name: string; icon: HabitIcon; days: Record<number, boolean> };
+const ICON_COLS = 6;
 
 function Body({ userId, today }: Props) {
   const { t } = useTranslation();
@@ -117,14 +118,20 @@ function HabitForm({ f, list, userId, onDone, onSaved }: { f: Form; list: Habit[
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.habits.icon')}</KitText>
         <View style={styles.icons} accessibilityRole="radiogroup" accessibilityLabel={t('track.habits.icon')} testID="habit-icons">
-          {HABIT_ICONS.map((ic) => {
-            const on = v.icon === ic;
-            return (
-              <Tappable key={ic} label={t(`track.habits.icons.${ic}`)} role="radio" state={{ selected: on, checked: on }} hapticKind="tick" onPress={() => set({ icon: ic })} pressedStyle={{ opacity: 0.8 }} style={[styles.pick, { borderRadius: radius.input, backgroundColor: on ? colors.accentSoft : colors.surface2, borderColor: on ? colors.accent : 'transparent' }]} testID={`habit-icon-${ic}`}>
-                <Glyph name={ic} size={size.iconMd} color={on ? colors.accent : colors.text2} weight={on ? 'fill' : 'regular'} />
-              </Tappable>
-            );
-          })}
+          {Array.from({ length: Math.ceil(HABIT_ICONS.length / ICON_COLS) }, (_, r) => (
+            <View key={r} style={styles.iconRow}>
+              {Array.from({ length: ICON_COLS }, (_, c) => {
+                const ic = HABIT_ICONS[r * ICON_COLS + c];
+                if (!ic) return <View key={c} style={styles.pick} />;
+                const on = v.icon === ic;
+                return (
+                  <Tappable key={ic} label={t(`track.habits.icons.${ic}`)} role="radio" state={{ selected: on, checked: on }} hapticKind="tick" onPress={() => set({ icon: ic })} pressedStyle={{ opacity: 0.8 }} style={[styles.pick, { borderRadius: radius.md, backgroundColor: on ? colors.accent : colors.surface2 }]} testID={`habit-icon-${ic}`}>
+                    <Glyph name={ic} size={20} color={on ? colors.onAccent : colors.text2} />
+                  </Tappable>
+                );
+              })}
+            </View>
+          ))}
         </View>
       </View>
       <View style={styles.block}>
@@ -146,8 +153,10 @@ const styles = StyleSheet.create({
   // Daily Log Next's .tk-form: 12 between the fields.
   form: { gap: 12, paddingVertical: 8 },
   block: { gap: 8 },
-  icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pick: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  // Daily Log Next's .tk-icons: six to a row sharing the width, the picked one filled with the accent.
+  icons: { gap: 8 },
+  iconRow: { flexDirection: 'row', gap: 8 },
+  pick: { flex: 1, height: size.tap, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
 });
