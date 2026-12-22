@@ -1,32 +1,55 @@
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb, getWaterUnits, saveWaterUnits } from '../db';
-import { useTheme } from '../theme';
+import { useTheme } from '../theme/core';
+import { size } from '../theme/tokens';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { parseUnits, type UnitName, type WaterUnits } from '../lib/water';
+import { BottomSheet, Button, Glyph, Icons, KitText, SettingsGroup, SettingsRow } from './kit';
+import type { Icon, IconProps } from './kit/icons';
 import { inputErrorText } from './inputError';
 
 const NAMES: UnitName[] = ['glass', 'cup', 'katori'];
 
+function CoffeeIcon(p: IconProps) {
+  return <Glyph name="coffee" {...p} />;
+}
+
+/** Daily Log Next's Water sizes rows: glass with a drop, cup with a coffee cup, katori with a bowl, all in the water colour. */
+const ICONS: Record<UnitName, Icon> = { glass: Icons.Drop, cup: CoffeeIcon, katori: Icons.Bowl };
+
+/**
+ * Daily Log Next's Water sizes sheet (.r5-sheet): a short note, one settings card with a row per size and a small
+ * number box on the right of each row (.r4-input), then one Save button. Close with the sheet's own close button.
+ */
 export function WaterUnitsSheet({ visible, userId, onClose, onSaved }: { visible: boolean; userId: string; onClose: () => void; onSaved: (units: WaterUnits) => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const [values, setValues] = useState<Record<UnitName, string>>({ glass: '', cup: '', katori: '' });
   const [error, setError] = useState(false);
 
-  function loadOnOpen() {
-    setError(false);
+  useEffect(() => {
+    if (!visible) return;
+    let live = true;
     void getDb()
       .then((db) => getWaterUnits(db, userId))
-      .then((u) => setValues({ glass: String(u.glass), cup: String(u.cup), katori: String(u.katori) }));
-  }
+      .then((u) => {
+        if (!live) return;
+        setValues({ glass: String(u.glass), cup: String(u.cup), katori: String(u.katori) });
+        setError(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [visible, userId]);
 
   async function save() {
     const parsed = parseUnits(values);
-    if (!parsed.ok) return setError(true);
+    if (!parsed.ok) {
+      setError(true);
+      AccessibilityInfo.announceForAccessibility(inputErrorText(t, 'units'));
+      return;
+    }
     const db = await getDb();
     await saveWaterUnits(db, userId, parsed.value);
     emitWaterChanged();
@@ -35,44 +58,69 @@ export function WaterUnitsSheet({ visible, userId, onClose, onSaved }: { visible
   }
 
   return (
-    <Modal transparent visible={visible} animationType="slide" onShow={loadOnOpen} onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('water.cancel')} />
-      <View style={[styles.sheet, { backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.md, borderTopRightRadius: theme.radius.md, paddingBottom: insets.bottom + 16 }]}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>{t('water.unitsTitle')}</Text>
-          <Text style={{ color: theme.colors.muted, fontSize: theme.font('caption') }}>{t('water.unitsHelp')}</Text>
-          {NAMES.map((name) => (
-            <View key={name} style={{ gap: 6 }}>
-              <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t(`water.units.${name}`)} ({t('water.approx')})</Text>
-              <TextInput
-                value={values[name]}
-                onChangeText={(v) => {
-                  setValues((prev) => ({ ...prev, [name]: v }));
-                  setError(false);
-                }}
-                keyboardType="number-pad"
-                accessibilityLabel={t('water.unitMlLabel', { name: t(`water.units.${name}`) })}
-                style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, fontSize: theme.font('body'), borderRadius: theme.radius.sm }]}
-              />
-            </View>
-          ))}
-          {error ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('caption') }}>{inputErrorText(t, 'units')}</Text> : null}
-          <Pressable onPress={save} accessibilityRole="button" style={[styles.button, { backgroundColor: theme.colors.primary }]}>
-            <Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('body'), fontWeight: '700' }}>{t('water.save')}</Text>
-          </Pressable>
-          <Pressable onPress={onClose} accessibilityRole="button" style={[styles.button, { borderColor: theme.colors.border }]}>
-            <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.cancel')}</Text>
-          </Pressable>
-        </ScrollView>
-      </View>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose} title={t('water.unitsTitle')} testID="water-units-sheet">
+      <KitText size="label" tone="text2">{t('water.unitsHelp')}</KitText>
+      <SettingsGroup>
+        {NAMES.map((name) => {
+          const unit = t(`water.units.${name}`);
+          return (
+            <SettingsRow
+              key={name}
+              kind="custom"
+              title={`${unit} (${t('water.approx')})`}
+              icon={ICONS[name]}
+              iconColor="water"
+              right={
+                <UnitInput
+                  label={t('water.unitMlLabel', { name: unit })}
+                  value={values[name]}
+                  invalid={error}
+                  testID={`water-units-${name}`}
+                  onChangeText={(v) => {
+                    setValues((prev) => ({ ...prev, [name]: v }));
+                    setError(false);
+                  }}
+                />
+              }
+            />
+          );
+        })}
+      </SettingsGroup>
+      {error ? (
+        <View accessibilityLiveRegion="polite">
+          <KitText size="label" role="bodySemi" tone="bad">{inputErrorText(t, 'units')}</KitText>
+        </View>
+      ) : null}
+      <Button label={t('water.save')} variant="primary" full onPress={() => void save()} testID="water-units-save" />
+    </BottomSheet>
+  );
+}
+
+/**
+ * The kit's InlineField look (.r4-input) with a number pad, since InlineField takes no keyboard type.
+ * A wrong value is also said in words under the card, not only by the red edge.
+ */
+function UnitInput({ label, value, invalid, onChangeText, testID }: { label: string; value: string; invalid: boolean; onChangeText: (v: string) => void; testID?: string }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  const [focused, setFocused] = useState(false);
+  const borderColor = invalid ? colors.bad : focused ? colors.accent : 'transparent';
+  return (
+    <TextInput
+      testID={testID}
+      accessibilityLabel={label}
+      value={value}
+      onChangeText={onChangeText}
+      keyboardType="number-pad"
+      returnKeyType="done"
+      maxLength={4}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={[theme.text('body'), styles.box, { color: colors.text, backgroundColor: focused ? colors.surface : colors.surface2, borderColor, borderRadius: radius.input, minHeight: size.control }]}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#00000066' },
-  sheet: { maxHeight: '90%' },
-  content: { gap: 12, padding: 24 },
-  input: { minHeight: 48, borderWidth: 1, paddingHorizontal: 12 },
-  button: { minHeight: 48, borderWidth: 1, borderColor: 'transparent', borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  box: { width: 96, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, textAlign: 'right' },
 });
