@@ -30,6 +30,8 @@ const config: ExpoConfig = {
     // Parn owns the combined rules below, including SecureStore's required exclusion.
     ['expo-secure-store', { configureAndroidBackup: false }],
     './plugins/withParnBackup.js',
+    // Volume up or down stops a call-like alert's buzz while Parn is open (modules/parn-alarm CallBuzz).
+    './plugins/withParnVolumeKeys.js',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
     '@react-native-community/datetimepicker',
     // Voice input in Talk to AI: the phone's own speech recognition (microphone only while listening).
