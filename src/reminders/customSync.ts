@@ -35,7 +35,7 @@ const nextAt = (p: CustomPlan, now: Date) => (p.kind === 'daily' ? nextDaily(p.h
 /** A custom reminder as a call-like alert: its own title and words, Done and Snooze 10 min. */
 export function scheduleCustomCall(look: CallLook, id: string, at: Date, daily: boolean, d: CustomAlertData): void {
   const t = i18n.getFixedT(d.lang);
-  scheduleCall(id, at, daily, callSpec(look, { title: d.head ?? t('app.name'), body: d.title, done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10') }, d));
+  scheduleCall(id, at, daily, callSpec(look, { title: d.head ?? t('app.name'), body: d.title, done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10'), kicker: t('glue.kicker.reminder') }, d));
 }
 
 /**

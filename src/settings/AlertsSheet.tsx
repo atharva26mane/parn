@@ -12,6 +12,7 @@ import { haptic } from '../lib/haptics';
 import { ALERT_KINDS, getSavedAlertStyles, getStopAfter, setAlertStyle, setStopAfter, STOP_AFTER, DEFAULT_ALERT_STYLE, type AlertKind, type AlertStyle, type StopAfter } from '../reminders/alerts';
 import { callsAvailable, canFullScreen, openFullScreenSettings, scheduleCall } from '../reminders/call';
 import { callLook, callSpec } from '../reminders/callSpec';
+import { testCall } from '../../modules/parn-alarm';
 import { emitRemindersChanged } from '../reminders/events';
 import { healthItems, healthRefresh, runFix, useHealth } from '../reminders/health';
 import { appLanguage } from '../reminders/lang';
@@ -19,17 +20,22 @@ import { loadQuiet, loadQuietKinds, quietToggle, setQuiet, type QuietPick } from
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 
-/** The id of the "Try a call-like alert" test. It rings a moment after the tap. */
+/** The id of the "Try a call-like alert" test when it has to be scheduled (an older build without native testCall). */
 export const TEST_CALL_ID = 'test:call';
 const TEST_CALL_DELAY_MS = 1500;
 
-/** "Try a call-like alert": one call-like alert now, with the person's theme and vibrate time (Daily Log Next testCall). */
+/**
+ * "Try a call-like alert": one call-like alert now, with the person's theme and vibrate time (Daily Log Next testCall).
+ * Its data is {"kind":"test"}, so a press logs nothing. Without the native testCall it is scheduled 1.5 s ahead.
+ */
 export async function sendTestCall(userId: string): Promise<void> {
   const db = await getDb();
   const lang = await appLanguage(userId);
   const t = i18n.getFixedT(lang);
   const look = await callLook(db, userId, lang);
-  scheduleCall(TEST_CALL_ID, new Date(Date.now() + TEST_CALL_DELAY_MS), false, callSpec(look, { title: t('app.name'), body: t('alerts.call.testBody'), done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10') }, { kind: 'test' }));
+  const spec = callSpec(look, { title: t('app.name'), body: t('alerts.call.testBody'), done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10'), kicker: t('glue.kicker.reminder') }, { kind: 'test' });
+  if (testCall(spec)) return;
+  scheduleCall(TEST_CALL_ID, new Date(Date.now() + TEST_CALL_DELAY_MS), false, spec);
 }
 
 /** One kind's row: a bell, its name and the Call-like / Normal choice (Daily Log Next's FormRow with an AttrSeg). */

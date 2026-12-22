@@ -117,7 +117,7 @@ export async function todoScheduler(db: Db, userId: string, lang: string): Promi
   const t = i18n.getFixedT(lang);
   return async (id, at, d) => {
     if (styleAt(style, at, 'todo') !== 'call') return scheduleNormal(id, at, d);
-    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.todo.title'), body: d.title, done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10') }, { ...d, go: 'todo' }));
+    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.todo.title'), body: d.title, done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10'), kicker: t('glue.kicker.reminder') }, { ...d, go: 'todo' }));
   };
 }
 

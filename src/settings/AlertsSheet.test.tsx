@@ -11,6 +11,7 @@ import { loadQuiet, loadQuietKinds } from '../reminders/quiet';
 import { installFakeCallNative } from '../reminders/fakeCallNative';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
+import { setParnAlarmNativeForTests } from '../../modules/parn-alarm';
 import { AlertsSheet } from './AlertsSheet';
 import { FullScreenAsk, shouldAskFullScreen } from './FullScreenAsk';
 
@@ -65,6 +66,22 @@ describe('Settings → Alerts', () => {
     await waitFor(() => expect(fake.calls.has('test:call')).toBe(true));
     expect(fake.calls.get('test:call')?.spec).toMatchObject({ body: 'Alerts work on this phone.' });
     expect(screen.getByText('A test alert is coming now')).toBeTruthy();
+  });
+
+  it('"Try a call-like alert" shows it at once through the native testCall when the build has it', async () => {
+    const fake = installFakeCallNative({ fullScreen: true });
+    const specs: string[] = [];
+    setParnAlarmNativeForTests({ testCall: (spec) => { specs.push(spec); return 'parncall-test:1'; }, testBuzz: () => undefined, startWidgetTick: () => undefined, stopWidgetTick: () => undefined });
+    try {
+      await wrap(<AlertsSheet visible userId="u" onClose={() => undefined} />);
+      await waitFor(() => expect(screen.getByTestId('alerts-test-call')).toBeTruthy());
+      await fireEvent.press(screen.getByTestId('alerts-test-call'));
+      await waitFor(() => expect(specs).toHaveLength(1));
+      expect(JSON.parse(specs[0])).toMatchObject({ body: 'Alerts work on this phone.', kicker: 'Parn · reminder', data: '{"kind":"test"}' });
+      expect(fake.calls.has('test:call')).toBe(false);
+    } finally {
+      setParnAlarmNativeForTests(null);
+    }
   });
 
   it('picks the kinds Quiet for today covers, and turns it off from "Turn off now"', async () => {

@@ -180,7 +180,7 @@ function bottleScheduler(look: CallLook | null): BottleScheduler {
   return async (id, at, d) => {
     if (isQuietAt(at, 'bottle')) return scheduleBottle(id, at, d);
     const t = i18n.getFixedT(d.lang);
-    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.bottle.title'), body: bottleBody(d), done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snoozeBottle') }, { ...d, go: 'water' }));
+    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.bottle.title'), body: bottleBody(d), done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snoozeBottle'), kicker: t('glue.kicker.water') }, { ...d, go: 'water' }));
   };
 }
 
