@@ -1,6 +1,6 @@
 import i18n from '../i18n';
 import type { FeelRow, SleepRecord } from '../db/wellbeing';
-import { loggedRows } from './LoggedCard';
+import { freshKeys, loggedRows } from './LoggedCard';
 
 jest.mock('../db/expoDb', () => ({ getDb: async () => null, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 
@@ -27,5 +27,15 @@ describe('Logged today', () => {
   it('shows a skipped morning', () => {
     const sleep: SleepRecord = { id: 's1', dayKey: '2026-12-12', bed: null, wake: null, hours: null, quality: null, skipped: true, src: 'welcome', savedAt: '2026-12-12T02:00:00.000Z' };
     expect(loggedRows(t, { ...empty, sleep })[0].title).toBe('Sleep skipped');
+  });
+});
+
+describe('new log rows flash (DLN DayCards freshIds)', () => {
+  it('only rows new since the last draw, at most 3, not on the first draw or a new day', () => {
+    expect(freshKeys(null, ['a', 'b'])).toEqual([]);
+    expect(freshKeys(['a', 'b'], ['c', 'a', 'b'])).toEqual(['c']);
+    expect(freshKeys(['a'], ['b', 'c', 'd', 'e', 'a'])).toEqual([]);
+    expect(freshKeys(['a', 'b'], ['x', 'y'])).toEqual([]);
+    expect(freshKeys([], ['a'])).toEqual(['a']);
   });
 });

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
@@ -18,7 +19,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, o?: { returnObjects?: boolean }) => (o?.returnObjects && key === 'home.proverbs' ? ['Proverb one', 'Proverb two'] : key), i18n: { language: 'en' } }),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
-jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined, useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useFocusEffect: () => undefined, useIsFocused: () => true, NavigationContext: jest.requireActual('react').createContext(undefined) }));
 jest.mock('@react-native-community/netinfo', () => ({ addEventListener: () => () => undefined }));
 jest.mock('../sync/supabaseRemote', () => ({ supabaseRemote: {} }));
 jest.mock('../sync/engine', () => ({
@@ -69,6 +70,10 @@ jest.mock('../db', () => ({
   editTodo: async () => undefined,
   LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120 },
 }));
+jest.mock('../db/profile', () => {
+  const kept = new Map<string, string>();
+  return { ...jest.requireActual('../db/profile'), getSetting: async (_db: unknown, k: string) => kept.get(k) ?? null, setSetting: async (_db: unknown, k: string, v: string) => { kept.set(k, v); } };
+});
 jest.mock('../lib/planData', () => ({
   loadPlan: async () => ({ reason: 'onSchedule', settings: {}, plan: null }),
 }));
@@ -191,17 +196,55 @@ describe('Home', () => {
     await waitFor(() => expect(screen.getByTestId('home-week')).toBeTruthy());
   });
 
-  it('shows the reminder health card when something can stop reminders, and Fix opens Alerts', async () => {
+  it('shows the reminder health card after Customise Home; with several problems Fix opens Alerts', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const open = jest.fn();
-    healthSet({ st: { notes: false }, ctx: { anyCall: false, alertsOn: true } });
+    healthSet({ st: { notes: false, channels: [{ id: 'water', name: 'Water', on: false }] }, ctx: { anyCall: false, alertsOn: true } });
     await render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onOpenAlerts={open} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
     expect(await screen.findByText('alerts.health.warnTitle')).toBeTruthy();
+    const ids: string[] = [];
+    type Node = { props?: { testID?: string }; children?: (Node | string)[] | null };
+    const walk = (n: Node | Node[] | string | null) => {
+      if (!n || typeof n === 'string') return;
+      if (Array.isArray(n)) { n.forEach(walk); return; }
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON() as Node | Node[] | null);
+    expect(ids.indexOf('home-customise')).toBeLessThan(ids.indexOf('home-health'));
     await fireEvent.press(screen.getByTestId('home-health-fix'));
     expect(open).toHaveBeenCalled();
     healthSet({ st: { notes: true }, ctx: { anyCall: false, alertsOn: true } });
     await waitFor(() => expect(screen.queryByTestId('home-health')).toBeNull());
     healthSet(null);
     warn.mockRestore();
+  });
+
+  it('with one problem Fix opens that phone setting at once, and Hide for today hides the card', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const send = jest.spyOn(Linking, 'sendIntent').mockImplementation(async () => undefined);
+    const open = jest.fn();
+    healthSet({ st: { notes: false }, ctx: { anyCall: false, alertsOn: true } });
+    await render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onOpenAlerts={open} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+    await screen.findByTestId('home-health');
+    await fireEvent.press(screen.getByTestId('home-health-fix'));
+    expect(send).toHaveBeenCalledWith('android.settings.APP_NOTIFICATION_SETTINGS', expect.anything());
+    expect(open).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('home.health.hide'));
+    await waitFor(() => expect(screen.queryByTestId('home-health')).toBeNull());
+    healthSet(null);
+    send.mockRestore();
+    warn.mockRestore();
+  });
+
+  it('a tap on a day of the week strip opens History on that day', async () => {
+    const onOpenDay = jest.fn();
+    await render(<GestureHandlerRootView><ThemeProvider theme={theme}><ToastProvider><HomeScreen name="Asha" userId="u1" restoreFailed={false} onOpenDay={onOpenDay} /></ToastProvider></ThemeProvider></GestureHandlerRootView>);
+    await screen.findByTestId('home-week');
+    const days = screen.getAllByRole('button').filter((b) => /^kit\.weekdayLong\./.test(String(b.props.accessibilityLabel ?? '')));
+    const past = days.find((b) => !b.props.accessibilityState?.disabled);
+    expect(past).toBeTruthy();
+    if (past) await fireEvent.press(past);
+    expect(onOpenDay).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
 });

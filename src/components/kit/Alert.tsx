@@ -10,7 +10,7 @@ import { Tappable } from './Tappable';
 export type AlertTone = 'accent' | 'good' | 'warn' | 'bad' | 'water';
 
 /** Daily Log's .ds-alert: a soft coloured box with an icon, a title, a line, optional buttons and an optional close. */
-export function Alert({ tone = 'accent', title, text, icon, actions, onClose, testID }: { tone?: AlertTone; title: string; text?: string; icon?: Icon; actions?: ReactNode; onClose?: () => void; testID?: string }) {
+export function Alert({ tone = 'accent', title, text, icon, actions, onClose, closeLabel, testID }: { tone?: AlertTone; title: string; text?: string; icon?: Icon; actions?: ReactNode; onClose?: () => void; /** The x's label (DLN dismissLabel), "Close" when not given. */ closeLabel?: string; testID?: string }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const look = {
@@ -30,7 +30,7 @@ export function Alert({ tone = 'accent', title, text, icon, actions, onClose, te
         {actions ? <View style={styles.actions}>{actions}</View> : null}
       </View>
       {onClose ? (
-        <Tappable label={t('kit.close')} onPress={onClose} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.close, { borderRadius: radius.pill }]}>
+        <Tappable label={closeLabel ?? t('kit.close')} onPress={onClose} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.close, { borderRadius: radius.pill }]}>
           <X size={size.iconSm} color={colors.text2} />
         </Tappable>
       ) : null}
