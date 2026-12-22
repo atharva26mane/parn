@@ -8,17 +8,32 @@ import { useMotionEnabled } from '../theme/motion';
 
 // Daily Log Next's AI mark (.ai-mark): a colour ring that turns slowly around a dark circle with a white spark.
 // React Native has no conic gradient, so the ring is a soft gradient of the same four colours that turns.
+// amSpin: the ring turns in 6 s, in 1.1 s while the AI thinks. amBreath: the spark breathes (scale 0.86 to 1,
+// turning 0 to 45°) every 3.2 s, ease-in-out. Both stand still with reduced motion, battery saver, or when `active` is off.
 const SPIN_MS = 6000;
+const THINK_MS = 1100;
+const BREATH_MS = 3200;
+const easeInOut = Easing.bezier(0.42, 0, 0.58, 1);
 
-export function AiMark({ size = sizes.tap }: { size?: number }) {
-  const moving = useMotionEnabled();
+export function AiMark({ size = sizes.tap, thinking = false, active = true }: { size?: number; thinking?: boolean; active?: boolean }) {
+  const moving = useMotionEnabled() && active;
   const turn = useSharedValue(0);
+  const breath = useSharedValue(0);
   useEffect(() => {
     if (!moving) return;
-    turn.value = withRepeat(withTiming(360, { duration: SPIN_MS, easing: Easing.linear }), -1, false);
+    turn.set(turn.get() % 360);
+    turn.set(withRepeat(withTiming(turn.get() + 360, { duration: thinking ? THINK_MS : SPIN_MS, easing: Easing.linear }), -1, false));
     return () => cancelAnimation(turn);
-  }, [moving, turn]);
-  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+  }, [moving, thinking, turn]);
+  useEffect(() => {
+    if (!moving) return;
+    breath.set(0);
+    breath.set(withRepeat(withTiming(1, { duration: BREATH_MS / 2, easing: easeInOut }), -1, true));
+    return () => cancelAnimation(breath);
+  }, [moving, breath]);
+  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+  // Still, the spark rests at full size and upright, as Daily Log Next draws it with no animation.
+  const spark = useAnimatedStyle(() => (moving ? { transform: [{ scale: 0.86 + 0.14 * breath.get() }, { rotate: `${45 * breath.get()}deg` }] } : { transform: [{ scale: 1 }, { rotate: '0deg' }] }), [moving]);
   const core = size - 6;
   return (
     <View style={{ width: size, height: size }} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -36,9 +51,11 @@ export function AiMark({ size = sizes.tap }: { size?: number }) {
         </Svg>
       </Animated.View>
       <View style={[styles.core, { width: core, height: core, borderRadius: core / 2, backgroundColor: C.c_111111 }]}>
-        <Svg width={core * 0.56} height={core * 0.56} viewBox="0 0 24 24">
-          <Path d="M12 1.5c.5 4.9 2.6 7.6 7.5 8.6v.8c-4.9 1-7 3.7-7.5 8.6h-.8c-.5-4.9-2.6-7.6-7.5-8.6v-.8c4.9-1 7-3.7 7.5-8.6z" fill={C.c_ffffff} />
-        </Svg>
+        <Animated.View style={spark}>
+          <Svg width={core * 0.56} height={core * 0.56} viewBox="0 0 24 24">
+            <Path d="M12 1.5c.5 4.9 2.6 7.6 7.5 8.6v.8c-4.9 1-7 3.7-7.5 8.6h-.8c-.5-4.9-2.6-7.6-7.5-8.6v-.8c4.9-1 7-3.7 7.5-8.6z" fill={C.c_ffffff} />
+          </Svg>
+        </Animated.View>
       </View>
     </View>
   );

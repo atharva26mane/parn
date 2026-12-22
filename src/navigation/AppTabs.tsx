@@ -101,8 +101,10 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const [historyDay, setHistoryDay] = useState<{ key: string; n: number } | null>(null);
   const openHistoryDay = useCallback((key: string) => { setHistoryDay((d) => ({ key, n: (d?.n ?? 0) + 1 })); if (navigationRef.isReady()) navigationRef.navigate('History' as never); }, []);
   // The chat opens over the tabs from the + sheet; the AI may point to the Water screen or Settings.
-  const [chat, setChat] = useState<{ open: boolean; text?: string; key: number }>({ open: false, key: 0 });
+  const [chat, setChat] = useState<{ open: boolean; text?: string; plan?: boolean; key: number }>({ open: false, key: 0 });
   const openChat = useCallback((text?: string) => setChat((c) => ({ open: true, text, key: c.key + 1 })), []);
+  // Plans: "Start with AI" and "Adjust with AI" open the chat in plan mode with the words in the box, not sent.
+  const openPlanChat = useCallback((text: string) => setChat((c) => ({ open: true, text, plan: true, key: c.key + 1 })), []);
   const closeChat = useCallback(() => setChat((c) => ({ ...c, open: false })), []);
   // The Reminders sheet opens over any tab (Home's cards, the + sheet, Settings), as in Daily Log Next; its Alerts row
   // swaps it for the Alerts sheet.
@@ -141,8 +143,8 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
       <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
       {invite ? <FriendsSheet key={invite.n} visible onClose={() => setInvite(null)} userId={userId} today={today} joinCode={invite.code} /> : null}
-      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openChat} />
-      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
+      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openPlanChat} />
+      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.plan ? undefined : chat.text} prefill={chat.plan ? chat.text : undefined} plan={chat.plan} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />
       {lock.state === 'open' ? <CheckinDeck request={gate.deck} userId={userId} onClosed={gate.deckClosed} /> : null}
       {sleepUndo ? <SleepUndo key={sleepUndo.key} userId={userId} dayKey={sleepUndo.dayKey} saved={sleepUndo.saved} /> : null}
