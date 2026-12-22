@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import '../i18n';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
@@ -14,6 +14,19 @@ let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 jest.mock('../reminders/events', () => ({ emitRemindersChanged: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+type MockListener = (e: unknown) => void;
+const mockSpeech = {
+  granted: true,
+  listeners: {} as Record<string, MockListener>,
+  started: [] as unknown[],
+  isRecognitionAvailable: () => true,
+  requestPermissionsAsync: async () => ({ granted: mockSpeech.granted }),
+  start: (o: unknown) => { mockSpeech.started.push(o); },
+  stop: () => mockSpeech.listeners.end?.({}),
+  abort: () => undefined,
+  addListener: (ev: string, fn: MockListener) => { mockSpeech.listeners[ev] = fn; return { remove: () => { delete mockSpeech.listeners[ev]; } }; },
+};
+jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: mockSpeech }));
 jest.mock('../lib/id', () => {
   let n = 0;
   return { newId: () => `id-${++n}` };
@@ -39,6 +52,31 @@ const todayMl = async () => (await listLogsForDay(mockDb, U, dayKey(new Date()))
 beforeEach(async () => {
   mockDb = await createTestDb();
   await saveProfile(mockDb, U, { wake_time: '07:00', sleep_time: '23:00' });
+});
+
+describe('voice input', () => {
+  it('puts what you say after what you typed, and sends nothing until Send', async () => {
+    mockSpeech.granted = true;
+    await show();
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'had');
+    await fireEvent.press(screen.getByLabelText('Speak instead of typing'));
+    await waitFor(() => expect(mockSpeech.started).toHaveLength(1));
+    expect(mockSpeech.started[0]).toMatchObject({ lang: 'en-IN', interimResults: true });
+    await act(async () => mockSpeech.listeners.result?.({ results: [{ transcript: '2 glasses of water' }] }));
+    expect(screen.getByTestId('chat-input').props.value).toBe('had 2 glasses of water');
+    await act(async () => mockSpeech.listeners.end?.({}));
+    expect(screen.queryByText('+500 ml')).toBeNull();
+    await fireEvent(screen.getByTestId('chat-input'), 'submitEditing');
+    await waitFor(() => expect(screen.getByText('+500 ml')).toBeTruthy());
+  });
+
+  it('says how to allow the microphone when it is blocked', async () => {
+    mockSpeech.granted = false;
+    await show();
+    await fireEvent.press(screen.getByLabelText('Speak instead of typing'));
+    expect(await screen.findByText('Allow the microphone for Parn in phone settings to speak')).toBeTruthy();
+    mockSpeech.granted = true;
+  });
 });
 
 describe('chat screen', () => {
