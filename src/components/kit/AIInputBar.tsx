@@ -10,14 +10,21 @@ import { Tappable } from './Tappable';
  * Daily Log's .ds-ai-bar: a pill with the text box, an optional microphone and a round send button.
  * Type what you did ("2 glasses at lunch") and send. Works without AI too (the rule-based reader).
  * onTextChange tells the page what is typed (the AI page hides its suggested replies while you type).
+ * fill puts words in the box from outside (voice input); the page reads the box through onTextChange.
  * onEmptySend makes the send button work with nothing typed too (the + sheet opens the chat then, like Daily Log Next).
  */
-export function AIInputBar({ onSend, onEmptySend, onMic, onTextChange, listening, busy, placeholder, maxLength = 300, testID }: { onSend: (text: string) => void; onEmptySend?: () => void; onMic?: () => void; onTextChange?: (text: string) => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; testID?: string }) {
+export function AIInputBar({ onSend, onEmptySend, onMic, onTextChange, listening, busy, placeholder, maxLength = 300, fill, testID }: { onSend: (text: string) => void; onEmptySend?: () => void; onMic?: () => void; onTextChange?: (text: string) => void; listening?: boolean; busy?: boolean; placeholder?: string; maxLength?: number; fill?: { text: string; n: number }; testID?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
+  // Words from outside the box (voice input) replace what it shows, each time `fill.n` changes.
+  const [lastFill, setLastFill] = useState(fill?.n ?? 0);
+  if (fill && fill.n !== lastFill) {
+    setLastFill(fill.n);
+    setText(fill.text.slice(0, maxLength));
+  }
   const send = () => {
     const v = text.trim();
     if (busy) return;

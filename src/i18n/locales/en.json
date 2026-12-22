@@ -2228,6 +2228,12 @@
       "alreadyOpen": "Your bottle is already open. Tell me when you finish it.",
       "start": "Tap Add to start your bottle. Tell me when you finish it.",
       "finish": "Tap Add to finish your bottle. Water you already logged from it is not counted twice."
+    },
+    "voice": {
+      "unavailable": "Voice is not available on this phone",
+      "denied": "Allow the microphone for Parn in phone settings to speak",
+      "failed": "Voice did not work. Try typing",
+      "noSpeech": "I did not hear anything. Tap the mic and speak"
     }
   },
   "lock": {

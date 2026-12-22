@@ -30,6 +30,8 @@ const config: ExpoConfig = {
     './plugins/withParnBackup.js',
     ['expo-build-properties', { android: { minSdkVersion: 31 } }],
     '@react-native-community/datetimepicker',
+    // Voice input in Talk to AI: the phone's own speech recognition (microphone only while listening).
+    ['expo-speech-recognition', { microphonePermission: 'Parn uses the microphone only while you speak to Talk to AI.', speechRecognitionPermission: 'Parn turns your words into text for Talk to AI.', androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'] }],
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],
     ['@react-native-google-signin/google-signin'],
     [

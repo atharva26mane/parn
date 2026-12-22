@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import i18n from '../i18n';
+import { joinVoice, startVoice, stopVoice } from './voice';
 import { getDb } from '../db';
 import { AiMark } from '../components/AiMark';
 import { AIInputBar, Alert, Button, Chip, Glyph, IconButton, Icons, KitText, Tappable, ToastProvider, useToast } from '../components/kit';
@@ -146,6 +147,35 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const [consent, setConsent] = useState(false);
   const [menu, setMenu] = useState(false);
   const [typing, setTyping] = useState(false);
+  // Voice input: the words heard go into the box after what was typed; nothing is sent until Send.
+  const typed = useRef('');
+  const [listening, setListening] = useState(false);
+  const [fill, setFill] = useState<{ text: string; n: number } | undefined>(undefined);
+  const mic = () => {
+    if (listening) {
+      void stopVoice();
+      return;
+    }
+    const base = typed.current;
+    void startVoice(i18n.language, {
+      onText: (heard) => {
+        const v = joinVoice(base, heard);
+        typed.current = v;
+        setTyping(!!v.trim());
+        setFill((f) => ({ text: v, n: (f?.n ?? 0) + 1 }));
+      },
+      onEnd: () => setListening(false),
+      onError: (code) => {
+        setListening(false);
+        if (code === 'aborted') return;
+        toast({ message: t(code === 'no-speech' || code === 'speech-timeout' ? 'ai.voice.noSpeech' : code === 'not-allowed' ? 'ai.voice.denied' : 'ai.voice.failed'), kind: 'warning' });
+      },
+    }).then((r) => {
+      if (r === 'started') setListening(true);
+      else toast({ message: t(`ai.voice.${r}`), kind: 'warning' });
+    });
+  };
+  useEffect(() => () => { void stopVoice(); }, []);
   const [page, setPage] = useState<ChatState | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -430,7 +460,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
               ))}
             </ScrollView>
           ) : null}
-          <AIInputBar onSend={(v) => void send(v)} onTextChange={(v) => setTyping(!!v.trim())} busy={busy} placeholder={t('ai.page.placeholder')} testID="chat-input" />
+          <AIInputBar onSend={(v) => { typed.current = ''; if (listening) void stopVoice(); void send(v); }} onTextChange={(v) => { typed.current = v; setTyping(!!v.trim()); }} onMic={mic} listening={listening} fill={fill} busy={busy} placeholder={t('ai.page.placeholder')} testID="chat-input" />
         </View>
       </KeyboardAvoidingView>
     </View>

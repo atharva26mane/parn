@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 43 |
+| Yes (done) | 44 |
 | Partly | 0 |
-| No (missing) | 1 |
+| No (missing) | 0 |
 | Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1, left out on purpose) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -65,7 +65,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Invite a friend | `lib/social/invite.ts` | yes | More, Invite a friend opens Friends on its groups; a group's Invite shares its code and a parn://join link, which opens the invite (who invited you, members, join only that group). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
 | Feedback | `features/feedback` | yes | Settings → About → Send feedback. Sends to Parn's `feedback` table; there is no admin page to read it, as admin was left out. | 6 |
-| Voice input in Talk to AI | `lib/native/speech.ts` | no | Moved to the end of Phase 7: it needs a new native speech package and a test on the phone, and the speech goes to the phone's speech service. | 7 |
+| Voice input in Talk to AI | `lib/native/speech.ts` | yes | The mic in Talk to AI types what you say after what you typed (English, Hindi or Marathi, as the app's language); nothing is sent until Send. Uses the phone's own speech recognition (expo-speech-recognition, Badshah's OK on 22 Dec). | 7 |
 | Left out: admin approval | `lib/admin`, `features/admin` | left out | Anyone who signs in with Google uses Parn. | none |
 | Left out: Snippets | `lib/social/snippets.ts`, `features/snippets` | left out | Not for now. | none |
 | Left out: data move from Daily Log | none | left out | A later, separate job. | none |
