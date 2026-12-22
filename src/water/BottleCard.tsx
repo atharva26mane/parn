@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip, Glimmer, KitText, RowCard } from '../components/kit';
-import type { Icon } from '../components/kit/icons';
+import { Button, Card, Glimmer, KitText, Tappable } from '../components/kit';
+import { Check, type Icon } from '../components/kit/icons';
+import { size as kitSize } from '../theme/tokens';
 import { formatTime } from '../lib/water';
 import { bottleState, FINISH_CHOICES, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
@@ -166,23 +167,45 @@ export function BottleRow({ bottle, day, now, onSetup, onStart, onFinish, onUndo
   return (
     <>
       {undo}
-      <RowCard
+      <StripRow
         title={row.title}
-        subtitle={row.sub}
-        icon={BottleIcon}
-        iconColor={open ? 'water' : 'text2'}
+        sub={row.sub}
+        live={!!open}
         onPress={row.press}
-        right={<Button small variant="secondary" label={row.button} onPress={row.act} testID={row.id} />}
-        testID="bottle-row"
+        right={<Button variant="secondary" label={row.button} onPress={row.act} testID={row.id} />}
       />
     </>
   );
 }
 
+/**
+ * DLN .ds-row-card.wr-row: the bottle icon in a round badge (water on soft water while a bottle is open), the title and
+ * its line, and one secondary button. No arrow: the row itself opens Finish (open) or the size (set, not started).
+ */
+function StripRow({ title, sub, live, onPress, right }: { title: string; sub: string; live: boolean; onPress?: () => void; right: ReactNode }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  const content = (
+    <>
+      <View style={[styles.badge, { backgroundColor: live ? colors.waterSoft : colors.surface2, borderRadius: radius.pill }]}>
+        <BottleIcon size={kitSize.iconMd} color={live ? colors.water : colors.text2} />
+      </View>
+      <View style={styles.rowMain}>
+        <KitText role="bodyBold">{title}</KitText>
+        <KitText size="label" tone="text2">{sub}</KitText>
+      </View>
+      {right}
+    </>
+  );
+  const box = [styles.strip, { backgroundColor: colors.surface, borderRadius: radius.card }, theme.shadow(1)];
+  if (!onPress) return <View style={box} testID="bottle-row">{content}</View>;
+  return <Tappable label={`${title}, ${sub}`} onPress={onPress} pressedStyle={{ backgroundColor: colors.surface2 }} style={box} testID="bottle-row">{content}</Tappable>;
+}
+
 /** DLN BottlePace: the bottle plan card while a bottle is open. */
 function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStartNew, why }: Props & { open: OpenBottle }) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const [burst, setBurst] = useState<{ id: number; x: number; y: number } | null>(null);
   const [btn, setBtn] = useState({ w: 0, h: 0 });
@@ -203,7 +226,7 @@ function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStart
         <BigBottle left={s.leftMl / (open.size || 1)} size={open.size} />
         <View style={styles.side} accessibilityLiveRegion="polite">
           <View style={styles.left} accessible accessibilityLabel={t('waterScreen.bottle.leftOf', { left: fmt(s.leftMl), size: fmt(open.size) })}>
-            <KitText size="title" role="display" tabular>{fmt(s.leftMl)}</KitText>
+            <KitText size="heading" role="display" tabular>{fmt(s.leftMl)}</KitText>
             <KitText size="label" tone="text2">{t('waterScreen.bottlePlan.leftMl')}</KitText>
             <KitText size="label" tone="text3">{t('waterScreen.bottlePlan.ofSize', { size: fmt(open.size) })}</KitText>
           </View>
@@ -212,12 +235,12 @@ function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStart
               <KitText size="caption" role="bodySemi" tone="text2">{t('waterScreen.bottlePlan.label')}</KitText>
               {s.stopsEarly && !s.finished ? (
                 <>
-                  <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.enoughToday')}</KitText>
+                  <KitText size="subhead" role="display">{t('waterScreen.bottle.enoughToday')}</KitText>
                   <KitText size="label" tone="text2">{t('waterScreen.bottle.enoughTodayHelp')}</KitText>
                 </>
               ) : (
                 <>
-                  <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
+                  <KitText size="subhead" role="display">{t('waterScreen.bottle.allDone')}</KitText>
                   <KitText size="label" tone="text2">{t('waterScreen.bottlePlan.allDone')}</KitText>
                 </>
               )}
@@ -227,20 +250,24 @@ function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStart
             <>
               <View style={styles.main}>
                 <KitText size="caption" role="bodySemi" tone="text2">{words.label}</KitText>
-                <KitText size="subhead" role="bodyBold" tabular>{words.title}</KitText>
+                <KitText size="subhead" role="display" tabular>{words.title}</KitText>
                 <KitText size="label" tone="text2" tabular>{words.sub}</KitText>
                 {words.catchUp && why ? <KitText size="caption" tone="text3">{why}</KitText> : null}
               </View>
               <View style={styles.go} onLayout={(e: LayoutChangeEvent) => setBtn({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
                 {words.due && btn.w > 0 ? <DuePulse w={btn.w} h={btn.h} /> : null}
-                <Button
-                  variant="secondary"
+                {/* DLN .wr-pace-go: fills the side column; while due it turns the soft theme colour (.due). */}
+                <Tappable
                   label={t('waterScreen.drankIt')}
                   hint={t('waterScreen.bottle.holdHint', { ml: s.targetMl })}
                   onPress={drank}
                   onLongPress={onHoldDone ? () => onHoldDone(s.targetMl) : undefined}
+                  pressedStyle={{ backgroundColor: words.due ? colors.accentSoft : colors.surfacePress }}
+                  style={[styles.goBtn, { backgroundColor: words.due ? colors.accentSoft : colors.surface2, borderRadius: radius.pill }]}
                   testID="bottle-done"
-                />
+                >
+                  <KitText role="bodyBold" tone={words.due ? 'accent' : 'text'} align="center">{t('waterScreen.drankIt')}</KitText>
+                </Tappable>
                 {burst ? <Glimmer key={burst.id} x={burst.x} y={burst.y} n={10} spread={40} onDone={() => setBurst(null)} /> : null}
               </View>
             </>
@@ -253,14 +280,26 @@ function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStart
         ))}
       </View>
       {words ? (
-        <View style={styles.finishIn} accessibilityRole="radiogroup" accessibilityLabel={t('waterScreen.bottle.finishIn')} testID="bottle-finish-in">
+        // DLN .wr-pace-by: one row that scrolls sideways; the picked chip is the soft theme colour with a theme border.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.finishIn} accessibilityRole="radiogroup" accessibilityLabel={t('waterScreen.bottle.finishIn')} testID="bottle-finish-in">
           <KitText size="caption" tone="text2">{t('waterScreen.bottle.finishIn')}</KitText>
           {FINISH_CHOICES.map((c) => (
-            <Chip key={String(c)} selected={c === pick} label={c === 'plan' ? t('waterScreen.bottle.byPlan') : t('waterScreen.bottle.byHours', { h: fmt(c / 60) })} onPress={() => { if (c !== pick) onFinishIn(open, c); }} testID={`bottle-by-${c}`} />
+            <ByChip key={String(c)} on={c === pick} label={c === 'plan' ? t('waterScreen.bottle.byPlan') : t('waterScreen.bottle.byHours', { h: fmt(c / 60) })} onPress={() => { if (c !== pick) onFinishIn(open, c); }} testID={`bottle-by-${c}`} />
           ))}
-        </View>
+        </ScrollView>
       ) : null}
     </Card>
+  );
+}
+
+/** One "Finish in" choice. Picked: soft theme colour, theme border and a check (so it never relies on colour alone). */
+function ByChip({ on, label, onPress, testID }: { on: boolean; label: string; onPress: () => void; testID: string }) {
+  const { colors, radius } = useTheme();
+  return (
+    <Tappable label={label} role="radio" state={{ checked: on }} hapticKind="tap" onPress={onPress} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.byChip, { borderRadius: radius.pill, backgroundColor: on ? colors.accentSoft : colors.surface2, borderColor: on ? colors.accent : 'transparent' }]} testID={testID}>
+      {on ? <Check size={kitSize.iconSm} color={colors.accent} /> : null}
+      <KitText size="label" role="bodySemi" tone={on ? 'accent' : 'text'} tabular>{label}</KitText>
+    </Tappable>
   );
 }
 
@@ -301,8 +340,13 @@ const styles = StyleSheet.create({
   side: { flex: 1, gap: 12, minWidth: 0 },
   left: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 4 },
   main: { gap: 4 },
-  go: { alignSelf: 'flex-start' },
+  go: { alignSelf: 'stretch' },
+  goBtn: { minHeight: kitSize.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 12 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: kitSize.tap + 24, paddingVertical: 12, paddingHorizontal: 16 },
+  badge: { width: kitSize.tap, height: kitSize.tap, alignItems: 'center', justifyContent: 'center' },
+  rowMain: { flex: 1, minWidth: 0 },
+  byChip: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: kitSize.tap, paddingHorizontal: 16, borderWidth: 1 },
   dots: { flexDirection: 'row', gap: 4, marginTop: 12 },
   dot: { flex: 1, height: 8 },
-  finishIn: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 12 },
+  finishIn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 },
 });

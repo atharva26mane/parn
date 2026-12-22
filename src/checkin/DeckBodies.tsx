@@ -138,7 +138,7 @@ function Faces({ a, pick }: { a: unknown; pick: (v: number) => void }) {
         return (
           <Tappable key={i} label={labels[i]} role="radio" state={{ checked: on }} hapticKind="none" onPress={() => pick(i)} testID={`deck-face-${i}`} style={[styles.face, { borderRadius: radius.md, backgroundColor: on ? colors.surface2 : 'transparent' }]}>
             <Lift on={on} kind="face">
-              <Face m={i} size={FACE} />
+              <Face m={i} size={FACE} line={colors.text} />
             </Lift>
             <KitText size="caption" role="bodySemi" tone={on ? 'text' : 'text2'} align="center">{labels[i]}</KitText>
           </Tappable>

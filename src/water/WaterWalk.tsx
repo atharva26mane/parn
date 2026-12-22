@@ -33,6 +33,9 @@ type Props = {
 const PERSON_W = 40;
 const PERSON_H = 72;
 const DOT = 10;
+/** DLN draws the scene's words inside its 340 wide picture: the next meal at 9.5, wake and sleep at 9 (they scale with it). */
+const MEAL_FONT = 9.5;
+const END_FONT = 9;
 const W = SCENE.W;
 const H = SCENE.H;
 /** The colour of the status dot, from the walker's state. Daily Log Next uses fixed colours; these are the theme's. */
@@ -51,7 +54,7 @@ const CLOUDS = [[30, 24, 1], [160, 40, 0.8], [270, 18, 1.1]] as const;
  */
 export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, due, sips, onLog, live = true }: Props) {
   const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const [open, setOpen] = useState(false);
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   if (!plan.wakeAt || !plan.cutoffAt || plan.state === 'invalid') return null;
@@ -69,24 +72,24 @@ export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, du
   const sub = parts.join(' · ');
   return (
     <>
-      <Card
-        title={t('waterScreen.walk.title')}
-        right={
+      {/* DLN .wr-walk: radius 28; a bold 16 title with "Full day" in the theme colour, the scene 12 under it, then the
+          status 12 under the scene with its line right below (no gap). */}
+      <Card style={{ borderRadius: radius.xl }} onPress={() => setOpen(true)} label={t('waterScreen.walk.aria', { status, sub })} testID="water-walk">
+        <View style={styles.head}>
+          <KitText role="bodyBold" header style={styles.grow}>{t('waterScreen.walk.title')}</KitText>
           <View style={styles.more}>
-            <KitText size="label" role="bodySemi">{t('waterScreen.walk.fullDay')}</KitText>
-            <Icons.CaretRight size={16} color={colors.text} />
+            <KitText size="label" role="bodyBold" tone="accent">{t('waterScreen.walk.fullDay')}</KitText>
+            <Icons.CaretRight size={16} color={colors.accent} />
           </View>
-        }
-        onPress={() => setOpen(true)}
-        label={t('waterScreen.walk.aria', { status, sub })}
-        testID="water-walk"
-      >
-        <Scene input={input} m={m} meals={meals} live={live} />
-        <View style={styles.status}>
-          <View style={[styles.dot, { backgroundColor: dotColor(colors, m), borderRadius: DOT / 2 }]} />
-          <KitText size="subhead" role="bodyBold">{status}</KitText>
         </View>
-        <KitText size="label" tone="text2" tabular style={styles.sub}>{sub}</KitText>
+        <Scene input={input} m={m} meals={meals} live={live} />
+        <View>
+          <View style={styles.status}>
+            <View style={[styles.dot, { backgroundColor: dotColor(colors, m), borderRadius: DOT / 2 }]} />
+            <KitText size="subhead" role="bodyBold" style={styles.grow}>{status}</KitText>
+          </View>
+          <KitText size="label" tone="text2" tabular style={styles.sub}>{sub}</KitText>
+        </View>
       </Card>
       <WalkSheet visible={open} onClose={() => setOpen(false)} input={input} m={m} plan={plan} slotMin={slotMin} drinks={drinks} next={next} due={due} sips={sips} onLog={(ml) => { setOpen(false); onLog(ml); }} />
     </>
@@ -122,7 +125,7 @@ function Scene({ input, m, meals, live }: { input: WalkInput; m: WalkModel; meal
   return (
     <View
       onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
-      style={[styles.scene, { borderRadius: radius.md, height: w ? H * k : undefined }]}
+      style={[styles.scene, { borderRadius: radius.lg, height: w ? H * k : undefined }]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={t('waterScreen.walk.sceneLabel', { from: formatTime(input.wakeAt), to: formatTime(input.sleepAt) })}
@@ -189,12 +192,12 @@ function Scene({ input, m, meals, live }: { input: WalkInput; m: WalkModel; meal
           )}
           {nextMeal ? (
             <View style={[styles.mealLabel, { left: Math.min(w - 96, Math.max(0, (at(nextMeal.at) - 8) * k - 48)), top: (ground(at(nextMeal.at) - 8) + 6) * k }]}>
-              <KitText size="caption" align="center" tabular style={{ color: n > 0.4 ? C.c_e8e6da : C.c_5e4e38 }}>{`${t(`waterScreen.plan.meal.${nextMeal.id}`)} ${formatTime(nextMeal.at)}`}</KitText>
+              <KitText size="caption" role="bodyMedium" align="center" tabular style={{ color: n > 0.4 ? C.c_e8e6da : C.c_5e4e38, fontSize: MEAL_FONT * k, lineHeight: MEAL_FONT * 1.5 * k }}>{`${t(`waterScreen.plan.meal.${nextMeal.id}`)} ${formatTime(nextMeal.at)}`}</KitText>
             </View>
           ) : null}
           <View style={styles.ends} pointerEvents="none">
-            <KitText size="caption" tabular style={{ color: label }}>{formatTime(input.wakeAt)}</KitText>
-            <KitText size="caption" tabular style={{ color: label }}>{formatTime(input.sleepAt)}</KitText>
+            <KitText size="caption" tabular style={{ color: label, fontSize: END_FONT * k, lineHeight: END_FONT * 1.5 * k }}>{formatTime(input.wakeAt)}</KitText>
+            <KitText size="caption" tabular style={{ color: label, fontSize: END_FONT * k, lineHeight: END_FONT * 1.5 * k }}>{formatTime(input.sleepAt)}</KitText>
           </View>
         </>
       ) : null}
@@ -360,13 +363,15 @@ function Row({ r, onLog }: { r: WalkRow; onLog: (ml: number) => void }) {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
-  scene: { overflow: 'hidden', width: '100%', marginTop: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  scene: { overflow: 'hidden', width: '100%' },
   person: { position: 'absolute' },
   mealLabel: { position: 'absolute', width: 96 },
   ends: { position: 'absolute', left: 8, right: 8, bottom: 4, flexDirection: 'row', justifyContent: 'space-between' },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: DOT, height: DOT },
-  sub: { marginLeft: 20 },
+  // The line under the status starts under its words (the dot and its gap).
+  sub: { marginLeft: DOT + 8 },
   sheetBody: { gap: 12 },
   tot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { paddingHorizontal: 12, paddingVertical: 4 },

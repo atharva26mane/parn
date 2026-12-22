@@ -2193,7 +2193,7 @@
       "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
     },
     "eyebrow": "Water",
-    "heading": "Today's water",
+    "heading": "Today’s water",
     "tank": {
       "toGo": "{{left}} ml to go of {{goal}}",
       "reached": "Target reached ({{goal}} ml)",
@@ -2254,7 +2254,7 @@
       "big": "a big glass"
     },
     "walk": {
-      "title": "Today's water walk",
+      "title": "Today’s water walk",
       "fullDay": "Full day",
       "aria": "Water walk. {{status}}. {{sub}}. Opens the full day.",
       "sceneLabel": "A walker crossing your day from {{from}} to {{to}}",

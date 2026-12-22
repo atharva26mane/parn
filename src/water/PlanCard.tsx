@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Button, Card, Divider, Icons, KitText, Tappable } from '../components/kit';
+import { Button, Card, Icons, KitText, Tappable } from '../components/kit';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { formatTime } from '../lib/water';
 import { scheduleFor, type Plan, type PlanSettings, type Sip } from '../plan';
@@ -71,11 +71,11 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, bottleSteps,
   const rows = timeline?.comingUp ?? [];
 
   return (
-    <Card testID="water-plan">
+    <Card testID="water-plan" style={{ borderRadius: radius.xl }}>
       <View style={styles.head}>
-        <Icons.Drop size={size.iconSm} color={colors.text2} />
+        <Icons.Drop size={size.iconSm} color={colors.water} />
         <KitText role="bodyBold" header style={styles.grow}>{t('waterScreen.plan.title')}</KitText>
-        <KitText size="label" tone="text2" tabular>{t('waterScreen.plan.total', { ml: fmt(plan.consumedMl), goal: fmt(plan.goalMl) })}</KitText>
+        <KitText size="label" role="bodySemi" tone="text2" tabular>{t('waterScreen.plan.total', { ml: fmt(plan.consumedMl), goal: fmt(plan.goalMl) })}</KitText>
       </View>
       <View style={styles.hero} accessibilityLiveRegion="polite">
         {bottleOpen ? (
@@ -91,8 +91,9 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, bottleSteps,
           </>
         ) : live && sip ? (
           <>
-            <View style={[styles.when, { backgroundColor: due ? colors.accentSoft : colors.surface2, borderRadius: radius.pill }]}>
-              <KitText size="label" role="bodySemi" tone={due ? 'accent' : 'text2'}>{due ? t('waterScreen.plan.dueNow') : t('waterScreen.plan.nextAt', { time: formatTime(sip.at) })}</KitText>
+            {/* DLN .wr2-when: bold 16; only "Due now" sits in a soft pill in the theme colour. */}
+            <View style={due ? [styles.when, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }] : null}>
+              <KitText role="bodyBold" tone={due ? 'accent' : 'text2'} tabular>{due ? t('waterScreen.plan.dueNow') : t('waterScreen.plan.nextAt', { time: formatTime(sip.at) })}</KitText>
             </View>
             <View style={styles.amount}>
               <KitText size="hero" role="display" tabular>{fmt(sip.ml)}</KitText>
@@ -112,7 +113,7 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, bottleSteps,
       ) : null}
       {bar && (!bottleOpen || stepsOpen) ? (
         <>
-          {bottleOpen ? null : <KitText size="label" role="bodyBold" header>{t('waterScreen.plan.yourDay')}</KitText>}
+          {bottleOpen ? null : <KitText size="label" role="bodyBold" header style={styles.sec}>{t('waterScreen.plan.yourDay')}</KitText>}
           <Bar bar={bar} />
           <View style={styles.legend}>
             <Legend kind="done" label={t('waterScreen.plan.legendDrunk')} />
@@ -129,22 +130,20 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, bottleSteps,
             const note = [cupText(t, s.ml), meal ? t(`waterScreen.plan.around.${meal}`) : ''].filter(Boolean).join(' · ');
             const tag = i === 0 ? (due ? t('waterScreen.plan.tagNow') : t('waterScreen.plan.tagNext')) : '';
             return (
-              <View key={s.at.getTime()}>
-                {i > 0 ? <Divider /> : null}
-                <View style={styles.row}>
-                  <KitText role="bodyBold" tabular style={styles.time}>{formatTime(s.at)}</KitText>
-                  <View style={styles.grow}>
-                    <KitText role="bodySemi" tabular>{`${fmt(s.ml)} ${t('home.ml')}`}</KitText>
-                    {note ? <KitText size="caption" tone="text2">{note}</KitText> : null}
-                  </View>
-                  {tag ? <KitText size="label" role="bodySemi" tone="text2">{tag}</KitText> : null}
+              // DLN .wr2-up li: plain rows 44 tall with a thin line between them (no extra space around the line).
+              <View key={s.at.getTime()} style={[styles.row, i > 0 ? { borderTopWidth: size.line, borderTopColor: colors.line } : null]}>
+                <KitText role="bodyBold" tabular style={styles.time}>{formatTime(s.at)}</KitText>
+                <View style={styles.grow}>
+                  <KitText role="bodySemi" tabular>{`${fmt(s.ml)} ${t('home.ml')}`}</KitText>
+                  {note ? <KitText size="caption" tone="text2">{note}</KitText> : null}
                 </View>
+                {tag ? <KitText size="label" role="bodyBold" tone={i === 0 ? 'accent' : 'text2'}>{tag}</KitText> : null}
               </View>
             );
           })}
         </View>
       ) : null}
-      {settings && !bottleOpen ? <KitText size="caption" tone="text2">{t('waterScreen.plan.rule', { count: settings.stopHours })}</KitText> : null}
+      {settings ? <KitText size="caption" tone="text2">{t('waterScreen.plan.rule', { count: settings.stopHours })}</KitText> : null}
     </Card>
   );
 }
@@ -159,7 +158,7 @@ function Fold({ open, onToggle, title, sub }: { open: boolean; onToggle: () => v
   return (
     <Tappable label={`${title}, ${sub}`} state={{ expanded: open }} onPress={onToggle} style={styles.fold} testID="water-bottle-steps-toggle">
       <View style={styles.foldText}>
-        <KitText role="bodyBold">{title}</KitText>
+        <KitText size="label" role="bodyBold">{title}</KitText>
         <KitText size="label" tone="text3">{sub}</KitText>
       </View>
       <Animated.View style={caret}><Icons.CaretDown size={size.iconSm} color={colors.text2} /></Animated.View>
@@ -170,6 +169,9 @@ function Fold({ open, onToggle, title, sub }: { open: boolean; onToggle: () => v
 const TRACK = 24;
 const BLOCK = 16;
 const MEAL_W = 96;
+/** The meal row: the fork and knife, then two caption lines. */
+const MEALS_H_ICON = 22;
+const MEALS_H_TEXT = 36;
 /** The legend's small blocks match the bar's rounded blocks. */
 const LEGEND_R = 2;
 
@@ -178,6 +180,8 @@ function Bar({ bar }: { bar: DayBar }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [w, setW] = useState(0);
+  // The meal labels sit in a row of their own; it grows with the phone's text size so two lines never run into Wake / Sleep.
+  const { fontScale } = useWindowDimensions();
   const px = (p: number) => (p / 100) * w;
   const label = t('waterScreen.plan.barLabel', { from: formatTime(bar.wakeAt), to: formatTime(bar.sleepAt) });
   return (
@@ -205,19 +209,19 @@ function Bar({ bar }: { bar: DayBar }) {
         </Svg>
       ) : <View style={styles.barSpace} />}
       {w > 0 && bar.meals.length ? (
-        <View style={styles.meals}>
+        <View style={[styles.meals, { height: Math.ceil(MEALS_H_ICON + MEALS_H_TEXT * Math.max(1, fontScale)) }]}>
           {bar.meals.map((m) => (
             <View key={m.id} style={[styles.meal, { left: Math.min(w - MEAL_W, Math.max(0, px(m.left) - MEAL_W / 2)) }]}>
-              <Icons.ForkKnife size={14} color={colors.text2} />
-              <KitText size="caption" role="bodySemi" align="center">{t(`waterScreen.plan.meal.${m.id}`)}</KitText>
+              <Icons.ForkKnife size={size.iconSm} color={colors.text3} />
+              <KitText size="caption" role="bodyBold" align="center">{t(`waterScreen.plan.meal.${m.id}`)}</KitText>
               <KitText size="caption" tone="text2" tabular>{formatTime(m.at)}</KitText>
             </View>
           ))}
         </View>
       ) : null}
       <View style={styles.ends}>
-        <KitText size="caption" tone="text2" tabular>{t('waterScreen.plan.wake', { time: formatTime(bar.wakeAt) })}</KitText>
-        <KitText size="caption" tone="text2" tabular>{t('waterScreen.plan.sleep', { time: formatTime(bar.sleepAt) })}</KitText>
+        <KitText size="caption" role="bodySemi" tone="text2" tabular>{t('waterScreen.plan.wake', { time: formatTime(bar.wakeAt) })}</KitText>
+        <KitText size="caption" role="bodySemi" tone="text2" tabular>{t('waterScreen.plan.sleep', { time: formatTime(bar.sleepAt) })}</KitText>
       </View>
     </View>
   );
@@ -241,19 +245,21 @@ function Legend({ kind, label }: { kind: 'done' | 'next' | 'plan' | 'now'; label
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
-  hero: { gap: 4, alignItems: 'flex-start' },
+  hero: { gap: 4, alignItems: 'flex-start', marginBottom: 4 },
   when: { paddingHorizontal: 12, paddingVertical: 4 },
   amount: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   barSpace: { height: TRACK + 4 },
-  meals: { height: 56, marginTop: 4 },
+  meals: { marginTop: 8 },
   meal: { position: 'absolute', top: 0, width: MEAL_W, alignItems: 'center' },
   ends: { flexDirection: 'row', justifyContent: 'space-between' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendBox: { width: 10, height: 10, borderWidth: 1 },
   legendBar: { width: 3, height: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  time: { width: 56 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.tap, paddingVertical: 8 },
+  time: { minWidth: 48 },
+  // DLN .wr2-sec: 20 above "Your day" (the card already has 12).
+  sec: { marginTop: 8 },
   fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: size.tap },
   foldText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, flex: 1 },
 });
