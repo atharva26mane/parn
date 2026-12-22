@@ -51,6 +51,7 @@ import { ChoiceSheet } from '../settings/ChoiceSheet';
 import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
+import { useWaterSound } from '../water/sound';
 
 type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** The Reminders sheet (water and your own), kept by the tabs so Home and + can open it too. */ onOpenReminders?: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'reminders' | 'tracking' | 'look' | 'data' | 'about' | 'advanced';
@@ -113,6 +114,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
   const [del, setDel] = useState({ open: false, code: '' });
   const [alarmOn, setAlarmOn] = useState(false);
   const [copyOn, setCopyOn] = useState(false);
+  const [waterSound, setWaterSound] = useWaterSound();
   const [shoreOn, setShoreOn] = useState(true);
   const [lastTap, setLastTap] = useState<LastTap | null>(null);
   const [recovery, setRecovery] = useState<RecoveryDiagnostic | null>(null);
@@ -323,6 +325,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
     { group: 'tracking', key: 'ai', kind: 'link', title: t('aiSettings.row'), description: t('ai.settingHelp'), value: t(aiOn ? 'aiSettings.on' : 'aiSettings.off'), icon: Icons.Sparkle, onPress: () => setAiOpen(true) },
     { group: 'advanced', key: 'shoreAnim', kind: 'switch', title: t('settingsPage.shoreAnim'), description: t('settingsPage.shoreAnimHelp'), icon: Icons.Drop, iconColor: 'catWater', checked: shoreOn, onChange: (next) => void toggleShore(next) },
     { group: 'advanced', key: 'copyButtons', kind: 'switch', title: t('settingsPage.copyButtons'), description: t('settingsPage.copyButtonsHelp'), icon: Icons.CopyIcon, iconColor: 'catBody', checked: copyOn, onChange: (next) => void toggleCopy(next) },
+    { group: 'advanced', key: 'waterSound', kind: 'switch', title: t('waterScreen.sound.title'), description: t('waterScreen.sound.help'), icon: Icons.Drop, iconColor: 'catWater', checked: waterSound, onChange: setWaterSound },
     { group: 'look', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
     { group: 'data', key: 'backup', kind: 'link', title: t('backup.row'), description: t('backup.rowHelp'), icon: Icons.Download, iconColor: 'catBody', onPress: () => setBackupOpen(true) },
     { group: 'look', key: 'text', kind: 'link', title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.NoteIcon, iconColor: 'catBody', onPress: () => setSheet('text') },
