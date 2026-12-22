@@ -1,20 +1,22 @@
-// The cards on the History screen, matched to Daily Log Next: the month calendar, the picked day with
-// "Open day", search, best and worst day, the weekly summary card and every day with entries.
+// The cards on the History screen, matched to Daily Log Next: the month calendar and the weekly summary card, and
+// the bodies of the Search, Best and worst day and All days sheets (plain, since the sheet already has the title).
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { BottomSheet, Button, Card, Chip, IconButton, Icons, KitText, SearchField, Tappable } from '../components/kit';
+import { BottomSheet, Button, Card, Chip, EmptyState, IconButton, Icons, KitText, SearchField, Tappable } from '../components/kit';
 import { useTheme, type Palette } from '../theme';
 import { size } from '../theme/tokens';
-import { motion, useMotionEnabled } from '../theme/motion';
+import { useMotionEnabled } from '../theme/motion';
 import { dateToKey, keyToDate, shiftKey } from '../logic/dates';
 import { searchEntries, type BestWorst, type RangeKind, type ScoredDay, type SearchEntry } from '../logic/history';
 import { ENTRY_CATS, type EntryCat, type LoggedRow } from '../home/LoggedCard';
 import { monthGrid, type Month } from './calendar';
 import { dateYear, dayMonth, longDay, shortDayYear, weekdayLong } from './format';
+import { keep } from './keep';
+import { monthIn, riseIn } from './rowMotion';
 
 /** "Today", "Yesterday" or "Monday 9 March" (used by screen readers and older callers). */
 export function dayName(t: TFunction, lang: string, key: string, today: string, short = false): string {
@@ -55,7 +57,7 @@ export function EntryLine({ time, cat, text, onPress, label, testID }: { time: s
 }
 
 /** A thin line between list rows, with no space of its own: the rows' padding gives the gap, as in Daily Log Next's lists. */
-function Rule() {
+export function Rule() {
   const { colors } = useTheme();
   return <View accessible={false} style={{ height: size.line, backgroundColor: colors.line }} />;
 }
@@ -71,7 +73,7 @@ type CalendarProps = {
   info: (key: string) => CalendarDay | undefined;
   goal: number;
   today: string;
-  selected: string;
+  selected: string | null;
   onSelect: (key: string) => void;
 };
 
@@ -79,6 +81,9 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
   const moving = useMotionEnabled();
+  // Which arrow moved the month, so the new grid slides in from that side.
+  const [step, setStep] = useState<-1 | 0 | 1>(0);
+  const go = (d: -1 | 1) => { setStep(d); onMonth(d); };
   const weeks = monthGrid(month);
   const title = new Date(month.year, month.month0, 1).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' });
   const canNext = `${month.year}-${String(month.month0 + 1).padStart(2, '0')}` < today.slice(0, 7);
@@ -87,14 +92,14 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
   return (
     <Card testID="history-calendar">
       <View style={styles.monthHead}>
-        <IconButton icon={Icons.CaretLeft} label={t('history.calendar.prev')} onPress={() => onMonth(-1)} disabled={!canPrev} variant="plain" testID="calendar-prev" />
+        <IconButton icon={Icons.CaretLeft} label={t('history.calendar.prev')} onPress={() => go(-1)} disabled={!canPrev} variant="plain" testID="calendar-prev" />
         <KitText size="subhead" role="bodyBold" align="center" header style={styles.grow}>{title}</KitText>
-        <IconButton icon={Icons.CaretRight} label={t('history.calendar.next')} onPress={() => onMonth(1)} disabled={!canNext} variant="plain" testID="calendar-next" />
+        <IconButton icon={Icons.CaretRight} label={t('history.calendar.next')} onPress={() => go(1)} disabled={!canNext} variant="plain" testID="calendar-next" />
       </View>
       <View style={styles.week} accessible={false}>
         {heads.map((h, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.cell}>{h}</KitText>)}
       </View>
-      <Animated.View key={`${month.year}-${month.month0}`} entering={moving ? FadeIn.duration(motion.base) : undefined} style={styles.grid}>
+      <Animated.View key={`${month.year}-${month.month0}`} entering={monthIn(moving, step)} style={styles.grid}>
         {weeks.map((week, wi) => (
           <View key={wi} style={styles.week}>
             {week.map((key, di) => {
@@ -140,18 +145,24 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
 
 /* ---------- Search ---------- */
 
-const PAGE = 30;
+/** Daily Log Next shows the newest 200 hits at most. */
+export const MAX_HITS = 200;
+/** All days shows the last 30 days first, and "Show more" adds 30 days each tap. */
+export const ALL_DAYS_STEP = 30;
 type Which = 'from' | 'to';
 
 export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<string, LoggedRow[]>; today: string; onOpenDay: (key: string) => void }) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
-  const [q, setQ] = useState('');
-  const [cat, setCat] = useState<EntryCat | 'all'>('all');
+  // The words, category and dates stay when the sheet closes and opens again (Daily Log Next's keep).
+  const [q, setQState] = useState(keep.q);
+  const [cat, setCatState] = useState<EntryCat | 'all'>(keep.cat);
   const [catOpen, setCatOpen] = useState(false);
-  const [dates, setDates] = useState<{ from: string | null; to: string | null }>({ from: null, to: null });
+  const [dates, setDatesState] = useState<{ from: string | null; to: string | null }>({ from: keep.from, to: keep.to });
   const [picker, setPicker] = useState<Which | null>(null);
-  const [shown, setShown] = useState(PAGE);
+  const setQ = (v: string) => { keep.q = v; setQState(v); };
+  const setCat = (v: EntryCat | 'all') => { keep.cat = v; setCatState(v); };
+  const setDates = (d: { from: string | null; to: string | null }) => { keep.from = d.from; keep.to = d.to; setDatesState(d); };
   const active = q.trim() !== '' || cat !== 'all' || !!dates.from || !!dates.to;
 
   const index = useMemo(() => {
@@ -167,14 +178,15 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
     return searchEntries(index, { q, cat: cat === 'all' ? undefined : cat, from: dates.from ?? undefined, to: dates.to ?? undefined });
   }, [active, cat, index, q, dates]);
 
-  const reset = () => { setQ(''); setCat('all'); setDates({ from: null, to: null }); setShown(PAGE); };
-  const visible = hits.slice(0, shown);
+  const reset = () => { setQ(''); setCat('all'); setDates({ from: null, to: null }); };
+  const visible = hits.slice(0, MAX_HITS);
+  const count = hits.length ? (hits.length > MAX_HITS ? t('history.search.newest', { max: MAX_HITS, count: hits.length }) : t('history.search.count', { count: hits.length })) : t('history.search.nothing');
   const field = [styles.select, { backgroundColor: colors.surface2, borderRadius: radius.input }];
   const catName = t(cat === 'all' ? 'history.search.allCats' : `history.cats.${cat}`);
 
   return (
-    <Card title={t('history.search.title')} testID="history-search">
-      <SearchField label={t('history.search.label')} value={q} onChange={(v) => { setQ(v); setShown(PAGE); }} placeholder={t('history.search.placeholder')} clearLabel={t('history.search.clearText')} testID="search-text" />
+    <View style={styles.sheetBody} testID="history-search">
+      <SearchField label={t('history.search.label')} value={q} onChange={setQ} placeholder={t('history.search.placeholder')} clearLabel={t('history.search.clearText')} testID="search-text" />
       <Tappable label={`${t('history.search.category')}: ${catName}`} onPress={() => setCatOpen(true)} pressedStyle={{ backgroundColor: colors.surfacePress }} style={field} testID="search-cat">
         <KitText style={styles.grow}>{catName}</KitText>
         <Icons.CaretDown color={colors.text2} size={size.iconSm} />
@@ -196,7 +208,7 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
       </View>
       {active ? (
         <View accessibilityLiveRegion="polite">
-          <KitText size="label" tone="text2">{t('history.search.count', { count: hits.length })}</KitText>
+          <KitText size="label" tone="text2">{count}</KitText>
           {visible.map(({ key, entry }, i) => (
             <View key={`${key}-${entry.id}`}>
               {i ? <Rule /> : null}
@@ -212,7 +224,6 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
             </View>
           ))}
           <View style={styles.actions}>
-            {hits.length > shown ? <Button small variant="secondary" label={t('history.search.more')} onPress={() => setShown((n) => n + PAGE)} /> : null}
             <Button small variant="ghost" label={t('history.search.clear')} onPress={reset} testID="search-clear" />
           </View>
         </View>
@@ -223,7 +234,7 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
       <BottomSheet visible={catOpen} onClose={() => setCatOpen(false)} title={t('history.search.category')} testID="search-cat-sheet">
         <View style={styles.wrapRow}>
           {(['all', ...ENTRY_CATS] as const).map((c) => (
-            <Chip key={c} label={t(c === 'all' ? 'history.search.allCats' : `history.cats.${c}`)} selected={cat === c} dot={c === 'all' ? undefined : CAT_COLOR[c]} onPress={() => { setCat(c); setShown(PAGE); setCatOpen(false); }} testID={`search-cat-${c}`} />
+            <Chip key={c} label={t(c === 'all' ? 'history.search.allCats' : `history.cats.${c}`)} selected={cat === c} dot={c === 'all' ? undefined : CAT_COLOR[c]} onPress={() => { setCat(c); setCatOpen(false); }} testID={`search-cat-${c}`} />
           ))}
         </View>
       </BottomSheet>
@@ -236,12 +247,11 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
             const w = picker;
             setPicker(null);
             if (!date) return;
-            setDates((d) => ({ ...d, [w]: dateToKey(date) }));
-            setShown(PAGE);
+            setDates({ ...dates, [w]: dateToKey(date) });
           }}
         />
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -252,7 +262,7 @@ const BW: RangeKind[] = ['week', 'lastweek', 'month', 'lastmonth'];
 export function BestWorstCard({ result, range, onRange, onOpenDay }: { result: BestWorst; range: RangeKind; onRange: (r: RangeKind) => void; onOpenDay: (key: string) => void }) {
   const { t } = useTranslation();
   return (
-    <Card title={t('history.bestWorst.title')} testID="history-bestworst">
+    <View style={styles.sheetBody} testID="history-bestworst">
       <View style={styles.wrapRow}>
         {BW.map((r) => <Chip key={r} label={t(`history.bestWorst.range.${r}`)} selected={range === r} onPress={() => onRange(r)} testID={`bw-${r}`} />)}
       </View>
@@ -266,7 +276,7 @@ export function BestWorstCard({ result, range, onRange, onOpenDay }: { result: B
         <KitText tone="text2">{t('history.bestWorst.notEnough')}</KitText>
       )}
       <KitText size="label" tone="text2">{t('history.bestWorst.note')}</KitText>
-    </Card>
+    </View>
   );
 }
 
@@ -307,17 +317,30 @@ export function WeeklyCard({ onOpen }: { onOpen: () => void }) {
 export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: string; ml: number; entries: number }[]; goal: number; today: string; onOpenDay: (key: string) => void }) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
-  const [shown, setShown] = useState(PAGE);
+  const moving = useMotionEnabled();
+  // The last `span` days, today included; "Show more" adds 30 days (Daily Log Next pages by days, not rows).
+  const [span, setSpan] = useState(ALL_DAYS_STEP);
+  const [before, setBefore] = useState(0);
+  const since = shiftKey(today, -(span - 1));
+  const list = days.filter((d) => d.key >= since);
+  const older = days.length - list.length;
+  if (!days.length) {
+    return (
+      <View style={styles.sheetBody} testID="history-alldays">
+        <EmptyState icon={Icons.CalendarIcon} title={t('history.allDays.emptyTitle')} body={t('history.allDays.emptyBody')} />
+      </View>
+    );
+  }
   return (
-    <Card title={t('history.allDays.title')} testID="history-alldays">
-      {days.length ? null : <KitText tone="text2">{t('history.allDays.empty')}</KitText>}
-      {days.slice(0, shown).map((d, i) => {
+    <View style={styles.sheetBody} testID="history-alldays">
+      {list.length ? null : <KitText size="label" tone="text2">{t('history.allDays.none', { count: span })}</KitText>}
+      {list.map((d, i) => {
         const pct = goal > 0 ? Math.min(1, d.ml / goal) : 0;
         const name = weekdayLong(i18n.language, d.key) + (d.key === today ? t('history.allDays.today') : '');
         const date = dateYear(i18n.language, d.key);
         const entries = t('history.allDays.entries', { count: d.entries });
         return (
-          <View key={d.key}>
+          <Animated.View key={d.key} entering={i >= before && before > 0 ? riseIn(moving, (i - before) * 20) : undefined}>
             {i ? <Rule /> : null}
             <Tappable label={`${name}, ${date}. ${d.ml} ml, ${entries}`} onPress={() => onOpenDay(d.key)} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.dayRow} testID={`alldays-${d.key}`}>
               <View style={styles.grow}>
@@ -332,15 +355,16 @@ export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: str
                 <KitText size="caption" tone="text2">{entries}</KitText>
               </View>
             </Tappable>
-          </View>
+          </Animated.View>
         );
       })}
-      {days.length > shown ? <Button small variant="secondary" label={t('history.allDays.more')} onPress={() => setShown((n) => n + PAGE)} testID="alldays-more" /> : null}
-    </Card>
+      {older > 0 ? <Button full variant="secondary" label={t('history.allDays.more')} onPress={() => { setBefore(list.length); setSpan((n) => n + ALL_DAYS_STEP); }} testID="alldays-more" /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  sheetBody: { gap: 12 },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grid: { gap: 4 },
   week: { flexDirection: 'row', gap: 4 },

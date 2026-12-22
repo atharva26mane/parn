@@ -1,11 +1,12 @@
-// Insights sheet, matched to Daily Log Next (Settings > Insights): streaks, water for the last 7 days with the goal
-// line, the 5-week map, the weight trend (with Log weight), the sleep trend with yesterday's caffeine and what goes
-// with better nights, and a summary of the last 7 days to copy.
+// Insights sheet, matched to Daily Log Next (More > Insights): four stats in one row (the gentle water streak with its
+// snowflake first), water for the last 7 days with the goal line, the 5-week map, the trends switch (Weight with this
+// week's average, the change against last month and Log weight; Sleep with yesterday's caffeine and what goes with
+// better nights; Stool once there are entries) and a summary of the last 7 days to copy.
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet, Button, Divider, Icons, KitText, Tappable, useToast } from '../components/kit';
+import { BottomSheet, Button, Divider, Icons, KitText, SegmentedControl, Tappable, useToast } from '../components/kit';
 import { useTheme } from '../theme';
 import { getDb } from '../db';
 import { loadDiary } from '../db/diary';
@@ -24,9 +25,15 @@ import type { AllData } from '../dln/storage/types';
 import { copyDeps } from './dayCopy';
 import { formatDayForCopy } from '../dln/copy/dayCopy';
 import { dateYear } from './format';
+import { size } from '../theme/tokens';
+import { weightStats } from '../dln/track/weight';
+import { gentleWaterStreak } from './insightsLogic';
+import { keep, type TrendTab } from './keep';
 
 /** "+1.5" / "-0.8" / "0", to one decimal. */
 const signed = (d: number) => { const r = Math.round(d * 10) / 10; return (r > 0 ? '+' : '') + String(r); };
+/** "72.4" */
+const one = (v: number) => String(Math.round(v * 10) / 10);
 
 const SPAN = 70; // enough for 5 weeks, 14 nights and the week before
 
@@ -44,6 +51,9 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   const [logWeight, setLogWeight] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const [tabState, setTabState] = useState<TrendTab>(keep.trend);
+  /** The trend tab stays as it was between openings (Daily Log Next's module variable). */
+  const setTab = (v: TrendTab) => { keep.trend = v; setTabState(v); };
 
   useEffect(() => {
     if (!visible) return;
@@ -66,6 +76,15 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   const stool = useMemo(() => stoolView(data, now), [data, now]);
   const caf = useMemo(() => cafSummary(data, shiftKey(today, -1), cutoff), [data, today, cutoff]);
   const facts = useMemo(() => sleepFacts(data, cafSettings(cutoff, goal), now), [data, cutoff, goal, now]);
+  const gentle = useMemo(() => gentleWaterStreak(ctx, now), [ctx, now]);
+  const wStats = useMemo(() => weightStats(data, now), [data, now]);
+  // Stool is hidden for new users, so its tab shows only once there are entries.
+  const tab: TrendTab = tabState === 'stool' && !stool.view ? 'weight' : tabState;
+  const tabs: { value: TrendTab; label: string }[] = [
+    { value: 'weight', label: t('insights.tab.weight') },
+    { value: 'sleep', label: t('insights.tab.sleep') },
+    ...(stool.view ? [{ value: 'stool' as const, label: t('insights.tab.stool') }] : []),
+  ];
 
   const saveWeight = async (op: Parameters<typeof saveOps>[1][number]) => {
     if (busy) return;
@@ -85,11 +104,16 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
     }
   };
   const lang = i18n.language;
+  /** "0.8 kg less than last month" or "About the same as last month" (Daily Log Next's weightStats monthLine). */
+  const monthLine = (m: number) => {
+    const d = Math.round(m * 10) / 10;
+    return Math.abs(d) < 0.2 ? t('track.weight.same') : t(d < 0 ? 'track.weight.less' : 'track.weight.more', { kg: one(Math.abs(d)) });
+  };
   const dayShort = (k: string) => keyToDate(k).toLocaleDateString(lang, { weekday: 'short' });
 
   const tiles = [
-    { value: String(stats.cur), label: t('insights.streak') },
-    { value: String(stats.best), label: t('insights.bestStreak') },
+    { value: String(gentle.n), label: t('insights.streak') },
+    { value: String(Math.max(stats.best, gentle.n)), label: t('insights.bestStreak') },
     { value: String(stats.avg), label: t('insights.avg') },
     { value: `${stats.logged}/7`, label: t('insights.loggedWeek') },
   ];
@@ -114,17 +138,21 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('insights.title')} testID="insights-sheet">
-      {[0, 2].map((row) => (
-        <View key={row} style={styles.row}>
-          {tiles.slice(row, row + 2).map((tile) => (
-            <View key={tile.label} style={styles.stat} accessible accessibilityLabel={`${tile.value} ${tile.label}`}>
-              <KitText size="heading" role="displayBold" tabular>{tile.value}</KitText>
-              <KitText size="label" tone="text2">{tile.label}</KitText>
-              {row === 0 ? <Divider /> : null}
+      <View style={styles.row} testID="ins-stats">
+        {tiles.map((tile, i) => {
+          const frozen = i === 0 ? gentle.frozen.length : 0;
+          const label = `${tile.value} ${tile.label}` + (frozen ? `, ${t('insights.frozen', { count: frozen })}` : '');
+          return (
+            <View key={tile.label} style={styles.stat} accessible accessibilityLabel={label}>
+              <View style={styles.statTop}>
+                <KitText size="subhead" role="displayBold" tabular>{tile.value}</KitText>
+                {frozen ? <Icons.Snowflake size={size.iconSm} color={colors.water} /> : null}
+              </View>
+              <KitText size="caption" tone="text2">{tile.label}</KitText>
             </View>
-          ))}
-        </View>
-      ))}
+          );
+        })}
+      </View>
 
       <KitText size="subhead" role="bodyBold" header>{t('insights.bars')}</KitText>
       <View>
@@ -170,85 +198,76 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
         ))}
       </View>
 
-      <KitText size="subhead" role="bodyBold" header>{t('track.weight.title')}</KitText>
-      {weight.pts.length ? (
-        <View style={styles.gap8} testID="ins-weight">
-          <View style={styles.sleepHead}>
-            <KitText size="heading" role="displayBold" tabular>{t('track.weight.kg', { kg: String(weight.pts[weight.pts.length - 1].v) })}</KitText>
-            <KitText size="label" tone="text2">{weight.pts.length > 1 ? t('track.weight.since', { kg: signed(weight.pts[weight.pts.length - 1].v - weight.pts[0].v), day: dateYear(lang, weight.pts[0].k) }) : t('track.weight.first')}</KitText>
-          </View>
-          <Svg width="100%" height={110} viewBox="0 0 300 110" preserveAspectRatio="none">
-            <Path d={weight.area} fill={colors.accentSoft} />
-            <Path d={weight.line} stroke={colors.accent} strokeWidth={2} fill="none" />
-            {weight.dots.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3} fill={colors.accent} />)}
-          </Svg>
-          <KitText size="label" tone="text2">{t('track.weight.note')}</KitText>
-        </View>
-      ) : (
-        <KitText tone="text2">{t('track.weight.empty')}</KitText>
-      )}
-      {logWeight ? (
-        <WeightForm userId={userId} data={data} busy={busy} onSave={(op) => void saveWeight(op)} />
-      ) : (
-        <Button variant="outline" icon={Icons.Scales} label={t('track.weight.log')} onPress={() => setLogWeight(true)} testID="ins-log-weight" />
-      )}
-
-      <KitText size="subhead" role="bodyBold" header>{t('insights.sleep')}</KitText>
-      {sleep.view ? (
-        <View style={styles.gap8} testID="ins-sleep">
-          <View style={styles.sleepHead}>
-            <KitText size="heading" role="displayBold" tabular>{sleep.view.top.replace(/^(\d+)h (\d+)m$/, (_, h: string, m: string) => t('insights.hm', { h, m: String(Number(m)) }))}</KitText>
-            <KitText size="label" tone="text2">{t('insights.sleepAvg')}</KitText>
-          </View>
-          <View style={[styles.chart, { height: BAR_H }]}>
-            {sleep.view.bars.map((b, i) => (
-              <View key={i} style={styles.sleepCol}>
-                <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
+      <KitText size="subhead" role="bodyBold" header>{t('insights.trends')}</KitText>
+      <SegmentedControl label={t('insights.trend')} options={tabs} value={tab} onChange={setTab} testID="ins-trend" />
+      {tab === 'weight' ? (
+        <>
+          {weight.pts.length ? (
+            <View style={styles.gap8} testID="ins-weight">
+              <View style={styles.sleepHead}>
+                <KitText size="heading" role="displayBold" tabular>{t('track.weight.kg', { kg: String(weight.pts[weight.pts.length - 1].v) })}</KitText>
+                <KitText size="label" tone="text2">{weight.pts.length > 1 ? t('track.weight.since', { kg: signed(weight.pts[weight.pts.length - 1].v - weight.pts[0].v), day: dateYear(lang, weight.pts[0].k) }) : t('track.weight.first')}</KitText>
               </View>
-            ))}
-          </View>
-          <View style={styles.labels}>
-            {sleep.view.days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
-          </View>
-          <KitText size="label" tone="text2">{t('insights.sleepNote')}</KitText>
-        </View>
-      ) : (
-        <KitText tone="text2">{t('insights.sleepEmpty')}</KitText>
-      )}
-      {caf.cups ? <KitText size="label" tone="text2">{t('track.caf.yesterday', { count: caf.cups, time: clock(caf.last || '00:00') })}</KitText> : null}
-      <View style={styles.gap8} testID="ins-sleep-facts">
-        {facts.left ? (
-          <KitText size="label" tone="text2">{t('track.sleep.wait', { count: facts.left })}</KitText>
-        ) : facts.facts.length ? (
-          facts.facts.map((f) => (
-            <KitText key={f.kind} tone="text2">
-              {t(`track.sleep.${f.kind}.${f.more ? 'more' : 'less'}`, { time: f.min >= 60 ? t('insights.hm', { h: Math.floor(f.min / 60), m: f.min % 60 }) : t('track.sleep.min', { m: f.min }), litres: f.litres })}
-            </KitText>
-          ))
-        ) : (
-          <KitText tone="text2">{t('track.sleep.nothing')}</KitText>
-        )}
-        {!facts.left ? <KitText size="caption" tone="text3">{t('track.sleep.note')}</KitText> : null}
-      </View>
+              <Svg width="100%" height={110} viewBox="0 0 300 110" preserveAspectRatio="none">
+                <Path d={weight.area} fill={colors.accentSoft} />
+                <Path d={weight.line} stroke={colors.accent} strokeWidth={2} fill="none" />
+                {weight.dots.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3} fill={colors.accent} />)}
+              </Svg>
+              <KitText size="label" tone="text2">{t('track.weight.note')}</KitText>
+            </View>
+          ) : (
+            <KitText tone="text2">{t('track.weight.empty')}</KitText>
+          )}
+          {!isNaN(wStats.week) ? <KitText size="label" tone="text2">{t('insights.weightWeek', { kg: one(wStats.week) })}</KitText> : null}
+          {!isNaN(wStats.month) ? <KitText size="label" tone="text2">{t('insights.weightMonth', { line: monthLine(wStats.month) })}</KitText> : null}
+          {logWeight ? (
+            <WeightForm userId={userId} data={data} busy={busy} onSave={(op) => void saveWeight(op)} />
+          ) : (
+            <Button variant="outline" icon={Icons.Scales} label={t('track.weight.log')} onPress={() => setLogWeight(true)} testID="ins-log-weight" />
+          )}
+        </>
+      ) : null}
 
-      {/* Stool is hidden for new users, so its trend shows only once there are entries. */}
-      {stool.view ? (
+      {tab === 'sleep' ? (
+        <>
+          {sleep.view ? (
+            <View style={styles.gap8} testID="ins-sleep">
+              <View style={styles.sleepHead}>
+                <KitText size="heading" role="displayBold" tabular>{sleep.view.top.replace(/^(\d+)h (\d+)m$/, (_, h: string, m: string) => t('insights.hm', { h, m: String(Number(m)) }))}</KitText>
+                <KitText size="label" tone="text2">{t('insights.sleepAvg')}</KitText>
+              </View>
+              <Bars bars={sleep.view.bars} days={sleep.view.days} />
+              <KitText size="label" tone="text2">{t('insights.sleepNote')}</KitText>
+            </View>
+          ) : (
+            <KitText tone="text2">{t('insights.sleepEmpty')}</KitText>
+          )}
+          {caf.cups ? <KitText size="label" tone="text2">{t('track.caf.yesterday', { count: caf.cups, time: clock(caf.last || '00:00') })}</KitText> : null}
+          <KitText size="subhead" role="bodyBold" header>{t('insights.betterNights')}</KitText>
+          <View style={styles.gap8} testID="ins-sleep-facts">
+            {facts.left ? (
+              <KitText size="label" tone="text2">{t('track.sleep.wait', { count: facts.left })}</KitText>
+            ) : facts.facts.length ? (
+              facts.facts.map((f) => (
+                <KitText key={f.kind} tone="text2">
+                  {t(`track.sleep.${f.kind}.${f.more ? 'more' : 'less'}`, { time: f.min >= 60 ? t('insights.hm', { h: Math.floor(f.min / 60), m: f.min % 60 }) : t('track.sleep.min', { m: f.min }), litres: f.litres })}
+                </KitText>
+              ))
+            ) : (
+              <KitText tone="text2">{t('track.sleep.nothing')}</KitText>
+            )}
+            <KitText size="caption" tone="text3">{t('track.sleep.note')}</KitText>
+          </View>
+        </>
+      ) : null}
+
+      {tab === 'stool' && stool.view ? (
         <View style={styles.gap8} testID="ins-stool">
-          <KitText size="subhead" role="bodyBold" header>{t('insights.stool')}</KitText>
           <View style={styles.sleepHead}>
             <KitText size="heading" role="displayBold" tabular>{t('insights.perDay', { n: parseFloat(stool.view.top) })}</KitText>
             <KitText size="label" tone="text2">{t('insights.stoolAvg')}</KitText>
           </View>
-          <View style={[styles.chart, { height: BAR_H }]}>
-            {stool.view.bars.map((b, i) => (
-              <View key={i} style={styles.sleepCol}>
-                <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
-              </View>
-            ))}
-          </View>
-          <View style={styles.labels}>
-            {stool.view.days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
-          </View>
+          <Bars bars={stool.view.bars} days={stool.view.days} />
           <KitText size="label" tone="text2">{t('insights.stoolNote')}</KitText>
         </View>
       ) : null}
@@ -261,9 +280,29 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
   );
 }
 
+/** A trend's bars (sleep or stool, last 14 days): dark bars are the good ones. */
+function Bars({ bars, days }: { bars: { h: number; good: boolean }[]; days: string[] }) {
+  const { colors, radius } = useTheme();
+  return (
+    <>
+      <View style={[styles.chart, { height: BAR_H }]}>
+        {bars.map((b, i) => (
+          <View key={i} style={styles.sleepCol}>
+            <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
+          </View>
+        ))}
+      </View>
+      <View style={styles.labels}>
+        {days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
+      </View>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 16 },
+  row: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, gap: 4, paddingBottom: 8 },
+  statTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   barCol: { flex: 1, justifyContent: 'flex-end', alignItems: 'stretch', minHeight: 44 },
   bar: { width: '100%' },
