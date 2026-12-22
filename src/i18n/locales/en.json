@@ -2925,6 +2925,22 @@
     "cheer": "All done for today. Nicely done.",
     "failed": "That did not save. Try again."
   },
+  "remSetup": {
+    "title": "Phone setup",
+    "notes": "Notifications",
+    "notesWhy": "So reminders and the water plan can reach you.",
+    "full": "Full screen alerts",
+    "fullWhy": "So call-like alerts can show over the lock screen.",
+    "battery": "Run in the background",
+    "batteryWhy": "So the phone does not put the app to sleep and drop reminders.",
+    "on": "On",
+    "allow": "Allow",
+    "allSet": "All set for reminders.",
+    "someOff_one": "{{count}} thing is still off, so some reminders may not come.",
+    "someOff_other": "{{count}} things are still off, so some reminders may not come.",
+    "wpEvery": "Every {{n}} min",
+    "wpQuiet": "On, no reminders"
+  },
   "copyBar": {
     "today": "Copy today",
     "last3": "Last 3 days",
