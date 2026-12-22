@@ -1,4 +1,4 @@
-import { foodChips, helloKey, mealOfHour, suggestChips } from './chatPage';
+import { foodChips, helloKey, helloSubKey, mealOfHour, reminderPassed, suggestChips } from './chatPage';
 
 const at = (h: number, m = 0) => new Date(2026, 11, 13, h, m);
 
@@ -34,5 +34,28 @@ describe('AI page rules', () => {
   it('names the meal by hour and splits food words', () => {
     expect([8, 13, 17, 21].map(mealOfHour)).toEqual(['breakfast', 'lunch', 'snack', 'dinner']);
     expect(foodChips('poha, tea and a banana with honey')).toEqual(['poha', 'tea', 'a banana', 'honey']);
+  });
+
+  it('offers goals to plan in plan mode, and yes and skip still win', () => {
+    const p = suggestChips({ now: at(10), pending: [], waterTimes: [], empty: true, planMode: true });
+    expect(p.map((c) => c.key)).toEqual(['planGain', 'planSleep', 'planWater']);
+    expect(p[0].text).toBe('I want to gain 3 kg in 3 months');
+    expect(suggestChips({ now: at(10), pending: [{ change: false }], waterTimes: [], empty: false, planMode: true })[0].key).toBe('yesOne');
+    expect(suggestChips({ now: at(10), pending: [], waterTimes: [9 * 60], empty: false, planMode: true }).map((c) => c.key)).toEqual(['reminder', 'plan', 'today']);
+    expect(helloSubKey(true)).toBe('planHello');
+    expect(helloSubKey(false)).toBe('whatHappened');
+  });
+
+  it('asks to move a one-time reminder to tomorrow once its time today has gone', () => {
+    expect(reminderPassed({ time: '09:00', repeat: 'once' }, at(10))).toBe(true);
+    expect(reminderPassed({ time: '10:00', repeat: 'once' }, at(10))).toBe(true);
+    expect(reminderPassed({ time: '18:30', repeat: 'once' }, at(10))).toBe(false);
+    expect(reminderPassed({ time: '09:00', repeat: 'daily' }, at(10))).toBe(false);
+    expect(reminderPassed({ time: '09:00', repeat: 'once', link: { meal: 'lunch' } }, at(10))).toBe(false);
+    expect(reminderPassed({ time: '09:00', repeat: 'once' }, at(10), true)).toBe(false);
+    // 1 AM is tonight, still ahead; at 2 AM, 1 AM has gone.
+    expect(reminderPassed({ time: '01:00', repeat: 'once' }, at(22))).toBe(false);
+    expect(reminderPassed({ time: '01:00', repeat: 'once' }, at(2))).toBe(true);
+    expect(reminderPassed({ time: '', repeat: 'once' }, at(10))).toBe(false);
   });
 });
