@@ -3533,7 +3533,8 @@
     "podiumYou": "{{name}} (you)",
     "leagueTitle": "Your own league",
     "haveCode": "I have a code",
-    "createAGroup": "Create a group"
+    "createAGroup": "Create a group",
+    "done": "Done"
   },
   "forest": {
     "title": "Your forest",
@@ -3569,7 +3570,8 @@
     "label": "Your forest, the last 8 weeks",
     "toast": "Badge earned: {{names}}",
     "sub": "A tree for every day you reach your water goal",
-    "loading": "Loading your forest"
+    "loading": "Loading your forest",
+    "done": "Done"
   },
   "glue": {
     "kicker": {

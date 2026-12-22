@@ -8,6 +8,7 @@ import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme/core';
 import { motion, useMotionEnabled } from '../../theme/motion';
 import { size } from '../../theme/tokens';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { X } from './icons';
 import { KitText } from './KitText';
@@ -25,7 +26,7 @@ export function shouldCloseOnDrag(dy: number, velocityY: number, sheetHeight: nu
  * Opens in 340 ms on DLN's sheet curve and closes fast (160 ms ease-in), with a tap vibration both ways.
  * With reduced motion or battery saver it only fades (100 ms), and a drag fades it instead of moving it.
  */
-export function BottomSheet({ visible, onClose, title, children, testID, toasts }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string; toasts?: boolean }) {
+export function BottomSheet({ visible, onClose, title, children, testID, toasts, doneLabel }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string; toasts?: boolean; doneLabel?: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -105,7 +106,8 @@ export function BottomSheet({ visible, onClose, title, children, testID, toasts 
               {title ? (
                 <View style={styles.head}>
                   <KitText size="title" role="bodyBold" header style={styles.grow}>{title}</KitText>
-                  <IconButton icon={X} label={t('kit.close')} variant="plain" onPress={onClose} />
+                  {/* DLN's r5 sheets (forest, leaderboard) close with a "Done" word button instead of the X. */}
+                  {doneLabel ? <Button variant="ghost" label={doneLabel} onPress={onClose} testID={testID ? `${testID}-done` : undefined} /> : <IconButton icon={X} label={t('kit.close')} variant="plain" onPress={onClose} />}
                 </View>
               ) : null}
             </View>

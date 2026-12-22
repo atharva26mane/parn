@@ -24,7 +24,7 @@ type Model = { cells: ForestCell[]; stats: ForestStats; kindOf: (key: string) =>
 export function ForestSheet({ visible, onClose, userId, today }: { visible: boolean; onClose: () => void; userId: string; today: string }) {
   const { t } = useTranslation();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('forest.title')} testID="forest-sheet">
+    <BottomSheet visible={visible} onClose={onClose} title={t('forest.title')} doneLabel={t('forest.done')} testID="forest-sheet">
       {visible ? <ForestBody userId={userId} today={today} /> : null}
     </BottomSheet>
   );

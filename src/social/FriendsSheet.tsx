@@ -44,7 +44,7 @@ type Form = '' | 'new' | 'join';
 export function FriendsSheet({ visible, onClose, userId, today, client = liveRpc, startTab, startGroup, joinCode }: { visible: boolean; onClose: () => void; userId: string; today: string; client?: RpcClient; startTab?: Tab; startGroup?: string | null; joinCode?: string | null }) {
   const { t } = useTranslation();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('friends.sheetTitle')} testID="friends-sheet" toasts>
+    <BottomSheet visible={visible} onClose={onClose} title={t('friends.sheetTitle')} doneLabel={t('friends.done')} testID="friends-sheet" toasts>
       {visible ? <FriendsBody userId={userId} today={today} client={client} startTab={startTab} startGroup={startGroup} joinCode={joinCode ?? null} /> : null}
     </BottomSheet>
   );
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
   rankRow: { flexDirection: 'row', alignItems: 'baseline' },
   rankNum: { fontSize: 64, lineHeight: 64, letterSpacing: -2.5 },
   rankSuffix: { marginLeft: 2, opacity: 0.8 },
-  heroPts: { marginLeft: 'auto', alignItems: 'flex-end' },
+  heroPts: { marginLeft: 'auto', alignItems: 'flex-end', flexShrink: 1 },
   ptsNum: { lineHeight: 32 },
   soft: { opacity: 0.8 },
   gap: { marginTop: 12, marginBottom: 10, opacity: 0.95 },
