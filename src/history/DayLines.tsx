@@ -142,7 +142,7 @@ export function DayLines({ userId, day, today, rows, ml, ready, extras, onEditWa
           ))}
         </View>
       )}
-      {!empty && editable ? <KitText size="label" tone="text2">{t('history.day.hint')}</KitText> : null}
+      {!empty && editable ? <KitText size="label" tone="text2" style={styles.hint}>{t('history.day.hint')}</KitText> : null}
       {editable ? null : <KitText size="label" tone="text2">{t('history.day.viewOnly')}</KitText>}
       <Button full label={t(editable ? 'history.day.open' : 'history.day.view')} onPress={onOpen} testID="history-open-day" />
     </Card>
@@ -187,5 +187,8 @@ function Flash() {
 }
 
 const styles = StyleSheet.create({
-  subs: { gap: 4 },
+  // Daily Log Next's .hist-sub: 4 under the card's title and 8 above the first line (the card's gap is 12).
+  subs: { gap: 4, marginTop: -8, marginBottom: -4 },
+  // .hist-hint: 8 under the last line.
+  hint: { marginTop: -4 },
 });

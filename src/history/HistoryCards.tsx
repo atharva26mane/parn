@@ -42,8 +42,10 @@ export function EntryLine({ time, cat, text, onPress, label, testID }: { time: s
     <>
       <View style={styles.meta}>
         {time ? <KitText size="caption" tone="text2" tabular>{time}</KitText> : null}
-        <View style={[styles.dot, { backgroundColor: colors[CAT_COLOR[cat]] }]} />
-        <KitText size="caption" role="bodySemi">{t(`history.cats.${cat}`)}</KitText>
+        <View style={styles.cat}>
+          <View style={[styles.dot, { backgroundColor: colors[CAT_COLOR[cat]] }]} />
+          <KitText size="caption" role="bodySemi">{t(`history.cats.${cat}`)}</KitText>
+        </View>
       </View>
       <KitText>{text}</KitText>
     </>
@@ -97,7 +99,7 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
         <IconButton icon={Icons.CaretRight} label={t('history.calendar.next')} onPress={() => go(1)} disabled={!canNext} variant="plain" testID="calendar-next" />
       </View>
       <View style={styles.week} accessible={false}>
-        {heads.map((h, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.cell}>{h}</KitText>)}
+        {heads.map((h, i) => <KitText key={i} size="caption" role="bodySemi" tone="text3" align="center" style={[styles.cell, styles.dow]}>{h}</KitText>)}
       </View>
       <Animated.View key={`${month.year}-${month.month0}`} entering={monthIn(moving, step)} style={styles.grid}>
         {weeks.map((week, wi) => (
@@ -122,9 +124,10 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
                     hapticKind="tick"
                     state={{ selected: isSel }}
                     testID={`day-${key}`}
-                    style={[styles.day, { borderRadius: radius.md, backgroundColor: isSel ? colors.accent : met ? colors.accentSoft : 'transparent', borderColor: key === today && !isSel ? colors.accent : 'transparent' }]}
+                    dimWhenDisabled={false}
+                    style={[styles.day, { borderRadius: radius.md, backgroundColor: isSel ? colors.accent : met ? colors.accentSoft : 'transparent', borderColor: key === today && !isSel ? colors.accent : 'transparent' }, future ? styles.future : null]}
                   >
-                    <KitText size="body" role={d ? 'bodySemi' : 'body'} tone={isSel ? 'onAccent' : d ? 'text' : 'text3'} tabular>{Number(key.slice(8))}</KitText>
+                    <KitText size="body" role="bodySemi" tone={isSel ? 'onAccent' : future ? 'text3' : 'text'} tabular>{Number(key.slice(8))}</KitText>
                     <View style={styles.dots}>
                       {(d?.cats ?? []).slice(0, 3).map((c) => <View key={c} style={[styles.dotSm, { backgroundColor: isSel ? colors.onAccent : colors[CAT_COLOR[c]] }]} />)}
                     </View>
@@ -137,7 +140,7 @@ export function CalendarCard({ month, canPrev, onMonth, info, goal, today, selec
       </Animated.View>
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.dotSm, { backgroundColor: colors.text3 }]} /><KitText size="caption" tone="text2">{t('history.calendar.hasEntries')}</KitText></View>
-        <View style={styles.legendItem}><View style={[styles.swatch, { backgroundColor: colors.accentSoft }]} /><KitText size="caption" tone="text2">{t('history.calendar.goalMet')}</KitText></View>
+        <View style={styles.legendItem}><View style={[styles.swatch, { backgroundColor: colors.accentSoft, borderRadius: radius.sm }]} /><KitText size="caption" tone="text2">{t('history.calendar.goalMet')}</KitText></View>
       </View>
     </Card>
   );
@@ -197,7 +200,7 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
           const shownDate = v ? dateYear(i18n.language, v) : t('history.search.anyDay');
           return (
             <View key={w} style={styles.dateCol}>
-              <KitText size="label" tone="text2">{t(`history.search.${w}`)}</KitText>
+              <KitText size="label" role="bodySemi" tone="text2">{t(`history.search.${w}`)}</KitText>
               <Tappable label={`${t(`history.search.${w}`)}: ${shownDate}`} onPress={() => setPicker(w)} pressedStyle={{ backgroundColor: colors.surfacePress }} style={field} testID={`search-${w}`}>
                 <KitText tone={v ? 'text' : 'text2'} style={styles.grow}>{shownDate}</KitText>
                 <Icons.CalendarIcon color={colors.text2} size={size.iconSm} />
@@ -216,8 +219,10 @@ export function SearchCard({ rowsByDay, today, onOpenDay }: { rowsByDay: Record<
                 <View style={styles.meta}>
                   <KitText size="caption" tone="text2" tabular>{shortDayYear(i18n.language, key)}</KitText>
                   <KitText size="caption" tone="text2" tabular>{entry.time ?? ''}</KitText>
-                  <View style={[styles.dot, { backgroundColor: colors[CAT_COLOR[entry.cat as EntryCat] ?? 'accent'] }]} />
-                  <KitText size="caption" role="bodySemi">{t(`history.cats.${entry.cat}`)}</KitText>
+                  <View style={styles.cat}>
+                    <View style={[styles.dot, { backgroundColor: colors[CAT_COLOR[entry.cat as EntryCat] ?? 'accent'] }]} />
+                    <KitText size="caption" role="bodySemi">{t(`history.cats.${entry.cat}`)}</KitText>
+                  </View>
                 </View>
                 <KitText>{entry.text}</KitText>
               </Tappable>
@@ -288,9 +293,9 @@ function DayLine({ kind, day, onOpen }: { kind: 'best' | 'worst'; day: ScoredDay
   const best = kind === 'best';
   return (
     <Tappable label={`${t(`history.bestWorst.${kind}`)}: ${name}. ${facts}. ${t('history.bestWorst.score', { score: day.score })}`} onPress={() => onOpen(day.key)} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.line} testID={`bw-${kind}-day`}>
-      <KitText size="caption" role="bodySemi" tone={best ? 'good' : 'warn'} style={styles.bwLabel}>{t(`history.bestWorst.${kind}`)}</KitText>
+      <KitText size="caption" role="bodyBold" tone={best ? 'good' : 'warn'} style={styles.bwLabel}>{t(`history.bestWorst.${kind}`)}</KitText>
       <View style={styles.grow}>
-        <KitText role="bodyBold">{name}</KitText>
+        <KitText role="bodySemi">{name}</KitText>
         <KitText size="caption" tone="text2">{facts}</KitText>
       </View>
       <View style={[styles.score, { backgroundColor: best ? colors.goodSoft : colors.warnSoft, borderRadius: radius.pill }]}>
@@ -334,7 +339,7 @@ export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: str
   return (
     <View style={styles.sheetBody} testID="history-alldays">
       {list.length ? null : <KitText size="label" tone="text2">{t('history.allDays.none', { count: span })}</KitText>}
-      {list.map((d, i) => {
+      {list.length ? <View>{list.map((d, i) => {
         const pct = goal > 0 ? Math.min(1, d.ml / goal) : 0;
         const name = weekdayLong(i18n.language, d.key) + (d.key === today ? t('history.allDays.today') : '');
         const date = dateYear(i18n.language, d.key);
@@ -357,7 +362,7 @@ export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: str
             </Tappable>
           </Animated.View>
         );
-      })}
+      })}</View> : null}
       {older > 0 ? <Button full variant="secondary" label={t('history.allDays.more')} onPress={() => { setBefore(list.length); setSpan((n) => n + ALL_DAYS_STEP); }} testID="alldays-more" /> : null}
     </View>
   );
@@ -365,18 +370,22 @@ export function AllDaysCard({ days, goal, today, onOpenDay }: { days: { key: str
 
 const styles = StyleSheet.create({
   sheetBody: { gap: 12 },
-  monthHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  grid: { gap: 4 },
+  // Daily Log Next's .hist-cal-head (8 under it), .hist-grid (4 between cells), .hist-d (44 tall) and .hist-legend (12 above).
+  monthHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: -4 },
+  grid: { gap: 4, marginTop: -8 },
   week: { flexDirection: 'row', gap: 4 },
   cell: { flex: 1, alignItems: 'center' },
-  day: { width: '100%', minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4, borderWidth: size.line },
+  dow: { paddingBottom: 4 },
+  day: { width: '100%', minHeight: size.tap, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4, borderWidth: size.line },
+  future: { opacity: 0.5 },
   dots: { flexDirection: 'row', gap: 4, height: 4 },
   dotSm: { width: 4, height: 4, borderRadius: 2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  swatch: { width: 12, height: 12, borderRadius: 6 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  swatch: { width: 12, height: 12 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, columnGap: 12 },
+  cat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   entry: { gap: 4, minHeight: 44, paddingVertical: 12, justifyContent: 'center' },
   select: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16 },
   dates: { flexDirection: 'row', gap: 12 },
