@@ -24,30 +24,33 @@ import {
   loadGroups,
   loadMe,
   myWeekScore,
+  peekGroup,
   setGlobal,
   type LbGroup,
   type LbMe,
+  type LbPeek,
   type LbRow,
   type RpcClient,
 } from './lb';
 import { avatarLook } from './avatar';
 import { liveRpc } from './liveRpc';
+import { inviteLink } from './inviteLink';
 
 
 
 type Tab = 'global' | 'groups';
 type Form = '' | 'new' | 'join';
 
-export function FriendsSheet({ visible, onClose, userId, today, client = liveRpc, startTab, startGroup }: { visible: boolean; onClose: () => void; userId: string; today: string; client?: RpcClient; startTab?: Tab; startGroup?: string | null }) {
+export function FriendsSheet({ visible, onClose, userId, today, client = liveRpc, startTab, startGroup, joinCode }: { visible: boolean; onClose: () => void; userId: string; today: string; client?: RpcClient; startTab?: Tab; startGroup?: string | null; joinCode?: string | null }) {
   const { t } = useTranslation();
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('friends.title')} testID="friends-sheet" toasts>
-      {visible ? <FriendsBody userId={userId} today={today} client={client} startTab={startTab} startGroup={startGroup} /> : null}
+      {visible ? <FriendsBody userId={userId} today={today} client={client} startTab={startTab} startGroup={startGroup} joinCode={joinCode ?? null} /> : null}
     </BottomSheet>
   );
 }
 
-function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: string; today: string; client: RpcClient; startTab?: Tab; startGroup?: string | null }) {
+function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: { userId: string; today: string; client: RpcClient; startTab?: Tab; startGroup?: string | null; joinCode: string | null }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [me, setMe] = useState<LbMe | null>(null);
@@ -63,6 +66,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: 
   const [sure, setSure] = useState('');
   const [myDaily, setMyDaily] = useState<number[]>([]);
   const [name, setName] = useState('');
+  const [invite, setInvite] = useState<{ code: string; peek: LbPeek | null; failed: boolean } | null>(null);
 
   const say = useCallback((message: string, kind: 'success' | 'warning' = 'success') => toast({ message, kind }), [toast]);
   const failText = useCallback((r: { missing: boolean }) => t(r.missing ? 'friends.notSetUp' : 'friends.failed'), [t]);
@@ -103,6 +107,10 @@ function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: 
       setMe(old);
       const m = await loadMe(client, db, userId);
       setMe(m);
+      if (joinCode) {
+        const p = await peekGroup(client, joinCode);
+        setInvite({ code: joinCode, peek: p.ok ? p.data : null, failed: !p.ok });
+      }
       if (!m.member) return;
       const g = await loadGroups(client);
       setGroups(g);
@@ -110,7 +118,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: 
       setGid(pick);
       await refreshBoard(m, startTab ?? 'global', pick);
     })().catch(() => setNote(t('friends.loadFailed')));
-  }, [client, refreshBoard, startGroup, startTab, t, userId]);
+  }, [client, joinCode, refreshBoard, startGroup, startTab, t, userId]);
 
   // A button that needs a second tap: the first tap arms it for 3 seconds.
   const armed = (id: string) => {
@@ -208,11 +216,48 @@ function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: 
     if (me) await refreshBoard(me, 'groups', next);
   };
 
-  const invite = (g: LbGroup) => {
-    void Share.share({ message: t('friends.shareText', { name: g.name, code: g.code }) }).catch(() => undefined);
+  const shareGroup = (g: LbGroup) => {
+    void Share.share({ message: t('friends.shareText', { name: g.name, code: g.code, link: inviteLink(g.code) }) }).catch(() => undefined);
+  };
+
+  // Joining from an invite: someone new joins with a nickname, only for this group (not the global board).
+  const acceptInvite = async (nick: string, anon: boolean) => {
+    if (!invite?.peek || !me) return;
+    let m = me;
+    if (!m.member) {
+      if (checkNick(nick)) return say(t('friends.checkNick'), 'warning');
+      setBusy('invite');
+      const db = await getDb();
+      const r = await join(client, db, userId, nick, anon, false);
+      if (!r.ok) {
+        setBusy('');
+        return say(failText(r), 'warning');
+      }
+      m = r.data;
+      setMe(m);
+    }
+    setBusy('invite');
+    const g = await joinGroup(client, invite.code);
+    setBusy('');
+    if (!g.ok) return say(g.missing ? t('friends.notSetUp') : g.error || t('friends.failed'), 'warning');
+    setInvite(null);
+    setGroups(await loadGroups(client));
+    setGid(g.data.id);
+    setTab('groups');
+    setForm('');
+    say(t('friends.toastJoinedGroup'));
+    haptic.success();
+    await refreshBoard(m, 'groups', g.data.id);
   };
 
   if (!me) return <KitText tone="text2">{note || t('friends.title')}</KitText>;
+
+  if (invite)
+    return (
+      <View style={styles.body}>
+        <InviteCard invite={invite} me={me} name={name} busy={busy === 'invite'} onJoin={(n, a) => void acceptInvite(n, a)} onSkip={() => setInvite(null)} />
+      </View>
+    );
 
   if (!me.member || edit)
     return (
@@ -244,7 +289,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup }: { userId: 
           {!form && group ? (
             <View style={styles.groupRow}>
               <KitText size="label" tone="text2" style={styles.grow}>{t('friends.groupLine', { count: group.members, code: group.code })}</KitText>
-              <Button small variant="secondary" label={t('friends.invite')} onPress={() => invite(group)} testID="friends-invite" />
+              <Button small variant="secondary" label={t('friends.invite')} onPress={() => shareGroup(group)} testID="friends-invite" />
             </View>
           ) : null}
           {!form && !groups.length ? <KitText tone="text2">{t('friends.noGroups')}</KitText> : null}
@@ -312,6 +357,34 @@ function JoinForm({ editing, me, name, busy, sure, onSave, onCancel, onLeave }: 
             <KitText size="caption" tone="text2">{t('friends.deleteNote')}</KitText>
           </>
         ) : null}
+      </View>
+    </Card>
+  );
+}
+
+function InviteCard({ invite, me, name, busy, onJoin, onSkip }: { invite: { code: string; peek: LbPeek | null; failed: boolean }; me: LbMe; name: string; busy: boolean; onJoin: (nick: string, anon: boolean) => void; onSkip: () => void }) {
+  const { t } = useTranslation();
+  const [nick, setNick] = useState(defaultNick(name));
+  const [anon, setAnon] = useState(false);
+  const p = invite.peek;
+  const line = invite.failed ? t('friends.loadFailed') : !p ? t('friends.inviteBad', { code: invite.code }) : p.joined ? t('friends.inviteAlready', { name: p.name }) : p.is_full ? t('friends.inviteFull', { name: p.name }) : null;
+  const canJoin = !!p && !p.joined && !p.is_full;
+  return (
+    <Card testID="friends-invite-card">
+      <View style={styles.stack}>
+        {p ? <KitText size="subhead" role="bodySemi" header>{p.inviter ? t('friends.inviteTitle', { inviter: p.inviter, name: p.name }) : t('friends.inviteTitleAnon', { name: p.name })}</KitText> : null}
+        {p ? <KitText size="caption" tone="text2">{t('friends.inviteMeta', { count: p.members })}</KitText> : null}
+        {line ? <KitText tone="text2">{line}</KitText> : null}
+        {canJoin && me.member ? <KitText tone="text2">{t('friends.inviteAs', { name: me.anonymous ? t('friends.anonymous') : me.nickname })}</KitText> : null}
+        {canJoin && !me.member ? (
+          <>
+            <TextField label={t('friends.nick')} value={nick} onChangeText={setNick} placeholder={t('friends.nickHint')} maxLength={20} testID="friends-invite-nick" />
+            <Switch label={t('friends.anon')} value={anon} onChange={setAnon} testID="friends-invite-anon" />
+            <KitText size="caption" tone="text2">{t('friends.inviteOnly')}</KitText>
+          </>
+        ) : null}
+        {canJoin ? <Button full label={t('friends.inviteJoin')} loading={busy} onPress={() => onJoin(nick, anon)} testID="friends-invite-join" /> : null}
+        <Button full variant="outline" label={t('friends.inviteNotNow')} onPress={onSkip} testID="friends-invite-skip" />
       </View>
     </Card>
   );

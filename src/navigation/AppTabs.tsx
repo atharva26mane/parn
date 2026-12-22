@@ -8,6 +8,9 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { MoreScreen } from '../more/MoreScreen';
+import { FriendsSheet } from '../social/FriendsSheet';
+import { useInviteLink } from '../social/inviteLink';
+import { useTodayKey } from '../lib/useTodayKey';
 import { AddSheet, type AddTarget } from '../add/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
@@ -108,9 +111,13 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const closeRemSheet = useCallback(() => setRemSheet(null), []);
   const openAlerts = useCallback(() => setRemSheet('alerts'), []);
   const [plansOpen, setPlansOpen] = useState(false);
+  // A group invite link (parn://join?code=...) opens the friends board on that invite, over any tab.
+  const [invite, setInvite] = useState<{ code: string; n: number } | null>(null);
+  useInviteLink(useCallback((code: string) => setInvite((i) => ({ code, n: (i?.n ?? 0) + 1 })), []));
+  const today = useTodayKey();
   const openPlans = useCallback(() => setPlansOpen(true), []);
   // The check-in cards never pop up over the + sheet, the chat, a reminders sheet or the lock.
-  const gate = useCheckInGate(userId, add.open || chat.open || remSheet !== null || plansOpen || lock.state !== 'open');
+  const gate = useCheckInGate(userId, add.open || chat.open || remSheet !== null || plansOpen || invite !== null || lock.state !== 'open');
   const chatUi: ChatUi = {
     values: { mode: prefs.mode, text_size: prefs.textScale === 'extraLarge' ? 'xlarge' : prefs.textScale, vibration: prefs.haptics ? 'on' : 'off', water_sound: 'off' },
     setUi: (key, value) => {
@@ -133,6 +140,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
       <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} onOpenTrack={openTrack} />
       <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
+      {invite ? <FriendsSheet key={invite.n} visible onClose={() => setInvite(null)} userId={userId} today={today} joinCode={invite.code} /> : null}
       <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openChat} />
       <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />

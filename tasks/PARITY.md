@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 42 |
+| Yes (done) | 43 |
 | Partly | 0 |
-| No (missing) | 2 |
+| No (missing) | 1 |
 | Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1, left out on purpose) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -62,7 +62,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
 | More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends and Share today are in it; Invite joins it with its phase. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
-| Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
+| Invite a friend | `lib/social/invite.ts` | yes | More, Invite a friend opens Friends on its groups; a group's Invite shares its code and a parn://join link, which opens the invite (who invited you, members, join only that group). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
 | Feedback | `features/feedback` | yes | Settings → About → Send feedback. Sends to Parn's `feedback` table; there is no admin page to read it, as admin was left out. | 6 |
 | Voice input in Talk to AI | `lib/native/speech.ts` | no | Moved to the end of Phase 7: it needs a new native speech package and a test on the phone, and the speech goes to the phone's speech service. | 7 |
@@ -129,6 +129,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 21 Dec (Phase 7b): the crab also stops while nobody can see it: when Home is not the open tab, when the app is in the background, and when the shore is scrolled off screen.
 - 22 Dec (Phase 7): leaderboard database (0016 and 0016b) is live. Invite codes are 8 characters (Daily Log Next uses 6), there is no admin approval, the functions the app calls run with the caller's rights and pass the call to private ones, and a group passes to its longest-standing member when the owner leaves or deletes their account.
 - 22 Dec (Phase 7e): Your forest opens from More (Daily Log Next opens it from a Home strip; Parn's Home already has the shore and the friends card). The trees are Daily Log Next's own drawing shown with SvgXml, with a tap area over each day. Badges are kept in a phone setting and checked on Home after each change.
+- 22 Dec (Phase 7f): Parn has no public download page, so Invite a friend does not share an app link as Daily Log Next does; it opens Friends on its groups, where a group's Invite shares the code and a parn://join link. Some chat apps do not make parn:// links tappable, so the text also says how to type the code.
 - 19 Dec (Phase 7b): in Forest the week's shells move from the Water tab to Home's shore, as in Daily Log Next. Volcano and Himalaya have no shore on Home, so they keep the shells card on the Water tab.
 
 ## Database asks (each needs the owner's yes, add-only)
