@@ -27,7 +27,7 @@ import { MotionProvider } from './src/theme/motion';
 import { useBatterySaver } from './src/theme/battery';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
-import { onOnboardingRedo } from './src/screens/onboarding/redo';
+import { onboardingRedoClosed, onOnboardingRedo } from './src/screens/onboarding/redo';
 
 configureGoogle();
 
@@ -192,7 +192,7 @@ export default function App() {
           mode="redo"
           userId={session.user.id}
           googleName={displayName(session)}
-          onDone={() => setRedo(false)}
+          onDone={() => { onboardingRedoClosed(); setRedo(false); }}
         /></View> : null}</PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} fontsLoaded={fontsLoaded} />
