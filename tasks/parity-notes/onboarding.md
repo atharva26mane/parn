@@ -1,0 +1,16 @@
+# Onboarding lane: decisions (audit-screens-rest O-1, O-2; audit-themes onboarding look)
+
+- 22 Dec: Steps follow DLN (welcome, goals, rank only with 2+ goals, body, activity, rhythm, extra, plan) with Back, Skip, Skip all and progress dots. Parn's own steps sit around them: language first, privacy right after welcome (before any body questions), notifications right after rhythm (so the ask follows picking the times).
+- 22 Dec: "Skip all" shows only after the privacy step has been read (first run), so nobody skips past the privacy note. On the first run it marks onboarding done and keeps defaults; in redo it just closes without saving.
+- 22 Dec: The old "Log my first glass" step is gone (DLN has none). Finishing shows "Your plan is ready" for 800 ms, as the old done message did.
+- 22 Dec: Name is optional on the welcome step (DLN); a blank name keeps the profile's name. Age is now DLN's slider (10 to 90) instead of a typed 5 to 110.
+- 22 Dec: The AI plan is not asked automatically after "extra" (DLN does). It is a card on the plan step, shown only when Parn's AI is on, that says what it sends; it runs only on a tap, and its picks only change the category switches. Nothing is saved until "Start tracking" (Parn rules 3 and 4).
+- 22 Dec: The AI's extra custom categories ("Suggested for you") are not shown or saved: Parn has no custom categories store yet (S-4).
+- 22 Dec: The plan's category switches are saved on the phone only (settings key plan.profile:<user>, field cats). Home does not read them yet; the categories store (S-4) should pick them up.
+- 22 Dec: No database change. Weight, height, goals (in rank order), activity and extra stay on the phone (plan.profile:<user>, settings table, never synced). Name, age, wake, bed, meal times and the water goal go in the existing profile columns, the same fields the old onboarding and Settings fill, then water, reminders and day events fire so the plan and reminders refresh.
+- 22 Dec: The finish runs the same schedule check as Settings (validateSchedule with the saved slot and stop hours) and shows its message instead of saving a broken plan.
+- 22 Dec: A half-done first run resumes at the same step (by step id) from onboarding.draft:<user>; the old numeric onboarding step is no longer used for resuming.
+- 22 Dec: Redo mode: openOnboardingRedo() in src/screens/onboarding/redo.ts. App.tsx shows the questionnaire over the tabs (they stay mounted). Redo starts at goals with the saved answers and skips language, welcome, privacy and notifications. Android back steps back, and closes on the first step.
+- 22 Dec: DLN's fixed cream look (not the user's theme, not dark mode; Volcano swaps in its orange as DLN does). Colours live in src/dln/onboarding/look.ts (next to jsPalette) instead of src/theme/palettes.ts, to stay out of the theme lane's file. Emojis became kit icons (Parn rule: no emojis).
+- 22 Dec: Rank: drag the grip (others slide aside) plus Move up / Move down screen reader actions. The water stepper's - and + turn off at 500 and 6000 instead of doing nothing.
+- 22 Dec: Motion copies DLN: step body rises 14 px and fades in over 280 ms (ease-out), dots grow over 250 ms, chips fill over 200 ms, presses scale to 0.985. All still with reduced motion or battery saver.
