@@ -8,9 +8,9 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 40 |
+| Yes (done) | 41 |
 | Partly | 1 |
-| No (missing) | 3 |
+| No (missing) | 2 |
 | Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1, left out on purpose) |
 
 ## What changed in Daily Log Next since Parn's last check (14 Dec, Daily Log Next PR 26)
@@ -43,7 +43,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | AI memory and tone | `lib/ai/memory.ts`, `tone.ts`; "What the AI remembers" | yes | Phase 3: the AI suggests short lasting facts as a Remember card; Add keeps them (at most 20, never health, money or passwords). They sync with the server's `ai_memory` table and can be removed in Settings, AI. | done |
 | Home: greeting, proverb, hero, next card, week strip | `lib/home/greeting.ts`, `proverb.ts`, `hero.ts`, `next.ts` | yes | Nothing (`src/home`). | done |
 | Home: Today strip, Customise Home | `lib/home/todayStrip.ts`, `layout.ts` (PR 34) | yes | Today strip (water %, to-dos done, last night) under the hero; Customise Home at the bottom shows, hides and moves each card. The friends row joins the list with the leaderboard. | 7 |
-| Home: friends row and leaderboard | `lib/home/friendsCard.ts`, `lib/social/leaderboard.ts`, `rpc.ts` | no | Needs server functions (a database ask). | 7 |
+| Home: friends row and leaderboard | `lib/home/friendsCard.ts`, `lib/social/leaderboard.ts`, `rpc.ts` | yes | Friends card on Home (in Customise Home) and a Friends tile in More open the board: join with a nickname or anonymously, global and group boards (rank, gap, top three, the rest), groups with an 8-letter code and Share, How points work. Server: migrations 0016 and 0016b. | 7 |
 | Home: 3D shore under the week strip (Forest only) | `features/forest`, `lib/forest/*` (PR 42) | yes | Drawn as a picture, not WebGL (see Decisions): the sea rises with today's water, 7 shells open that day in History, the crab digs, walks and dances at the goal, Move the shore switch (Advanced), and it never takes Home down. It is a card in Customise Home. | 7 |
 | Welcome and morning card | `lib/welcome/*` | yes | Nothing (`src/welcome`). | done |
 | Check-in cards (sleep faces, bed and wake feed the plan) | `lib/checkins/*` | yes | Nothing (`src/checkin`). | done |
@@ -60,7 +60,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | yes | More → Share today: a 1080 x 1350 picture in the current theme (water ring, to-dos, sleep, days in a row, trees) with a preview and Share. | 6 |
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | yes | Account, Profile, Water and meals, Reminders and alerts, Tracking, Appearance, Data, About, then Advanced (closed; a search opens it). The tiles left Settings: Insights is in More, Updates is the bell on Home. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
-| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends, Share today and Invite join it with their phases. | 6 |
+| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Friends and Share today are in it; your forest and Invite join it with their phases. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
@@ -132,5 +132,4 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 
 ## Database asks (each needs the owner's yes, add-only)
 
-- Phase 7, friends row and leaderboard: server functions like Daily Log Next's `social/rpc.ts`. SQL will be shown first.
 - No other phase needs a database change: entries, plans, ai_memory, fav_meals, medicines, habits and caffeine cutoff are already on Parn's server (0012, 0015).
