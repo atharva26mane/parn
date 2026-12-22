@@ -254,7 +254,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
           </Card>
         );
       case 'shore':
-        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
+        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
       case 'friends':
         return <FriendsCard userId={userId} today={today} signal={friends.n} onOpen={() => setFriends((f) => ({ ...f, open: true }))} />;
       case 'sleep':

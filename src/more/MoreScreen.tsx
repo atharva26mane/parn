@@ -25,10 +25,6 @@ type Props = {
   userId: string;
   onOpenPlans: () => void;
   onOpenReminders: () => void;
-  /** Not used any more: Medicines and Habits open over More. Kept so the tab navigator's props still fit. */
-  onOpenTrack?: (which: 'meds' | 'habits') => void;
-  /** Not used any more: the Weight sheet opens over More. */
-  onOpenWeight?: () => void;
   onOpenDay: (key: string) => void;
   onOpenSettings: () => void;
 };

@@ -52,18 +52,19 @@ jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => true,
   useFocusEffect: (cb: () => (() => void) | void) => { jest.requireActual<typeof import('react')>('react').useEffect(cb, [cb]); },
 }));
-const mockOnboarding = jest.fn();
-jest.mock('./onboarding/OnboardingScreen', () => ({ OnboardingScreen: (p: Record<string, unknown>) => { mockOnboarding(p); return null; } }));
+const mockRedo = jest.fn();
+let mockRedoOpen = false;
+jest.mock('./onboarding/redo', () => ({ openOnboardingRedo: () => mockRedo(), isOnboardingRedoOpen: () => mockRedoOpen }));
 let mockTime: ((e: unknown, d?: Date) => void) | null = null;
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn()) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -74,7 +75,7 @@ beforeEach(async () => {
   mockDb = await createTestDb();
   mockStore.clear();
   mockNavigate.mockClear();
-  mockOnboarding.mockClear();
+  mockRedo.mockClear();
   mockTime = null;
   Object.values(mockPrefs).forEach((v) => { if (typeof v === 'function') (v as jest.Mock).mockClear(); });
 });
@@ -166,6 +167,11 @@ describe('Settings', () => {
     const handler = spy.mock.calls.find((c) => c[0] === 'hardwareBackPress')?.[1] as (() => boolean) | undefined;
     expect(handler?.()).toBe(true);
     expect(mockNavigate).toHaveBeenCalledTimes(2);
+    // With Redo questions open over the tabs, back is left to the questionnaire.
+    mockRedoOpen = true;
+    expect(handler?.()).toBe(false);
+    mockRedoOpen = false;
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
     spy.mockRestore();
   });
 
@@ -237,8 +243,7 @@ describe('Settings', () => {
   it('opens the questions again in redo mode from My plan', async () => {
     await show(async () => 'ok');
     await fireEvent.press(screen.getByTestId('set-plan'));
-    await waitFor(() => expect(mockOnboarding).toHaveBeenCalled());
-    expect(mockOnboarding.mock.calls[0][0]).toMatchObject({ redo: true, userId: 'u1', initialStep: 0 });
+    expect(mockRedo).toHaveBeenCalledTimes(1);
   });
 
   it('opens Backup and restore from the Data group', async () => {

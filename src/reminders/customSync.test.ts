@@ -82,6 +82,7 @@ describe('custom reminders follow their alert style', () => {
       expect(c).toMatchObject({ daily: false });
       expect(c.spec.title).toBe('Iron tablet');
       expect(c.spec.body).toMatch(/after lunch/i);
+      expect(c.spec.kicker).toBe('Parn · reminder');
     }
     expect(mockScheduled.length).toBeGreaterThanOrEqual(6);
     expect(mockScheduled.every((id) => id.startsWith(`custom:${b.id}:`))).toBe(true);

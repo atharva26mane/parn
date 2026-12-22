@@ -24,7 +24,6 @@ import { CELEBRATE_DELAY_MS, shouldCelebrate } from './fx';
 import { PlanCard } from './PlanCard';
 import { QuickButtonSheet } from './QuickButtonSheet';
 import { DEF_Q, loadQuickButtons, POUR_TIP_DELAY_MS, saveQuickButtons, setQuickButton, takePourTip } from './quickButtons';
-import { playPlop, shouldPlop } from './sound';
 import { Tank, type TankApi } from './Tank';
 import { waterTimeline } from './timeline';
 import { useWaterData } from './useWaterData';
@@ -40,8 +39,6 @@ import { urineWhy } from './words';
 
 type Props = {
   userId: string;
-  /** Kept for the tab's caller; body signals are tracked from the + sheet now (Track signal), as in Daily Log Next. */
-  onTrackSignal?: () => void;
   /** The bell: opens Updates (reminders due soon) on Home. */
   onOpenUpdates?: () => void;
   /** A shell on "Your week": opens that day in History. */
@@ -127,16 +124,13 @@ export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Watchers after every change of today's total (DLN WaterLayer): the goal celebration once a day, and the plop.
+  // Watcher after every change of today's total (DLN WaterLayer): the goal celebration once a day. The plop's watcher
+  // runs app-wide (useWaterPlop in AppTabs), so water logged anywhere plays it.
   const lastDone = useRef<boolean | null>(null);
-  const lastTotal = useRef<number | null>(null);
-  const [bootAt] = useState(() => Date.now());
   const inFront = useRef(focused);
   useEffect(() => { inFront.current = focused; }, [focused]);
   useEffect(() => {
     if (!data.ready) return;
-    if (shouldPlop(lastTotal.current, total, Date.now() - bootAt)) playPlop();
-    lastTotal.current = total;
     if (!(goal > 0)) return;
     const done = total >= goal;
     const was = lastDone.current;
@@ -154,7 +148,7 @@ export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
         });
       }, CELEBRATE_DELAY_MS);
     })().catch(() => undefined);
-  }, [bootAt, data.ready, goal, moving, today, total]);
+  }, [data.ready, goal, moving, today, total]);
 
   /** `quick`: tank, plan and walk buttons (asked once whether it counts in an open bottle); false for a bottle step. */
   const log = async (ml: number, quickTap = true) => {

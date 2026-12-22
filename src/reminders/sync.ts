@@ -4,7 +4,7 @@ import { channelAt, isQuietAt, loadQuiet } from './quiet';
 import i18n from '../i18n';
 import { cupCode } from '../water/dayBar';
 import { urineWhy } from '../water/words';
-import { refreshWidget } from '../widget/refresh';
+import { refreshWidgetsAfterAlert } from '../widget/refresh';
 import { getDb } from '../db';
 import { dayKey } from '../lib/day';
 import { loadPlanInputs } from '../lib/planData';
@@ -180,7 +180,7 @@ function bottleScheduler(look: CallLook | null): BottleScheduler {
   return async (id, at, d) => {
     if (isQuietAt(at, 'bottle')) return scheduleBottle(id, at, d);
     const t = i18n.getFixedT(d.lang);
-    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.bottle.title'), body: bottleBody(d), done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snoozeBottle') }, { ...d, go: 'water' }));
+    scheduleCall(id, at, false, callSpec(look, { title: t('reminders.bottle.title'), body: bottleBody(d), done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snoozeBottle'), kicker: t('glue.kicker.water') }, { ...d, go: 'water' }));
   };
 }
 
@@ -264,14 +264,13 @@ export async function sendTestReminder(userId: string): Promise<void> {
   mirrorBuzzes(TEST_ID, [{ id: TEST_ID, at: new Date(Date.now() + 5000) }], await getAlarmStyle(db, userId));
 }
 
-const WIDGET_LIMIT_MS = 15_000;
-
-/** After a notification button logged something: the plan moves and the home screen widgets redraw at once (at most 15 s). */
+/**
+ * After a notification or call button logged water (sip or bottle step) or ticked a to-do: the plan moves and the
+ * home screen widgets redraw at once (at most 15 s).
+ */
 export async function afterButton(userId: string): Promise<void> {
   await resyncReminders(userId).catch(() => undefined);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([refreshWidget(userId).catch(() => undefined), new Promise<void>((r) => { timer = setTimeout(r, WIDGET_LIMIT_MS); })]);
-  if (timer) clearTimeout(timer);
+  await refreshWidgetsAfterAlert(userId);
 }
 
 export function deps(db: ActionDeps['db'], api: NotificationsApi = expoApi): ActionDeps {

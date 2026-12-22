@@ -6,7 +6,7 @@
 // into place each time it opens, unless the phone asks for less motion.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Constants from 'expo-constants';
-import { Alert as RNAlert, BackHandler, Modal, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Alert as RNAlert, BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
@@ -62,13 +62,13 @@ import { getCafCutoff, setCafCutoff } from '../track/trackLogic';
 import { getSavedAlertStyles, getStopAfter } from '../reminders/alerts';
 import { alertsSummary } from '../reminders/sheet';
 import { onRemindersChanged } from '../reminders/events';
-import { OnboardingScreen } from './onboarding/OnboardingScreen';
+import { isOnboardingRedoOpen, openOnboardingRedo } from './onboarding/redo';
 import { AlertsSheet } from '../settings/AlertsSheet';
 import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 import { useWaterSound } from '../water/sound';
 
-type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** No longer used here: Reminders moved to More, as in Daily Log Next. Kept so callers still build. */ onOpenReminders?: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'reminders' | 'tracking' | 'look' | 'data' | 'about' | 'advanced';
 // Daily Log Next PR 35: short groups, and Advanced closed until tapped (a search opens it).
 const GROUPS: Group[] = ['account', 'profile', 'water', 'reminders', 'tracking', 'look', 'data', 'about'];
@@ -85,13 +85,6 @@ type Sheet = 'theme' | 'language' | 'lock' | 'alerts' | 'cats' | 'bottle' | null
 function Coffee(props: IconProps) {
   return <Glyph name="coffee" {...props} />;
 }
-
-/**
- * The onboarding questions, opened again from "My plan" with `redo`. Contract with the onboarding work: OnboardingScreen
- * takes an optional `redo` flag; with it, it starts from the saved answers, skips the first-run-only steps and calls
- * onDone when finished. Typed here so this file builds before and after that prop exists.
- */
-const RedoOnboarding = OnboardingScreen as (props: Parameters<typeof OnboardingScreen>[0] & { redo?: boolean }) => ReturnType<typeof OnboardingScreen>;
 
 function toDate(hhmm: string): Date {
   const { h, m } = parseHHMM(hhmm) ?? { h: 7, m: 0 };
@@ -160,7 +153,6 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   const [bottle, setBottle] = useState<BottleData | null>(null);
   const [cafCut, setCafCut] = useState('');
   const [alertsValue, setAlertsValue] = useState('');
-  const [redo, setRedo] = useState(false);
   const cats = useCategories(userId);
   const navigation = useNavigation();
   const focused = useIsFocused();
@@ -169,7 +161,12 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   // The X and Android's back button both go back to More, where Settings was opened from.
   const leave = useCallback(() => navigation.navigate('More' as never), [navigation]);
   useFocusEffect(useCallback(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
+    // While "Redo questions" is open over the tabs, back belongs to the questionnaire (it steps back there).
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (isOnboardingRedoOpen()) return false;
+      leave();
+      return true;
+    });
     return () => sub.remove();
   }, [leave]));
 
@@ -392,7 +389,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
     { group: 'account', key: 'signOut', kind: 'link', chevron: false, danger: signOutArmed, title: t('settings.signOut'), description: t('settings.signOutHelp'), value: t(signOutArmed ? 'settingsPage.signOutArm' : 'settingsPage.signOutIdle'), icon: Icons.User, onPress: tapSignOut },
     { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), sub: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
     { group: 'profile', key: 'name', kind: 'custom', title: t('settingsPage.yourName'), description: t('settingsPage.nameHelp'), value: nameDraft, icon: Icons.User, iconColor: 'catMood', right: <InlineField label={t('settingsPage.yourName')} value={nameDraft} onChangeText={setNameDraft} onDone={() => void saveName()} placeholder={t('settingsPage.namePlaceholder')} maxLength={NAME_MAX} testID="set-name-input" /> },
-    { group: 'profile', key: 'plan', kind: 'link', title: t('settingsPage.plan'), description: t('settingsPage.planHelp'), value: t('settingsPage.planValue'), icon: Icons.Target, iconColor: 'catMove', onPress: () => setRedo(true) },
+    { group: 'profile', key: 'plan', kind: 'link', title: t('settingsPage.plan'), description: t('settingsPage.planHelp'), value: t('settingsPage.planValue'), icon: Icons.Target, iconColor: 'catMove', onPress: openOnboardingRedo },
     { group: 'water', key: 'goal', kind: 'custom', title: t('settingsPage.dailyGoal'), description: t('settingsWater.goalHelp'), note: t('settingsPage.goalNote'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Drop, iconColor: 'water', right: (
       <Stepper label={t('settingsPage.dailyGoal')} value={schedule.goalMl} step={GOAL_STEP} min={GOAL_MIN} max={GOAL_MAX} format={(ml) => t('settingsWater.goalValue', { ml })} onChange={(v) => void savePlan({ ...schedule, goalMl: stepGoal(schedule.goalMl, v > schedule.goalMl ? 1 : -1) })} testID="set-goal-stepper" />
     ) },
@@ -526,9 +523,6 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
       <WelcomeScreen visible={checkInOpen} userId={userId} name={name} onClose={() => setCheckInOpen(false)} />
       <GalleryScreen visible={galleryOpen} onClose={() => setGalleryOpen(false)} />
       <WaterUnitsSheet visible={unitsOpen} userId={userId} onClose={() => setUnitsOpen(false)} onSaved={setUnits} />
-      <Modal visible={redo} animationType="slide" onRequestClose={() => setRedo(false)} testID="set-redo">
-        {redo ? <RedoOnboarding redo userId={userId} googleName={name} initialStep={0} onDone={() => setRedo(false)} /> : null}
-      </Modal>
     </ScrollView>
   );
 }

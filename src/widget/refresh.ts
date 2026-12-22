@@ -81,7 +81,9 @@ export async function refreshWidget(userId: string, now: Date = new Date(), them
  * (Daily Log Next redraws widgets after each button). Waits at most 15 seconds and never throws.
  */
 export async function refreshWidgetsAfterAlert(userId: string): Promise<void> {
-  await Promise.race([refreshWidget(userId).catch(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, REFRESH_LIMIT_MS))]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([refreshWidget(userId).catch(() => undefined), new Promise<void>((resolve) => { timer = setTimeout(resolve, REFRESH_LIMIT_MS); })]);
+  if (timer) clearTimeout(timer);
 }
 
 /** Signed out or session ended: remove the saved data so the widget asks to open the app. */

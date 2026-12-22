@@ -2,13 +2,13 @@
 // rename any category, hide the ones you do not use, delete your own, add your own with words and a colour.
 // Kept on this phone only (the settings table never syncs), so there is no database change. The shape is the same
 // as the server's category_prefs row, so it can sync later without a change here.
-// The + sheet chips and Add entry read DEFAULT_STATE today; they can switch to useCategories(userId).state.
+// The + sheet chips and Add entry read useCategories(userId).state; onboarding's plan switches write the hidden list.
 import { useCallback, useEffect, useState } from 'react';
 import { getDb } from '../db';
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
 import { C } from '../dln/design/jsPalette';
-import { categoryState, DEFAULT_STATE, NEW_USER_PREFS, type Category, type CategoryPrefs, type CategoryState, type CustomCategory } from '../logic/categories';
+import { BASE_IDS, categoryState, DEFAULT_STATE, NEW_USER_PREFS, type Category, type CategoryPrefs, type CategoryState, type CustomCategory } from '../logic/categories';
 
 /** A name is kept to 24 letters (Daily Log Next CAT_NAME_MAX). */
 export const CAT_NAME_MAX = 24;
@@ -83,6 +83,16 @@ export function addCat(p: CategoryPrefs, name: string, keywords: string, color: 
   do id = `c_${slug}${Math.floor(rand() * 900 + 100)}`;
   while (p.custom.some((c) => c.id === id));
   return { ok: true, prefs: { ...p, custom: [...p.custom, { id, name: n, color, keywords: kws }] }, name: n };
+}
+
+/**
+ * Onboarding's "Start tracking" (DLN finishOnboarding): each built-in category the plan switched off is hidden, the
+ * ones it switched on are shown. Water is always on; gudlax keeps how it was (the plan never shows it); your own
+ * categories keep their show switch, names and words.
+ */
+export function planHidden(p: CategoryPrefs, shown: readonly string[]): CategoryPrefs {
+  const hide = BASE_IDS.filter((id) => id !== 'water' && (id === 'gudlax' ? p.hidden.includes('gudlax') : !shown.includes(id)));
+  return { ...p, hidden: [...hide, ...p.hidden.filter((id) => !(BASE_IDS as readonly string[]).includes(id))] };
 }
 
 /** How many of your own (the Settings row's value). */

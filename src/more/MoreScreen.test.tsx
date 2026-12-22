@@ -15,7 +15,7 @@ jest.mock('../track/MedsSheet', () => ({ MedsSheet: mockSheet('meds') }));
 jest.mock('../track/HabitsSheet', () => ({ HabitsSheet: mockSheet('habits') }));
 jest.mock('./WeightSheet', () => ({ WeightSheet: mockSheet('weight') }));
 
-const props = () => ({ onOpenPlans: jest.fn(), onOpenReminders: jest.fn(), onOpenTrack: jest.fn(), onOpenWeight: jest.fn(), onOpenDay: jest.fn(), onOpenSettings: jest.fn() });
+const props = () => ({ onOpenPlans: jest.fn(), onOpenReminders: jest.fn(), onOpenDay: jest.fn(), onOpenSettings: jest.fn() });
 const wrap = (p: ReturnType<typeof props>) => <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}><MoreScreen userId="u" {...p} /></ThemeProvider>;
 
 it('lists the places and Settings, each opening its own sheet or page', async () => {
@@ -43,8 +43,6 @@ it('opens Medicines, Habits and Weight over More instead of jumping to Home', as
   expect(await screen.findByText('habits open')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('tile-weight'));
   expect(await screen.findByText('weight open')).toBeTruthy();
-  expect(p.onOpenTrack).not.toHaveBeenCalled();
-  expect(p.onOpenWeight).not.toHaveBeenCalled();
 });
 
 it("keeps Daily Log Next's order: tiles, then Share today above Invite a friend", async () => {

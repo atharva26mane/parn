@@ -43,6 +43,8 @@ type Props = {
   prefill?: string;
   /** Open in plan mode (Daily Log Next's `plan`). */
   plan?: boolean;
+  /** Start voice input as the chat opens: the + sheet's mic (Daily Log Next's `mic`). */
+  listen?: boolean;
   ui: ChatUi;
   invoke?: Invoke;
   onClose: () => void;
@@ -144,7 +146,7 @@ function AiWords({ text, debug, reveal, children }: { text: string; debug?: stri
   );
 }
 
-function Chat({ userId, firstText, prefill, plan, ui, invoke, onClose, onOpenWater, onOpenSettings }: Props) {
+function Chat({ userId, firstText, prefill, plan, listen, ui, invoke, onClose, onOpenWater, onOpenSettings }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -191,6 +193,14 @@ function Chat({ userId, firstText, prefill, plan, ui, invoke, onClose, onOpenWat
     });
   };
   useEffect(() => () => { void stopVoice(); }, []);
+  // Opened from the + sheet's mic: start listening a moment after the page shows (Daily Log Next waits 250 ms).
+  useEffect(() => {
+    if (!listen) return;
+    const id = setTimeout(mic, 250);
+    return () => clearTimeout(id);
+    // Only once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [page, setPage] = useState<ChatState | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);

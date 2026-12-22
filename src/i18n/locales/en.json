@@ -3569,5 +3569,11 @@
     "toast": "Badge earned: {{names}}",
     "sub": "A tree for every day you reach your water goal",
     "loading": "Loading your forest"
+  },
+  "glue": {
+    "kicker": {
+      "water": "Parn · water",
+      "reminder": "Parn · reminder"
+    }
   }
 }

@@ -30,7 +30,7 @@ export function callWaterApi(look: CallLook): NotificationsApi {
       const t = i18n.getFixedT(item.lang);
       const data: ReminderData & { v: string; tx: string } = { userId: item.userId, slot: item.slot, ml: item.ml, lang: item.lang, notAfter: item.notAfter.getTime(), go: 'water', v: sig, tx: textOf(item) };
       if (item.firstAt) data.firstAt = item.firstAt;
-      scheduleCall(item.id, item.at, false, callSpec(look, { title: item.title, body: item.body, done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snooze10') }, data));
+      scheduleCall(item.id, item.at, false, callSpec(look, { title: item.title, body: item.body, done: t('reminders.actions.drankIt'), snooze: t('reminders.actions.snooze10'), kicker: t('glue.kicker.water') }, data));
     },
     async cancel(ids) {
       ids.forEach(cancelCall);

@@ -3,6 +3,7 @@
 // profile, the same fields the old onboarding filled, so the water plan and reminders keep working.
 import { completeOnboarding, getProfile, getSetting, saveProfile, setSetting, type Db } from '../../db';
 import { getAiOn } from '../../ai/aiPrefs';
+import { getCategoryPrefs, planHidden, saveCategoryPrefs } from '../../settings/categories';
 import { onbDefaults, onbResult, readDraft, readStored, type OnbAnswers, type OnbDraft } from '../../dln/onboarding';
 
 const storedKey = (userId: string) => `plan.profile:${userId}`;
@@ -33,6 +34,8 @@ export async function finishOnboarding(db: Db, userId: string, P: OnbAnswers, fi
   const r = onbResult(P);
   await saveProfile(db, userId, r.profile);
   await setSetting(db, storedKey(userId), JSON.stringify(r.stored));
+  // The plan's category switches become your categories' show switches (Settings > Categories, the + sheet).
+  await saveCategoryPrefs(db, userId, planHidden(await getCategoryPrefs(db, userId), r.stored.cats));
   if (first) {
     await setSetting(db, draftKey(userId), '');
     await completeOnboarding(db, userId);

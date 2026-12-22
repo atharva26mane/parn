@@ -25,6 +25,6 @@ export async function callLook(db: Db, userId: string, lang: string): Promise<Ca
   };
 }
 
-export function callSpec(look: CallLook, words: { title: string; body: string; done: string; snooze: string }, data: unknown): CallSpec {
+export function callSpec(look: CallLook, words: { title: string; body: string; done: string; snooze: string; kicker?: string }, data: unknown): CallSpec {
   return { ...look, ...words, data: JSON.stringify(data) };
 }

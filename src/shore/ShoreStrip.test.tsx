@@ -17,7 +17,7 @@ const moving = (props: { motion?: boolean; active?: boolean; total?: number } = 
   render(
     <MotionProvider enabled={props.motion ?? true}>
       <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
-        <ShoreStrip userId="u" list={shells({ '2026-12-19': props.total ?? 1000 }, '2026-12-19', 2500)} total={props.total ?? 1000} goal={2500} now={new Date(2026, 11, 19, 10)} onOpenDay={jest.fn()} active={props.active} />
+        <ShoreStrip userId="u" list={shells({ '2026-12-19': props.total ?? 1000 }, '2026-12-19', 2500)} total={props.total ?? 1000} goal={2500} onOpenDay={jest.fn()} active={props.active} />
       </ThemeProvider>
     </MotionProvider>,
   );
@@ -27,7 +27,7 @@ const show = (total: number, onOpenDay = jest.fn()) =>
   render(
     <MotionProvider enabled={false}>
       <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
-        <ShoreStrip userId="u" list={shells({ '2026-12-18': 2600, '2026-12-19': total }, '2026-12-19', 2500)} total={total} goal={2500} now={new Date(2026, 11, 19, 10)} onOpenDay={onOpenDay} />
+        <ShoreStrip userId="u" list={shells({ '2026-12-18': 2600, '2026-12-19': total }, '2026-12-19', 2500)} total={total} goal={2500} onOpenDay={onOpenDay} />
       </ThemeProvider>
     </MotionProvider>,
   );
@@ -66,7 +66,7 @@ it('never takes Home down: an error shows a short line instead', async () => {
   await render(
     <MotionProvider enabled={false}>
       <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
-        <ShoreStrip userId="u" list={null as never} total={0} goal={2500} now={new Date(2026, 11, 19, 10)} onOpenDay={jest.fn()} />
+        <ShoreStrip userId="u" list={null as never} total={0} goal={2500} onOpenDay={jest.fn()} />
       </ThemeProvider>
     </MotionProvider>,
   );

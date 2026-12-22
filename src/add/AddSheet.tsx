@@ -12,7 +12,8 @@ import { haptic } from '../lib/haptics';
 import { loadPlan } from '../lib/planData';
 import { logWater, type LoggedResult } from '../lib/waterActions';
 import { DEFAULT_UNITS, waterUnits, type WaterUnits } from '../logic/waterParse';
-import { DEFAULT_STATE, categoryColor, visibleCategories } from '../logic/categories';
+import { categoryColor, visibleCategories } from '../logic/categories';
+import { useCategories } from '../settings/categories';
 import type { SaveOp } from '../home/cardSave';
 import { saveOps, undoSaved } from '../home/saveCards';
 import { describeOp } from './describe';
@@ -80,8 +81,8 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
   const [sip, setSip] = useState(SIP_FALLBACK);
   const [favs, setFavs] = useState<FavMeal[]>([]);
   const [cafOpen, setCafOpen] = useState(false);
-  // Swap for useCategories(userId).state (src/settings/categories.ts) once the settings lane's categories store is merged.
-  const st = DEFAULT_STATE;
+  // Your categories (Settings > Categories): renamed, hidden and your own show in the chips and in Add entry.
+  const st = useCategories(userId).state;
 
   // Each time the sheet opens: start clean (or on the asked-for part).
   const [prevVisible, setPrevVisible] = useState(false);

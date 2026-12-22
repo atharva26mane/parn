@@ -35,8 +35,6 @@ type ShoreProps = {
   list: readonly Shell[];
   total: number;
   goal: number;
-  /** Kept for Home; the strip has no sky of its own any more (DLN lets the page show through). */
-  now?: Date;
   onOpenDay: (key: string) => void;
   /** False while Home is not the open tab, the app is in the background or the shore is scrolled off screen. */
   active?: boolean;
