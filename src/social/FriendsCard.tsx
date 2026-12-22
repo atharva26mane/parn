@@ -9,7 +9,7 @@ import { getDb } from '../db';
 import { Card, Icons, KitText } from '../components/kit';
 import { friendsCard } from '../dln/home/friendsCard';
 import { ord, type LbCache } from '../dln/social/leaderboard';
-import { useTheme } from '../theme';
+import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import { cachedBoards, cachedMe, myWeekScore, type LbMe } from './lb';
 

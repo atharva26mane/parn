@@ -77,6 +77,8 @@ it('joins with a nickname, then shows my place, the gap, the top three and the r
   expect(screen.getByText('Number 2')).toBeTruthy();
   expect(screen.getByText('41 points to pass Ravi.')).toBeTruthy();
   expect(screen.getByTestId('friends-podium')).toBeTruthy();
+  expect(screen.getByText('Asha (you)')).toBeTruthy();
+  expect(screen.getByText('Leaderboard')).toBeTruthy();
   expect(screen.getByText('Dev')).toBeTruthy();
   expect(screen.getByText('Shown as Asha on the global board.')).toBeTruthy();
 });
@@ -87,8 +89,8 @@ it('makes a group and shares its code', async () => {
   const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await render(wrap(<FriendsSheet visible onClose={jest.fn()} userId="u1" today={TODAY} client={c} />));
   await fireEvent.press(await screen.findByText('Groups'));
-  expect(await screen.findByText('Make a group, or join one with a code from a friend.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('friends-new'));
+  expect(await screen.findByText('Your own league')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('friends-no-groups-new'));
   await fireEvent.changeText(screen.getByTestId('friends-group-name'), 'Hub');
   await fireEvent.press(screen.getByTestId('friends-group-name-go'));
   expect(await screen.findByText('1 person · code ABCD2345')).toBeTruthy();
