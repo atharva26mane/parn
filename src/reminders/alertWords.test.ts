@@ -8,7 +8,7 @@ import { alertTarget } from './useReminders';
 import type { PlanSettings } from '../plan';
 
 jest.mock('expo-notifications', () => ({ setNotificationHandler: () => undefined, AndroidImportance: { HIGH: 4, DEFAULT: 3 }, SchedulableTriggerInputTypes: { DATE: 'date' } }));
-jest.mock('../widget/refresh', () => ({ refreshWidget: async () => undefined }));
+jest.mock('../widget/refresh', () => ({ refreshWidget: async () => undefined, refreshWidgetsAfterAlert: async () => undefined }));
 jest.mock('../db/expoDb', () => ({ getDb: async () => null, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 
 const settings: PlanSettings = { wake: '07:00', sleep: '23:00', goalMl: 2500, slotMinutes: 60, stopHours: 2 };
