@@ -435,7 +435,8 @@ const styles = StyleSheet.create({
   sub: { marginBottom: 16 },
   body: { minHeight: BODY_MIN },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 },
-  skip: { minHeight: size.tap, paddingLeft: 4, paddingRight: 16, justifyContent: 'center' },
+  // DLN #ck .ck-foot button: 16 each side (it wins over .ck-skip's 4), so Skip lines up with the card's text + 16.
+  skip: { minHeight: size.tap, paddingHorizontal: 16, justifyContent: 'center' },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 4 },
   next: { minHeight: size.tap, minWidth: NEXT_MIN, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   hint: { marginTop: 8 },

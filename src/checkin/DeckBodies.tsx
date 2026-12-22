@@ -24,7 +24,9 @@ const ICON_BOX = 36;
 const TIME_W = 72;
 const INPUT_TIME_W = 112;
 const DROPS = 8;
-const DROP_MAX = 32;
+const DROP_MAX = 40;
+const DROP_GAP = 4;
+const DROP_SLOP = { left: 4, right: 4, top: 0, bottom: 0 };
 
 export type BodyProps = {
   c: DeckCard;
@@ -104,25 +106,43 @@ function AddRow({ placeholder, label, addLabel, max, onAdd, children, testID }: 
     onAdd(v);
     setText('');
   };
+  // With a second field (the medicine's time) the name gets a row of its own: on a 360 wide phone the three side by
+  // side left the name box about 100 wide, too narrow for its own hint.
+  const input = (
+    <TextInput
+      value={text}
+      onChangeText={setText}
+      onSubmitEditing={submit}
+      placeholder={placeholder}
+      placeholderTextColor={colors.text3}
+      accessibilityLabel={label}
+      maxLength={max}
+      returnKeyType="done"
+      autoComplete="off"
+      testID={testID}
+      style={[theme.text('body', 'body'), styles.input, { borderRadius: radius.md, borderColor: colors.line, backgroundColor: colors.surface, color: colors.text }]}
+    />
+  );
+  const add = (
+    <Tappable label={addLabel} onPress={submit} hapticKind="press" testID={testID ? `${testID}-add` : undefined} style={[styles.addBtn, { borderRadius: radius.pill, backgroundColor: colors.accent }]}>
+      <KitText size="label" role="bodyBold" tone="onAccent">{t('checkin.deck.food.add')}</KitText>
+    </Tappable>
+  );
+  if (!children) {
+    return (
+      <View style={styles.add}>
+        {input}
+        {add}
+      </View>
+    );
+  }
   return (
-    <View style={styles.add}>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={submit}
-        placeholder={placeholder}
-        placeholderTextColor={colors.text3}
-        accessibilityLabel={label}
-        maxLength={max}
-        returnKeyType="done"
-        autoComplete="off"
-        testID={testID}
-        style={[theme.text('body', 'body'), styles.input, { borderRadius: radius.md, borderColor: colors.line, backgroundColor: colors.surface, color: colors.text }]}
-      />
-      {children}
-      <Tappable label={addLabel} onPress={submit} hapticKind="press" testID={testID ? `${testID}-add` : undefined} style={[styles.addBtn, { borderRadius: radius.pill, backgroundColor: colors.accent }]}>
-        <KitText size="label" role="bodyBold" tone="onAccent">{t('checkin.deck.food.add')}</KitText>
-      </Tappable>
+    <View style={styles.addCol}>
+      <View style={styles.addName}>{input}</View>
+      <View style={styles.addTwo}>
+        {children}
+        {add}
+      </View>
     </View>
   );
 }
@@ -207,14 +227,15 @@ function Swatch({ a, pick }: { a: unknown; pick: (v: number) => void }) {
   const [w, setW] = useState(0);
   const u = typeof a === 'number' ? a : null;
   const names = t('checkin.deck.urine.names', { returnObjects: true }) as string[];
-  // Each drop's tap area is an eighth of the card's full width; the drop drawn inside stays Daily Log Next's size.
-  const cell = w ? w / DROPS : 0;
-  const drop = Math.min(cell - 8, DROP_MAX);
+  // DLN .ck-sw: eight columns with 4 between them, inside the card's text width, each drop filling its column. A column
+  // is about 37 wide on a phone, so each tap area reaches 4 more each side (hitSlop) to make the 44 a finger needs.
+  const cell = w ? (w - DROP_GAP * (DROPS - 1)) / DROPS : 0;
+  const drop = Math.min(cell, DROP_MAX);
   return (
     <>
       <View style={styles.drops} accessibilityRole="radiogroup" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {URINE_COLS.map((col, i) => (
-          <Tappable key={col} label={names[i]} role="radio" state={{ checked: u === i }} hapticKind="none" onPress={() => pick(i)} testID={`deck-drop-${i}`} style={[styles.drop, { width: cell }]}>
+          <Tappable key={col} label={names[i]} role="radio" state={{ checked: u === i }} hapticKind="none" onPress={() => pick(i)} testID={`deck-drop-${i}`} style={[styles.drop, { width: cell }]} hitSlop={DROP_SLOP}>
             <Lift on={u === i} kind="drop">{cell ? <Drop color={C[col]} width={drop} /> : null}</Lift>
             <View style={[styles.dropDot, { borderRadius: radius.pill, backgroundColor: u === i ? colors.text : 'transparent' }]} />
           </Tappable>
@@ -466,18 +487,19 @@ const styles = StyleSheet.create({
   lab: { marginTop: 16, marginBottom: 8 },
   faces: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   face: { flex: 1, minHeight: size.tap, alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 4 },
-  battRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 12 },
+  // DLN .ck-batt-body takes the full width; its nub sits in the card's padding, 10 past the right edge.
+  battRow: { flexDirection: 'row', alignItems: 'center' },
   battBody: { flex: 1, flexDirection: 'row', gap: 4, padding: 8, borderWidth: 2.5 },
   cell: { flex: 1, height: STEP, minWidth: size.tap },
-  nub: { position: 'absolute', right: -12, top: '50%', width: 6, height: 22, marginTop: -12 },
+  nub: { position: 'absolute', right: -10, top: '50%', width: 6, height: 22, marginTop: -12 },
   battLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
   step: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, marginTop: 4, marginBottom: 16 },
   stepBtn: { width: STEP, height: STEP, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth * 2 },
   stepOut: { minWidth: 72 },
-  drops: { flexDirection: 'row', marginHorizontal: -20 },
+  drops: { flexDirection: 'row', gap: DROP_GAP },
   drop: { alignItems: 'center', minHeight: size.tap, minWidth: 0 },
   dropDot: { width: 6, height: 6, marginTop: 4 },
-  scale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  scale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   note: { marginTop: 12, padding: 12 },
   opts: { gap: 8 },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.tap, padding: 12, borderWidth: StyleSheet.hairlineWidth * 2 },
@@ -488,6 +510,9 @@ const styles = StyleSheet.create({
   nudge: { minWidth: size.tap, minHeight: size.tap, alignItems: 'center', justifyContent: 'center' },
   timeField: { minHeight: size.tap, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth * 2 },
   add: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  addCol: { gap: 8, marginTop: 12 },
+  addName: { flexDirection: 'row' },
+  addTwo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   input: { flex: 1, minWidth: 0, minHeight: size.tap, paddingHorizontal: 12, borderWidth: StyleSheet.hairlineWidth * 2 },
   addBtn: { minHeight: size.tap, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', gap: 4, padding: 4 },

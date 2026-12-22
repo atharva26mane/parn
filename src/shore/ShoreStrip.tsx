@@ -217,8 +217,8 @@ function ShoreInner({ userId, list, total, goal, onOpenDay, active = true }: Sho
         </Defs>
         <Rect x={0} y={0} width={w} height={H} fill="url(#sand)" />
         {art.patches.map((p, i) => <Ellipse key={i} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill={SHORE_C.ripple} opacity={0.16} />)}
-        <Path d={art.ripples} stroke={SHORE_C.ripple} strokeWidth={1.2} fill="none" opacity={0.35} />
-        <Path d={art.dark} fill={SHORE_C.speck} opacity={0.3} />
+        <Path d={art.ripples} stroke={SHORE_C.ripple} strokeWidth={1.2} fill="none" opacity={0.18} />
+        <Path d={art.dark} fill={SHORE_C.speck} opacity={0.45} />
         <Path d={art.light} fill={SHORE_C.light} opacity={0.6} />
       </Svg>
 

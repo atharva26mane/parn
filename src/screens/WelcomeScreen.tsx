@@ -206,7 +206,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
     const label = t(which === 'bed' ? 'welcome.bed' : 'welcome.wakeTime');
     return (
       <View style={styles.grow}>
-        <KitText size="label" tone="text2">{label}</KitText>
+        <KitText size="label" role="bodySemi" tone="text2">{label}</KitText>
         <Tappable label={`${label}: ${value}`} onPress={() => setPicker(which)} pressedStyle={{ backgroundColor: colors.surfacePress }} style={field} testID={`welcome-${which}`}>
           <KitText tabular style={styles.grow}>{value}</KitText>
           <Icons.ClockIcon color={colors.text2} size={size.iconSm} />
@@ -228,10 +228,11 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
 
       {done !== null ? (
         <Animated.View entering={doneIn(moving)} style={styles.done} accessibilityLiveRegion="polite" testID="welcome-saved">
-          <Animated.View style={[styles.badge, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, badgePop]}>
-            <Icons.Check color={colors.accent} size={size.tap} weight="fill" />
+          {/* DLN .mw-done: a grey (surface 2) circle with the check in the "good" green. */}
+          <Animated.View style={[styles.badge, { backgroundColor: colors.surface2, borderRadius: radius.pill }, badgePop]}>
+            <Icons.Check color={colors.good} size={size.tap} weight="fill" />
           </Animated.View>
-          <KitText size="heading" role="displayBold" align="center" header>{t('welcome.saved')}</KitText>
+          <KitText size="heading" role="display" align="center" header>{t('welcome.saved')}</KitText>
           <KitText size="title" role="bodyMedium" tone="text2" align="center">{done}</KitText>
         </Animated.View>
       ) : (
