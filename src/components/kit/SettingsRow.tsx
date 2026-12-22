@@ -69,10 +69,15 @@ function lineInset(row: ReactElement, fallback: 'icon' | 'text' | 'full'): numbe
   return fallback === 'full' ? 0 : fallback === 'text' ? TEXT_INSET : ICON_INSET;
 }
 
+/** Plain KitText put straight in a card with no style of its own (one with a style is taken as already padded). */
+function bareText(row: ReactElement): boolean {
+  return row.type === KitText && !(row.props as { style?: unknown }).style;
+}
+
 /**
  * Daily Log's .ds-group: a small title over one card holding rows, with a thin line between rows (not under the icon).
  * Children should be SettingsRow, SettingsNote or SettingsText. Plain KitText put straight in the card is wrapped in
- * SettingsText's padding, so it never touches (or is clipped by) the card's rounded edge.
+ * SettingsText's padding (unless it brings its own style), so it never touches or is clipped by the card's round edge.
  * `dense` is Daily Log Next's shorter Settings page (groups 12 apart, title 4 above the card, rows 48 tall).
  * `lineInset` sets where lines start above your own (non-kit) rows: after an icon (default), under the text, or
  * across the whole card ('full', for a block such as Daily Log Next's open fold).
@@ -90,7 +95,7 @@ export function SettingsGroup({ title, children, testID, dense, lineInset: fallb
           {rows.map((row, i) => (
             <Fragment key={row.key ?? i}>
               {i > 0 && row.type !== SettingsNote ? <View style={[styles.line, { backgroundColor: colors.line, marginLeft: lineInset(row, fallback) }]} /> : null}
-              {row.type === KitText ? <SettingsText>{row}</SettingsText> : row}
+              {bareText(row) ? <SettingsText>{row}</SettingsText> : row}
             </Fragment>
           ))}
         </Dense.Provider>
