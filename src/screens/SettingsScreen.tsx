@@ -499,7 +499,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
         );
       })}
       {advanced.length ? (
-        <SettingsGroup dense title={t('settings.sections.advanced')} testID="set-group-advanced">
+        <SettingsGroup dense lineInset="full" title={t('settings.sections.advanced')} testID="set-group-advanced">
           {q ? null : (
             <SettingsRow
               kind="custom"
@@ -512,7 +512,17 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
               testID="set-advanced"
             />
           )}
-          {q || advOpen ? advanced.flatMap(drawRow) : null}
+          {q || advOpen ? (
+            // Daily Log Next's .set-fold: the open rows sit on the second surface colour, under a full-width line.
+            <View style={{ backgroundColor: theme.colors.surface2 }} testID="set-advanced-fold">
+              {advanced.flatMap(drawRow).map((row, i) => (
+                <View key={row.key ?? i}>
+                  {i > 0 && row.type !== SettingsNote ? <View style={[styles.foldLine, { backgroundColor: theme.colors.line }]} /> : null}
+                  {row}
+                </View>
+              ))}
+            </View>
+          ) : null}
         </SettingsGroup>
       ) : null}
       {shown.length === 0 ? <KitText tone="text2" align="center">{t('settingsPage.noMatch', { query: query.trim() })}</KitText> : null}
@@ -576,5 +586,6 @@ const styles = StyleSheet.create({
   search: { marginBottom: 16 },
   alert: { marginBottom: 12 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  foldLine: { height: size.line, marginLeft: 16 + size.setIcon + 12 },
   note: { marginTop: 8, paddingHorizontal: 16 },
 });

@@ -63,10 +63,10 @@ export function SettingsRow(props: Props) {
 }
 
 /** Where the thin line above a row starts: under the text when the row has no round icon, else after the icon. */
-function lineInset(row: ReactElement, fallback: 'icon' | 'text'): number {
+function lineInset(row: ReactElement, fallback: 'icon' | 'text' | 'full'): number {
   if (row.type === SettingsRow) return (row.props as { icon?: unknown }).icon ? ICON_INSET : TEXT_INSET;
   if (row.type === SettingsText) return TEXT_INSET;
-  return fallback === 'text' ? TEXT_INSET : ICON_INSET;
+  return fallback === 'full' ? 0 : fallback === 'text' ? TEXT_INSET : ICON_INSET;
 }
 
 /**
@@ -74,10 +74,11 @@ function lineInset(row: ReactElement, fallback: 'icon' | 'text'): number {
  * Children should be SettingsRow, SettingsNote or SettingsText. Plain KitText put straight in the card is wrapped in
  * SettingsText's padding, so it never touches (or is clipped by) the card's rounded edge.
  * `dense` is Daily Log Next's shorter Settings page (groups 12 apart, title 4 above the card, rows 48 tall).
- * `lineInset` sets where lines start above your own (non-kit) rows: after an icon (default) or under the text.
+ * `lineInset` sets where lines start above your own (non-kit) rows: after an icon (default), under the text, or
+ * across the whole card ('full', for a block such as Daily Log Next's open fold).
  * `style` changes the outer box, for example `{ marginBottom: 0 }` inside a sheet that spaces its parts with a gap.
  */
-export function SettingsGroup({ title, children, testID, dense, lineInset: fallback = 'icon', style }: { title?: string; children: ReactNode; testID?: string; dense?: boolean; lineInset?: 'icon' | 'text'; style?: StyleProp<ViewStyle> }) {
+export function SettingsGroup({ title, children, testID, dense, lineInset: fallback = 'icon', style }: { title?: string; children: ReactNode; testID?: string; dense?: boolean; lineInset?: 'icon' | 'text' | 'full'; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const rows = Children.toArray(children).filter(isValidElement);
