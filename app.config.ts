@@ -8,12 +8,14 @@ const config: ExpoConfig = {
   scheme: 'parn',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  // Follows the phone's light or dark setting; the user can override it in Settings.
+  // Stays 'automatic' so "Follow phone" can still read the phone's setting. The app itself starts Light
+  // (like Daily Log Next) and the user can pick Dark or Follow phone in Settings.
   userInterfaceStyle: 'automatic',
   android: {
     package: 'com.daily.parn',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      // Daily Log Next's launcher icon green (ic_launcher_background).
+      backgroundColor: '#C6F5DA',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
