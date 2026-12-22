@@ -3,7 +3,8 @@ import '../i18n';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { shells } from '../water/walk';
-import { emitShoreAnim, onScreen, seaY, tide } from './shore';
+import { StyleSheet } from 'react-native';
+import { emitShoreAnim, onScreen, SHORE_HEIGHT } from './shore';
 import { ShoreStrip } from './ShoreStrip';
 
 jest.mock('../db', () => ({ getDb: async () => ({}) }));
@@ -20,7 +21,7 @@ const moving = (props: { motion?: boolean; active?: boolean; total?: number } = 
       </ThemeProvider>
     </MotionProvider>,
   );
-const crab = () => screen.getByTestId(/^home-crab-/).props.nativeID as string;
+const crab = () => screen.getByTestId('home-crab-story').props.nativeID as string;
 
 const show = (total: number, onOpenDay = jest.fn()) =>
   render(
@@ -31,21 +32,33 @@ const show = (total: number, onOpenDay = jest.fn()) =>
     </MotionProvider>,
   );
 
-it('shows seven shells that open their day, and a crab that matches the tide', async () => {
+it('shows seven shells that open their day, a crab and the sea', async () => {
   const onOpenDay = jest.fn();
   await show(1000, onOpenDay);
   expect(screen.getByTestId('home-shore')).toBeTruthy();
   expect(screen.getAllByTestId(/^home-shell-/)).toHaveLength(7);
-  expect(screen.getByTestId('home-crab-walk')).toBeTruthy();
+  expect(screen.getAllByTestId(/^shore-shell-art-/)).toHaveLength(7);
+  expect(screen.getByTestId('home-crab-story')).toBeTruthy();
+  expect(screen.getByTestId('home-shore-sea')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('home-shell-2026-12-18'));
   expect(onOpenDay).toHaveBeenCalledWith('2026-12-18');
 });
 
-it('has the crab dance at the goal and dig before any water', async () => {
-  await show(2600);
-  expect(screen.getByTestId('home-crab-dance')).toBeTruthy();
-  await show(0);
-  expect(screen.getByTestId('home-crab-dig')).toBeTruthy();
+it('runs the full width of the screen with no card corners, as DLN', async () => {
+  await show(1000);
+  const style = StyleSheet.flatten(screen.getByTestId('home-shore').props.style);
+  expect(style.marginHorizontal).toBe(-16);
+  expect(style.height).toBe(SHORE_HEIGHT);
+  expect(style.borderRadius).toBeUndefined();
+});
+
+it('keeps every shell large enough to tap', async () => {
+  await show(1000);
+  for (const hit of screen.getAllByTestId(/^home-shell-/)) {
+    const st = StyleSheet.flatten(hit.props.style);
+    expect(st.width).toBeGreaterThanOrEqual(44);
+    expect(st.height).toBeGreaterThanOrEqual(44);
+  }
 });
 
 it('never takes Home down: an error shows a short line instead', async () => {
@@ -77,16 +90,6 @@ it('moves only while it can be seen, with motion allowed and the Settings switch
   expect(crab()).toBe('shore-still');
   await act(async () => emitShoreAnim(true));
   expect(crab()).toBe('shore-moving');
-});
-
-it('raises the sea with today\'s water', async () => {
-  await moving({ total: 500 });
-  const low = screen.getByTestId('home-shore-sea').props.d as string;
-  expect(low.startsWith(`M0 ${seaY(tide(500, 2500))} `)).toBe(true);
-  await moving({ total: 2000 });
-  const high = screen.getByTestId('home-shore-sea').props.d as string;
-  expect(high.startsWith(`M0 ${seaY(tide(2000, 2500))} `)).toBe(true);
-  expect(seaY(tide(2000, 2500))).toBeLessThan(seaY(tide(500, 2500)));
 });
 
 it('counts the shore as off screen once it is scrolled out of view', () => {
