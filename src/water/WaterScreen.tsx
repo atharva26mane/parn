@@ -181,7 +181,7 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
   const enter = (i: number) => (moving ? FadeInDown.duration(motion.slow).delay(i * 60) : FadeIn.duration(motion.base));
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 48 }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 120 }]}>
         <PageHeader
           eyebrow={t('waterScreen.eyebrow')}
           title={t('waterScreen.heading')}
