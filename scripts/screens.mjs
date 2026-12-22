@@ -38,11 +38,11 @@ const openAdd = async (page) => {
   await page.getByTestId('tab-plus').click();
   await page.waitForTimeout(1200);
 };
+// Reminders moved from Settings to More (as in Daily Log Next).
 const openReminders = async (page) => {
-  await tab('Settings')(page);
-  await page.waitForTimeout(1200);
-  await page.getByTestId('set-remSheet').scrollIntoViewIfNeeded();
-  await page.getByTestId('set-remSheet').click();
+  await page.getByTestId('tab-More').click();
+  await page.waitForTimeout(1000);
+  await page.getByTestId('more-page').getByTestId('tile-reminders').click();
   await page.waitForTimeout(1000);
 };
 const settingsAt = (testId) => async (page) => {
@@ -116,7 +116,7 @@ const SHOTS = [
   // A bottle that fell behind: small steps from now, a later finish. Then a dark urine log moving the next sip sooner.
   { name: '17-water-bottle-catchup', screen: 'app', query: '&catchup=1', viewport: PHONE, tap: openWaterAt('water-bottle') },
   { name: '18-water-urine-why', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-plan') },
-  { name: '19-water-urine-log', screen: 'app', query: '&urine=1', viewport: PHONE, tap: openWaterAt('water-signals') },
+  { name: '19-water-urine-log', screen: 'app', query: '&urine=1', viewport: PHONE, tap: async (page) => { await openAdd(page); await page.getByTestId('add-track').click(); await page.waitForTimeout(800); await page.getByTestId('signal-quick').scrollIntoViewIfNeeded(); } },
   { name: '20-home-urine', screen: 'app', query: '&urine=1', viewport: PHONE },
   // Settings → Alerts: call-like or normal for each kind, the stop time and each reminder's own choice.
   { name: '22-settings-alerts', screen: 'app', viewport: PHONE, tap: async (page) => { await tab('Settings')(page); await page.waitForTimeout(800); await page.getByTestId('set-alerts').click(); } },
@@ -149,7 +149,7 @@ const SHOTS = [
   { name: '41-history-week', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-weekly', async (page) => page.getByTestId('history-see-week').click()) },
   { name: '42-past-day', screen: 'app', query: '&history=1', viewport: PHONE, tap: historyAt('history-day', async (page) => { await page.getByTestId('day-2026-12-09').click(); await page.getByTestId('history-open-day').click(); }) },
   { name: '43-insights', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); } },
-  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
+  { name: '44-insights-sleep', screen: 'app', query: '&history=1', viewport: PHONE, tap: async (page) => { await tab('More')(page); await page.waitForTimeout(800); await page.getByTestId('more-page').getByTestId('tile-insights').click(); await page.waitForTimeout(1200); await page.getByTestId('ins-trend').getByRole('radio', { name: 'Sleep' }).click(); await page.waitForTimeout(500); await page.getByTestId('ins-sleep').scrollIntoViewIfNeeded(); } },
   { name: '45-welcome-sleep', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(2) },
   { name: '46-welcome-night', screen: 'app', time: MORNING, viewport: PHONE, tap: welcomeTo(3) },
   // The Saved screen closes by itself after 1.1 s, so this one is taken soon after the tap.

@@ -70,6 +70,18 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | Left out: Snippets | `lib/social/snippets.ts`, `features/snippets` | left out | Not for now. | none |
 | Left out: data move from Daily Log | none | left out | A later, separate job. | none |
 
+## Full match pass, 22 Dec 2026
+
+The area map above said "done" for every area, but a screen-by-screen read of both apps on 22 Dec (reports in the task notes: themes, animations, notifications, Home/Water/+ screens, the other screens) found about 120 real differences: alert words, channels and buttons, the call screen, missing widgets, the light/dark default, the tab bar, older sheets off the kit, almost all of Daily Log Next's motion, the Track signal, the to-do sheet, Settings rows, AI Plan mode and onboarding.
+
+They were fixed in 17 parallel batches, merged together in PR 85. Each batch wrote its own choices, one dated line each, in `tasks/parity-notes/<batch>.md`: motion, native, reminders, widgets, settings, history, plans, more, onboarding, oldkit, ai, home, water, shore, add, glue (wiring between batches) and extras. Those files are part of this map's Decisions list.
+
+Owner's yes on 22 Dec (all seven extras): battery saver stops motion (expo-battery), exact alarm times (SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM), the "run in the background" ask (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS), tilting the phone moves the water (expo-sensors; ACTIVITY_RECOGNITION blocked), the water sound (expo-audio), the weather sky on past days (expo-location, approximate location only, sent rounded to Open-Meteo, off until turned on), and the blur behind the tab bar (expo-blur).
+
+Reversed older decisions: the bottle waves, hero scene and shore now move (they stop only for reduced motion or battery saver, Parn rule 9); Parn now uses exact alarms when Android allows them; water sips are call-like and "vibrate on silent" is on by default, as in Daily Log Next; light is the default look (light, dark and follow phone stay as choices); the Water tab's Body signals card is gone, and the quick urine log lives in + then Track signal, as in Daily Log Next.
+
+Still left out on purpose: admin approval, Snippets, the Daily Log data move, water plan v1, in-app web updates, and "This app sends my alerts" (needs a manifest `<queries>` entry, with the data move).
+
 ## Phase plan
 
 1. **Water logic, bottle rules, reminder guards** (logic and tests only): water alert guards, bottle rest-to-log for every finish path, "apart" water, ask-once state, nothing-left state, meal reminder fix.
