@@ -21,7 +21,8 @@ import { planClean } from '../dln/plans/plans';
 import { newNotes } from '../db/aiMemory';
 
 export type CardStatus = 'pending' | 'added' | 'skipped' | 'undone' | 'refused' | 'replaced';
-export type Proposal = ({ kind: 'save'; op: SaveOp } | { kind: 'change'; planned: Planned; raw: { name: string; args: Record<string, unknown> } }) & { status: CardStatus; note?: Refusal };
+/** `tomorrow`: a one-time reminder whose time today had gone, moved to tomorrow by "Set for tomorrow". */
+export type Proposal = ({ kind: 'save'; op: SaveOp } | { kind: 'change'; planned: Planned; raw: { name: string; args: Record<string, unknown> } }) & { status: CardStatus; note?: Refusal; tomorrow?: boolean };
 
 /** Words the app wrote itself are an i18n key; words from the AI are kept as they are. */
 export type Say = { key: string; params?: Record<string, string | number> };
@@ -53,6 +54,8 @@ export type TurnContext = {
   earlier?: string[];
   /** Questions the chat asked in its last few answers ('what', 'meal'), so one is not asked twice. */
   asked?: string[];
+  /** Plan mode (the Plan chip): the AI plans a big goal; the phone's own log reader stays out of the way. */
+  planMode?: boolean;
 };
 
 /**
@@ -199,16 +202,22 @@ export async function runTurn(text: string, ctx: TurnContext): Promise<TurnResul
   // "sorry 11 am", "not lunch but snack", "you are adding it as Lunch": change the waiting cards, add nothing new.
   const fix = ctx.pending?.length ? understandFix(text, ctx.pending, ctx.earlier ?? [], ctx.asked ?? [], now) : null;
   if (fix) return fromFix(fix);
-  const cmd = fromCommand(text, s);
-  if (cmd) return cmd;
-  const read = fromReader(text, s, now);
-  if ('msg' in read) return read;
-  if (!ctx.aiOn || !ctx.invoke) return local([{ key: `add.notSure.${read.why}` }, { key: 'ai.offHint' }], `AI off, reader: ${read.why}`);
+  // In plan mode with the AI on, a goal like "drink 3 litres a day for a month" goes to the AI, not to the log reader.
+  const planning = !!ctx.planMode && ctx.aiOn && !!ctx.invoke;
+  if (!planning) {
+    const cmd = fromCommand(text, s);
+    if (cmd) return cmd;
+    const read = fromReader(text, s, now);
+    if ('msg' in read) return read;
+    if (!ctx.aiOn || !ctx.invoke) return local([{ key: `add.notSure.${read.why}` }, { key: 'ai.offHint' }], `AI off, reader: ${read.why}`);
+  }
+  if (!ctx.invoke) return local([{ key: 'ai.offHint' }], 'AI off');
 
   const users = [...ctx.history.filter((m) => m.role === 'user').map((m) => m.text), text];
   const need = chatNeeds(users);
+  if (ctx.planMode) need.plan = true;
   const answer = await callAi(ctx.invoke, {
-    systemInstruction: { parts: [{ text: chatSystem(s, need, now, formatTime(now), ctx.tone) }] },
+    systemInstruction: { parts: [{ text: chatSystem(s, need, now, formatTime(now), ctx.tone, ctx.planMode) }] },
     contents: chatContents([...ctx.history, { role: 'user', text }]),
     generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: chatSchema(need) },
   });

@@ -48,7 +48,14 @@ describe('bottle step notification buttons', () => {
 
   it('Snooze brings the same step back in 10 minutes, under its own id', async () => {
     expect(await handleBottleSnooze(step, 'n1', deps)).toBe(true);
-    expect(deps.schedule).toHaveBeenCalledWith(`${BOTTLE_SNOOZE_PREFIX}${start}:2`, new Date(now.getTime() + 10 * 60_000), step);
+    expect(deps.schedule).toHaveBeenCalledWith(`${BOTTLE_SNOOZE_PREFIX}${start}:2`, new Date(now.getTime() + 10 * 60_000), { ...step, firstAt: now.getTime() });
+  });
+
+  it('Snooze merges into the next planned step within 5 minutes', async () => {
+    deps.plannedSteps = async () => [now.getTime() + 13 * 60_000];
+    expect(await handleBottleSnooze(step, 'n1', deps)).toBe(false);
+    deps.plannedSteps = async () => [now.getTime() + 20 * 60_000];
+    expect(await handleBottleSnooze(step, 'n1', deps)).toBe(true);
   });
 
   it('Snooze does nothing once the step is drunk or the bottle closed', async () => {

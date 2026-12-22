@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import NetInfo from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
@@ -16,17 +16,23 @@ import { getOnboardingStep } from './src/db/onboarding';
 import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
-import { SignInScreen } from './src/screens/SignInScreen';
+import { OpeningScreen, SignInScreen } from './src/screens/SignInScreen';
 import { clearWidget } from './src/widget/refresh';
 import { writeLastTap } from './src/widget/diagnostics';
 import { isLogNextLink } from './src/widget/link';
 import { dropPendingLink, onWidgetLink, takePendingLink } from './src/widget/linkInbox';
 import { rejectPendingWidgetLink } from './src/widget/readiness';
-import { PreferencesProvider } from './src/theme';
+import { makePalette, PreferencesProvider } from './src/theme';
+import { MotionProvider } from './src/theme/motion';
+import { useBatterySaver } from './src/theme/battery';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
+import { onboardingRedoClosed, onOnboardingRedo } from './src/screens/onboarding/redo';
 
 configureGoogle();
+
+// Before the saved theme is read, the page shows the default look (Forest light), never the phone's white or black.
+const BOOT_BG = makePalette('forest', false).bg;
 
 function displayName(session: Session): string {
   const meta = session.user.user_metadata as { full_name?: string; name?: string };
@@ -49,6 +55,11 @@ export default function App() {
   const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<{ userId: string; step: number | null } | null>(null);
   const userId = session?.user.id ?? null;
+  // Parn rule 9: motion stops in battery saver (see src/theme/battery.ts) as well as with the phone's Reduce Motion.
+  const batterySaver = useBatterySaver();
+  // Settings, My plan, Redo questions: the questionnaire again, over the tabs (they stay as they were).
+  const [redo, setRedo] = useState(false);
+  useEffect(() => onOnboardingRedo(() => setRedo(true)), []);
   // Fonts load in the background; until then (or if they fail) the phone's own font is used.
   const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
 
@@ -150,13 +161,17 @@ export default function App() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const loading = dbState !== 'error' && (!ready || dbState !== 'ready' || (!!session && (restored?.userId !== userId || onboardingStep?.userId !== userId)));
+
   return (
     <GestureHandlerRootView style={styles.root}>
     <SafeAreaProvider>
-      <View style={styles.root}>
-      <StatusBar style="auto" />
-      {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : !ready || dbState !== 'ready' || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
-        <ActivityIndicator style={styles.center} />
+    <MotionProvider enabled={!batterySaver}>
+      <View style={[styles.root, loading ? { backgroundColor: BOOT_BG } : null]}>
+      {/* Signed in, the theme draws its own status bar (it follows the app's look). */}
+      <StatusBar style={loading ? 'dark' : 'auto'} />
+      {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : loading ? (
+        <OpeningScreen fontsLoaded={fontsLoaded} />
       ) : session ? (
         <PreferencesProvider userId={session.user.id} fontsLoaded={fontsLoaded}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
@@ -173,11 +188,17 @@ export default function App() {
             onBeforeSignOut={() => {
               manualSignOut.current = true;
             }}
-          />}</PreferencesProvider>
+          />}{redo && onboardingStep?.step === null ? <View style={StyleSheet.absoluteFill}><OnboardingScreen
+          mode="redo"
+          userId={session.user.id}
+          googleName={displayName(session)}
+          onDone={() => { onboardingRedoClosed(); setRedo(false); }}
+        /></View> : null}</PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} fontsLoaded={fontsLoaded} />
       )}
       </View>
+    </MotionProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -185,7 +206,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  center: { flex: 1 },
   error: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16 },
   errorTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
   errorCopy: { fontSize: 16, textAlign: 'center' },

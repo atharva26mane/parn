@@ -1,3 +1,4 @@
+import { catchUp } from '../logic/bottle';
 import { greetingKey, homeBottleStep, homeModel, minutesToDate, untilParts, type HomeReminder, type HomeTodo } from './model';
 import type { Plan } from '../plan/engine';
 
@@ -102,7 +103,15 @@ describe('homeBottleStep', () => {
   const open = { start, size: 600, by: start + 120 * 60_000, byAuto: true, done: 0 };
   it('names the mark to drink to, by when, and how much', () => {
     const s = homeBottleStep(open, 100, at(9, 21));
-    expect(s).toEqual({ at: at(9, 20), ml: 70, mark: 2, due: true });
+    expect(s).toMatchObject({ at: at(9, 20), ml: 70, mark: 2, due: true });
+    expect(s?.info).toEqual({ size: 600, catchUp: false, left: 500, gap: 20, endAt: open.by, newBy: null, short: 0, stepAt: at(9, 20).getTime() });
+  });
+  it('says when the bottle is catching up after a re-plan, and the later finish', () => {
+    const behind = catchUp(open, at(10, 30).getTime(), 100, null);
+    const s = homeBottleStep(behind, 100, at(10, 30));
+    expect(s?.info).toMatchObject({ catchUp: true, left: 500, gap: 20 });
+    expect(s?.info?.newBy).toBe(s?.info?.endAt);
+    expect(s?.info?.newBy).toBeGreaterThan(open.by);
   });
   it('is empty with no bottle or a finished one', () => {
     expect(homeBottleStep(null, 0, at(10))).toBeNull();

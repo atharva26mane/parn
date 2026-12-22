@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { runOnJS } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme/core';
 import { useMotionEnabled } from '../../theme/motion';
 import { size } from '../../theme/tokens';
 import { KitText } from './KitText';
-import { approach, colorAt, face, liftStops, MOOD_STEPS, outline, pathFrom, toT, VIEWBOX } from './moodShape';
+import { colorAt, face, liftStops, MOOD_STEPS, outline, pathFrom, toT, VIEWBOX } from './moodShape';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
 
 /** The five theme colours the shape moves through, low to high, as in Daily Log. */
 function useStops(): string[] {
@@ -16,30 +19,27 @@ function useStops(): string[] {
   return useMemo(() => liftStops([colors.catSleep, colors.catMood, colors.water, colors.good, colors.warn], dark), [colors, dark]);
 }
 
+// DLN moves the shown value 22% closer each frame (about 340 ms to settle) and adds 0.035 to the breathing phase
+// each frame (2.1 per second). Here both run on the UI thread. The breathing loop is 40 pi long, where both the
+// breath (sin ph) and the rays (cos 0.15 ph) come back to their start, so the loop has no jump.
+const GLIDE = { duration: 340, easing: Easing.out(Easing.cubic) };
+const BREATH_LOOP = 40 * Math.PI;
+const BREATH_MS = Math.round((BREATH_LOOP / (0.035 * 60)) * 1000);
+
 /**
  * Daily Log's mood shape: one outline that morphs from a heavy blob (1) to a sun (5), with a face.
  * It glides to a new value and breathes gently; both stop when motion is off (Reduce Motion or battery saver).
  */
 export function MoodShape({ value, width = size.moodArt, label }: { value: number; width?: number; label?: string }) {
+  const moving = useMotionEnabled();
+  return moving ? <MovingMoodShape value={value} width={width} label={label} /> : <StillMoodShape value={value} width={width} label={label} />;
+}
+
+function StillMoodShape({ value, width, label }: { value: number; width: number; label?: string }) {
   const { colors } = useTheme();
   const stops = useStops();
-  const motion = useMotionEnabled();
-  const [frame, setFrame] = useState({ shown: value, ph: 0 });
-  const target = useRef(value);
-  useEffect(() => { target.current = value; }, [value]);
-  useEffect(() => {
-    if (!motion) return;
-    let raf = 0;
-    const loop = () => {
-      setFrame((f) => ({ shown: approach(f.shown, target.current), ph: f.ph + 0.035 }));
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [motion]);
-  const shown = motion ? frame.shown : value;
-  const t = toT(shown);
-  const body = useMemo(() => pathFrom(outline(t, motion ? frame.ph : 0)), [t, motion, frame.ph]);
+  const t = toT(value);
+  const body = useMemo(() => pathFrom(outline(t, 0)), [t]);
   const f = useMemo(() => face(t), [t]);
   return (
     <Svg width={width} height={width} viewBox={VIEWBOX} accessibilityRole="image" accessibilityLabel={label}>
@@ -49,6 +49,62 @@ export function MoodShape({ value, width = size.moodArt, label }: { value: numbe
         {f.eyes.map((e) => <Ellipse key={e.cx} cx={e.cx} cy={e.cy} rx={e.rx} ry={e.ry} fill={colors.text} stroke="none" opacity={f.eyeOpacity} />)}
         {f.arcs.map((d, i) => <Path key={`arc${i}`} d={d} opacity={f.arcOpacity} />)}
         <Path d={f.mouth} />
+      </G>
+    </Svg>
+  );
+}
+
+const NO_PATH = 'M0 0';
+
+/** The moving shape: the outline and face are worked out on the UI thread every frame, so React does not re-render. */
+function MovingMoodShape({ value, width, label }: { value: number; width: number; label?: string }) {
+  const { colors } = useTheme();
+  const stops = useStops();
+  const shown = useSharedValue(value);
+  const ph = useSharedValue(0);
+  useEffect(() => { shown.set(withTiming(value, GLIDE)); }, [shown, value]);
+  useEffect(() => {
+    ph.set(withRepeat(withTiming(BREATH_LOOP, { duration: BREATH_MS, easing: Easing.linear }), -1, false));
+    return () => cancelAnimation(ph);
+  }, [ph]);
+  const body = useAnimatedProps(() => {
+    const t = toT(shown.get());
+    return { d: pathFrom(outline(t, ph.get())), fill: colorAt(stops, t) };
+  });
+  const brow = (i: number) => () => {
+    'worklet';
+    const b = face(toT(shown.get())).brows;
+    return { d: b[i] ?? NO_PATH, opacity: b.length ? 1 : 0 };
+  };
+  const eye = (i: number) => () => {
+    'worklet';
+    const f = face(toT(shown.get()));
+    const e = f.eyes[i];
+    return { cx: e.cx, cy: e.cy, rx: e.rx, ry: e.ry, opacity: f.eyeOpacity };
+  };
+  const arc = (i: number) => () => {
+    'worklet';
+    const f = face(toT(shown.get()));
+    return { d: f.arcs[i], opacity: f.arcOpacity };
+  };
+  const brow0 = useAnimatedProps(brow(0));
+  const brow1 = useAnimatedProps(brow(1));
+  const eye0 = useAnimatedProps(eye(0));
+  const eye1 = useAnimatedProps(eye(1));
+  const arc0 = useAnimatedProps(arc(0));
+  const arc1 = useAnimatedProps(arc(1));
+  const mouth = useAnimatedProps(() => ({ d: face(toT(shown.get())).mouth }));
+  return (
+    <Svg width={width} height={width} viewBox={VIEWBOX} accessibilityRole="image" accessibilityLabel={label}>
+      <AnimatedPath animatedProps={body} />
+      <G fill="none" stroke={colors.text} strokeLinecap="round" strokeLinejoin="round" strokeWidth={0.045}>
+        <AnimatedPath animatedProps={brow0} />
+        <AnimatedPath animatedProps={brow1} />
+        <AnimatedEllipse animatedProps={eye0} fill={colors.text} stroke="none" />
+        <AnimatedEllipse animatedProps={eye1} fill={colors.text} stroke="none" />
+        <AnimatedPath animatedProps={arc0} />
+        <AnimatedPath animatedProps={arc1} />
+        <AnimatedPath animatedProps={mouth} />
       </G>
     </Svg>
   );

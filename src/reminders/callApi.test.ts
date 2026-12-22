@@ -17,7 +17,8 @@ describe('water sips as call-like alerts', () => {
     await api.schedule(item);
     expect(fake.calls.get(item.id)).toMatchObject({ daily: false, at: item.at.getTime(), spec: { body: 'Drink 200 ml', stopMs: 120_000 } });
     expect(fake.data(item.id)).toMatchObject({ userId: 'u', ml: 200, slot: item.slot, v: lookSig(look()) });
-    expect(await api.listScheduled()).toEqual([{ id: item.id, at: item.at.getTime(), ml: 200, lang: 'en' }]);
+    expect(await api.listScheduled()).toEqual([{ id: item.id, at: item.at.getTime(), ml: 200, lang: 'en', text: 'Water\nDrink 200 ml', firstAt: undefined }]);
+    expect(fake.calls.get(item.id)?.spec).toMatchObject({ done: 'Drank it', snooze: 'Snooze 10 min', kicker: 'Parn · water' });
     await api.cancel([item.id]);
     expect(fake.calls.size).toBe(0);
   });

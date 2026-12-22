@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme/core';
+import { motion, useMotionEnabled } from '../../theme/motion';
 import { size } from '../../theme/tokens';
 import { KitText } from './KitText';
 
@@ -17,21 +18,24 @@ export function snapValue(x: number, width: number, min: number, max: number, st
   return Math.max(min, Math.min(max, Math.round((raw - min) / step) * step + min));
 }
 
-/** Daily Log's .ds-slider: label and value on top, an 8 px track filled in the theme colour, a round knob with a theme ring. Each step gives a tick. */
+/** Daily Log's .ds-slider: label and value on top, an 8 px track filled in the theme colour, a round knob with a theme ring. Each step gives a tick; the knob grows to 1.12 while held (not with motion off). */
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, testID }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; format?: (v: number) => string; testID?: string }) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const [width, setWidth] = useState(0);
   const x = useSharedValue(0);
   const last = useSharedValue(value);
+  const animate = useMotionEnabled();
+  const held = useSharedValue(1);
+  const grip = (on: boolean) => { if (animate) held.set(withTiming(on ? 1.12 : 1, { duration: motion.fast, easing: motion.ease })); };
   useEffect(() => { last.set(value); x.set(width ? ((value - min) / (max - min)) * width : 0); }, [last, max, min, value, width, x]);
   const update = (px: number) => {
     const v = snapValue(px, width, min, max, step);
     if (v !== last.get()) { last.set(v); haptic.tick(); onChange(v); }
   };
-  const pan = Gesture.Pan().minDistance(0).onBegin((e) => { runOnJS(update)(e.x); }).onUpdate((e) => { runOnJS(update)(e.x); });
+  const pan = Gesture.Pan().minDistance(0).onBegin((e) => { runOnJS(grip)(true); runOnJS(update)(e.x); }).onUpdate((e) => { runOnJS(update)(e.x); }).onFinalize(() => { runOnJS(grip)(false); });
   const fill = useAnimatedStyle(() => ({ width: x.get() }));
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - THUMB / 2 }] }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - THUMB / 2 }, { scale: held.get() }] }));
   const set = (v: number) => { const n = Math.max(min, Math.min(max, v)); if (n !== value) { haptic.tick(); onChange(n); } };
   return (
     <View style={styles.wrap}>

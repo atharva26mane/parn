@@ -6,9 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
 import { SyncDot } from '../components/SyncDot';
-import { DayDetailSheet } from '../components/DayDetailSheet';
 import { Alert, Button, Card, Icons, KitText, RowCard, WeekStrip, useToast } from '../components/kit';
-import { healthProblems, healthRefresh, useHealth, warnText } from '../reminders/health';
+import { healthProblems, healthRefresh, runFix, useHealth, warnText } from '../reminders/health';
+import { openFullScreenSettings } from '../reminders/call';
+import { getSetting, setSetting } from '../db/profile';
+import { useFocusReplayKey } from '../theme/useFocusReplayKey';
+import { Rise } from '../home/Rise';
+import { OfflineBar } from '../home/OfflineBar';
 import { useTheme } from '../theme';
 import { size } from '../theme/tokens';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -67,13 +71,13 @@ type Props = {
   onOpenWater?: () => void;
   /** Opens where reminders are set (Next up's Reminders button). */
   onOpenReminders?: () => void;
-  /** Opens a day in History (a shell on the shore). */
+  /** Opens a day in History (a day on the week strip, a shell on the shore). */
   onOpenDay?: (key: string) => void;
   /** Opens Plans (the plan strip). */
   onOpenPlans?: () => void;
   /** The AI call for the weekly review (null: written from the numbers). */
   invoke?: Invoke | null;
-  /** Opens Settings → Alerts at the health check (the "Some reminders may not ring" card). */
+  /** Opens Settings → Alerts at the health check (the "Some reminders may not ring" card, with more than one problem). */
   onOpenAlerts?: () => void;
   /** Goes up by one each time the + sheet's To-do tile asks Home to open the to-do sheet. */
   todosSignal?: number;
@@ -93,7 +97,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const toast = useToast();
   const today = useTodayKey();
   const { data, now } = useHomeData(userId, today, 0);
-  const [day, setDay] = useState<string | null>(null);
+  const replay = useFocusReplayKey();
   const track = useTrack(userId, today);
   const [trackOpen, setTrackOpen] = useState<'meds' | 'habits' | null>(null);
   const [updatesOpen, setUpdatesOpen] = useState(false);
@@ -157,6 +161,22 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   // Reminder health check (Daily Log Next PR 24): a card when something on the phone can stop reminders.
   const health = useHealth();
   const problems = health ? healthProblems(health.st, health.ctx, t) : [];
+  // "Hide for today" on the warning card (DLN dl_health_hide): the day it was hidden, kept on this phone.
+  const [healthHidden, setHealthHidden] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void getDb().then((db) => getSetting(db, healthHideKey(userId))).then((v) => { if (live) setHealthHidden(v); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [userId]);
+  const hideHealth = useCallback(() => {
+    setHealthHidden(today);
+    void getDb().then((db) => setSetting(db, healthHideKey(userId), today)).catch(() => undefined);
+  }, [today, userId]);
+  // DLN: with one problem Fix opens that phone setting at once; with more it opens Settings → Alerts.
+  const fixHealth = () => {
+    if (problems.length === 1) runFix(problems[0], openFullScreenSettings);
+    else onOpenAlerts?.();
+  };
   useEffect(() => {
     healthRefresh(userId);
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') healthRefresh(userId); });
@@ -222,7 +242,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   }, [checkShore]);
 
   // Customise Home: the cards below the hero follow the saved order and hidden list (Daily Log Next PR 34).
-  const strip = todayStrip({ waterMl: data.total, goalMl: data.goal, todos: stripTodos(data.todos, today, now), sleepHours: data.sleep && !data.sleep.skipped ? data.sleep.hours : null });
+  const strip = todayStrip({ waterMl: data.total, goalMl: data.goal, todos: stripTodos(data.todos, today, now), sleepHours: data.sleep && !data.sleep.skipped ? data.sleep.hours : data.lineSleep });
   const card = (id: HomeCardId) => {
     switch (id) {
       case 'today':
@@ -230,11 +250,11 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       case 'week':
         return (
           <Card style={styles.week} testID="home-week">
-            <WeekStrip days={week} selected={day ?? undefined} onPick={setDay} ringColor="water" />
+            <WeekStrip days={week} onPick={(key) => onOpenDay?.(key)} ringColor="water" />
           </Card>
         );
       case 'shore':
-        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
+        return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
       case 'friends':
         return <FriendsCard userId={userId} today={today} signal={friends.n} onOpen={() => setFriends((f) => ({ ...f, open: true }))} />;
       case 'sleep':
@@ -259,6 +279,8 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
             onOpenWater={() => (onOpenWater ? onOpenWater() : onAdd?.({ panel: 'water' }))}
             onOpenTodos={() => setTodos({ open: true, editId: null })}
             onOpenReminders={() => onOpenReminders?.()}
+            bottle={data.bottle.open ? data.bottle : undefined}
+            day={today}
           />
         );
       case 'checkin':
@@ -286,43 +308,57 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
     }
   };
 
+  const showHealth = problems.length > 0 && healthHidden !== today;
+  const cards = shownCards(layout);
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 12 }]} onScroll={onScroll} scrollEventThrottle={250} onLayout={onViewLayout} testID="home-scroll">
-      <Hero now={now} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
-      {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
-      {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
-      {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
-      {problems.length ? (
-        <Alert
-          tone="warn"
-          title={t('alerts.health.warnTitle')}
-          text={warnText(problems, t)}
-          actions={onOpenAlerts ? <Button small variant="secondary" label={t('alerts.health.fix')} onPress={onOpenAlerts} testID="home-health-fix" /> : undefined}
-          testID="home-health"
-        />
-      ) : null}
+    <View style={[styles.root, { backgroundColor: theme.colors.bg }]}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]} onScroll={onScroll} scrollEventThrottle={250} onLayout={onViewLayout} testID="home-scroll">
+        <Rise i={0} replay={replay}>
+          <Hero now={now} active={focused && appActive} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
+        </Rise>
+        {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
+        {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
+        {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
 
-      {shownCards(layout).map((id) => <View key={id} testID={`home-card-${id}`} onLayout={id === 'shore' ? onShoreLayout : undefined}>{card(id)}</View>)}
-      <CopyBar userId={userId} goal={data.goal} />
-      <View style={styles.custom}>
-        <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
-      </View>
-      <FriendsSheet visible={friends.open} onClose={() => setFriends((f) => ({ open: false, n: f.n + 1 }))} userId={userId} today={today} />
-      <CustomiseHome visible={customOpen} onClose={() => setCustomOpen(false)} layout={layout} onChange={saveLayout} />
+        {cards.map((id, i) => <Rise key={id} i={i + 1} replay={replay} onLayout={id === 'shore' ? onShoreLayout : undefined} testID={`home-card-${id}`}>{card(id)}</Rise>)}
+        <Rise i={cards.length + 1} replay={replay} style={styles.custom}>
+          <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
+        </Rise>
+        {/* Daily Log Next order: the reminder warning and the copy buttons come after Customise Home. */}
+        {showHealth ? (
+          <Alert
+            tone="warn"
+            title={t('alerts.health.warnTitle')}
+            text={warnText(problems, t)}
+            actions={problems.length === 1 || onOpenAlerts ? <Button small label={t('alerts.health.fix')} onPress={fixHealth} testID="home-health-fix" /> : undefined}
+            onClose={hideHealth}
+            closeLabel={t('home.health.hide')}
+            testID="home-health"
+          />
+        ) : null}
+        <CopyBar userId={userId} goal={data.goal} />
+        <FriendsSheet visible={friends.open} onClose={() => setFriends((f) => ({ open: false, n: f.n + 1 }))} userId={userId} today={today} />
+        <CustomiseHome visible={customOpen} onClose={() => setCustomOpen(false)} layout={layout} onChange={saveLayout} />
 
-      <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
-      <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
-      <HabitsSheet visible={trackOpen === 'habits'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
-      <TodosSheet visible={todos.open} editId={todos.editId} onClose={() => setTodos({ open: false, editId: null })} userId={userId} todos={data.todos} />
-      <DayDetailSheet dayKey={day} userId={userId} goal={data.goal} total={day ? data.week[day] ?? 0 : 0} onClose={() => setDay(null)} onChanged={() => emitDayChanged()} />
-    </ScrollView>
+        <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
+        <MedsSheet visible={trackOpen === 'meds'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
+        <HabitsSheet visible={trackOpen === 'habits'} onClose={() => setTrackOpen(null)} userId={userId} today={today} />
+        <TodosSheet visible={todos.open} editId={todos.editId} onClose={() => setTodos({ open: false, editId: null })} userId={userId} todos={data.todos} />
+      </ScrollView>
+      <OfflineBar />
+    </View>
   );
 }
 
+/** Where "Hide for today" keeps the day the warning card was hidden (this phone only). */
+const healthHideKey = (userId: string) => `home.healthHide:${userId}`;
+
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
+  root: { flex: 1 },
+  // DLN #hx: 12 px between Home's cards (--sp-3).
+  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 12 },
   week: { padding: 8 },
   morning: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
-  stack: { gap: 16 },
+  stack: { gap: 12 },
   custom: { alignItems: 'center' },
 });

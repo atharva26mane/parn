@@ -42,6 +42,8 @@ export type CallSpec = {
   light: CallColors;
   dark: CallColors;
   channels: { loud: string; full: string; quiet: string };
+  /** The small line above the title ("Parn · water", "Parn · reminder"), in the person's language. Left out, none shows. */
+  kicker?: string;
   /** What the buttons need, as JSON. Comes back with each press. */
   data: string;
 };

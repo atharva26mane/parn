@@ -1,5 +1,5 @@
-// A sheet with one or two rows of choices (Theme: light or dark, and colours; Language; Text size).
-// Each choice applies at once; the sheet stays open so the change can be seen.
+// A sheet with one or two rows of choices (Language). Theme has its own sheet (ThemeSheet) and text size changes on
+// a tap of its row, as in Daily Log Next. Each choice applies at once; the sheet stays open so the change can be seen.
 import { StyleSheet, View } from 'react-native';
 import { BottomSheet, KitText, SegmentedControl } from '../components/kit';
 

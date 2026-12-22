@@ -29,7 +29,12 @@ const ACTION_RULE =
   'Parn cannot change meal times, categories or the water plan switch from chat. ' +
   'You cannot sign out, delete data or the account, change sync, or change alert permission. If asked, say so in one short line and point to Settings. In your reply say what you will change and ask "Okay?".';
 
-export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string, tone?: ToneId): string {
+/** Plan mode (the Plan chip on the AI page), from Daily Log Next's buildChatSystem and its rule 25. */
+export const PLAN_MODE_LINE =
+  'PLAN MODE IS ON. The user is here to plan a big goal, not to log. Act like a calm coach. Use rule 19: ask at most two short questions if you need the goal, the date or the starting point, otherwise build the plan now. ' +
+  'When the goal and a time frame are given (for example "gain 5 kg in a year"), build the plan right away and start today. If the user gives two goals in one message, make ONE plan for the main goal and put the other as steps. Make the steps concrete and small: what to eat or do, how often, and when to check progress.';
+
+export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string, tone?: ToneId, planMode?: boolean): string {
   const cats = CHAT_CATEGORIES.map((c) => `- ${c.id}: ${c.name}`).join('\n');
   const today = s.logs.filter((l) => l.day === s.today).map((l) => `- [${l.cat}] ${l.time} ${l.text}`).join('\n') || '(nothing logged yet)';
   const todos = s.todos.map((t) => `- ${t.title} (${t.due})`).join('\n') || '(none)';
@@ -50,6 +55,7 @@ export function chatSystem(s: ChatState, need: Needs, now: Date, nowHHMM: string
     today,
     need.act ? describeState(s) : '',
     need.todo && !need.act ? `OPEN TO-DOS:\n${todos}` : '',
+    planMode ? `\n${PLAN_MODE_LINE}` : '',
     '',
     'RULES:',
     '1. Reply in very short, simple, friendly English. No big words. Max 3 short sentences.',

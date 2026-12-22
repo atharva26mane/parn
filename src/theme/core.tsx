@@ -6,6 +6,8 @@ export type { Palette, ThemeName };
 
 // The theme itself, with no database: components and tests import from here.
 export type TextScale = 'normal' | 'large' | 'extraLarge';
+/** Daily Log Next's text size steps (zoom 1.12 and 1.25). Parn applies them to all text, for easier reading. */
+export const TEXT_SCALE = { large: 1.12, extraLarge: 1.25 } as const;
 
 /** Older names still used by the first screens; new code uses theme.space(n). */
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
@@ -37,7 +39,7 @@ export function buildTheme(opts: { name: ThemeName; dark: boolean; highContrast?
   const language = opts.language ?? 'en';
   const base = makePalette(opts.name, opts.dark);
   const colors = opts.highContrast ? contrastPalette(base, opts.dark) : base;
-  const multiplier = opts.textScale === 'large' ? 1.15 : opts.textScale === 'extraLarge' ? 1.3 : 1;
+  const multiplier = opts.textScale === 'large' ? TEXT_SCALE.large : opts.textScale === 'extraLarge' ? TEXT_SCALE.extraLarge : 1;
   const font = (size: keyof typeof textSizes) => Math.round(textSizes[size] * multiplier);
   const text = (size: keyof typeof textSizes, role: FontRole = 'body'): TextStyleFor => {
     const family = fontFor(role, language, opts.fontsLoaded ?? false);
@@ -45,7 +47,7 @@ export function buildTheme(opts: { name: ThemeName; dark: boolean; highContrast?
     const devanagari = language === 'hi' || language === 'mr';
     // Daily Log: hero numbers sit tight (line height 1), page titles 1.1, card and sheet titles 1.3, everything else 1.45.
     // Devanagari needs more room above and below the letters.
-    const lineFactor = devanagari ? 1.5 : size === 'hero' ? 1.1 : size === 'heading' ? lineHeight.tight : size === 'title' || size === 'subhead' ? lineHeight.snug : lineHeight.body;
+    const lineFactor = devanagari ? 1.5 : size === 'hero' ? 1 : size === 'heading' ? lineHeight.tight : size === 'title' || size === 'subhead' ? lineHeight.snug : lineHeight.body;
     const track = devanagari ? 0 : size === 'hero' ? letterSpacing.hero : size === 'heading' || size === 'title' ? letterSpacing.tight : 0;
     return {
       ...(family ? { fontFamily: family } : { fontWeight: SYSTEM_WEIGHT[role] }),

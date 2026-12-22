@@ -51,3 +51,24 @@ describe('water walk', () => {
     expect(ground(170)).toBeGreaterThan(110);
   });
 });
+
+describe('walker gait (DLN walker loop)', () => {
+  it('blends toward the wanted gait at 4 a second and steps at the blended rate', () => {
+    const { gaitOf, gaitPose, gaitStart, gaitStep, legPath, armPath } = jest.requireActual('./walk') as typeof import('./walk');
+    expect(gaitOf('done', false)).toBe('walk');
+    expect(gaitOf('run', true)).toBe('eat');
+    const s = gaitStart('walk');
+    gaitStep(s, 'run', 0.1);
+    expect(s.w.run).toBeCloseTo(0.4);
+    expect(s.w.walk).toBeCloseTo(0.6);
+    for (let i = 0; i < 50; i++) gaitStep(s, 'run', 0.1);
+    expect(s.w.run).toBeCloseTo(1, 3);
+    const before = s.phase;
+    gaitStep(s, 'run', 0.1);
+    expect(s.phase - before).toBeCloseTo(0.1 * 1.7 * Math.PI * 2, 2);
+    const p = gaitPose(s);
+    expect(p.swing).toBeCloseTo(11, 1);
+    expect(legPath({ swing: 7, lift: 0, sin: 1, cos: 0 }, -1).foot).toEqual({ x: 13, y: 68 });
+    expect(armPath(0)).toBe('M17 24 L13.00 33.00 L15.00 41.00');
+  });
+});

@@ -4,19 +4,34 @@ import * as Notifications from 'expo-notifications';
 import { useTodayKey } from '../lib/useTodayKey';
 import { onWaterChanged } from '../lib/waterEvents';
 import { onDayChanged } from '../lib/dayEvents';
+import type { AlertGo } from './actions';
 import { handleCallPresses } from './callPresses';
 import { resyncTodoAlerts } from './todoAlerts';
-import { onRemindersChanged } from './events';
+import { emitRemindersChanged, onRemindersChanged } from './events';
 import { ACTIONS_OPEN_APP } from './setup';
 import { resyncCustomReminders } from './customSync';
-import { handleReminderResponse, resyncReminders } from './sync';
+import { askNotificationsOnOpen, handleReminderResponse, resyncReminders } from './sync';
+
+/** Where a tap on an alert goes: its screen (Daily Log Next's `go`), or Home for one without (the test alert). */
+export type AlertTarget = AlertGo | 'home';
+const GO: readonly string[] = ['water', 'todo', 'reminders', 'meds'];
+
+/** The screen a notification's data asks for. */
+export function alertTarget(data: unknown): AlertTarget {
+  const go = (data as { go?: unknown } | null)?.go;
+  return typeof go === 'string' && GO.includes(go) ? (go as AlertGo) : 'home';
+}
+
+/** Daily Log Next asks a moment after the app opens, so the first screen is up first. */
+const ASK_DELAY_MS = 2500;
 
 /**
  * Keeps scheduled reminders in step with the plan while the app is mounted.
  * Resyncs on: a log add/edit/delete/undo, any settings change, app open or foreground, the 4 AM day change,
  * a language change, and a phone time-zone change. To-do alerts also follow any to-do change.
+ * A tap on an alert opens its screen through `onTap`.
  */
-export function useReminders(userId: string, language: string, openHome: () => void): void {
+export function useReminders(userId: string, language: string, onTap: (target: AlertTarget) => void): void {
   const todayKey = useTodayKey();
 
   useEffect(() => {
@@ -59,9 +74,17 @@ export function useReminders(userId: string, language: string, openHome: () => v
     };
   }, [userId, language, todayKey]);
 
+  // Each time the app opens: ask for notifications while they are off and Android still asks (Daily Log Next).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void askNotificationsOnOpen().then((r) => { if (r === 'granted') emitRemindersChanged(); }).catch(() => undefined);
+    }, ASK_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [userId]);
+
   useEffect(() => {
     const onResponse = (response: Notifications.NotificationResponse) => {
-      if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) openHome();
+      if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) onTap(alertTarget(response.notification.request.content.data));
       else void handleReminderResponse(response).catch(() => undefined);
     };
     const sub = Notifications.addNotificationResponseReceivedListener(onResponse);
@@ -72,5 +95,5 @@ export function useReminders(userId: string, language: string, openHome: () => v
       Notifications.clearLastNotificationResponse();
     }
     return () => sub.remove();
-  }, [openHome]);
+  }, [onTap]);
 }

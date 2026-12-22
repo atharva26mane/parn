@@ -10,8 +10,17 @@ export const NOW_DELAY_MS = 5_000;
 export const CUSTOM_SNOOZE_PREFIX = 'customsnooze:';
 export const CUSTOM_SNOOZE_MINUTES = 10;
 
-/** style: the reminder's own alert choice; null follows Settings → Alerts → Reminders. */
-type Own = { id: string; title: string; style: 'call' | 'normal' | null };
+/**
+ * style: the reminder's own alert choice; null follows Settings → Alerts → Reminders. rid: the reminder's row id (or
+ * "m" + a medicine id) and src how it is set, so a snooze of one that changed or went is dropped. time: its 'HH:MM'.
+ * head/body: the alert's own words when the plan sets them (medicines); go: the screen a tap opens.
+ */
+type Own = { id: string; title: string; style: 'call' | 'normal' | null; rid?: string; src?: string; time?: string; head?: string; body?: string; go?: 'reminders' | 'meds' };
+
+/** How a reminder is set, in short: a snooze made under another version of it is dropped. */
+export function customSrc(r: CustomReminder): string {
+  return [r.title, r.time, r.repeat, r.once_day_key ?? '', r.days ?? '', r.meal ?? '', r.meal_side ?? '', r.meal_gap_min ?? '', reminderOn(r) ? 1 : 0].join('|');
+}
 export type CustomPlan = (Own & { kind: 'date'; at: Date; reason?: MealReason }) | (Own & { kind: 'daily'; hour: number; minute: number });
 
 /** What the plan needs to place meal-linked reminders. Without it they fire at their stored usual-day time. */
@@ -44,6 +53,7 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
     if (r.deleted_at || !reminderOn(r)) continue;
     const days = r.repeat === 'daily' ? parseDays(r.days) : [];
     const style = r.alert_style === 'call' || r.alert_style === 'normal' ? r.alert_style : null;
+    const own = { title: r.title, style, rid: r.id, src: customSrc(r), time: r.time, go: 'reminders' as const };
     const link = meal ? reminderLink(r) : null;
     if (link && meal) {
       const dates = r.repeat === 'daily' ? pickedDates(days, now, MEAL_DAYS_AHEAD) : r.once_day_key ? [fromKey(r.once_day_key)] : [];
@@ -53,7 +63,7 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
         if (why.skipped || !why.at) continue;
         // "Fire now" (a before-meal reminder whose meal came early) goes out a few seconds from now.
         const at = why.at.getTime() <= now.getTime() && why.moved && link.side === 'before' ? new Date(now.getTime() + NOW_DELAY_MS) : why.at;
-        if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}:${key}`, title: r.title, style, kind: 'date', at, reason: { ...why, at } });
+        if (at.getTime() > now.getTime()) out.push({ ...own, id: `${CUSTOM_PREFIX}${r.id}:${key}`, kind: 'date', at, reason: { ...why, at } });
       }
       continue;
     }
@@ -61,14 +71,14 @@ export function planCustom(rows: CustomReminder[], now: Date, meal?: MealCtx): C
     if (r.repeat === 'daily' && days.length) {
       for (const day of pickedDates(days, now)) {
         const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute, 0, 0);
-        if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}:${calendarKey(day)}`, title: r.title, style, kind: 'date', at });
+        if (at.getTime() > now.getTime()) out.push({ ...own, id: `${CUSTOM_PREFIX}${r.id}:${calendarKey(day)}`, kind: 'date', at });
       }
       continue;
     }
-    if (r.repeat === 'daily') { out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, style, kind: 'daily', hour, minute }); continue; }
+    if (r.repeat === 'daily') { out.push({ ...own, id: `${CUSTOM_PREFIX}${r.id}`, kind: 'daily', hour, minute }); continue; }
     if (!r.once_day_key) continue;
     const at = fromKey(r.once_day_key, hour, minute);
-    if (at.getTime() > now.getTime()) out.push({ id: `${CUSTOM_PREFIX}${r.id}`, title: r.title, style, kind: 'date', at });
+    if (at.getTime() > now.getTime()) out.push({ ...own, id: `${CUSTOM_PREFIX}${r.id}`, kind: 'date', at });
   }
   return out;
 }

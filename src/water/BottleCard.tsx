@@ -1,28 +1,37 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
-import { Button, Card, Chip, Icons, KitText, Tappable } from '../components/kit';
+import { Button, Card, Chip, Glimmer, KitText, RowCard } from '../components/kit';
+import type { Icon } from '../components/kit/icons';
 import { formatTime } from '../lib/water';
 import { bottleState, FINISH_CHOICES, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
-import { size as tokens } from '../theme/tokens';
+import { motion, useMotionEnabled } from '../theme/motion';
 import { canUndoBottle, type BottleData } from './bottleStore';
-import { sipsText, spanText } from './words';
+import { bottleStepWords } from './bottleWords';
+import { spanText } from './words';
 
 const SHAPE = 'M12 2h10v6l5 5v47a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V13l5-5z';
 const MIN = 60_000;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
-/** Daily Log's little bottle: water drops as the sips are done. */
+/** Daily Log's little bottle: water drops as the sips are done (380 ms, DLN .bp-fill). */
 export function BottleArt({ left }: { left: number }) {
   const { colors } = useTheme();
+  const moving = useMotionEnabled();
   const h = 50 * Math.max(0, Math.min(1, left));
+  const level = useSharedValue(h);
+  useEffect(() => { level.set(moving ? withTiming(h, { duration: motion.slow, easing: motion.ease }) : h); }, [h, level, moving]);
+  const fill = useAnimatedProps(() => ({ y: 60 - level.get(), height: level.get() + 4 }));
   return (
     <Svg width={34} height={64} viewBox="0 0 34 64" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Defs><ClipPath id="bottleClip"><Path d={SHAPE} /></ClipPath></Defs>
       <G clipPath="url(#bottleClip)">
         <Rect x={0} y={0} width={34} height={64} fill={colors.waterSoft} />
-        <Rect x={0} y={60 - h} width={34} height={h + 4} fill={colors.water} />
+        <AnimatedRect x={0} y={60 - h} width={34} height={h + 4} animatedProps={fill} fill={colors.water} />
       </G>
       <Path d={SHAPE} fill="none" stroke={colors.text} strokeWidth={1.6} strokeLinejoin="round" />
     </Svg>
@@ -30,6 +39,17 @@ export function BottleArt({ left }: { left: number }) {
 }
 
 const BIG_BODY = 'M58 18 L82 18 L82 48 C82 70 118 78 118 108 L118 270 Q118 288 100 288 L40 288 Q22 288 22 270 L22 108 C22 78 58 70 58 48 Z';
+/** DLN BigBottle's two waves, moved by (x, y): the back one 0.8 opaque in the soft colour, the front one in water. */
+function backWave(x: number, y: number) {
+  'worklet';
+  return `M${-140 + x} ${y} q35 -8 70 0 t70 0 t70 0 t70 0 t70 0 t70 0 V${320 + y} H${-140 + x}Z`;
+}
+function frontWave(x: number, y: number) {
+  'worklet';
+  return `M${-140 + x} ${4 + y} q35 8 70 0 t70 0 t70 0 t70 0 t70 0 t70 0 V${320 + y} H${-140 + x}Z`;
+}
+/** DLN bb-drift: the front wave moves 140 px in 3 s, the back one in 4.6 s the other way; the level drains over 1 s. */
+const BB = { front: 3000, back: 4600, drift: 140, drain: 1000 } as const;
 
 /** Marks on the big bottle: one every 100 ml, a number every 200 ml. */
 export function bottleMarks(size: number): { ml: number; long: boolean }[] {
@@ -38,17 +58,33 @@ export function bottleMarks(size: number): { ml: number; long: boolean }[] {
   return out;
 }
 
-/** Daily Log Next PR 41: the big bottle on the open bottle card. The water drains as you drink. `left` is 0 to 1. */
+/** Daily Log Next PR 41: the big bottle on the bottle plan card. The water drains as you drink, under two slow waves. `left` is 0 to 1. */
 export function BigBottle({ left, size }: { left: number; size: number }) {
   const { colors } = useTheme();
+  const moving = useMotionEnabled();
   const f = Math.max(0, Math.min(1, left));
   const y = 288 - f * 218;
+  const level = useSharedValue(y);
+  const front = useSharedValue(0);
+  const back = useSharedValue(-BB.drift);
+  useEffect(() => { level.set(moving ? withTiming(y, { duration: BB.drain, easing: motion.ease }) : y); }, [level, moving, y]);
+  useEffect(() => {
+    if (!moving) { cancelAnimation(front); cancelAnimation(back); front.set(0); back.set(-BB.drift); return undefined; }
+    front.set(0);
+    back.set(-BB.drift);
+    front.set(withRepeat(withTiming(-BB.drift, { duration: BB.front, easing: Easing.linear }), -1, false));
+    back.set(withRepeat(withTiming(0, { duration: BB.back, easing: Easing.linear }), -1, false));
+    return () => { cancelAnimation(front); cancelAnimation(back); };
+  }, [back, front, moving]);
+  const w2 = useAnimatedProps(() => ({ d: backWave(back.get(), level.get()) }));
+  const w1 = useAnimatedProps(() => ({ d: frontWave(front.get(), level.get()) }));
   return (
-    <Svg width={84} height={148} viewBox="-6 0 170 300" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="bottle-big">
+    <Svg width={112} height={206} viewBox="-6 0 170 300" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="bottle-big">
       <Defs><ClipPath id="bigBottleClip"><Path d={BIG_BODY} /></ClipPath></Defs>
+      <Rect x={22} y={60} width={96} height={228} clipPath="url(#bigBottleClip)" fill={colors.waterSoft} opacity={0.35} />
       <G clipPath="url(#bigBottleClip)">
-        <Rect x={22} y={60} width={96} height={228} fill={colors.waterSoft} opacity={0.35} />
-        <Rect x={22} y={y} width={96} height={300 - y} fill={colors.water} />
+        <AnimatedPath d={backWave(-BB.drift, y)} animatedProps={w2} fill={colors.waterSoft} opacity={0.8} />
+        <AnimatedPath d={frontWave(0, y)} animatedProps={w1} fill={colors.water} />
       </G>
       <Path d={BIG_BODY} fill="none" stroke={colors.text2} strokeWidth={3} strokeLinejoin="round" />
       <Rect x={52} y={4} width={36} height={14} rx={4} fill={colors.text2} />
@@ -65,6 +101,16 @@ export function BigBottle({ left, size }: { left: number; size: number }) {
   );
 }
 
+/** DLN BottleIcon: the bottle strip's icon, drawn like the kit's line icons. */
+const BottleIcon: Icon = ({ size = 22, color }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M10 2h4" />
+    <Path d="M9 6h6" />
+    <Path d="M8.5 6A2.5 2.5 0 0 0 6 8.5V20a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.5A2.5 2.5 0 0 0 15.5 6" />
+    <Path d="M6 12h12" />
+  </Svg>
+);
+
 type Props = {
   bottle: BottleData;
   day: string;
@@ -80,152 +126,183 @@ type Props = {
   onHoldDone?: (ml: number) => void;
   /** All sips done: finish this bottle and start a new one. */
   onStartNew?: () => void;
+  /** A set bottle that is not open: change its size. */
+  onChangeSize?: () => void;
+  /** Why the plan moved (a urine log), shown under a catch-up step as in DLN. */
+  why?: string | null;
 };
 
 /**
- * The water bottle, from Daily Log: start it and drink it in steps until the finish-by time. Each step logs its
+ * The water bottle, from Daily Log Next: a bottle row (Set up, Start or Finish) and, while a bottle is open, the
+ * bottle plan card with the big bottle, the step to drink to, "Drank it" and "Finish in". Each step logs its
  * water, and Finish logs whatever is still missing. Home and the widget show the same next step.
  */
-export function BottleCard({ bottle, day, now, onSetup, onStart, onDone, onFinishIn, onFinish, onUndo, onHoldDone, onStartNew }: Props) {
+export function BottleCard(props: Props) {
+  return (
+    <View style={styles.col} testID="water-bottle">
+      <BottleRow {...props} />
+      {props.bottle.open ? <BottlePlan {...props} open={props.bottle.open} /> : null}
+    </View>
+  );
+}
+
+/** DLN BottleStrip: a list-row card with one secondary button, and the undo line above it after a log. */
+export function BottleRow({ bottle, day, now, onSetup, onStart, onFinish, onUndo, onChangeSize }: Props) {
   const { t, i18n } = useTranslation();
-  const { colors, radius } = useTheme();
   const fmt = (n: number) => n.toLocaleString(i18n.language);
-  // The steps list starts closed, like Daily Log Next: open it only when you want it.
-  const [stepsOpen, setStepsOpen] = useState(false);
   const t0 = now.getTime();
   const { size, open, last } = bottle;
   const undo = !open && canUndoBottle(last, day, t0) ? (
     <View style={styles.undo} accessibilityLiveRegion="polite">
-      <KitText style={styles.grow}>{t('waterScreen.bottle.logged', { ml: fmt(last.ml), count: last.parts })}</KitText>
+      <KitText size="label" tone="text2">{t('waterScreen.bottle.logged', { ml: fmt(last.ml), count: last.parts })}</KitText>
       <Button small variant="ghost" label={t('water.undo')} onPress={onUndo} testID="bottle-undo" />
     </View>
   ) : null;
+  const row = open
+    ? { title: t('waterScreen.bottle.openTitle', { ml: fmt(open.size) }), sub: t('waterScreen.bottleRow.since', { time: formatTime(new Date(open.start)), span: spanText(t, t0 - open.start) }), button: t('waterScreen.bottle.finish'), act: onFinish, id: 'bottle-finish', press: onFinish }
+    : size
+      ? { title: t('waterScreen.bottle.sized', { ml: fmt(size) }), sub: t('waterScreen.bottle.startHelp'), button: t('waterScreen.bottle.start'), act: onStart, id: 'bottle-start', press: onChangeSize }
+      : { title: t('waterScreen.bottle.track'), sub: t('waterScreen.bottle.trackHelp'), button: t('waterScreen.bottle.setup'), act: onSetup, id: 'bottle-setup', press: undefined };
+  return (
+    <>
+      {undo}
+      <RowCard
+        title={row.title}
+        subtitle={row.sub}
+        icon={BottleIcon}
+        iconColor={open ? 'water' : 'text2'}
+        onPress={row.press}
+        right={<Button small variant="secondary" label={row.button} onPress={row.act} testID={row.id} />}
+        testID="bottle-row"
+      />
+    </>
+  );
+}
 
-  if (!open) {
-    return (
-      <Card title={t('waterScreen.bottle.title')} testID="water-bottle">
-        {undo}
-        <View style={styles.row}>
-          <BottleArt left={1} />
-          <View style={styles.grow}>
-            <KitText role="bodyBold">{size ? t('waterScreen.bottle.sized', { ml: fmt(size) }) : t('waterScreen.bottle.track')}</KitText>
-            <KitText size="label" tone="text2">{size ? t('waterScreen.bottle.startHelp') : t('waterScreen.bottle.trackHelp')}</KitText>
-          </View>
-        </View>
-        {size ? (
-          <View style={styles.actions}>
-            <Button label={t('waterScreen.bottle.start')} onPress={onStart} testID="bottle-start" />
-            <Button variant="ghost" label={t('waterScreen.bottle.changeSize')} onPress={onSetup} />
-          </View>
-        ) : (
-          <Button variant="secondary" label={t('waterScreen.bottle.setup')} onPress={onSetup} testID="bottle-setup" />
-        )}
-      </Card>
-    );
-  }
-
+/** DLN BottlePace: the bottle plan card while a bottle is open. */
+function BottlePlan({ bottle, now, open, onDone, onHoldDone, onFinishIn, onStartNew, why }: Props & { open: OpenBottle }) {
+  const { t, i18n } = useTranslation();
+  const { colors } = useTheme();
+  const fmt = (n: number) => n.toLocaleString(i18n.language);
+  const [burst, setBurst] = useState<{ id: number; x: number; y: number } | null>(null);
+  const [btn, setBtn] = useState({ w: 0, h: 0 });
+  const t0 = now.getTime();
   const s = bottleState(open, t0, bottle.loggedMl);
   const span = Math.round((open.by - open.start) / MIN);
   const pick: FinishChoice = open.byAuto ? 'plan' : (FINISH_CHOICES.find((c) => c === span) ?? 'plan');
-  const target = s.target;
-  const due = !!target && target.at <= t0 + MIN;
+  const words = bottleStepWords(t, fmt, open, s, t0);
   const doneCount = s.steps.filter((x) => x.done).length;
+  const drank = () => {
+    if (!words) return;
+    onDone(s.targetMl);
+    setBurst((b) => ({ id: (b?.id ?? 0) + 1, x: btn.w / 2, y: btn.h / 2 }));
+  };
   return (
-    <Card title={t('waterScreen.bottle.openTitle', { ml: fmt(open.size) })} testID="water-bottle">
-      <View style={styles.row}>
+    <Card testID="bottle-plan">
+      <View style={styles.top} accessibilityLabel={t('waterScreen.bottlePlan.label')}>
         <BigBottle left={s.leftMl / (open.size || 1)} size={open.size} />
-        <View style={styles.grow} accessibilityLiveRegion="polite">
-          <KitText role="bodyBold">{t('waterScreen.bottle.leftOf', { left: fmt(s.leftMl), size: fmt(open.size) })}</KitText>
-          {s.finished || !target ? (
-            s.stopsEarly && !s.finished ? (
-              <>
-                <KitText role="bodyBold">{t('waterScreen.bottle.enoughToday')}</KitText>
-                <KitText size="label" tone="text2">{t('waterScreen.bottle.enoughTodayHelp')}</KitText>
-              </>
-            ) : (
-              <>
-                <KitText role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
-                <KitText size="label" tone="text2">{t('waterScreen.bottle.allDoneHelp', { ml: fmt(open.size) })}</KitText>
-              </>
-            )
+        <View style={styles.side} accessibilityLiveRegion="polite">
+          <View style={styles.left} accessible accessibilityLabel={t('waterScreen.bottle.leftOf', { left: fmt(s.leftMl), size: fmt(open.size) })}>
+            <KitText size="title" role="display" tabular>{fmt(s.leftMl)}</KitText>
+            <KitText size="label" tone="text2">{t('waterScreen.bottlePlan.leftMl')}</KitText>
+            <KitText size="label" tone="text3">{t('waterScreen.bottlePlan.ofSize', { size: fmt(open.size) })}</KitText>
+          </View>
+          {!words ? (
+            <View style={styles.main}>
+              <KitText size="caption" role="bodySemi" tone="text2">{t('waterScreen.bottlePlan.label')}</KitText>
+              {s.stopsEarly && !s.finished ? (
+                <>
+                  <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.enoughToday')}</KitText>
+                  <KitText size="label" tone="text2">{t('waterScreen.bottle.enoughTodayHelp')}</KitText>
+                </>
+              ) : (
+                <>
+                  <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.allDone')}</KitText>
+                  <KitText size="label" tone="text2">{t('waterScreen.bottlePlan.allDone')}</KitText>
+                </>
+              )}
+              {(!s.stopsEarly || s.finished) && onStartNew ? <Button small variant="secondary" label={t('waterScreen.bottle.startNew')} onPress={onStartNew} testID="bottle-start-new" /> : null}
+            </View>
           ) : (
             <>
-              <KitText size="caption" role="bodyBold" tone="text2">{due ? t('waterScreen.now') : t('waterScreen.bottle.nextAt', { time: formatTime(new Date(target.at)) })}</KitText>
-              <KitText size="subhead" role="bodyBold">{t('waterScreen.bottle.toMark', { mark: target.i + 1, time: formatTime(new Date(target.at)) })}</KitText>
-              <KitText size="label" tone="text2">{`${fmt(s.targetMl)} ${t('home.ml')}, ${sipsText(t, s.targetMl)}`}</KitText>
-              <KitText size="label" tone="text2">{t(s.finishMoved ? 'waterScreen.bottle.newFinish' : 'waterScreen.bottle.finishBy', { time: formatTime(new Date(s.finishAt ?? open.by)), ml: fmt(s.leftMl) })}</KitText>
-              {s.stopsEarly ? (
-                <KitText size="caption" tone="text3">{t('waterScreen.bottle.stopsEarly', { time: formatTime(new Date(s.finishAt ?? open.by)) })}</KitText>
-              ) : open.re ? (
-                <KitText size="caption" tone="text3">{t('waterScreen.bottle.respread')}</KitText>
-              ) : null}
+              <View style={styles.main}>
+                <KitText size="caption" role="bodySemi" tone="text2">{words.label}</KitText>
+                <KitText size="subhead" role="bodyBold" tabular>{words.title}</KitText>
+                <KitText size="label" tone="text2" tabular>{words.sub}</KitText>
+                {words.catchUp && why ? <KitText size="caption" tone="text3">{why}</KitText> : null}
+              </View>
+              <View style={styles.go} onLayout={(e: LayoutChangeEvent) => setBtn({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+                {words.due && btn.w > 0 ? <DuePulse w={btn.w} h={btn.h} /> : null}
+                <Button
+                  variant="secondary"
+                  label={t('waterScreen.drankIt')}
+                  hint={t('waterScreen.bottle.holdHint', { ml: s.targetMl })}
+                  onPress={drank}
+                  onLongPress={onHoldDone ? () => onHoldDone(s.targetMl) : undefined}
+                  testID="bottle-done"
+                />
+                {burst ? <Glimmer key={burst.id} x={burst.x} y={burst.y} n={10} spread={40} onDone={() => setBurst(null)} /> : null}
+              </View>
             </>
           )}
-          <KitText size="caption" tone="text3">{t('waterScreen.bottle.since', { time: formatTime(new Date(open.start)), span: spanText(t, t0 - open.start) })}</KitText>
         </View>
       </View>
       <View style={styles.dots} accessible accessibilityLabel={t('waterScreen.bottle.stepsLabel', { done: doneCount, total: s.steps.length })}>
         {s.steps.map((x) => (
-          <View key={x.i} style={[styles.dot, { borderRadius: radius.pill, backgroundColor: x.done ? colors.water : x.at <= t0 + MIN ? colors.accent : colors.surface2 }]} />
+          <Dot key={x.i} color={x.done ? colors.water : x.at <= t0 + MIN ? colors.warn : colors.surface2} />
         ))}
       </View>
-      {s.steps.length ? (
-        <View>
-          <Tappable label={`${t('waterScreen.bottle.stepsTitle')}, ${t('waterScreen.bottle.stepsDone', { done: doneCount, total: s.steps.length })}`} state={{ expanded: stepsOpen }} onPress={() => setStepsOpen((v) => !v)} style={styles.fold} testID="bottle-steps-toggle">
-            <View style={styles.grow}>
-              <KitText role="bodySemi">{t('waterScreen.bottle.stepsTitle')}</KitText>
-              <KitText size="caption" tone="text2">{t('waterScreen.bottle.stepsDone', { done: doneCount, total: s.steps.length })}</KitText>
-            </View>
-            {stepsOpen ? <Icons.CaretDown size={tokens.iconSm} color={colors.text2} /> : <Icons.CaretRight size={tokens.iconSm} color={colors.text2} />}
-          </Tappable>
-          {stepsOpen ? (
-            <View style={styles.list} testID="bottle-steps">
-              {s.steps.map((x) => (
-                <View key={x.i} style={styles.stepRow}>
-                  <KitText size="label" tone="text2" style={styles.stepTime}>{formatTime(new Date(x.at))}</KitText>
-                  <KitText size="label" role={target && x.i === target.i ? 'bodyBold' : 'body'} style={styles.grow}>{`${t('waterScreen.bottle.stepRow', { n: x.i + 1 })} · ${fmt(x.ml)} ${t('home.ml')}`}</KitText>
-                  {x.done ? <KitText size="caption" tone="good">{t('waterScreen.bottle.stepDone')}</KitText> : null}
-                </View>
-              ))}
-            </View>
-          ) : null}
+      {words ? (
+        <View style={styles.finishIn} accessibilityRole="radiogroup" accessibilityLabel={t('waterScreen.bottle.finishIn')} testID="bottle-finish-in">
+          <KitText size="caption" tone="text2">{t('waterScreen.bottle.finishIn')}</KitText>
+          {FINISH_CHOICES.map((c) => (
+            <Chip key={String(c)} selected={c === pick} label={c === 'plan' ? t('waterScreen.bottle.byPlan') : t('waterScreen.bottle.byHours', { h: fmt(c / 60) })} onPress={() => { if (c !== pick) onFinishIn(open, c); }} testID={`bottle-by-${c}`} />
+          ))}
         </View>
       ) : null}
-      {s.finished || !target ? (
-        <View style={styles.actions}>
-          <Button label={t('waterScreen.bottle.finish')} onPress={onFinish} testID="bottle-finish" />
-          {!s.stopsEarly || s.finished ? <Button variant="secondary" label={t('waterScreen.bottle.startNew')} onPress={() => onStartNew?.()} testID="bottle-start-new" /> : null}
-        </View>
-      ) : (
-        <>
-          <View style={styles.actions}>
-            <Button icon={Icons.Drop} label={t('waterScreen.bottle.logMl', { ml: fmt(s.targetMl) })} hint={t('waterScreen.bottle.holdHint', { ml: s.targetMl })} onPress={() => onDone(s.targetMl)} onLongPress={onHoldDone ? () => onHoldDone(s.targetMl) : undefined} testID="bottle-done" />
-            <Button variant="ghost" label={t('waterScreen.bottle.finish')} onPress={onFinish} testID="bottle-finish" />
-          </View>
-          <View style={styles.finishIn} accessibilityRole="radiogroup" accessibilityLabel={t('waterScreen.bottle.finishIn')} testID="bottle-finish-in">
-            <KitText size="label" role="bodySemi" tone="text2">{t('waterScreen.bottle.finishIn')}</KitText>
-            <View style={styles.actions}>
-              {FINISH_CHOICES.map((c) => (
-                <Chip key={String(c)} selected={c === pick} label={c === 'plan' ? t('waterScreen.bottle.byPlan') : t('waterScreen.bottle.byHours', { h: fmt(c / 60) })} onPress={() => { if (c !== pick) onFinishIn(open, c); }} testID={`bottle-by-${c}`} />
-              ))}
-            </View>
-          </View>
-        </>
-      )}
     </Card>
   );
 }
 
+/** A pace dot: its colour fades in 220 ms when a step is reached or comes due (DLN .wr-pace-dots i). */
+function Dot({ color }: { color: string }) {
+  const { radius } = useTheme();
+  const moving = useMotionEnabled();
+  const c = useSharedValue(color);
+  useEffect(() => { c.set(moving ? withTiming(color, { duration: motion.base, easing: motion.ease }) : color); }, [c, color, moving]);
+  const style = useAnimatedStyle(() => ({ backgroundColor: c.get() }));
+  return <Animated.View style={[styles.dot, { borderRadius: radius.pill }, style]} />;
+}
+
+/** DLN wr-due: while the step is due, a soft ring grows out of "Drank it" and fades, every 1.8 s. Still with motion off. */
+function DuePulse({ w, h }: { w: number; h: number }) {
+  const { colors, radius } = useTheme();
+  const moving = useMotionEnabled();
+  const p = useSharedValue(0);
+  useEffect(() => {
+    if (!moving) { cancelAnimation(p); p.set(0); return undefined; }
+    p.set(withRepeat(withTiming(1, { duration: DUE_MS, easing: motion.ease }), -1, false));
+    return () => cancelAnimation(p);
+  }, [moving, p]);
+  const style = useAnimatedStyle(() => {
+    const v = p.get();
+    return { opacity: moving ? 1 - v : 0, transform: [{ scaleX: 1 + (DUE_RING * 2 * v) / w }, { scaleY: 1 + (DUE_RING * 2 * v) / h }] };
+  });
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, style]} />;
+}
+const DUE_MS = 1800;
+/** The ring grows 12 px out (--sp-3). */
+const DUE_RING = 12;
+
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  grow: { flex: 1, gap: 4 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  undo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  finishIn: { gap: 8 },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  dot: { width: tokens.dot, height: tokens.dot },
-  fold: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: tokens.tap },
-  list: { gap: 8, paddingTop: 4 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stepTime: { minWidth: 72 },
+  col: { gap: 8 },
+  undo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  side: { flex: 1, gap: 12, minWidth: 0 },
+  left: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 4 },
+  main: { gap: 4 },
+  go: { alignSelf: 'flex-start' },
+  dots: { flexDirection: 'row', gap: 4, marginTop: 12 },
+  dot: { flex: 1, height: 8 },
+  finishIn: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 12 },
 });

@@ -1,5 +1,6 @@
 import i18n from '../i18n';
-import { batteryOk, healthItems, healthProblems, warnText, type HealthStatus } from './health';
+import { batteryOk, healthItems, healthProblems, phoneStatus, runFix, setHealthNativeForTests, warnText, type HealthStatus } from './health';
+import { setPhoneSetupNativeForTests } from './phoneSetup';
 jest.mock('../db/expoDb', () => ({ getDb: async () => null, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 
 const t = i18n.getFixedT('en');
@@ -43,5 +44,45 @@ describe('reminder health check', () => {
     const off = { anyCall: false, alertsOn: false };
     expect(healthItems({ ...good, planned: 0 }, off, t).find((x) => x.key === 'alarms')?.sub).toBe('None (reminders are off)');
     expect(healthProblems({ ...good, notes: false }, off, t)).toEqual([]);
+  });
+
+  it('adds the Alarms and reminders line (Daily Log Next) when the phone says, with its fix', () => {
+    const items = healthItems({ ...good, exact: true }, ctx, t);
+    expect(items.map((x) => x.key)).toEqual(['notes', 'exact', 'full', 'battery', 'ch-water-plan', 'alarms']);
+    expect(items[1]).toMatchObject({ label: 'Alarms and reminders', ok: true, sub: 'Reminders ring on their minute' });
+    const bad = healthProblems({ ...good, exact: false }, ctx, t);
+    expect(bad).toEqual([expect.objectContaining({ key: 'exact', fix: 'exact', sub: 'Off: reminders can come late' })]);
+  });
+
+  it('counts Optimised battery use as a problem once the phone reports it', () => {
+    expect(batteryOk({ ...good, unrestricted: false })).toBe(false);
+    expect(batteryOk({ ...good, unrestricted: true })).toBe(true);
+    expect(healthItems({ notes: true, unrestricted: false }, ctx, t).map((x) => x.key)).toEqual(['notes', 'battery']);
+  });
+});
+
+describe('the phone answer and fixes', () => {
+  afterEach(() => { setHealthNativeForTests(null); setPhoneSetupNativeForTests(null); });
+
+  it('reads exact alarms and background use from the native module, leaving them out on older builds', () => {
+    setHealthNativeForTests({ phoneStatus: () => JSON.stringify({ restricted: false, bucket: 10, maker: 'samsung', unrestricted: false, exact: true }), openAppInfo: () => undefined });
+    expect(phoneStatus()).toEqual({ restricted: false, bucket: 10, maker: 'samsung', unrestricted: false, exact: true });
+    setHealthNativeForTests({ phoneStatus: () => JSON.stringify({ restricted: true, bucket: 45, maker: 'google' }), openAppInfo: () => undefined });
+    expect(phoneStatus()).toEqual({ restricted: true, bucket: 45, maker: 'google' });
+  });
+
+  it('opens the exact alarm page and the background question', () => {
+    const calls: string[] = [];
+    const info = jest.fn();
+    setHealthNativeForTests({ phoneStatus: () => '{}', openAppInfo: info });
+    setPhoneSetupNativeForTests({ openExactAlarmSettings: () => { calls.push('exact'); return true; }, openBattery: () => { calls.push('battery'); return true; } });
+    runFix({ key: 'exact', label: '', ok: false, sub: '', fix: 'exact' }, () => undefined);
+    runFix({ key: 'battery', label: '', ok: false, sub: '', fix: 'battery' }, () => undefined);
+    expect(calls).toEqual(['exact', 'battery']);
+    expect(info).not.toHaveBeenCalled();
+    // An older build without openBattery: App info, as before.
+    setPhoneSetupNativeForTests({});
+    runFix({ key: 'battery', label: '', ok: false, sub: '', fix: 'battery' }, () => undefined);
+    expect(info).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
 // Everything logged today, newest first, in one list. Tap a drink to change it; swipe any row to delete it (5-second undo).
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type BodySignal, type DailyLogTable, type Entry, type FoodLog, type Note, type SupplementLog, type Todo, type WaterLog } from '../db';
@@ -14,6 +16,7 @@ import { emitWaterChanged } from '../lib/waterEvents';
 import { removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTheme } from '../theme';
+import { useMotionEnabled } from '../theme/motion';
 
 /** What kind of entry a row is, for History's search filter and calendar dots. */
 export type EntryCat = 'water' | 'food' | 'meds' | 'move' | 'note' | 'sleep' | 'feel' | 'todo';
@@ -75,6 +78,38 @@ function parseAnswers(raw: string): SignalAnswers {
 /** Rows that open an edit sheet when tapped (water opens its own sheet). */
 export const EDITABLE_TABLES: readonly LoggedRow['table'][] = ['food_logs', 'supplement_logs', 'activity_logs', 'notes', 'sleep_logs', 'entries'];
 
+/**
+ * Rows new since the last draw that get DLN's slide-in flash (DayCards freshIds): not on the first draw, at most 3,
+ * and not when the whole list changed (another day opened).
+ */
+export function freshKeys(prev: readonly string[] | null, ids: readonly string[]): string[] {
+  if (prev === null) return [];
+  const fresh = ids.filter((id) => !prev.includes(id));
+  if (!fresh.length || fresh.length > 3) return [];
+  if (prev.length && !ids.some((id) => prev.includes(id))) return [];
+  return fresh;
+}
+
+/** DLN's flash: from the water blue at 0.55 to clear (--c-rgb-143-208-242-0p5). */
+const FLASH = ['rgba(143,208,242,0.55)', 'rgba(143,208,242,0)'] as const;
+/** DLN: 0.9 s, power3.out. */
+const FLASH_MS = 900;
+
+/** A new row slides in from 14 px left and fades in while its background fades from blue. Still with motion off. */
+function FlashRow({ flash, children }: { flash: boolean; children: ReactNode }) {
+  const animate = useMotionEnabled();
+  const go = flash && animate;
+  const p = useSharedValue(go ? 0 : 1);
+  useEffect(() => {
+    if (go) p.set(withTiming(1, { duration: FLASH_MS, easing: Easing.out(Easing.cubic) }));
+  }, [go, p]);
+  const style = useAnimatedStyle(() => {
+    const v = p.get();
+    return v >= 1 ? { opacity: 1, transform: [{ translateX: 0 }] } : { opacity: v, transform: [{ translateX: -14 * (1 - v) }], backgroundColor: interpolateColor(v, [0, 1], [FLASH[0], FLASH[1]]) };
+  });
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 type CardProps = {
   userId: string;
   rows: LoggedRow[];
@@ -93,6 +128,15 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
   const { t } = useTranslation();
   const toast = useToast();
   const { colors, radius } = useTheme();
+  // Which rows are new since the last draw (React's "previous value" pattern).
+  const ids = rows.map((r) => r.key);
+  const idsKey = ids.join('|');
+  const [prev, setPrev] = useState<{ key: string; list: string[] } | null>(null);
+  const [fresh, setFresh] = useState<string[]>([]);
+  if (prev?.key !== idsKey) {
+    setFresh(freshKeys(prev ? prev.list : null, ids));
+    setPrev({ key: idsKey, list: ids });
+  }
 
   async function remove(row: LoggedRow) {
     const db = await getDb();
@@ -134,7 +178,7 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
           </View>
         );
         return (
-          <View key={row.key}>
+          <FlashRow key={row.key} flash={fresh.includes(row.key)}>
             {i ? <Divider /> : null}
             {readOnly ? content : (
               <SwipeRow label={row.title} onEdit={row.water && waterEdit ? () => row.water && onEditWater(row.water) : rowEdit ? () => onEditRow?.(row) : undefined} onDelete={() => void remove(row)}>
@@ -149,7 +193,7 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
                 ) : content}
               </SwipeRow>
             )}
-          </View>
+          </FlashRow>
         );
       })}
     </Card>

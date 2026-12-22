@@ -1,3 +1,5 @@
+import { setAiOn } from '../ai/aiPrefs';
+import type { Invoke } from '../ai/client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
@@ -31,12 +33,12 @@ jest.mock('@react-native-community/datetimepicker', () => {
 const U = 'user-a';
 const NOW = new Date(2026, 11, 13, 8, 0);
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (props: { startAt?: 1 | 2 | 3; onClose?: () => void; onSaved?: (s: unknown[], k: string) => void } = {}) =>
+const show = (props: { startAt?: 1 | 2 | 3; onClose?: () => void; onSaved?: (s: unknown[], k: string) => void; invoke?: Invoke } = {}) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
-          <WelcomeScreen visible userId={U} name="Asha Rao" startAt={props.startAt} onClose={props.onClose ?? jest.fn()} onSaved={props.onSaved} />
+          <WelcomeScreen visible userId={U} name="Asha Rao" startAt={props.startAt} onClose={props.onClose ?? jest.fn()} onSaved={props.onSaved} invoke={props.invoke} />
         </ThemeProvider>
       </MotionProvider>
     </GestureHandlerRootView>,
@@ -51,6 +53,13 @@ beforeEach(async () => {
 afterEach(() => jest.useRealTimers());
 
 describe('morning welcome', () => {
+  it('swaps in the AI line of the day when AI help is on', async () => {
+    await setAiOn(mockDb, U, true);
+    const invoke: Invoke = async () => ({ data: { text: 'Good morning. A gentle start is all you need today.' }, error: null });
+    await show({ invoke });
+    expect(await screen.findByText('Good morning. A gentle start is all you need today.')).toBeTruthy();
+  });
+
   it('goes message, sleep face, night; Save keeps a sleep record, finishes the day and closes after the tick', async () => {
     const onClose = jest.fn();
     const onSaved = jest.fn();

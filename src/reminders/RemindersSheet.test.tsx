@@ -8,7 +8,9 @@ import type { CustomReminder, Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { getRemindersEnabled } from './prefs';
-import { RemindersSheet } from './RemindersSheet';
+import { fixSetupRow, RemindersSheet, setupRows } from './RemindersSheet';
+import { setPhoneSetupNativeForTests } from './phoneSetup';
+import { healthSet } from './health';
 
 let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
@@ -52,7 +54,7 @@ describe('the Reminders sheet', () => {
     await waitFor(() => expect(screen.getByText('None yet. Add one below, or tell the AI "remind me to...".')).toBeTruthy());
     expect(screen.getByText('This phone')).toBeTruthy();
     expect(screen.getByText('Water plan')).toBeTruthy();
-    expect(screen.getByText('Call-like for 3 of 4, 2 min')).toBeTruthy();
+    expect(screen.getByText('Call-like for all, 2 min')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Alerts on this phone' }).props.accessibilityState.checked).toBe(true);
   });
 
@@ -155,5 +157,49 @@ describe('the Reminders sheet', () => {
     await fireEvent.press(screen.getByRole('switch', { name: 'Alerts on this phone' }));
     await waitFor(() => expect(mockSync.ask).toHaveBeenCalled());
     await waitFor(() => expect(mockOpenSettings).toHaveBeenCalled());
+  });
+});
+
+describe('the Reminders sheet health parts', () => {
+  afterEach(() => healthSet(null));
+
+  it('shows the warning card when something on the phone can stop reminders, with Fix opening Alerts', async () => {
+    const alerts = jest.fn();
+    healthSet({ st: { notes: false }, ctx: { anyCall: false, alertsOn: true } });
+    await show({ onOpenAlerts: alerts });
+    expect(await screen.findByText('Some reminders may not ring')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('rem-health-fix'));
+    expect(alerts).toHaveBeenCalled();
+  });
+
+  it('lists Phone setup rows as On or Allow', () => {
+    expect(setupRows(null)).toEqual([]);
+    expect(setupRows({ notes: true, fullScreen: false, restricted: false, bucket: 10 })).toEqual([
+      { key: 'notes', on: true }, { key: 'battery', on: true }, { key: 'full', on: false },
+    ]);
+    // Daily Log Next's order, with Alarms and reminders, and Optimised battery use as Allow.
+    expect(setupRows({ notes: true, exact: false, fullScreen: true, restricted: false, bucket: 10, unrestricted: false })).toEqual([
+      { key: 'notes', on: true }, { key: 'exact', on: false }, { key: 'battery', on: false }, { key: 'full', on: true },
+    ]);
+  });
+
+  it('opens the right page from each Allow', () => {
+    const calls: string[] = [];
+    setPhoneSetupNativeForTests({ openExactAlarmSettings: () => { calls.push('exact'); return true; }, askBattery: () => { calls.push('askBattery'); return true; }, openBattery: () => { calls.push('openBattery'); return true; } });
+    fixSetupRow('exact');
+    fixSetupRow('battery');
+    expect(calls).toEqual(['exact', 'askBattery']);
+    // No question on this phone: the battery fix (question or App info) instead.
+    setPhoneSetupNativeForTests({ askBattery: () => false, openBattery: () => { calls.push('openBattery'); return true; } });
+    fixSetupRow('battery');
+    expect(calls).toEqual(['exact', 'askBattery', 'openBattery']);
+    setPhoneSetupNativeForTests(null);
+  });
+
+  it('puts the add form first when opened to add one', async () => {
+    await show({ addFirst: true });
+    await screen.findByTestId('rem-add-panel');
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('rem-add-panel')).toBeLessThan(tree.indexOf('rem-phone'));
   });
 });

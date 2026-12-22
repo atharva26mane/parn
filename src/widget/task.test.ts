@@ -7,6 +7,8 @@ jest.mock('./refresh', () => ({ refreshWidget: jest.fn(async () => { throw new E
 jest.mock('../reminders/sync', () => ({ resyncReminders: jest.fn(async () => undefined) }));
 const mockAction = { log: jest.fn(), undo: jest.fn() };
 jest.mock('./urineAction', () => ({ logUrineFromWidget: (...a: unknown[]) => mockAction.log(...a), undoUrineFromWidget: (...a: unknown[]) => mockAction.undo(...a) }));
+const mockSip = { log: jest.fn(), undo: jest.fn() };
+jest.mock('./sipAction', () => ({ logSipFromWidget: (...a: unknown[]) => mockSip.log(...a), undoSipFromWidget: (...a: unknown[]) => mockSip.undo(...a) }));
 jest.mock('./moreActions', () => ({ logQuickFromWidget: jest.fn(), undoQuickFromWidget: jest.fn(), logSignalFromWidget: jest.fn(), undoSignalFromWidget: jest.fn() }));
 
 describe('widget task handler in a fresh module state', () => {
@@ -83,5 +85,66 @@ describe('urine widget task', () => {
     await jest.advanceTimersByTimeAsync(6_000);
     await run;
     expect(logged).toHaveLength(1);
+  });
+});
+
+describe('next sip widget task: Drank logs in place', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree') as { buildWidgetTree: (e: unknown) => Tree };
+  type Tree = { props: { text?: string; clickAction?: string }; children?: Tree[] };
+  const all = (t: Tree): Tree[] => [t, ...(t.children ?? []).flatMap(all)];
+  const words = (rep: unknown) => all(buildWidgetTree((rep as { light: unknown }).light)).map((n) => n.props.text).filter(Boolean);
+  const actions = (rep: unknown) => all(buildWidgetTree((rep as { light: unknown }).light)).map((n) => n.props.clickAction).filter(Boolean);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const SecureStore = require('expo-secure-store') as { getItemAsync: jest.Mock };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { buildSnapshot, encodeSnapshot } = require('./snapshot') as typeof import('./snapshot');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { buildPlan } = require('../plan/engine') as typeof import('../plan/engine');
+  let task: (p: unknown, render: unknown) => Promise<void>;
+  let render: unknown;
+  beforeAll(() => {
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      task = (require('./task') as { sipTask: (p: unknown, r: unknown) => Promise<void> }).sipTask;
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { nextSipWidget } = require('./NextSipWidget') as typeof import('./NextSipWidget');
+      render = (snap: unknown, note: unknown, t: unknown) => nextSipWidget(snap as never, note as never, t as never);
+    });
+  });
+  beforeEach(() => {
+    const now = new Date(2026, 11, 13, 14, 10);
+    const settings = { wake: '07:00', sleep: '23:00', goalMl: 2500, slotMinutes: 60 as const, stopHours: 2 };
+    SecureStore.getItemAsync.mockResolvedValue(encodeSnapshot(buildSnapshot({ userId: 'u', plan: buildPlan({ now, settings, logs: [] }), logs: [], lang: 'en', now })));
+    jest.useFakeTimers({ now });
+  });
+  afterEach(() => jest.useRealTimers());
+  const info = { widgetName: 'ParnNextSip', widgetId: 11, width: 300, height: 60 };
+
+  it('a tap logs the sip without opening the app, shows Undo for 5 seconds, then the line without Undo', async () => {
+    mockSip.log.mockResolvedValue({ kind: 'logged', logged: { id: 'l1', userId: 'u', ml: 250, at: Date.now(), key: 'reminder.done:water:2026-12-13:1500' } });
+    const drawn: unknown[] = [];
+    const run = task({ widgetInfo: info, widgetAction: 'WIDGET_CLICK', clickAction: 'SIP_LOG', clickActionData: { slot: 'water:2026-12-13:1500', ml: 250, at: Date.now() }, renderWidget: (r: unknown) => drawn.push(r) }, render);
+    await jest.advanceTimersByTimeAsync(6_000);
+    await run;
+    expect(words(drawn[0])).toContain('Logged 250 ml at 14:10');
+    expect(actions(drawn[0])).toContain('SIP_UNDO');
+    expect(words(drawn[drawn.length - 1])).toContain('Logged 250 ml at 14:10');
+    expect(actions(drawn[drawn.length - 1])).not.toContain('SIP_UNDO');
+  });
+
+  it('says why nothing was logged (already logged)', async () => {
+    mockSip.log.mockResolvedValue({ kind: 'notice', reason: 'already_logged' });
+    const drawn: unknown[] = [];
+    await task({ widgetInfo: { ...info, widgetId: 12 }, widgetAction: 'WIDGET_CLICK', clickAction: 'SIP_LOG', clickActionData: {}, renderWidget: (r: unknown) => drawn.push(r) }, render);
+    expect(words(drawn[0])).toContain('This sip is already logged.');
+  });
+
+  it('Undo removes it', async () => {
+    mockSip.undo.mockResolvedValue(true);
+    const drawn: unknown[] = [];
+    await task({ widgetInfo: { ...info, widgetId: 13 }, widgetAction: 'WIDGET_CLICK', clickAction: 'SIP_UNDO', clickActionData: { id: 'l1', at: Date.now(), key: 'k' }, renderWidget: (r: unknown) => drawn.push(r) }, render);
+    expect(mockSip.undo).toHaveBeenCalledWith('l1', Date.now(), 'k');
+    expect(words(drawn[0])).toContain('Log removed.');
   });
 });

@@ -1,28 +1,14 @@
 // The shore on Home (Daily Log Next features/today/ShoreScene, PR 42), for the Forest theme: the sea rises with
-// today's water, seven shells stand for the last seven days, and a crab digs up and dances once the goal is met.
+// today's water, seven shells stand for the last seven days, and a crab plays out a 15 s story (see timeline.ts).
 // Daily Log Next draws it in 3D with WebGL; Parn draws it as a picture (see tasks/PARITY.md).
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
 
-export const SHORE_W = 360;
-export const SHORE_H = 200;
-/** Where the sand starts and where the sea is at low and high tide (y, top down). */
-export const SAND_Y = 150;
-export const SEA_LOW = 140;
-export const SEA_HIGH = 70;
-
 /** Daily Log Next `tide()`: today's water as 0..100 of the goal. */
 export const tide = (total: number, target: number) => (target > 0 ? Math.round(Math.min(100, Math.max(0, (total / target) * 100))) : 0);
 
-/** The sea line's y for a tide of 0..100. */
-export const seaY = (tidePct: number) => SEA_LOW - ((SEA_LOW - SEA_HIGH) * Math.min(100, Math.max(0, tidePct))) / 100;
-
-/** The crab's mood: hidden in the sand before any water, walking while the day goes on, dancing at the goal. */
-export type CrabMood = 'dig' | 'walk' | 'dance';
-export const crabMood = (tidePct: number): CrabMood => (tidePct <= 0 ? 'dig' : tidePct >= 100 ? 'dance' : 'walk');
-
-/** x of shell i of 7 across the sand. */
-export const shellX = (i: number) => 30 + i * ((SHORE_W - 60) / 6);
+/** The strip's height in px (DLN ShoreScene HEIGHT): it runs the full width of the screen. */
+export const SHORE_HEIGHT = 250;
 
 const animKey = (userId: string) => `shore.anim:${userId}`;
 
@@ -45,15 +31,40 @@ export const emitShoreAnim = (on: boolean) => listeners.forEach((fn) => fn(on));
 
 /** The scene keeps Daily Log Next's own shore colours (shore3d/scene.ts), like the water walk keeps its sky. */
 export const SHORE_C = {
-  sand: '#e0cba2',
-  sandNight: '#8a6a3a',
-  shell: '#f0dcc0',
-  shellMet: '#e9b9a0',
-  shellEdge: '#b9764f',
-  crab: '#c4603a',
-  eye: '#ffffff',
-  pupil: '#151515',
+  /** Sand: DLN's shader mixes 0.95,0.88,0.76 and 0.87,0.77,0.60, lit at about 0.97. */
+  sandTop: '#ead7b7',
+  sandBottom: '#e0c9a1',
+  ripple: '#c7ad84',
+  speck: '#b89a68',
+  light: '#fbf1dd',
+  /** Wet sand: DLN darkens by 0.8, 0.75, 0.7 at 75%. */
+  wet: '#c6ab87',
+  dig: '#6e5330',
+  /** Sea: DLN `shal` and `deep`. */
+  shallow: '#94d1c2',
+  /** DLN's mix of the two 2.2 units into the sea (smoothstep(0, 4, 2.2) = 0.575). */
+  mid: '#56a2ad',
+  deep: '#29809e',
   foam: '#ffffff',
+  /** Shell: DLN `cl`, `cp`, `cd`, `ch` and the ears. */
+  shell: '#f0dcc0',
+  shellRim: '#edcbb0',
+  shellStripe: '#b9764f',
+  shellHinge: '#8d6445',
+  shellEar: '#c9976f',
+  shadow: '#5a3c19',
+  /** Crab: DLN body, legs, joints and eyes. */
+  crabDark: '#a84a29',
+  crab: '#c4603a',
+  crabEdge: '#db7c52',
+  crabBelly: '#f0b48d',
+  crabLeg: '#d2714a',
+  crabShin: '#c9633d',
+  eye: '#151515',
+  shine: '#ffffff',
+  /** Day labels and the "!": DLN #fefae0 with a dark green edge. */
+  label: '#fefae0',
+  labelEdge: '#40513b',
 } as const;
 
 /** True while any of the shore is inside the visible part of Home (box from its layout, view from the scroll). */

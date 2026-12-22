@@ -5,14 +5,18 @@
   },
   "signIn": {
     "title": "Welcome to Parn",
-    "button": "Sign in with Google",
+    "button": "Continue with Google",
     "language": "Language",
     "cancelled": "Sign-in was cancelled. You can try again.",
     "denied": "Google sign-in was not allowed. Please try again.",
     "offline": "No internet. Please connect to sign in.",
     "failed": "Something went wrong while signing in. Please try again.",
     "sessionExpired": "Your session expired. Please sign in again.",
-    "notConfigured": "App is not configured. Missing sign-in settings."
+    "notConfigured": "App is not configured. Missing sign-in settings.",
+    "pick": "Pick the Google account you want to use on the next screen.",
+    "pointPrivate": "Your logs are yours. They stay on this phone and sync only to your own account.",
+    "pointMedical": "This is a tracker, not medical advice.",
+    "opening": "Opening your log"
   },
   "home": {
     "hello": "Hello, {{name}}",
@@ -83,7 +87,7 @@
     "todoEmpty": "Nothing on your list. Add one below.",
     "todoEmptyError": "Type a to-do first.",
     "todoDone": "Done: {{title}}",
-    "todoDeleted": "To-do deleted.",
+    "todoDeleted": "To-do deleted",
     "todoAddedFor": {
       "today": "Added for today.",
       "tomorrow": "Added for tomorrow.",
@@ -249,7 +253,7 @@
     "custom": {
       "open": "Customise Home",
       "title": "Customise Home",
-      "hint": "Show or hide each card and move it up or down. The top card stays on top.",
+      "hint": "Show or hide each card and move it up or down. The scene card stays on top.",
       "up": "Move {{name}} up",
       "down": "Move {{name}} down",
       "show": "Show {{name}}",
@@ -266,7 +270,7 @@
         "habits": "Habits",
         "meds": "Medicines",
         "shore": "Shore",
-        "friends": "Friends"
+        "friends": "Friends row"
       },
       "subs": {
         "today": "Water, to-dos and sleep at a glance",
@@ -280,8 +284,26 @@
         "habits": "Today's habits",
         "meds": "Today's medicines",
         "shore": "The sea rises with today's water (Forest theme)",
-        "friends": "Your place on the friends board"
+        "friends": "Your points this week"
       }
+    },
+    "bottleNext": {
+      "now": "Drink {{ml}} ml now",
+      "by": "Drink {{ml}} ml by {{time}}"
+    },
+    "bottleSub": {
+      "plan": "{{ml}} ml from your {{size}} ml bottle",
+      "catchUp": "Catching up: {{left}} ml left, at most {{max}} ml every {{gap}} min.",
+      "newFinish": "New finish {{time}}.",
+      "doneBy": "Done by {{time}}.",
+      "short": "No sips in the last 2 hours before bed, so the last one is at {{time}} and {{ml}} ml can stay in the bottle."
+    },
+    "health": {
+      "hide": "Hide for today"
+    },
+    "offline": {
+      "off": "You are offline. Entries stay on this phone and sync when you reconnect.",
+      "back": "Back online. Syncing now."
     }
   },
   "tabs": {
@@ -457,7 +479,105 @@
       "save": "Save how I feel",
       "notePrefix": "How I feel:",
       "urineNote": "Urine shade {{shade}} of 8.",
-      "moodNote": "Mood {{mood}}."
+      "moodNote": "Mood {{mood}}.",
+      "lead": "How are you right now? Tap only what you notice. The water plan changes with it, and you get tips straight away.",
+      "quickTitle": "Quick log",
+      "quick": {
+        "level": {
+          "0": "Very light",
+          "1": "Light",
+          "2": "Yellow",
+          "3": "Dark"
+        },
+        "log": "Log a bathroom visit: {{level}}",
+        "hint": "Tap the colour to log a bathroom visit.",
+        "logged": "Logged: {{level}} urine at {{time}}.",
+        "removed": "Visit removed"
+      },
+      "skipNote": "Skip it if you have not been since the last time.",
+      "moodTitle": "Mood and cravings",
+      "noteTitle": "Anything else",
+      "notePlaceholder": "For example: ate late, long screen day",
+      "saveN_one": "Save {{count}} signal",
+      "saveN_other": "Save {{count}} signals",
+      "tapWhat": "Tap what you notice",
+      "saved": "Saved",
+      "yourNote": "Your note",
+      "word": {
+        "row": "{{row}} {{level}}",
+        "urine": "urine {{name}}",
+        "mood": "mood {{mood}}"
+      },
+      "helpsNow": "What helps now",
+      "planTitle": "Water plan",
+      "planNext": "Next: {{ml}} ml at {{time}}",
+      "planNow": "Next: {{ml}} ml now",
+      "planSub": "The plan now uses what you just tracked.",
+      "askAi": "Ask AI",
+      "done": "Done",
+      "ask": "Track signal right now: {{what}}{{note}}. What should I do in the next hour? Keep it short.",
+      "askNote": ". Note: {{note}}",
+      "askNothing": "nothing marked",
+      "savedToast": "Signals saved",
+      "saveFailed": "Couldn't save. Try again.",
+      "choices": {
+        "thirst": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "headache": [
+          "No",
+          "Mild",
+          "Strong"
+        ],
+        "tired": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "weak": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "lips": [
+          "No",
+          "Yes"
+        ],
+        "sweat": [
+          "Little",
+          "Some",
+          "A lot"
+        ],
+        "dizzy": [
+          "No",
+          "Yes"
+        ],
+        "cramps": [
+          "No",
+          "Yes"
+        ],
+        "stress": [
+          "Low",
+          "Some",
+          "High"
+        ],
+        "sweet": [
+          "No",
+          "A bit",
+          "Strong"
+        ],
+        "salty": [
+          "No",
+          "Yes"
+        ],
+        "hunger": [
+          "No",
+          "A bit",
+          "Very"
+        ]
+      }
     },
     "ask": {
       "title": "Ask AI",
@@ -499,12 +619,26 @@
       "time": "Time",
       "cancel": "Cancel",
       "save": "Save",
-      "waterAmount": "How much water? Add an amount, like 300 ml or 2 glasses."
+      "waterAmount": "How much water? Add an amount, like 300 ml or 2 glasses.",
+      "aiPick": "(AI will pick)",
+      "sorting": "Sorting",
+      "typeLine": "Type a line",
+      "forcedHint": "{{name}}: {{hint}}",
+      "aiSuggest": "AI suggests: {{name}}",
+      "aiSuggestSub": "Pick one to save.",
+      "saveAs": "Save as {{name}}",
+      "aiUnsure": "Didn't get that. Pick a category, then Save.",
+      "aiDown": "AI not available, used keyword sorting",
+      "timeValue": "Time: {{time}}",
+      "favs": "Favourite meals"
+    },
+    "caf": {
+      "log": "Log {{name}}",
+      "hint": "Shows four drinks under the tiles"
     }
   },
   "history": {
     "title": "History",
-    "subtitle": "Tap a day to open it",
     "today": "Today",
     "noLogs": "No water logged.",
     "goalNotReached": "Goal not reached",
@@ -518,10 +652,16 @@
       "summary_one": "{{ml}} ml · {{count}} entry",
       "summary_other": "{{ml}} ml · {{count}} entries",
       "readOnly": "view only after 30 days",
-      "empty": "Nothing logged this day.",
+      "empty": "Nothing was logged on this day.",
       "open": "Open day",
       "viewOnly": "Older than 30 days: view only.",
-      "rowLabel": "{{text}}, {{day}}. Open the day."
+      "rowLabel": "{{text}}, {{day}}. Open the day.",
+      "hint": "Tap a line to edit it. Swipe left to delete.",
+      "view": "View day",
+      "habits": "Habits: {{done}} of {{total}} done",
+      "habitsNames": "Habits: {{done}} of {{total}} done, {{names}}",
+      "caf_one": "{{count}} cup of caffeine, last at {{time}}",
+      "caf_other": "{{count}} cups of caffeine, last at {{time}}"
     },
     "edit": {
       "title": "Change entry",
@@ -566,7 +706,9 @@
       "allCats": "All categories",
       "from": "From",
       "to": "To",
-      "anyDay": "Any day"
+      "anyDay": "Any day",
+      "nothing": "Nothing found.",
+      "newest": "Showing the newest {{max}} of {{count}}"
     },
     "bestWorst": {
       "title": "Best and worst day",
@@ -614,8 +756,12 @@
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
       "empty": "Your days show here once you log something.",
-      "more": "Show more days",
-      "view": "View all days"
+      "more": "Show more",
+      "view": "View all days",
+      "emptyTitle": "No saved days yet",
+      "emptyBody": "Log something on the main page and it will show up here.",
+      "none_one": "Nothing logged in the last {{count}} day.",
+      "none_other": "Nothing logged in the last {{count}} days."
     },
     "weekly": {
       "title": "Weekly summary",
@@ -809,62 +955,155 @@
   },
   "onboarding": {
     "continue": "Continue",
+    "go": "Let's go",
+    "start": "Start tracking",
     "back": "Back",
+    "skip": "Skip",
+    "skipAll": "Skip all",
     "selected": "Selected",
-    "progress": "Step {{step}} of {{total}}",
-    "progressLabel": "Onboarding progress: step {{step}} of {{total}}",
+    "progressLabel": "Step {{step}} of {{total}}",
     "language": {
       "title": "Choose your language",
       "description": "You can change this later in Settings."
     },
-    "name": {
-      "title": "What should we call you?",
-      "description": "So Parn can greet you.",
-      "label": "Your name"
-    },
-    "age": {
-      "title": "How old are you?",
-      "description": "To suggest a daily water goal.",
-      "label": "Your age"
-    },
-    "schedule": {
-      "title": "When are you awake?",
-      "description": "So reminders only come while you are awake.",
-      "wake": "Wake time",
-      "sleep": "Sleep time"
-    },
-    "goal": {
-      "title": "Choose a daily water goal",
-      "description": "This is approximate and you can change it later in Settings.",
-      "label": "Daily goal in ml",
-      "glasses": "About {{count}} glasses (250 ml each)"
+    "welcome": {
+      "title": "Welcome. Let's set up Parn.",
+      "description": "A few quick questions so the app fits you. You can skip anything and change it later.",
+      "namePlaceholder": "What should I call you?",
+      "nameLabel": "Your name"
     },
     "privacy": {
       "title": "Your privacy",
       "description": "A few important things to know.",
       "stored": "Parn stores your entries and settings.",
       "synced": "They stay on this phone and sync to your own account.",
+      "body": "Your weight, height and goals stay on this phone only.",
+      "ai": "Nothing goes to an AI unless you tap to ask.",
       "delete": "You can delete health entries at any time.",
       "medical": "Parn is not a medical advice app.",
       "button": "I understand"
     },
+    "goals": {
+      "title": "What do you want from this app?",
+      "description": "Pick all that apply.",
+      "water": {
+        "title": "Drink more water",
+        "sub": "Hit a daily target"
+      },
+      "gain": {
+        "title": "Gain weight",
+        "sub": "Eat more, steadily"
+      },
+      "lose": {
+        "title": "Lose weight",
+        "sub": "Track food and weight"
+      },
+      "food": {
+        "title": "Eat better",
+        "sub": "Log meals and snacks"
+      },
+      "digestion": {
+        "title": "Better digestion",
+        "sub": "Fibre, stool, symptoms"
+      },
+      "sleep": {
+        "title": "Sleep better",
+        "sub": "Bed and wake times"
+      },
+      "meds": {
+        "title": "Remember medicines",
+        "sub": "Tablets and supplements"
+      },
+      "diary": {
+        "title": "Just a daily diary",
+        "sub": "Keep it simple"
+      }
+    },
+    "rank": {
+      "title": "What matters most?",
+      "description": "Drag the handle to put your top goal first.",
+      "item": "Number {{n}}: {{goal}}",
+      "grip": "Drag to reorder",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "body": {
+      "title": "A little about you",
+      "description": "Used only to suggest a water goal. Drag the sliders.",
+      "age": "Age",
+      "height": "Height",
+      "weight": "Weight",
+      "yrs": "yrs",
+      "cm": "cm",
+      "kg": "kg"
+    },
+    "activity": {
+      "title": "How active are you?",
+      "description": "On a normal day.",
+      "light": {
+        "title": "Mostly sitting",
+        "sub": "Desk, study, light walking"
+      },
+      "moderate": {
+        "title": "Moderately active",
+        "sub": "On my feet, regular walks"
+      },
+      "active": {
+        "title": "Very active",
+        "sub": "Workouts or physical work"
+      }
+    },
+    "rhythm": {
+      "title": "Your usual day",
+      "description": "So reminders and water tips fit your meals.",
+      "wake": "Wake up",
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "bed": "Bedtime",
+      "change": "{{label}}, {{time}}. Tap to change."
+    },
     "notifications": {
       "title": "Stay gently on track",
-      "description": "Allow notifications so Parn can send your water reminders.",
+      "description": "Allow notifications so Parn can send your water and meal reminders at the times you just picked.",
       "allow": "Allow",
       "notNow": "Not now"
     },
-    "firstLog": {
-      "title": "Your first small step",
-      "description": "Let’s log a glass of water to get started.",
-      "button": "Log my first glass",
-      "done": "Done — your first glass is saved."
+    "extra": {
+      "title": "Anything else?",
+      "ai": "Tell me anything about you or what you want to track or improve. On the next step you can let the AI pick your categories from all your answers.",
+      "noAi": "Tell me what else you want to track. (With AI switched on, it can pick your categories from your answers.)",
+      "placeholder": "e.g. I drink lots of coffee and want to cut down, and I get headaches in the evening",
+      "label": "Anything else you want to track"
+    },
+    "plan": {
+      "title": "Your plan",
+      "titleName": "Your plan, {{name}}",
+      "description": "Change anything before you start.",
+      "water": "DAILY WATER GOAL",
+      "fromWeight": "From your weight and activity",
+      "standard": "Standard goal",
+      "less": "Less water",
+      "more": "More water",
+      "ml": "{{ml}} ml",
+      "see": "WHAT YOU'LL SEE",
+      "picked": "PICKED FOR YOU",
+      "alwaysOn": "always on",
+      "meals": "MEALS",
+      "mealAt": "{{meal}} {{time}}",
+      "note": "These are general targets, not medical advice. For health concerns, talk to a doctor.",
+      "ready": "Your plan is ready"
+    },
+    "ai": {
+      "title": "Let AI pick for you",
+      "body": "Sends your goals, age, height, weight, activity, times and your own words to Parn’s AI. It only suggests: you choose before you start.",
+      "button": "Ask AI",
+      "building": "Building your plan from your answers…",
+      "done": "Picked by AI from your answers. Change anything below.",
+      "failed": "The AI could not answer just now. Your plan below still works."
     },
     "errors": {
-      "name": "Please enter your name.",
-      "age": "Please enter an age from 5 to 110.",
-      "times": "Wake and sleep times need to be different.",
-      "goal": "Please choose a goal from 500 to 6000 ml.",
+      "sameTimes": "Wake and bed times need to be different.",
       "save": "Your answer could not be saved. Please try again."
     }
   },
@@ -924,11 +1163,13 @@
   "reminders": {
     "channel": {
       "name": "Water plan",
-      "description": "Reminders for your planned sips of water."
+      "description": "Reminders for your planned sips of water.",
+      "remindersName": "Reminders and to-dos",
+      "remindersDescription": "Your own reminders, medicines and to-dos."
     },
     "actions": {
       "done": "Done",
-      "snooze": "Snooze 15 min",
+      "snooze": "Snooze 10 min",
       "drankIt": "Drank it",
       "snoozeBottle": "Snooze 10 min",
       "snooze10": "Snooze 10 min"
@@ -956,10 +1197,11 @@
       "help": "Normal alerts vibrate like an alarm even when the phone is on silent. Call-like alerts always do. Not in Do not disturb."
     },
     "bottle": {
-      "title": "Your bottle",
+      "title": "Your water bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
-      "last": "Last step: drink to mark {{mark}} ({{ml}} ml)",
-      "mark": "Drink to mark {{mark}} ({{ml}} ml)"
+      "mark": "Drink to mark {{mark}} ({{ml}} ml)",
+      "drink": "Drink {{ml}} ml",
+      "note": "Finished it? Tap to log it."
     },
     "meal": {
       "before": "{{gap}} min before {{meal}}",
@@ -995,7 +1237,29 @@
       "usualHelp": "Reminders tied to this meal use it when the meal is not logged"
     },
     "todo": {
-      "title": "To-do"
+      "title": "To-do",
+      "amTitle": "Your to-do today",
+      "amBody_one": "{{count}} task is waiting. Open Parn to see it.",
+      "amBody_other": "{{count}} tasks are waiting. Open Parn to see them.",
+      "pmTitle": "Still to do today",
+      "pmBody_one": "{{count}} task is still open.",
+      "pmBody_other": "{{count}} tasks are still open.",
+      "nextBody_one": "{{count}} task is planned for today.",
+      "nextBody_other": "{{count}} tasks are planned for today."
+    },
+    "water": {
+      "title": "Water: {{ml}} ml",
+      "sip": "{{what}}.",
+      "meal": "Meal hour: sips only.",
+      "checkin": "Morning check-in: goal {{pct}}% ({{ml}} ml)."
+    },
+    "own": {
+      "body": "Your reminder for {{time}}"
+    },
+    "med": {
+      "body": "{{dose}}, your dose for {{time}}.",
+      "bodyNoDose": "Your dose for {{time}}.",
+      "low": "Running low: {{count}} left."
     }
   },
   "checkin": {
@@ -1438,15 +1702,15 @@
         "label": "Urine"
       },
       "lips": {
-        "label": "Lips",
         "0": "Fine",
-        "1": "Dry"
+        "1": "Dry",
+        "label": "Lips"
       },
       "sweat": {
-        "label": "Sweat",
         "0": "Little",
         "1": "Some",
-        "2": "Heavy"
+        "2": "Heavy",
+        "label": "Sweat"
       }
     },
     "today": {
@@ -1457,6 +1721,38 @@
       "todosValue": "{{done}} of {{total}}",
       "sleepValue": "{{h}} h",
       "none": "–"
+    },
+    "next": {
+      "title": "Next sip",
+      "start": "Open Parn to start your plan",
+      "goal": "Goal reached",
+      "noMore": "No more sips today",
+      "thirsty": "Sip only when you feel thirsty",
+      "now": "Now · {{ml}} ml",
+      "at": "{{time}} · {{ml}} ml",
+      "markNow": "Mark {{mark}} now",
+      "markBy": "Mark {{mark}} by {{time}}",
+      "bottleDue": "Your bottle, {{ml}} ml, due now",
+      "bottleIn": "Your bottle, {{ml}} ml, {{when}}",
+      "subDue": "{{cup}}, due now",
+      "subIn": "{{cup}}, {{when}}",
+      "drank": "Drank {{ml}} ml",
+      "drankA11y": "Log {{ml}} ml of water now, without opening Parn",
+      "undoA11y": "Undo: remove the {{ml}} ml just logged",
+      "openA11y": "Open water in Parn"
+    },
+    "timeline": {
+      "title": "Water plan",
+      "add": "+{{ml}}",
+      "openA11y": "Open your water plan in Parn"
+    },
+    "todo": {
+      "title": "To-do",
+      "head": "To-do  {{done}}/{{total}}",
+      "allDone": "All done for today",
+      "nothing": "Nothing planned",
+      "a11y": "To-do: {{done}} of {{total}} done. Opens your to-do list.",
+      "a11yNone": "To-do. Opens your to-do list."
     }
   },
   "kit": {
@@ -1696,6 +1992,45 @@
     "sleepAsk": "How did you sleep?"
   },
   "waterScreen": {
+    "pourTip": "New: hold the water card and drag up to pour. Hold a + button to change it.",
+    "quick": {
+      "label": "Add {{ml}} ml. Press and hold to change",
+      "title": "Change this button",
+      "note": "Set it to your own glass, cup or bottle, so one tap logs the right amount.",
+      "amount": "Amount",
+      "reset": "Reset all four to {{list}}",
+      "saved": "Button set to +{{ml}} ml",
+      "resetDone": "Buttons reset"
+    },
+    "sound": {
+      "title": "Water sound",
+      "help": "A soft plop when water is logged"
+    },
+    "bottleRow": {
+      "since": "Since {{time}} · {{span}}"
+    },
+    "bottlePlan": {
+      "label": "Bottle plan",
+      "leftMl": "ml left",
+      "ofSize": "of {{size}} ml",
+      "allDone": "Tap Finish above to close the bottle.",
+      "drinkNow": "Drink {{ml}} ml now",
+      "drinkBy": "Drink {{ml}} ml by {{time}}",
+      "shortTail": "No sips in the last 2 hours before bed, so the last one is at {{time}} and {{ml}} ml can stay in the bottle.",
+      "catchingUp": "Catching up: {{left}} ml left, at most {{max}} ml every {{gap}} min.",
+      "newFinish": "New finish {{time}}.",
+      "doneBy": "Done by {{time}}.",
+      "fromBottle": "{{ml}} ml from your {{size}} ml bottle.",
+      "stepSub": "{{ml}} ml · finish by {{time}} · {{left}} ml left",
+      "catchUp": "Catch up",
+      "now": "Now",
+      "next": "Next"
+    },
+    "planBottle": {
+      "on": "Your bottle plan is on",
+      "now": "Step {{n}} of {{total}} · next {{ml}} ml at {{time}}",
+      "allDone": "All steps done. Tap Finish to close the bottle."
+    },
     "title": "Water",
     "tankLabel": "Water today: {{total}} of {{goal}} ml",
     "pourHint": "Hold the card and drag up to pour",
@@ -1773,10 +2108,10 @@
       "finished": "Finished",
       "howMuch": "How much did you drink?",
       "part": {
-        "100": "All",
-        "75": "Three quarters",
+        "25": "A quarter",
         "50": "Half",
-        "25": "A quarter"
+        "75": "Three quarters",
+        "100": "All"
       },
       "error": {
         "times": "Type the start and finish time, like 09:30.",
@@ -2169,6 +2504,9 @@
         "water": "Log water 250",
         "reminder": "Add a reminder",
         "plan": "How is my plan?",
+        "planGain": "Gain 3 kg in 3 months",
+        "planSleep": "Sleep before 11 pm",
+        "planWater": "Water goal for a month",
         "today": "What did I log today?"
       },
       "cat": {
@@ -2201,7 +2539,21 @@
       "hintFix": "Tap a line to fix it before adding.",
       "hintApply": "Nothing changes until you tap Apply.",
       "addAll_one": "Add 1",
-      "addAll_other": "Add all ({{count}})"
+      "addAll_other": "Add all ({{count}})",
+      "plan": "Plan",
+      "planModeItem": "Plan mode",
+      "planMode": "Plan mode, {{state}}",
+      "on": "On",
+      "off": "Off",
+      "planHello": "Tell me a big goal, and I will plan the steps.",
+      "planPlaceholder": "Tell me a goal to plan...",
+      "repeatTomorrow": "tomorrow",
+      "drinkSub": "{{time}} · caffeine",
+      "passedAsk": "Today has passed: set for tomorrow?",
+      "setTomorrow": "Set for tomorrow",
+      "cupsLabel": "cups",
+      "cups_one": "{{count}} cup",
+      "cups_other": "{{count}} cups"
     },
     "fix": {
       "askWhat": "What should I change: the time, the meal or the amount?",
@@ -2242,7 +2594,9 @@
       "old": "Enter your current PIN",
       "again": "Type it again",
       "choose": "Choose a 4-digit PIN",
-      "newPin": "Choose a new PIN"
+      "newPin": "Choose a new PIN",
+      "off": "Enter your PIN to turn the lock off",
+      "newAgain": "Type the new PIN again"
     },
     "dots": "{{n}} of {{total}} digits typed",
     "delete": "Delete last digit",
@@ -2315,8 +2669,10 @@
       "button": "Open settings"
     },
     "ask": {
-      "title": "Let alerts fill the screen",
-      "text": "Bottle steps, reminders and to-dos come like a call: on the full screen, even when the phone is locked. Android asks you to allow this once for Parn."
+      "title": "Full screen alerts",
+      "text": "Call-like alerts show full screen, even when the phone is locked, so you do not miss a sip or a reminder. Android needs you to allow this once for Parn.",
+      "later": "Not now",
+      "note": "You can turn it on later in Settings, Alerts."
     },
     "channel": {
       "loud": "Call-like alerts",
@@ -2325,12 +2681,17 @@
     },
     "quiet": {
       "title": "Quiet for today",
-      "sub": "No vibration, sound or full-screen alerts until 4:00 AM. Alerts still show.",
+      "sub": "Silent until 4:00 AM",
       "until": "Quiet until 4:00 AM",
       "channel": "Quiet for today",
       "channelDesc": "Alerts while Quiet for today is on: no sound, no vibration.",
       "on": "Quiet until 4:00 AM",
-      "off": "Alerts are back to normal"
+      "off": "Alerts are back to normal",
+      "keep": "Keep quiet",
+      "all": "All",
+      "note": "The kinds you pick come as silent notifications: no vibration, no full screen. It turns itself off at 4:00 AM.",
+      "turnOff": "Turn off now",
+      "turnOffHint": "Alerts go back to normal now"
     },
     "health": {
       "title": "Health check",
@@ -2361,6 +2722,27 @@
       "warnOne": "{{label}}: {{sub}}.",
       "warnMany_one": "{{count}} thing on this phone can stop reminders: {{labels}}.",
       "warnMany_other": "{{count}} things on this phone can stop reminders: {{labels}}."
+    },
+    "kindsTitle": "How each kind alerts you",
+    "callNote": "Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.",
+    "call": {
+      "title": "Call-like alerts",
+      "vibrateFor": "Vibrate for",
+      "note": "It stops sooner when you tap it. Each of your own reminders can pick its own style in Reminders.",
+      "full": "Full screen alerts",
+      "fullSub": "So call-like alerts can show over the lock screen.",
+      "fullOn": "On",
+      "fullAllow": "Allow",
+      "test": "Try a call-like alert",
+      "testNow": "Now",
+      "testSent": "A test alert is coming now",
+      "testBody": "Alerts work on this phone."
+    },
+    "stopShort": {
+      "30s": "30 s",
+      "1m": "1 min",
+      "2m": "2 min",
+      "tap": "Until tapped"
     }
   },
   "categories": {
@@ -2436,7 +2818,19 @@
     "stool": "Stool",
     "perDay": "{{n}}/day",
     "stoolAvg": "average per day, last 14 days",
-    "stoolNote": "Dark bars are days with at least one entry."
+    "stoolNote": "Dark bars are days with at least one entry.",
+    "trends": "Trends",
+    "trend": "Trend",
+    "tab": {
+      "weight": "Weight",
+      "sleep": "Sleep",
+      "stool": "Stool"
+    },
+    "weightWeek": "{{kg}} kg average this week.",
+    "weightMonth": "{{line}}.",
+    "betterNights": "What goes with your better nights",
+    "frozen_one": "{{count}} freeze used",
+    "frozen_other": "{{count}} freezes used"
   },
   "remSheet": {
     "title": "Reminders",
@@ -2547,7 +2941,51 @@
     "copyButtons": "Show copy buttons",
     "copyButtonsHelp": "Copy today and Last 3 days on Home",
     "shoreAnim": "Move the shore",
-    "shoreAnimHelp": "The sea and the crab move on Home (Forest theme)"
+    "shoreAnimHelp": "The sea and the crab move on Home (Forest theme)",
+    "close": "Close settings",
+    "plan": "My plan",
+    "planValue": "Redo questions",
+    "planHelp": "Answer the setup questions again to update your plan.",
+    "bottle": "My water bottle",
+    "bottleHelp": "The size of the bottle you drink from.",
+    "bottleNone": "Not set",
+    "caf": "Caffeine cutoff",
+    "cafSub": "A gentle note after this time",
+    "backupValue": "Export / import",
+    "feedbackValue": "Tell me what to fix",
+    "noMatch": "Nothing matches \"{{query}}\".",
+    "lockChangeValue": "Needs the old one",
+    "themeSub": {
+      "forest": "Trees, hills and the sea",
+      "volcano": "Down into the earth to a foundry",
+      "himalaya": "From the stars to a rooftop kite"
+    },
+    "cats": {
+      "title": "Categories",
+      "intro": "Rename any category, or hide the ones you don't use. Hidden ones keep their old entries.",
+      "rowNone": "Add, rename, hide",
+      "rowMine_one": "{{count}} of your own",
+      "rowMine_other": "{{count}} of your own",
+      "addTitle": "Add your own",
+      "name": "Name",
+      "namePlaceholder": "For example: Coffee",
+      "words": "Keywords",
+      "wordsPlaceholder": "For example: coffee, tea, chai",
+      "colour": "Colour",
+      "colourN": "Colour {{n}}",
+      "add": "Add category",
+      "added": "Added {{name}}",
+      "noName": "Give it a name first",
+      "exists": "That name already exists",
+      "full": "You can have up to 12 of your own",
+      "deleteTitle": "Delete \"{{name}}\"?",
+      "deleteText": "It goes from your list on this phone.",
+      "delete": "Delete",
+      "deleteOne": "Delete {{name}}",
+      "alwaysOn": "Always on",
+      "show": "Show {{name}}",
+      "nameOf": "Name for {{name}}"
+    }
   },
   "track": {
     "everyDay": "Every day",
@@ -2826,7 +3264,7 @@
   },
   "plans": {
     "title": "Plans",
-    "back": "All plans",
+    "back": "Back",
     "today": "today",
     "tomorrow": "tomorrow",
     "yesterday": "yesterday",
@@ -2834,7 +3272,7 @@
     "doneOfGoal": "{{d}} of {{n}} steps done · goal {{day}}",
     "goal": "goal {{day}}",
     "next": "Next: {{text}}",
-    "how": "How to do it",
+    "how": "How to achieve it",
     "markDone": "Mark \"{{text}}\" done",
     "markOpen": "Mark \"{{text}}\" not done",
     "complete": "Plan complete. Well done",
@@ -2851,14 +3289,14 @@
     "deleted": "Plan deleted",
     "emptyTitle": "No plans yet",
     "emptyText": "Pick one big goal, like gaining weight or finishing a course, and break it into small steps.",
-    "writeOwn": "Write my own plan",
-    "name": "Plan name",
+    "writeOwn": "Write my own",
+    "name": "Goal",
     "namePlaceholder": "For example: Gain 3 kg",
     "nameError": "Give the plan a name",
     "goalDate": "Goal date (optional)",
     "noDate": "No date",
     "cancel": "Cancel",
-    "create": "Make plan",
+    "create": "Create plan",
     "done": "Done",
     "strip": {
       "one": "{{title}} · {{pct}}%",
@@ -2870,7 +3308,76 @@
     "orOwn": "or write it myself",
     "adjustAi": "Adjust with AI",
     "startText": "Help me make a plan for a big goal.",
-    "adjustText": "I want to change my plan \"{{title}}\"."
+    "adjustText": "I want to change my plan \"{{title}}\".",
+    "planTitle": "Plan",
+    "withAi": "Plan with AI",
+    "stepsOf": "{{d}} of {{n}} steps"
+  },
+  "todoSheet": {
+    "title": "To-do",
+    "placeholder": "What do you want to get done?",
+    "inputLabel": "New to-do",
+    "add": "Add to-do",
+    "when": "When",
+    "whens": {
+      "today": "Today",
+      "daily": "Every day",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "2weeks": "2 weeks",
+      "month": "This month"
+    },
+    "addTime": "Add a time for an alert",
+    "alertAt": "Alert at {{time}}",
+    "timeHint": "Opens the time picker",
+    "clearTime": "Remove time",
+    "empty": "Nothing here yet. Write what you want to do and pick when.",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "later": "Later"
+    },
+    "groupCount": "{{group}}, {{count}}",
+    "tag": {
+      "overdue": "Overdue",
+      "daily": "Daily"
+    },
+    "openHint": "Shows move and delete",
+    "closeHint": "Hides move and delete",
+    "showDone": "Show done ({{count}})",
+    "hideDone": "Hide done ({{count}})",
+    "delete": "Delete",
+    "deleted": "Deleted",
+    "deletedDaily": "Deleted. It will not come back tomorrow.",
+    "nowDaily": "This to-do now comes back every day",
+    "noRepeat": "It will not repeat any more",
+    "addedFor": {
+      "daily": "Added. It comes back every day.",
+      "tomorrow": "Added for tomorrow.",
+      "week": "Added for this week.",
+      "2weeks": "Added for 2 weeks from now.",
+      "month": "Added for this month."
+    },
+    "cheer": "All done for today. Nicely done.",
+    "failed": "That did not save. Try again."
+  },
+  "remSetup": {
+    "title": "Phone setup",
+    "notes": "Notifications",
+    "notesWhy": "So reminders and the water plan can reach you.",
+    "full": "Full screen alerts",
+    "fullWhy": "So call-like alerts can show over the lock screen.",
+    "battery": "Run in the background",
+    "batteryWhy": "So the phone does not put the app to sleep and drop reminders.",
+    "on": "On",
+    "allow": "Allow",
+    "allSet": "All set for reminders.",
+    "someOff_one": "{{count}} thing is still off, so some reminders may not come.",
+    "someOff_other": "{{count}} things are still off, so some reminders may not come.",
+    "wpEvery": "Every {{n}} min",
+    "wpQuiet": "On, no reminders"
   },
   "copyBar": {
     "today": "Copy today",
@@ -2920,7 +3427,8 @@
     "streakSub_other": "days in a row",
     "alt": "Today's picture: water, to-dos, sleep and streak",
     "row": "Share today",
-    "rowSub": "Your day as a picture"
+    "rowSub": "Your day as a picture",
+    "worksWith": "Works with WhatsApp and Instagram stories."
   },
   "shore": {
     "stopped": "The shore stopped. The rest of Home works as usual.",
@@ -2957,7 +3465,7 @@
     "pts": "{{n}} pts",
     "emptyGlobal": "Nobody on the global board yet. Be the first.",
     "emptyGroup": "Nobody has scored yet this week.",
-    "noGroups": "Make a group, or join one with a code from a friend.",
+    "noGroups": "Create a group for your friends or family, or join one with a code. Only people in the group see the group board.",
     "offline": "No internet. Showing the last board you saw.",
     "loadFailed": "Could not load the board. Try again in a moment.",
     "notSetUp": "The leaderboard is not set up on the server yet.",
@@ -2978,7 +3486,7 @@
     "groupLine_one": "{{count}} person · code {{code}}",
     "groupLine_other": "{{count}} people · code {{code}}",
     "invite": "Invite",
-    "leaveGroup": "Leave group",
+    "leaveGroup": "Leave this group",
     "shareText": "Join my group \"{{name}}\" on Parn and let's see who completes more of their day. Tap {{link}} or open Friends, tap Join with code and type {{code}}.",
     "toastJoined": "You are on the leaderboard",
     "toastLeft": "You left the leaderboard",
@@ -3001,20 +3509,6 @@
     "howSleep": "Sleep logged",
     "howMeds": "Medicines logged",
     "howFoot": "Parts you do not use do not count against you. To-dos only count on days you had some. Scores are based on your own goals, so everyone competes fairly.",
-    "card": {
-      "label": "Friends",
-      "labelWeek": "Friends this week",
-      "goJoin": "Join",
-      "goOpen": "Open",
-      "goAll": "See all",
-      "smallWeek": "points this week",
-      "smallSoFar": "points so far",
-      "rank": "You are number {{rank}}",
-      "none": "Not on the board yet",
-      "emptyJoin": "Join the leaderboard to see where you stand with your friends. You can stay anonymous.",
-      "emptyOpen": "Open the board once to load where everyone stands.",
-      "hint": "Opens the friends board"
-    },
     "inviteTitle": "{{inviter}} invited you to {{name}}",
     "inviteTitleAnon": "You are invited to {{name}}",
     "inviteMeta_one": "{{count}} member · weekly leaderboard",
@@ -3027,7 +3521,18 @@
     "inviteBad": "The code {{code}} was not found. Ask your friend for a new link.",
     "inviteAs": "You will join as {{name}}.",
     "inviteRow": "Invite a friend",
-    "inviteRowSub": "Make a group and share its code"
+    "inviteRowSub": "Make a group and share its code",
+    "card": {
+      "line": "{{points}} points this week",
+      "place": "{{ord}}",
+      "labelPts": "Friends leaderboard: {{points}} points this week",
+      "labelRank": "Friends leaderboard: {{points}} points this week, {{place}}"
+    },
+    "sheetTitle": "Leaderboard",
+    "podiumYou": "{{name}} (you)",
+    "leagueTitle": "Your own league",
+    "haveCode": "I have a code",
+    "createAGroup": "Create a group"
   },
   "forest": {
     "title": "Your forest",
@@ -3062,6 +3567,57 @@
     "note": "Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
     "label": "Your forest, the last 8 weeks",
     "toast": "Badge earned: {{names}}",
-    "sub": "A tree for every day you reach your water goal"
+    "sub": "A tree for every day you reach your water goal",
+    "loading": "Loading your forest"
+  },
+  "glue": {
+    "kicker": {
+      "water": "Parn · water",
+      "reminder": "Parn · reminder"
+    }
+  },
+  "extras": {
+    "exact": {
+      "label": "Alarms and reminders",
+      "ok": "Reminders ring on their minute",
+      "off": "Off: reminders can come late",
+      "rowWhy": "So a reminder rings on its minute, not late.",
+      "why": "Turn on Alarms and reminders so reminders ring on their minute."
+    },
+    "buzz": {
+      "title": "Test the silent buzz",
+      "sub": "Reminders still buzz when the phone is on silent.",
+      "now": "Now",
+      "toast": "That is how a reminder buzzes when the phone is on silent."
+    },
+    "wx": {
+      "title": "Weather sky",
+      "help": "Shows the weather where you are on past days in the Forest theme. Uses your rough location once, and Open-Meteo for the weather.",
+      "off": "Off",
+      "on": "On",
+      "value": "{{temp}}° · {{sky}}",
+      "kind": {
+        "clear": "clear",
+        "cloud": "cloud",
+        "fog": "fog",
+        "drizzle": "drizzle",
+        "rain": "rain",
+        "snow": "snow",
+        "storm": "storm"
+      },
+      "toast": {
+        "noGeo": "This phone cannot share its location",
+        "allow": "Allow location to see your weather",
+        "failed": "Could not get weather",
+        "denied": "Location was not allowed"
+      }
+    },
+    "tilt": {
+      "title": "Tilt test",
+      "help": "Checks that the phone reports its tilt, which moves the water.",
+      "idle": "Tap to test",
+      "line": "tilt {{tilt}} | motion {{n}} ({{x}})",
+      "reduced": "reduced motion ON"
+    }
   }
 }

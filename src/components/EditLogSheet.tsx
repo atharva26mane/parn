@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canEdit, type WaterLog } from '../db';
-import { useTheme } from '../theme';
 import { changeWater, removeWater } from '../lib/waterActions';
 import { formatDate, formatTime, parseCustomAmount, resolveLogTime, type InputError } from '../lib/water';
+import { BottomSheet, Button, KitText, TextField } from './kit';
 import { inputErrorText } from './inputError';
 
 type Props = {
@@ -15,16 +14,31 @@ type Props = {
   onChanged: () => void;
 };
 
-/** Edit the amount, date and time of a log, or delete it (soft delete after a confirm). */
+/** Which field an error belongs to, so it shows under that box (Daily Log Next says an error in words under the box). */
+export function errorField(error: InputError): 'amount' | 'date' | 'time' {
+  if (error === 'amount') return 'amount';
+  if (error === 'time') return 'time';
+  return 'date';
+}
+
+/**
+ * Daily Log Next's Edit entry sheet on the kit sheet: the amount, date and time of a water log,
+ * with Delete, Cancel and Save in one row. Delete asks first, then soft deletes.
+ */
 export function EditLogSheet(props: Props) {
-  if (!props.log) return null;
-  return <EditForm key={props.log.id} {...props} log={props.log} />;
+  const { t } = useTranslation();
+  // Keep the last log on screen while the sheet slides away (React's "previous value" pattern).
+  const [last, setLast] = useState(props.log);
+  if (props.log && props.log !== last) setLast(props.log);
+  return (
+    <BottomSheet visible={!!props.log} onClose={props.onClose} title={t('water.editTitle')} testID="edit-log-sheet">
+      {last ? <EditForm key={last.id} log={last} userId={props.userId} onClose={props.onClose} onChanged={props.onChanged} /> : null}
+    </BottomSheet>
+  );
 }
 
 function EditForm({ log, userId, onClose, onChanged }: Omit<Props, 'log'> & { log: WaterLog }) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const at = new Date(log.logged_at);
   const [amount, setAmount] = useState(String(log.amount_ml));
   const [date, setDate] = useState(formatDate(at));
@@ -33,11 +47,16 @@ function EditForm({ log, userId, onClose, onChanged }: Omit<Props, 'log'> & { lo
   const [saveFailed, setSaveFailed] = useState(false);
   const editable = canEdit(log);
 
+  function fail(e: InputError) {
+    setError(e);
+    AccessibilityInfo.announceForAccessibility(inputErrorText(t, e));
+  }
+
   async function save() {
     const parsedAmount = parseCustomAmount(amount);
-    if (!parsedAmount.ok) return setError(parsedAmount.error);
+    if (!parsedAmount.ok) return fail(parsedAmount.error);
     const parsedTime = resolveLogTime(date, time, new Date());
-    if (!parsedTime.ok) return setError(parsedTime.error);
+    if (!parsedTime.ok) return fail(parsedTime.error);
     try {
       await changeWater(userId, log.id, { amountMl: parsedAmount.value, loggedAt: parsedTime.value });
       onChanged();
@@ -66,54 +85,51 @@ function EditForm({ log, userId, onClose, onChanged }: Omit<Props, 'log'> & { lo
     ]);
   }
 
-  const input = [styles.input, { color: theme.colors.text, borderColor: theme.colors.border, fontSize: theme.font('body'), borderRadius: theme.radius.sm }];
+  if (!editable) {
+    return (
+      <View style={styles.stack}>
+        <KitText size="subhead" role="bodyBold" tabular>{t('water.rowAmount', { ml: log.amount_ml })}</KitText>
+        <KitText size="label" tone="text2">{t('water.readOnly')}</KitText>
+        <Button label={t('water.close')} variant="outline" full onPress={onClose} testID="edit-log-close" />
+      </View>
+    );
+  }
+
+  const field = error ? errorField(error) : null;
+  const errorText = error ? inputErrorText(t, error) : undefined;
+  const edit = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setError(null);
+  };
 
   return (
-    <Modal transparent visible animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('water.cancel')} />
-      <View style={[styles.sheet, { backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.md, borderTopRightRadius: theme.radius.md, paddingBottom: insets.bottom + 16 }]}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={{ color: theme.colors.text, fontSize: theme.font('title'), fontWeight: '700' }}>
-            {t('water.editTitle')}
-          </Text>
-
-          {editable ? (
-            <>
-              <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.amountLabel')}</Text>
-              <TextInput value={amount} onChangeText={(v) => { setAmount(v); setError(null); }} keyboardType="number-pad" accessibilityLabel={t('water.amountLabel')} style={input} />
-              <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.dateLabel')}</Text>
-              <TextInput value={date} onChangeText={(v) => { setDate(v); setError(null); }} keyboardType="numbers-and-punctuation" accessibilityLabel={t('water.dateLabel')} placeholder="2026-11-29" placeholderTextColor={theme.colors.muted} style={input} />
-              <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.timeEntry')}</Text>
-              <TextInput value={time} onChangeText={(v) => { setTime(v); setError(null); }} keyboardType="numbers-and-punctuation" accessibilityLabel={t('water.timeEntry')} placeholder="08:30" placeholderTextColor={theme.colors.muted} style={input} />
-              {error ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('caption') }}>{inputErrorText(t, error)}</Text> : null}
-              {saveFailed ? <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.warning, fontSize: theme.font('body') }}>{t('water.saveFailed')}</Text> : null}
-              <Pressable onPress={save} accessibilityRole="button" style={[styles.button, { backgroundColor: theme.colors.primary }]}>
-                <Text style={{ color: theme.colors.onPrimary, fontSize: theme.font('body'), fontWeight: '700' }}>{t('water.save')}</Text>
-              </Pressable>
-              <Pressable onPress={confirmDelete} accessibilityRole="button" style={[styles.button, { borderColor: theme.colors.warning }]}>
-                <Text style={{ color: theme.colors.warning, fontSize: theme.font('body'), fontWeight: '600' }}>{t('water.delete')}</Text>
-              </Pressable>
-            </>
-          ) : (
-            <>
-              <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.rowAmount', { ml: log.amount_ml })}</Text>
-              <Text style={{ color: theme.colors.muted, fontSize: theme.font('body') }}>{t('water.readOnly')}</Text>
-            </>
-          )}
-
-          <Pressable onPress={onClose} accessibilityRole="button" style={[styles.button, { borderColor: theme.colors.border }]}>
-            <Text style={{ color: theme.colors.text, fontSize: theme.font('body') }}>{t('water.close')}</Text>
-          </Pressable>
-        </ScrollView>
+    <View style={styles.stack}>
+      <TextField label={t('water.amountLabel')} value={amount} onChangeText={edit(setAmount)} keyboardType="number-pad" error={field === 'amount' ? errorText : undefined} testID="edit-log-amount" />
+      <TextField label={t('water.dateLabel')} value={date} onChangeText={edit(setDate)} keyboardType="numbers-and-punctuation" placeholder="2026-11-29" error={field === 'date' ? errorText : undefined} testID="edit-log-date" />
+      <TextField label={t('water.timeEntry')} value={time} onChangeText={edit(setTime)} keyboardType="numbers-and-punctuation" placeholder="08:30" error={field === 'time' ? errorText : undefined} testID="edit-log-time" />
+      {saveFailed ? (
+        <View accessibilityLiveRegion="polite">
+          <KitText size="label" role="bodySemi" tone="bad">{t('water.saveFailed')}</KitText>
+        </View>
+      ) : null}
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button label={t('water.delete')} variant="danger" full onPress={confirmDelete} testID="edit-log-delete" />
+        </View>
+        <View style={styles.action}>
+          <Button label={t('water.cancel')} variant="outline" full onPress={onClose} testID="edit-log-cancel" />
+        </View>
+        <View style={styles.save}>
+          <Button label={t('water.save')} variant="primary" full onPress={() => void save()} testID="edit-log-save" />
+        </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: '#00000066' },
-  sheet: { maxHeight: '90%' },
-  content: { gap: 12, padding: 24 },
-  input: { minHeight: 48, borderWidth: 1, paddingHorizontal: 12 },
-  button: { minHeight: 48, borderWidth: 1, borderColor: 'transparent', borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  stack: { gap: 16 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  action: { flex: 1, minWidth: 0 },
+  save: { flex: 1.4, minWidth: 0 },
 });

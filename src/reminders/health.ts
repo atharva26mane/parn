@@ -1,6 +1,6 @@
 // Reminder health check (Daily Log Next PR 24): Settings → Alerts → Health check, and Home's warning card that points
 // to it. The rules here are pure; the phone's answer comes from expo-notifications and Parn's own Android module.
-// Parn uses inexact alarms on purpose (no exact-alarm permission), so there is no "Alarms and reminders" line.
+// Exact alarms ("Alarms and reminders") and running in the background have their own lines, like Daily Log Next.
 import { useSyncExternalStore } from 'react';
 import { Linking, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
@@ -11,14 +11,19 @@ import { getDb, listReminders } from '../db';
 import { ALERT_KINDS, getSavedAlertStyles } from './alerts';
 import { callsAvailable, canFullScreen, scheduledCalls } from './call';
 import { getRemindersEnabled } from './prefs';
+import { openBattery, openExactAlarmSettings } from './phoneSetup';
 
 export type HealthStatus = {
   /** Notifications allowed for Parn. */
   notes: boolean;
+  /** Exact alarms allowed ("Alarms and reminders"); undefined where the phone can't say. */
+  exact?: boolean;
   /** Full-screen alerts allowed; undefined where call-like alerts don't exist. */
   fullScreen?: boolean;
   /** "Restricted" battery use (Android 9+), which Samsung's deep sleeping apps also sets. */
   restricted?: boolean;
+  /** Parn may run in the background (battery optimisation off for Parn); undefined where unknown. */
+  unrestricted?: boolean;
   /** Android's standby bucket: 45 = restricted (alarms held back). 0 = unknown. */
   bucket?: number;
   /** The phone maker, lower case ("samsung"). */
@@ -37,14 +42,15 @@ export type HealthCtx = {
   alertsOn: boolean;
 };
 
-export type HealthFix = 'notes' | 'full' | 'battery' | 'channel' | null;
+export type HealthFix = 'notes' | 'exact' | 'full' | 'battery' | 'channel' | null;
 export type HealthItem = { key: string; label: string; ok: boolean; sub: string; fix: HealthFix; channel?: string };
 
 /** Standby bucket from which Android holds back alarms. */
 export const BUCKET_RESTRICTED = 45;
 
+/** Daily Log Next: "Optimised" battery use counts too, now that Parn can ask to run in the background. */
 export function batteryOk(st: HealthStatus): boolean {
-  return !st.restricted && (st.bucket ?? 0) < BUCKET_RESTRICTED;
+  return st.unrestricted !== false && !st.restricted && (st.bucket ?? 0) < BUCKET_RESTRICTED;
 }
 
 const clock = (ms: number) => {
@@ -58,6 +64,9 @@ export function healthItems(st: HealthStatus | null, c: HealthCtx, t: TFunction)
   const out: HealthItem[] = [
     { key: 'notes', label: t('alerts.health.notes'), ok: st.notes, sub: t(st.notes ? 'alerts.health.notesOk' : 'alerts.health.notesOff'), fix: 'notes' },
   ];
+  if (st.exact !== undefined) {
+    out.push({ key: 'exact', label: t('extras.exact.label'), ok: st.exact, sub: t(st.exact ? 'extras.exact.ok' : 'extras.exact.off'), fix: 'exact' });
+  }
   if (st.fullScreen !== undefined) {
     out.push({
       key: 'full',
@@ -67,7 +76,7 @@ export function healthItems(st: HealthStatus | null, c: HealthCtx, t: TFunction)
       fix: 'full',
     });
   }
-  if (st.restricted !== undefined || st.bucket !== undefined) {
+  if (st.restricted !== undefined || st.bucket !== undefined || st.unrestricted !== undefined) {
     const ok = batteryOk(st);
     out.push({
       key: 'battery',
@@ -120,12 +129,16 @@ export function setHealthNativeForTests(n: Native | null): void {
 }
 
 /** Battery and standby from Parn's Android module; empty where it isn't there. */
-export function phoneStatus(): Pick<HealthStatus, 'restricted' | 'bucket' | 'maker'> {
+export function phoneStatus(): Pick<HealthStatus, 'restricted' | 'bucket' | 'maker' | 'unrestricted' | 'exact'> {
   try {
     if (!native) return {};
-    const j = JSON.parse(native.phoneStatus()) as { restricted?: boolean; bucket?: number; maker?: string; error?: boolean };
+    const j = JSON.parse(native.phoneStatus()) as { restricted?: boolean; bucket?: number; maker?: string; error?: boolean; unrestricted?: boolean; exact?: boolean };
     if (j.error) return { maker: j.maker };
-    return { restricted: !!j.restricted, bucket: j.bucket ?? 0, maker: j.maker };
+    const out: Pick<HealthStatus, 'restricted' | 'bucket' | 'maker' | 'unrestricted' | 'exact'> = { restricted: !!j.restricted, bucket: j.bucket ?? 0, maker: j.maker };
+    // Older builds don't send these: leave them out so no line shows for them.
+    if (typeof j.unrestricted === 'boolean') out.unrestricted = j.unrestricted;
+    if (typeof j.exact === 'boolean') out.exact = j.exact;
+    return out;
   } catch {
     return {};
   }
@@ -156,7 +169,10 @@ export function runFix(item: HealthItem, openFullScreen: () => void): void {
   if (item.fix === 'notes') openNotificationSettings();
   else if (item.fix === 'channel') openNotificationSettings(item.channel);
   else if (item.fix === 'full') openFullScreen();
-  else if (item.fix === 'battery') {
+  else if (item.fix === 'exact') {
+    if (!openExactAlarmSettings()) void Linking.openSettings();
+  } else if (item.fix === 'battery') {
+    if (openBattery()) return;
     if (native) openAppInfo();
     else void Linking.openSettings();
   }

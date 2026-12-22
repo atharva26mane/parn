@@ -3,6 +3,7 @@ import { Alert, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TabBar, ToastProvider, type TabKey } from '../components/kit';
+import { TabBlurTarget } from '../components/kit/TabBar';
 import { useTranslation } from 'react-i18next';
 import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
@@ -15,7 +16,7 @@ import { AddSheet, type AddTarget } from '../add/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
-import { useReminders } from '../reminders';
+import { useReminders, type AlertTarget } from '../reminders';
 import { RemindersSheet } from '../reminders/RemindersSheet';
 import { AlertsSheet } from '../settings/AlertsSheet';
 import { PlansSheet } from '../plans/PlansSheet';
@@ -29,6 +30,7 @@ import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { SleepUndo } from '../welcome/SleepUndo';
 import type { Saved } from '../home/saveCards';
 import { WaterScreen } from '../water/WaterScreen';
+import { useWaterPlop } from '../water/sound';
 import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
 import { supabaseInvoke } from '../ai/invoke';
 import { LockScreen } from '../lock/LockScreen';
@@ -40,8 +42,12 @@ import { cancelAccountDeletion, everythingSaved } from '../lib/accountRemote';
 import { signOut } from '../lib/auth';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
-// A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
+// A tap on an alert can come before the tabs are ready (the app opened from it): wait a moment for them, then go.
+const whenReady = (go: () => void, tries = 20) => {
+  if (navigationRef.isReady()) go();
+  else if (tries > 0) setTimeout(() => whenReady(go, tries - 1), 150);
+};
 const openSettingsTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Settings' as never); };
 const openHomeTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 const openWaterTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Water' as never); };
@@ -59,8 +65,9 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const prefs = usePreferences();
   const { language } = prefs;
   const { t } = useTranslation();
-  useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language, prefs.themeName);
+  // The water plop plays for a log made anywhere (Daily Log Next's watcher is always mounted).
+  useWaterPlop(userId);
   const [sleepUndo, setSleepUndo] = useState<{ saved: Saved[]; dayKey: string; key: number } | null>(null);
   const lock = useAppLock(userId);
   // Signing in again within 7 days cancels a requested account deletion.
@@ -82,14 +89,11 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
     if (o.kind === 'logged') onLogged(o.result);
     else Alert.alert(t('app.name'), t(`widget.notice.${o.reason}`));
   }, [onLogged, t]);
-  useWidgetLink(userId, onLink);
   const closeUndo = useCallback(() => setUndo(null), []);
   // The + sheet lives here so Home's cards can open it on a panel (for example Food for lunch).
   const [add, setAdd] = useState<{ open: boolean; target: AddTarget | null }>({ open: false, target: null });
   const openAdd = useCallback((target?: AddTarget) => setAdd({ open: true, target: target ?? null }), []);
   const closeAdd = useCallback(() => setAdd((a) => ({ ...a, open: false })), []);
-  // Water is a tab, like Daily Log Next; "How I feel" there opens the + sheet on that panel.
-  const trackFromWater = useCallback(() => openAdd({ panel: 'signal' }), [openAdd]);
   // The + sheet's To-do tile: go Home and open the to-do sheet there.
   const [todosSignal, setTodosSignal] = useState(0);
   const openTodos = useCallback(() => { openHome(); setTodosSignal((n) => n + 1); }, []);
@@ -101,15 +105,33 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const [historyDay, setHistoryDay] = useState<{ key: string; n: number } | null>(null);
   const openHistoryDay = useCallback((key: string) => { setHistoryDay((d) => ({ key, n: (d?.n ?? 0) + 1 })); if (navigationRef.isReady()) navigationRef.navigate('History' as never); }, []);
   // The chat opens over the tabs from the + sheet; the AI may point to the Water screen or Settings.
-  const [chat, setChat] = useState<{ open: boolean; text?: string; key: number }>({ open: false, key: 0 });
+  const [chat, setChat] = useState<{ open: boolean; text?: string; plan?: boolean; listen?: boolean; key: number }>({ open: false, key: 0 });
   const openChat = useCallback((text?: string) => setChat((c) => ({ open: true, text, key: c.key + 1 })), []);
+  // The + sheet's mic: the chat opens already listening.
+  const openVoice = useCallback(() => setChat((c) => ({ open: true, listen: true, key: c.key + 1 })), []);
+  // Plans: "Start with AI" and "Adjust with AI" open the chat in plan mode with the words in the box, not sent.
+  const openPlanChat = useCallback((text: string) => setChat((c) => ({ open: true, text, plan: true, key: c.key + 1 })), []);
   const closeChat = useCallback(() => setChat((c) => ({ ...c, open: false })), []);
   // The Reminders sheet opens over any tab (Home's cards, the + sheet, Settings), as in Daily Log Next; its Alerts row
   // swaps it for the Alerts sheet.
   const [remSheet, setRemSheet] = useState<'reminders' | 'alerts' | null>(null);
-  const openReminders = useCallback(() => setRemSheet('reminders'), []);
+  // 'add' (the + sheet's Reminder tile) opens it with the add form first, as Daily Log Next scrolls to it.
+  const [remAdd, setRemAdd] = useState(false);
+  const openReminders = useCallback((at?: 'add') => { setRemAdd(at === 'add'); setRemSheet('reminders'); }, []);
   const closeRemSheet = useCallback(() => setRemSheet(null), []);
   const openAlerts = useCallback(() => setRemSheet('alerts'), []);
+  // A tap on an alert opens its screen, as in Daily Log Next: water and bottle → Water, to-dos → the to-do list,
+  // your reminders → Reminders, medicines → Meds. One with no screen (the test alert) opens Home.
+  const onAlertTap = useCallback((target: AlertTarget) => whenReady(() => {
+    if (target === 'water') openWaterTab();
+    else if (target === 'todo') openTodos();
+    else if (target === 'reminders') openReminders();
+    else if (target === 'meds') openTrack('meds');
+    else openHome();
+  }), [openTodos, openReminders, openTrack]);
+  useReminders(userId, language, onAlertTap);
+  // A widget body tap opens Water (water widgets) or the to-do list (To-do widget), the same way an alert tap does.
+  useWidgetLink(userId, onLink, onAlertTap);
   const [plansOpen, setPlansOpen] = useState(false);
   // A group invite link (parn://join?code=...) opens the friends board on that invite, over any tab.
   const [invite, setInvite] = useState<{ code: string; n: number } | null>(null);
@@ -129,20 +151,20 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   return (
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
-        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
+        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }} screenLayout={({ children }) => <TabBlurTarget>{children}</TabBlurTarget>}>
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} onOpenDay={openHistoryDay} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} trackSignal={trackSignal} />}</Tab.Screen>
-          <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
+          <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>
-          <Tab.Screen name="More">{() => <MoreScreen userId={userId} onOpenPlans={openPlans} onOpenReminders={openReminders} onOpenTrack={openTrack} onOpenWeight={() => openAdd({ panel: 'weight' })} onOpenDay={openHistoryDay} onOpenSettings={openSettingsTab} />}</Tab.Screen>
-          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} onOpenReminders={openReminders} invoke={supabaseInvoke} />}</Tab.Screen>
+          <Tab.Screen name="More">{() => <MoreScreen userId={userId} onOpenPlans={openPlans} onOpenReminders={openReminders} onOpenDay={openHistoryDay} onOpenSettings={openSettingsTab} />}</Tab.Screen>
+          <Tab.Screen name="Settings">{() => <SettingsScreen userId={userId} name={name} email={email} onBeforeSignOut={onBeforeSignOut} invoke={supabaseInvoke} />}</Tab.Screen>
         </Tab.Navigator>
       </NavigationContainer>
-      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} onOpenTrack={openTrack} />
-      <RemindersSheet visible={remSheet === 'reminders'} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
+      <AddSheet visible={add.open} target={add.target} userId={userId} onClose={closeAdd} onLogged={onLogged} onOpenChat={openChat} onOpenVoice={openVoice} onOpenTodos={openTodos} onOpenReminders={openReminders} onOpenCheckIn={() => gate.openDeck(null, true)} onOpenPlans={openPlans} onOpenTrack={openTrack} />
+      <RemindersSheet visible={remSheet === 'reminders'} addFirst={remAdd} userId={userId} onClose={closeRemSheet} onOpenAlerts={() => setRemSheet('alerts')} onOpenWaterPlan={openWaterTab} />
       <AlertsSheet visible={remSheet === 'alerts'} userId={userId} onClose={closeRemSheet} />
       {invite ? <FriendsSheet key={invite.n} visible onClose={() => setInvite(null)} userId={userId} today={today} joinCode={invite.code} /> : null}
-      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openChat} />
-      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.text} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
+      <PlansSheet visible={plansOpen} userId={userId} onClose={() => setPlansOpen(false)} onOpenChat={openPlanChat} />
+      <ChatScreen key={chat.key} visible={chat.open} userId={userId} firstText={chat.plan ? undefined : chat.text} prefill={chat.plan ? chat.text : undefined} plan={chat.plan} listen={chat.listen} ui={chatUi} invoke={supabaseInvoke} onClose={closeChat} onOpenWater={() => { closeChat(); openWaterTab(); }} onOpenSettings={() => { closeChat(); openSettingsTab(); }} />
       <WelcomeScreen visible={gate.open && lock.state === 'open'} userId={userId} name={name} startAt={gate.at} onClose={gate.close} onSaved={(saved, dayKey) => setSleepUndo((u) => ({ saved, dayKey, key: (u?.key ?? 0) + 1 }))} />
       {lock.state === 'open' ? <CheckinDeck request={gate.deck} userId={userId} onClosed={gate.deckClosed} /> : null}
       {sleepUndo ? <SleepUndo key={sleepUndo.key} userId={userId} dayKey={sleepUndo.dayKey} saved={sleepUndo.saved} /> : null}

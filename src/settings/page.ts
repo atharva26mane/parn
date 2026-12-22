@@ -23,3 +23,19 @@ export function stepGoal(current: number, dir: 1 | -1): number {
 
 /** The word next to sign out: idle, armed (second tap signs out) or busy. */
 export type SignOutState = 'idle' | 'armed' | 'busy';
+
+/** Text size, as Daily Log Next: one tap moves to the next size (Normal, Large, Extra large, then Normal again). */
+export const TEXT_SCALES = ['normal', 'large', 'extraLarge'] as const;
+export type TextScaleId = (typeof TEXT_SCALES)[number];
+export function nextTextScale(cur: string): TextScaleId {
+  const i = TEXT_SCALES.indexOf(cur as TextScaleId);
+  return TEXT_SCALES[(i + 1) % TEXT_SCALES.length];
+}
+
+/** The Theme row's value: the theme's name, and the light or dark choice only when it is not plain Light. */
+export function themeRowParts(mode: string): 'name' | 'nameAndMode' {
+  return mode === 'light' ? 'name' : 'nameAndMode';
+}
+
+/** The page's rise when it opens (Daily Log Next's page enter): 8 px up into place while it fades in. */
+export const PAGE_RISE_PX = 8;

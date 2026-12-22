@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { getDb } from '../db';
 import { getProfile } from '../db/profile';
-import { BottomSheet, Button, Card, Chip, KitText, SegmentedControl, Switch, Tappable, TextField, useToast } from '../components/kit';
+import { BottomSheet, Button, Card, Chip, Icons, KitText, SegmentedControl, Switch, Tappable, TextField, useToast } from '../components/kit';
 import { checkGroupCode, checkGroupName, checkNick, defaultNick, heroGap, listRows, podium, weekBars, weekDayIndex } from '../dln/social/leaderboard';
 import { mondayOf } from '../dln/time/day';
 import { haptic } from '../lib/haptics';
 import { useTheme } from '../theme';
+import { size } from '../theme/tokens';
 import {
   cachedBoards,
   cachedMe,
@@ -35,8 +36,7 @@ import {
 import { avatarLook } from './avatar';
 import { liveRpc } from './liveRpc';
 import { inviteLink } from './inviteLink';
-
-
+import { BoardSkeleton, PodRise, RowIn, useCountUp } from './boardMotion';
 
 type Tab = 'global' | 'groups';
 type Form = '' | 'new' | 'join';
@@ -44,7 +44,7 @@ type Form = '' | 'new' | 'join';
 export function FriendsSheet({ visible, onClose, userId, today, client = liveRpc, startTab, startGroup, joinCode }: { visible: boolean; onClose: () => void; userId: string; today: string; client?: RpcClient; startTab?: Tab; startGroup?: string | null; joinCode?: string | null }) {
   const { t } = useTranslation();
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('friends.title')} testID="friends-sheet" toasts>
+    <BottomSheet visible={visible} onClose={onClose} title={t('friends.sheetTitle')} testID="friends-sheet" toasts>
       {visible ? <FriendsBody userId={userId} today={today} client={client} startTab={startTab} startGroup={startGroup} joinCode={joinCode ?? null} /> : null}
     </BottomSheet>
   );
@@ -250,7 +250,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
     await refreshBoard(m, 'groups', g.data.id);
   };
 
-  if (!me) return <KitText tone="text2">{note || t('friends.title')}</KitText>;
+  if (!me) return note ? <KitText tone="text2">{note}</KitText> : <BoardSkeleton testID="friends-loading" />;
 
   if (invite)
     return (
@@ -262,6 +262,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
   if (!me.member || edit)
     return (
       <View style={styles.body}>
+        <KitText size="caption" tone="text2">{weekText(t, today)}</KitText>
         <JoinForm editing={edit && me.member} me={me} name={name} busy={busy === 'save'} sure={sure === 'leave'} onSave={(n, a, g) => void save(n, a, g)} onCancel={() => setEdit(false)} onLeave={() => void doLeave()} />
         {note ? <KitText tone="warn">{note}</KitText> : null}
         <How />
@@ -273,8 +274,8 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
 
   return (
     <View style={styles.body}>
-      <SegmentedControl label={t('friends.tabs')} options={[{ value: 'global', label: t('friends.tabGlobal') }, { value: 'groups', label: t('friends.tabGroups') }]} value={tab} onChange={pickTab} testID="friends-tab" />
       <KitText size="caption" tone="text2">{weekText(t, today)}</KitText>
+      <SegmentedControl label={t('friends.tabs')} options={[{ value: 'global', label: t('friends.tabGlobal') }, { value: 'groups', label: t('friends.tabGroups') }]} value={tab} onChange={pickTab} testID="friends-tab" />
       {tab === 'groups' ? (
         <View style={styles.stack}>
           <View style={styles.chips}>
@@ -292,7 +293,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
               <Button small variant="secondary" label={t('friends.invite')} onPress={() => shareGroup(group)} testID="friends-invite" />
             </View>
           ) : null}
-          {!form && !groups.length ? <KitText tone="text2">{t('friends.noGroups')}</KitText> : null}
+          {!form && !groups.length ? <NoGroups onPick={setForm} /> : null}
         </View>
       ) : null}
       {note ? <KitText tone="warn" >{note}</KitText> : null}
@@ -300,7 +301,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
         <Board rows={rows} loading={loading} myDaily={myDaily} empty={t(tab === 'global' ? 'friends.emptyGlobal' : 'friends.emptyGroup')} />
       ) : null}
       {tab === 'groups' && !form && group ? (
-        <Button variant="outline" label={sure === 'leaveGroup' ? t('friends.tapAgain') : t('friends.leaveGroup')} onPress={() => void quitGroup()} testID="friends-leave-group" />
+        <Button full variant="danger" label={sure === 'leaveGroup' ? t('friends.tapAgain') : t('friends.leaveGroup')} onPress={() => void quitGroup()} testID="friends-leave-group" />
       ) : null}
       {tab === 'global' ? (
         <View style={styles.stack}>
@@ -321,6 +322,23 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
 function weekText(t: TFunction, today: string): string {
   const left = 6 - weekDayIndex(today);
   return left === 0 ? t('friends.weekLast') : t('friends.weekLeft', { count: left });
+}
+
+/** Groups tab with no groups yet: Daily Log Next's "Your own league" card. */
+function NoGroups({ onPick }: { onPick: (f: Form) => void }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  return (
+    <Card testID="friends-no-groups">
+      <View style={[styles.lbIcon, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}>
+        <Icons.Star size={size.iconLg} color={colors.accent} weight="fill" />
+      </View>
+      <KitText size="subhead" role="bodyBold" header>{t('friends.leagueTitle')}</KitText>
+      <KitText tone="text2">{t('friends.noGroups')}</KitText>
+      <Button full label={t('friends.createAGroup')} onPress={() => onPick('new')} testID="friends-no-groups-new" />
+      <Button full variant="outline" label={t('friends.haveCode')} onPress={() => onPick('join')} testID="friends-no-groups-code" />
+    </Card>
+  );
 }
 
 function JoinForm({ editing, me, name, busy, sure, onSave, onCancel, onLeave }: { editing: boolean; me: LbMe; name: string; busy: boolean; sure: boolean; onSave: (nick: string, anon: boolean, global: boolean) => void; onCancel: () => void; onLeave: () => void }) {
@@ -404,12 +422,7 @@ function OneField({ label, help, max, caps, button, busy, onSubmit, testID }: { 
 
 function Board({ rows, loading, myDaily, empty }: { rows: LbRow[] | null; loading: boolean; myDaily: number[]; empty: string }) {
   const { t } = useTranslation();
-  if (loading && !rows)
-    return (
-      <View testID="friends-loading">
-        <KitText tone="text2">…</KitText>
-      </View>
-    );
+  if (loading && !rows) return <BoardSkeleton testID="friends-loading" />;
   if (!rows || !rows.length)
     return (
       <Card testID="friends-empty">
@@ -426,7 +439,7 @@ function Board({ rows, loading, myDaily, empty }: { rows: LbRow[] | null; loadin
           <View style={styles.heroTop}>
             <KitText size="heading" role="display" tabular>{t('friends.rank', { rank: me.rank })}</KitText>
             <View style={styles.heroPts}>
-              <KitText size="title" role="displayBold" tabular>{String(me.points)}</KitText>
+              <CountUp n={me.points} />
               <KitText size="caption" tone="text2">{t('friends.pointsWeek')}</KitText>
             </View>
           </View>
@@ -439,7 +452,7 @@ function Board({ rows, loading, myDaily, empty }: { rows: LbRow[] | null; loadin
           {top.map(({ row, place, height }) => (
             <View key={place} style={styles.pod}>
               <Avatar row={row} />
-              <KitText size="caption" role="bodySemi" align="center" numberOfLines={1}>{row.is_me ? t('friends.you') : row.name}</KitText>
+              <KitText size="caption" role="bodySemi" align="center">{row.is_me ? t('friends.podiumYou', { name: row.name }) : row.name}</KitText>
               <KitText size="caption" tone="text2" align="center">{t('friends.pts', { n: row.points })}</KitText>
               <PodBar place={place} height={height} />
             </View>
@@ -447,7 +460,7 @@ function Board({ rows, loading, myDaily, empty }: { rows: LbRow[] | null; loadin
         </View>
       ) : null}
       {listRows(rows).map((r, i) => (
-        <ListRow key={`${r.rank}-${i}`} row={r} />
+        <ListRow key={`${r.rank}-${i}`} row={r} index={i} />
       ))}
     </View>
   );
@@ -464,26 +477,38 @@ function gapText(t: TFunction, rows: LbRow[]): string | null {
   return above ? t('friends.gapPass', { n: Math.max(1, above.points - me.points + 1), name: above.name }) : null;
 }
 
+function CountUp({ n }: { n: number }) {
+  const shown = useCountUp(n);
+  return <KitText size="title" role="displayBold" tabular>{String(shown)}</KitText>;
+}
+
 function PodBar({ place, height }: { place: 1 | 2 | 3; height: number }) {
   const { colors, radius } = useTheme();
   return (
-    <View style={[styles.podBar, { height, backgroundColor: place === 1 ? colors.accent : colors.surface2, borderTopLeftRadius: radius.chip, borderTopRightRadius: radius.chip }]}>
+    <PodRise place={place} height={height} style={[styles.podBar, { backgroundColor: place === 1 ? colors.accent : colors.surface2, borderTopLeftRadius: radius.chip, borderTopRightRadius: radius.chip }]}>
       <KitText size="subhead" role="displayBold" tone={place === 1 ? 'onAccent' : 'text'}>{String(place)}</KitText>
-    </View>
+    </PodRise>
   );
 }
 
-function ListRow({ row }: { row: LbRow }) {
+function ListRow({ row, index }: { row: LbRow; index: number }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (
-    <View style={[styles.row, { backgroundColor: row.is_me ? colors.accentSoft : colors.surface, borderRadius: radius.card }]} testID={row.is_me ? 'friends-row-me' : undefined}>
+    <RowIn index={index} style={[styles.row, { backgroundColor: row.is_me ? colors.accentSoft : colors.surface, borderRadius: radius.card }]} testID={row.is_me ? 'friends-row-me' : undefined}>
       <KitText size="label" role="bodySemi" tone="text2" tabular style={styles.rank}>{String(row.rank)}</KitText>
       <Avatar row={row} small />
-      <KitText role="bodySemi" numberOfLines={1} style={styles.grow}>{row.is_me ? t('friends.you') : row.name}</KitText>
+      <View style={[styles.grow, styles.nameRow]}>
+        <KitText role="bodySemi" style={styles.shrink}>{row.name}</KitText>
+        {row.is_me ? (
+          <View style={[styles.youTag, { backgroundColor: colors.accent, borderRadius: radius.pill }]}>
+            <KitText size="caption" role="bodyBold" tone="onAccent">{t('friends.you')}</KitText>
+          </View>
+        ) : null}
+      </View>
       <Bars daily={row.daily} />
       <KitText role="bodyBold" tabular>{String(row.points)}</KitText>
-    </View>
+    </RowIn>
   );
 }
 
@@ -555,4 +580,8 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   bar: { flex: 1, borderRadius: 2 },
   howRow: { flexDirection: 'row', gap: 12 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  shrink: { flexShrink: 1 },
+  youTag: { paddingHorizontal: 8, paddingVertical: 2 },
+  lbIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

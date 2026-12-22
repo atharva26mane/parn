@@ -77,6 +77,14 @@ describe('voice input', () => {
     expect(await screen.findByText('Allow the microphone for Parn in phone settings to speak')).toBeTruthy();
     mockSpeech.granted = true;
   });
+
+  it('starts listening by itself when opened from the + sheet mic', async () => {
+    mockSpeech.granted = true;
+    mockSpeech.started.length = 0;
+    await show({ listen: true });
+    await waitFor(() => expect(mockSpeech.started).toHaveLength(1));
+    await act(async () => mockSpeech.listeners.end?.({}));
+  });
 });
 
 describe('chat screen', () => {
@@ -96,8 +104,10 @@ describe('chat screen', () => {
     expect(await todayMl()).toBe(0);
     await fireEvent.press(screen.getByText('Add'));
     await waitFor(async () => expect(await todayMl()).toBe(500));
-    await waitFor(() => expect(screen.getByText('Undo')).toBeTruthy());
-    await fireEvent.press(screen.getByText('Undo'));
+    // The saved card shows Undo with its countdown line, beside the toast's Undo.
+    await waitFor(() => expect(screen.getByTestId('chat-undo-line')).toBeTruthy());
+    expect(screen.getAllByText('Undo').length).toBe(2);
+    await fireEvent.press(screen.getAllByText('Undo')[0]);
     await waitFor(async () => expect(await todayMl()).toBe(0));
   });
 
@@ -146,6 +156,28 @@ describe('chat screen', () => {
     await show({ invoke });
     await say('why do I feel tired?');
     await waitFor(() => expect(screen.getByText(/Turn on AI help to ask in your own words/)).toBeTruthy());
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('turns plan mode on from the Plan chip and the menu, with its own greeting, goals and placeholder', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('chat-plan'));
+    expect(screen.getByText('Tell me a big goal, and I will plan the steps.')).toBeTruthy();
+    expect(screen.getByText('Gain 3 kg in 3 months')).toBeTruthy();
+    expect(screen.getByTestId('chat-input').props.placeholder).toBe('Tell me a goal to plan...');
+    await fireEvent.press(screen.getByTestId('chat-menu'));
+    expect(screen.getByText('On')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-plan-menu'));
+    expect(screen.getByText('What happened today?')).toBeTruthy();
+    expect(screen.getByTestId('chat-input').props.placeholder).toBe('Tell me what you did...');
+  });
+
+  it('opens in plan mode with words in the box, and sends nothing until Send', async () => {
+    const invoke = jest.fn();
+    await show({ plan: true, prefill: 'Help me make a plan for a goal', invoke });
+    await waitFor(() => expect(screen.getByTestId('chat-input').props.value).toBe('Help me make a plan for a goal'));
+    expect(screen.getByText('Tell me a big goal, and I will plan the steps.')).toBeTruthy();
+    expect(screen.getByTestId('chat-hello')).toBeTruthy();
     expect(invoke).not.toHaveBeenCalled();
   });
 });

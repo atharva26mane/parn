@@ -10,7 +10,7 @@ import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import { formatTime } from '../lib/water';
 import { mealWhen } from '../add/describe';
-import { DEFAULT_GAP, GAPS, LINK_MEALS, type MealLink, type MealReason, type MealSide } from './mealLink';
+import { DEFAULT_GAP, GAPS, LINK_MEALS, type MealLink, type MealSide } from './mealLink';
 import { DAY_BUTTONS, DAY_KEYS, DELETE_ARM_MS, daysText, nextFire } from './sheet';
 
 /** "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri". */
@@ -28,12 +28,7 @@ export function rowLine(t: TFunction, r: { time: string; days?: string | null },
   return meal ? `${meal} · ${base}` : base;
 }
 
-/** A meal reminder's reason today, as the row shows it: "After lunch · moved to 13:52", or the plain gap. */
-export function mealLine(t: TFunction, link: MealLink, why: MealReason | null): string {
-  if (why?.moved && why.at) return t(`reminders.meal.moved.${why.side}`, { meal: t(`reminders.meal.meals.${why.meal}`), time: formatTime(why.at) });
-  const w = mealWhen(t, link);
-  return w.charAt(0).toUpperCase() + w.slice(1);
-}
+export { mealLine } from './words';
 
 /** Seven round day buttons, Monday first. None picked means every day. */
 export function DayButtons({ picked, onToggle, testID }: { picked: Record<number, boolean>; onToggle: (day: number) => void; testID: string }) {

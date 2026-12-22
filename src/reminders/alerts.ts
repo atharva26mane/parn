@@ -1,6 +1,6 @@
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
-import { loadQuiet } from './quiet';
+import { isQuietAt, loadQuiet } from './quiet';
 
 // Settings → Alerts: call-like (full screen, vibrates until answered) or normal (a plain notification), for each kind.
 export type AlertKind = 'water' | 'bottle' | 'reminder' | 'todo';
@@ -11,10 +11,10 @@ export const ALERT_KINDS: readonly AlertKind[] = ['water', 'bottle', 'reminder',
 export const STOP_AFTER: readonly StopAfter[] = ['30s', '1m', '2m', 'tap'];
 
 /**
- * Defaults. Bottle steps, reminders and to-dos are call-like: they are few, and missing one matters.
- * Water sips stay normal: there are many each day, and a full-screen alert for every sip would wear people out.
+ * Defaults, as in Daily Log Next: every kind is call-like until you pick Normal (water sips too, 22 Dec). Someone who
+ * already picked a style keeps it.
  */
-export const DEFAULT_ALERT_STYLE: Record<AlertKind, AlertStyle> = { water: 'normal', bottle: 'call', reminder: 'call', todo: 'call' };
+export const DEFAULT_ALERT_STYLE: Record<AlertKind, AlertStyle> = { water: 'call', bottle: 'call', reminder: 'call', todo: 'call' };
 export const DEFAULT_STOP_AFTER: StopAfter = '2m';
 
 const styleKey = (userId: string, kind: AlertKind) => `alerts.style.${kind}:${userId}`;
@@ -29,10 +29,18 @@ export async function getSavedAlertStyle(db: Db, userId: string, kind: AlertKind
   return isAlertStyle(v) ? v : DEFAULT_ALERT_STYLE[kind];
 }
 
-/** The style alerts go out in now: always normal while Quiet for today is on (no call-like alert until 4 AM). */
+/**
+ * The style for a kind, with today's Quiet for today read too, so each alert can then ask `styleAt` for its own time:
+ * an alert before 4 AM of a quiet kind goes out normal and silent, one after 4 AM goes out as picked.
+ */
 export async function getAlertStyle(db: Db, userId: string, kind: AlertKind): Promise<AlertStyle> {
-  if (await loadQuiet(db, userId)) return 'normal';
+  await loadQuiet(db, userId);
   return getSavedAlertStyle(db, userId, kind);
+}
+
+/** The style one alert goes out in: normal while Quiet for today covers its time and kind. */
+export function styleAt(style: AlertStyle, at: Date | number, kind: AlertKind): AlertStyle {
+  return isQuietAt(at, kind) ? 'normal' : style;
 }
 
 export async function setAlertStyle(db: Db, userId: string, kind: AlertKind, style: AlertStyle): Promise<void> {
@@ -45,7 +53,7 @@ export async function getAlertStyles(db: Db, userId: string): Promise<Record<Ale
   return out;
 }
 
-/** The styles the user picked, for Settings (Quiet for today does not change them). */
+/** The styles the user picked, for Settings. */
 export async function getSavedAlertStyles(db: Db, userId: string): Promise<Record<AlertKind, AlertStyle>> {
   const out = { ...DEFAULT_ALERT_STYLE };
   for (const k of ALERT_KINDS) out[k] = await getSavedAlertStyle(db, userId, k);

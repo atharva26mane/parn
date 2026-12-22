@@ -22,10 +22,12 @@ export type SuggestInput = {
   waterTimes: number[];
   /** Was anything said yet? */
   empty: boolean;
+  /** Plan mode (the Plan chip): an empty chat offers goals to plan. */
+  planMode?: boolean;
 };
 
 /** Icon by what a chip does (Daily Log Next's chipIcon, by its words there). */
-const ICON: Record<string, ChipIcon | null> = { yesOne: 'check', yesApply: 'check', yesAll: 'check', skip: null, now: 'bell', ml250: 'drop', ml500: 'drop', water: 'drop', reminder: 'bell', plan: 'sun', today: 'list' };
+const ICON: Record<string, ChipIcon | null> = { yesOne: 'check', yesApply: 'check', yesAll: 'check', skip: null, now: 'bell', ml250: 'drop', ml500: 'drop', water: 'drop', reminder: 'bell', plan: 'sun', today: 'list', planGain: null, planSleep: null, planWater: 'drop' };
 
 /** Suggested replies, made from the chat and today's logs with no AI call, at most 3 (Daily Log Next's aiSuggest). */
 export function suggestChips(c: SuggestInput): SuggestChip[] {
@@ -36,6 +38,13 @@ export function suggestChips(c: SuggestInput): SuggestChip[] {
   if (c.pending.length) {
     add(c.pending.length > 1 ? 'yesAll' : c.pending[0].change ? 'yesApply' : 'yesOne', 'yes');
     add('skip', '', { skip: true });
+    return out;
+  }
+  // Plan mode on an empty chat: three goals to plan (Daily Log Next's aiSuggest with planMode).
+  if (c.planMode && c.empty) {
+    add('planGain', 'I want to gain 3 kg in 3 months');
+    add('planSleep', 'I want to sleep before 11 pm every day');
+    add('planWater', 'I want to drink my full water goal every day for a month');
     return out;
   }
   const d = c.now;
@@ -68,4 +77,28 @@ export function mealOfHour(h: number): 'breakfast' | 'lunch' | 'snack' | 'dinner
 /** Food card chips: split on , + & "and" "with"; at most 6. */
 export function foodChips(text: string): string[] {
   return text.split(/\s*(?:,|\+|&|\band\b|\bwith\b)\s*/i).map((x) => x.trim()).filter(Boolean).slice(0, 6);
+}
+
+/** The line under the greeting: what to say in a normal chat, or what to plan in plan mode (Daily Log Next's hello().p). */
+export function helloSubKey(planMode: boolean): 'whatHappened' | 'planHello' {
+  return planMode ? 'planHello' : 'whatHappened';
+}
+
+/** A plan card shows at most 9 of its steps (Daily Log Next's ChatLog). */
+export const PLAN_STEPS_MAX = 9;
+
+/**
+ * A waiting one-time reminder card whose time today has already gone (Daily Log Next's timePassed):
+ * the card asks "Today has passed: set for tomorrow?". A daily reminder or a meal-linked one starts at its next time.
+ * A time from midnight to 4 AM belongs to tonight, still ahead.
+ */
+export function reminderPassed(r: { time: string; repeat: string; link?: unknown }, now: Date, tomorrow?: boolean): boolean {
+  if (tomorrow || r.repeat !== 'once' || r.link) return false;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(r.time);
+  if (!m) return false;
+  const h = Number(m[1]);
+  const at = new Date(now);
+  at.setHours(h, Number(m[2]), 0, 0);
+  if (h < 4 && now.getHours() >= 4) at.setDate(at.getDate() + 1);
+  return at.getTime() <= now.getTime();
 }

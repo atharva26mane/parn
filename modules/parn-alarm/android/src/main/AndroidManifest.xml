@@ -6,12 +6,20 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application>
         <receiver android:name="expo.modules.parnalarm.BuzzReceiver" android:exported="false" />
+        <!-- Alerts and buzzes come back after a reboot, and daily ones keep their local time after a clock or
+             time-zone change; they become exact once "Alarms and reminders" is allowed. No new permission. -->
         <receiver android:name="expo.modules.parnalarm.CallReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- 15-minute home screen widget refresh (WidgetTick). -->
+        <receiver android:name="expo.modules.parnalarm.WidgetTickReceiver" android:exported="false" />
         <receiver android:name="expo.modules.parnalarm.CallActionReceiver" android:exported="false" />
         <service android:name="expo.modules.parnalarm.CallActionService" android:exported="false" />
         <activity

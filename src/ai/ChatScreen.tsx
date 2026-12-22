@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { cancelAnimation, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,15 +14,16 @@ import type { Icon } from '../components/kit/icons';
 import { haptic } from '../lib/haptics';
 import { useTodayKey } from '../lib/useTodayKey';
 import type { UiSettingKey } from '../logic/ai/actions';
-import { UndoBatch } from '../logic/ai/undo';
+import { UNDO_MS, UndoBatch } from '../logic/ai/undo';
 import { size, useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { getAiOn, getAiStarters, getAiTone, setAiOn } from './aiPrefs';
 import type { ToneId } from '../dln/ai/tone';
 import { applyCard } from './applyCard';
 import { RingMark } from './chatArt';
-import { ChatCards, type CardMark } from './ChatCards';
-import { helloKey, suggestChips, type ChipIcon } from './chatPage';
+import { ChatCards, type CardMark, type UndoLive } from './ChatCards';
+import { easeInOut, MSG_RISE_MS, RevealText, Rise } from './chatMotion';
+import { helloKey, helloSubKey, suggestChips, type ChipIcon } from './chatPage';
 import type { Invoke } from './client';
 import { describeProposal, proposalSummary } from './describe';
 import { loadChatState } from './loadState';
@@ -38,6 +39,12 @@ type Props = {
   userId: string;
   /** Words to send as soon as the chat opens, like what the + sheet could not read. */
   firstText?: string;
+  /** Words to put in the typing box without sending, like "Start with AI" on the Plans sheet (Daily Log Next's `text`). */
+  prefill?: string;
+  /** Open in plan mode (Daily Log Next's `plan`). */
+  plan?: boolean;
+  /** Start voice input as the chat opens: the + sheet's mic (Daily Log Next's `mic`). */
+  listen?: boolean;
   ui: ChatUi;
   invoke?: Invoke;
   onClose: () => void;
@@ -69,8 +76,13 @@ type Item = { id: number; role: 'user'; text: string; local?: boolean } | { id: 
 const en = () => i18n.getFixedT('en');
 const sayText = (t: TFunction, say?: Say[]) => (say ?? []).map((s) => t(s.key, s.params ?? {})).join(' ');
 const More: Icon = (p) => <Glyph name="more" {...p} />;
-const HALO_MS = 1600;
-const POP_MS = 240;
+const ListIcon: Icon = (p) => <Glyph name="list" {...p} />;
+/** r2Halo: 0.92 to 1.08 and back in 3.2 s, in 1.2 s while thinking, ease-in-out. */
+const HALO_MS = 3200;
+const HALO_THINK_MS = 1200;
+/** r2Pop: 1, then 1.22 turned 8° at 35%, then 1, in 700 ms ease-spring (each part on the spring curve, as CSS does). */
+const POP_MS = 700;
+const POP_UP = 0.35;
 const TAPS_MS = 900;
 
 /** Cards still waiting for Add or Skip, in the order they were shown. */
@@ -94,21 +106,25 @@ function BigMark({ thinking }: { thinking: boolean }) {
   const moving = useMotionEnabled();
   const k = useSharedValue(1);
   useEffect(() => {
-    if (!moving) return;
-    k.set(withRepeat(withTiming(1.08, { duration: thinking ? HALO_MS / 2.6 : HALO_MS }), -1, true));
+    if (!moving) {
+      k.set(1);
+      return;
+    }
+    k.set(0.92);
+    k.set(withRepeat(withTiming(1.08, { duration: (thinking ? HALO_THINK_MS : HALO_MS) / 2, easing: easeInOut }), -1, true));
     return () => cancelAnimation(k);
   }, [k, moving, thinking]);
   const halo = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
   return (
     <View style={styles.bigMark}>
       <Animated.View style={[styles.halo, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, halo]} />
-      <AiMark size={92} />
+      <AiMark size={92} thinking={thinking} />
     </View>
   );
 }
 
 /** The AI's words: plain text on the page with the ring beside them. Tap 3 times to see how it was answered. */
-function AiWords({ text, debug, children }: { text: string; debug?: string; children?: ReactNode }) {
+function AiWords({ text, debug, reveal, children }: { text: string; debug?: string; reveal: boolean; children?: ReactNode }) {
   const [dbg, setDbg] = useState(false);
   const taps = useRef<number[]>([]);
   const tap = () => {
@@ -121,7 +137,7 @@ function AiWords({ text, debug, children }: { text: string; debug?: string; chil
       <RingMark />
       <View style={styles.grow}>
         <Pressable onPress={debug ? tap : undefined} accessible={false}>
-          <KitText>{text}</KitText>
+          <RevealText text={text} reveal={reveal} />
           {dbg && debug ? <KitText size="caption" tone="text3" style={styles.debug}>{debug}</KitText> : null}
         </Pressable>
         {children}
@@ -130,7 +146,7 @@ function AiWords({ text, debug, children }: { text: string; debug?: string; chil
   );
 }
 
-function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSettings }: Props) {
+function Chat({ userId, firstText, prefill, plan, listen, ui, invoke, onClose, onOpenWater, onOpenSettings }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors, radius } = theme;
@@ -146,6 +162,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   const [starters, setStarters] = useState(true);
   const [consent, setConsent] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [planMode, setPlanMode] = useState(!!plan);
   const [typing, setTyping] = useState(false);
   // Voice input: the words heard go into the box after what was typed; nothing is sent until Send.
   const typed = useRef('');
@@ -176,16 +193,29 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     });
   };
   useEffect(() => () => { void stopVoice(); }, []);
+  // Opened from the + sheet's mic: start listening a moment after the page shows (Daily Log Next waits 250 ms).
+  useEffect(() => {
+    if (!listen) return;
+    const id = setTimeout(mic, 250);
+    return () => clearTimeout(id);
+    // Only once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [page, setPage] = useState<ChatState | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);
   const itemsRef = useRef<Item[]>([]);
   const undoMarks = useRef<CardMark[]>([]);
   const batch = useRef<UndoBatch<string> | null>(null);
-  const pop = useSharedValue(1);
-  // Made on first use (in a tap), never during render.
+  const [undoLive, setUndoLive] = useState<UndoLive | null>(null);
+  const pop = useSharedValue(0);
+  // Made on first use (in a tap), never during render. While the window is open, saved cards show Undo and a line.
   const getBatch = () => {
-    if (batch.current == null) batch.current = new UndoBatch<string>((st) => { if (!st.count) undoMarks.current = []; });
+    if (batch.current == null)
+      batch.current = new UndoBatch<string>((st) => {
+        if (!st.count) undoMarks.current = [];
+        setUndoLive(st.count ? { until: Date.now() + UNDO_MS, marks: [...undoMarks.current] } : null);
+      });
     return batch.current;
   };
   const sentFirst = useRef(false);
@@ -206,7 +236,8 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   };
   const happy = () => {
     if (!moving) return;
-    pop.set(withSequence(withTiming(1.22, { duration: POP_MS }), withTiming(1, { duration: POP_MS })));
+    pop.set(0);
+    pop.set(withSequence(withTiming(1, { duration: POP_MS * POP_UP, easing: motion.easeSpring }), withTiming(0, { duration: POP_MS * (1 - POP_UP), easing: motion.easeSpring })));
   };
 
   // Closing the chat ends the undo window, like closing the + sheet.
@@ -253,8 +284,8 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
         }
         lastWhat = found?.state ? describeProposal(t, card, found.state).title : '';
         lastKind = card.kind;
-        getBatch().push(lastWhat, r.undo);
         undoMarks.current.push(m);
+        getBatch().push(lastWhat, r.undo);
         done.push(m);
         setCards([m], 'added');
       } catch {
@@ -297,7 +328,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
       setPage(state);
       const hist = history().slice(0, -1);
       const recent = recentPending(itemsRef.current);
-      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0, tone, pending: recent.ops, earlier: itemsRef.current.filter((it) => it.role === 'user' && it.id !== userItem.id).map((it) => (it.role === 'user' ? it.text : '')), asked: askedLately(itemsRef.current) });
+      const r = await runTurn(text, { state, history: hist, aiOn, invoke: aiOn ? invoke : undefined, now: new Date(), hasPending: pendingMarks().length > 0, tone, pending: recent.ops, earlier: itemsRef.current.filter((it) => it.role === 'user' && it.id !== userItem.id).map((it) => (it.role === 'user' ? it.text : '')), asked: askedLately(itemsRef.current), planMode });
       // A correction changed the waiting cards: the old ones step aside for the new ones.
       if (r.replacePending) setCards(recent.marks, 'replaced');
       const aiItem: Item = { id: nextId.current++, role: 'ai', msg: r.msg, state };
@@ -320,6 +351,26 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstText]);
 
+  // Words to put in the box without sending ("Start with AI"): the person reads them, may change them, and taps Send.
+  useEffect(() => {
+    const v = prefill?.trim();
+    if (!v) return;
+    typed.current = v;
+    const id = setTimeout(() => {
+      setTyping(true);
+      setFill((f) => ({ text: v, n: (f?.n ?? 0) + 1 }));
+    }, 0);
+    return () => clearTimeout(id);
+    // Only once, when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const togglePlan = (on: boolean) => {
+    haptic.tap();
+    setMenu(false);
+    setPlanMode(on);
+  };
+
   const turnOn = async () => {
     haptic.success();
     setConsent(false);
@@ -334,6 +385,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     batch.current = null;
     undoMarks.current = [];
     setConsent(false);
+    setUndoLive(null);
     put([]);
   };
 
@@ -343,10 +395,9 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
   }, [items.length, busy, moving, consent]);
 
   const empty = !items.length && !busy;
-  const enter = moving ? FadeInDown.duration(motion.slow) : FadeIn.duration(motion.base);
-  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.22 * pop.get() }, { rotate: `${8 * pop.get()}deg` }] }));
   const lastAi = [...items].reverse().find((it) => it.role === 'ai');
-  const chips = busy || typing || (empty && !starters)
+  const chips = busy || typing || (empty && !starters && !planMode)
     ? []
     : suggestChips({
         now: new Date(),
@@ -354,6 +405,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
         pending: pendingIn(items).map((m) => { const it = items.find((x) => x.id === m.msg); return { change: it?.role === 'ai' && it.msg.proposals?.[m.card]?.kind === 'change' }; }),
         waterTimes: (page?.logs ?? []).filter((l) => l.table === 'water_logs' && l.day === page?.today).map((l) => { const [h, mi] = l.time.split(':').map(Number); return h * 60 + mi; }),
         empty,
+        planMode,
       });
 
   const aiItem = (it: Extract<Item, { role: 'ai' }>) => {
@@ -363,7 +415,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     const offAsk = !aiOn && (m.say ?? []).some((x) => x.key === 'ai.offHint');
     return (
       <View testID={`chat-ai-${it.id}`}>
-        <AiWords text={words} debug={m.debug}>
+        <AiWords text={words} debug={m.debug} reveal>
           {offAsk && !consent ? <View style={styles.open}><Button small variant="outline" label={t('ai.off.turnOn')} onPress={() => { haptic.tap(); setConsent(true); }} testID="chat-turn-on" /></View> : null}
           {m.open ? <View style={styles.open}><Button small variant="outline" label={t(m.open === 'water' ? 'ai.openWater' : 'ai.openSettings')} onPress={() => { haptic.tap(); (m.open === 'water' ? onOpenWater : onOpenSettings)(); }} testID="chat-open" /></View> : null}
         </AiWords>
@@ -377,6 +429,10 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
             onSkip={skip}
             onLink={(mark, link) => changeCard(mark, (p) => (p.kind === 'save' && p.op.table === 'reminder' ? { ...p, op: { ...p.op, link } } : p))}
             onEdit={(mark, text) => changeCard(mark, (p) => withText(p, text))}
+            onCups={(mark, text) => changeCard(mark, (p) => withText(p, text))}
+            onTomorrow={(mark) => { haptic.tap(); changeCard(mark, (p) => ({ ...p, tomorrow: true })); }}
+            undo={undoLive}
+            onUndo={() => void undoBatch()}
           />
         ) : null}
       </View>
@@ -390,14 +446,20 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
         <IconButton icon={Icons.CaretLeft} label={t('ai.page.back')} variant="plain" onPress={onClose} testID="chat-close" />
-        {!empty ? <Animated.View style={popStyle}><AiMark size={32} /></Animated.View> : null}
+        {!empty ? <Animated.View style={popStyle}><AiMark size={32} thinking={busy} /></Animated.View> : null}
         <KitText size="title" role="display" header style={styles.grow}>{t('ai.page.title')}</KitText>
+        <Chip label={t('ai.page.plan')} icon={ListIcon} selected={planMode} onPress={() => togglePlan(!planMode)} testID="chat-plan" />
         <IconButton icon={More} label={t('ai.page.more')} variant="plain" onPress={() => setMenu((x) => !x)} testID="chat-menu" />
       </View>
       {menu ? (
         <>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityLabel={t('ai.page.closeMenu')} testID="chat-menu-shade" />
           <Animated.View entering={moving ? ZoomIn.duration(motion.base) : FadeIn.duration(motion.fast)} style={[styles.menu, { top: insets.top + 56, backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.lg }, theme.shadow(2)]} accessibilityRole="menu" testID="chat-menu-list">
+            <Tappable label={t('ai.page.planMode', { state: t(planMode ? 'ai.page.on' : 'ai.page.off') })} onPress={() => togglePlan(!planMode)} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-plan-menu">
+              <Glyph name="list" size={size.iconMd} color={colors.text2} />
+              <KitText role="bodySemi" style={styles.grow}>{t('ai.page.planModeItem')}</KitText>
+              <KitText size="label" tone="text2">{t(planMode ? 'ai.page.on' : 'ai.page.off')}</KitText>
+            </Tappable>
             <Tappable label={t('ai.page.clear')} onPress={clear} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-clear">
               <Glyph name="trash" size={size.iconMd} color={colors.text2} />
               <KitText role="bodySemi">{t('ai.page.clear')}</KitText>
@@ -414,22 +476,22 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
           <View style={styles.hello} testID="chat-hello">
             <Animated.View style={popStyle}><BigMark thinking={busy} /></Animated.View>
             <KitText size="heading" role="display" align="center" header>{name ? t(`ai.page.hello.${hk}Name`, { name }) : t(`ai.page.hello.${hk}`)}</KitText>
-            <KitText size="subhead" tone="text2" align="center">{t('ai.page.whatHappened')}</KitText>
+            <KitText size="subhead" tone="text2" align="center">{t(`ai.page.${helloSubKey(planMode)}`)}</KitText>
             <KitText size="caption" tone="text3" align="center">{t('ai.notMedical')}</KitText>
           </View>
         ) : (
           <ScrollView ref={scroll} style={styles.fill} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" accessibilityLiveRegion="polite">
             {items.map((it) => (
-              <Animated.View key={it.id} entering={enter}>
+              <Rise key={it.id} ms={MSG_RISE_MS}>
                 {it.role === 'user' ? (
                   <View style={[styles.user, { backgroundColor: colors.accent, borderRadius: radius.lg, borderBottomRightRadius: radius.sm / 2 }]}>
                     <KitText role="bodySemi" tone="onAccent">{it.text}</KitText>
                   </View>
                 ) : aiItem(it)}
-              </Animated.View>
+              </Rise>
             ))}
             {consent ? (
-              <Animated.View entering={enter}>
+              <Rise ms={MSG_RISE_MS}>
                 <Alert
                   tone="warn"
                   title={t('ai.consent.title')}
@@ -442,7 +504,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
                   }
                   testID="chat-consent"
                 />
-              </Animated.View>
+              </Rise>
             ) : null}
             {busy ? (
               <Animated.View entering={FadeIn.duration(motion.base)} style={styles.aiRow} accessibilityLabel={t('ai.thinking')} testID="chat-thinking">
@@ -460,7 +522,7 @@ function Chat({ userId, firstText, ui, invoke, onClose, onOpenWater, onOpenSetti
               ))}
             </ScrollView>
           ) : null}
-          <AIInputBar onSend={(v) => { typed.current = ''; if (listening) void stopVoice(); void send(v); }} onTextChange={(v) => { typed.current = v; setTyping(!!v.trim()); }} onMic={mic} listening={listening} fill={fill} busy={busy} placeholder={t('ai.page.placeholder')} testID="chat-input" />
+          <AIInputBar onSend={(v) => { typed.current = ''; if (listening) void stopVoice(); void send(v); }} onTextChange={(v) => { typed.current = v; setTyping(!!v.trim()); }} onMic={mic} listening={listening} fill={fill} busy={busy} placeholder={t(planMode ? 'ai.page.planPlaceholder' : 'ai.page.placeholder')} testID="chat-input" />
         </View>
       </KeyboardAvoidingView>
     </View>
