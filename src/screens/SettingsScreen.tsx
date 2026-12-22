@@ -69,6 +69,7 @@ import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountShee
 import { useWaterSound } from '../water/sound';
 import { useTiltTest } from '../water/tiltTest';
 import { tiltText, useWeatherRow } from '../weather/useWeatherRow';
+import { useVersionLabel } from '../updates/useOtaUpdate';
 
 type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'reminders' | 'tracking' | 'look' | 'data' | 'about' | 'advanced';
@@ -125,6 +126,8 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [versionTaps, setVersionTaps] = useState(0);
   const version = Constants.expoConfig?.version ?? '1.0.0';
+  // "1.0.0 · update 22 Dec 21:40" once an over-the-air update runs (src/updates).
+  const versionText = useVersionLabel(version);
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [unitsOpen, setUnitsOpen] = useState(false);
   const today = useTodayKey();
@@ -394,7 +397,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   const rows = useMemo<Row[]>(() => [
     { group: 'account', key: 'who', kind: 'custom', title: email || name || t('settingsPage.account'), description: t('settingsPage.syncHelp'), value: syncWord, icon: Icons.User, iconColor: 'catMood', right: <View testID="set-sync"><KitText size="label" tone="text2">{syncWord}</KitText></View> },
     { group: 'account', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
-    { group: 'about', key: 'version', kind: 'link', chevron: false, title: t('settings.version'), description: t('app.name'), value: t('settings.versionValue', { version }), icon: Icons.Info, iconColor: 'catBody', onPress: tapVersion },
+    { group: 'about', key: 'version', kind: 'link', chevron: false, title: t('settings.version'), description: t('app.name'), value: versionText, icon: Icons.Info, iconColor: 'catBody', onPress: tapVersion },
     { group: 'account', key: 'signOut', kind: 'link', chevron: false, danger: signOutArmed, title: t('settings.signOut'), description: t('settings.signOutHelp'), value: t(signOutArmed ? 'settingsPage.signOutArm' : 'settingsPage.signOutIdle'), icon: Icons.User, onPress: tapSignOut },
     { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), sub: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
     { group: 'profile', key: 'name', kind: 'custom', title: t('settingsPage.yourName'), description: t('settingsPage.nameHelp'), value: nameDraft, icon: Icons.User, iconColor: 'catMood', right: <InlineField label={t('settingsPage.yourName')} value={nameDraft} onChangeText={setNameDraft} onDone={() => void saveName()} placeholder={t('settingsPage.namePlaceholder')} maxLength={NAME_MAX} testID="set-name-input" /> },
@@ -438,7 +441,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'advanced', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), sub: recoveryLine(recovery, t), icon: Icons.Info },
     { group: 'advanced', key: 'widgetTap', kind: 'info', title: t('widget.tap.title'), description: lastTapLine(lastTap, t), sub: lastTapLine(lastTap, t), icon: Icons.Info },
-  ], [name, email, t, syncWord, bottle, cafCut, alertsValue, cats.prefs, signOutArmed, nameDraft, savedName, schedule, meals, units, alarmOn, copyOn, shoreOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionTaps, wxRow.value, tilt.readout]); // eslint-disable-line react-hooks/exhaustive-deps
+  ], [name, email, t, syncWord, bottle, cafCut, alertsValue, cats.prefs, signOutArmed, nameDraft, savedName, schedule, meals, units, alarmOn, copyOn, shoreOn, userId, lastTap, checkInOn, slotsOff, prefs, lockOn, languageLabel, aiOn, recovery, version, versionText, versionTaps, wxRow.value, tilt.readout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? rows.filter((r) => `${r.title} ${r.description ?? ''} ${r.sub ?? ''} ${r.note ?? ''} ${r.value ?? ''}`.toLocaleLowerCase().includes(q)) : rows;
