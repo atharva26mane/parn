@@ -55,6 +55,9 @@ describe('your forest', () => {
     expect(screen.getByText('tree')).toBeTruthy();
     expect(screen.getByTestId('forest-badge-first-on')).toBeTruthy();
     expect(screen.getByTestId('forest-badge-streak7')).toBeTruthy();
+    // As in Daily Log Next: the hint alone on the card; screen readers also hear that it is not earned yet.
+    expect(screen.getByText('7 goal days in a row')).toBeTruthy();
+    expect(screen.getByLabelText('7-Day Streak: Not earned yet. 7 goal days in a row')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('forest-day-2026-12-16'));
     expect(screen.getByText(/2,600 ml\. Goal reached, a tree grew\./)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('forest-day-2026-12-17'));

@@ -3066,6 +3066,7 @@
     "note": "Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
     "label": "Your forest, the last 8 weeks",
     "toast": "Badge earned: {{names}}",
-    "sub": "A tree for every day you reach your water goal"
+    "sub": "A tree for every day you reach your water goal",
+    "loading": "Loading your forest"
   }
 }
