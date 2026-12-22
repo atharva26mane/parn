@@ -21,8 +21,22 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
-    // Reminders use inexact alarms. The exact-alarm permission is deliberately not used.
-    blockedPermissions: ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM'],
+    // Like Daily Log Next (android-shell/patch.py): reminders and call-like alerts ring on their minute when
+    // "Alarms and reminders" is allowed (modules/parn-alarm Exact.kt), and Phone setup can ask Android's
+    // "run in the background" question. Owner said yes on 22 Dec.
+    permissions: [
+      'android.permission.SCHEDULE_EXACT_ALARM',
+      'android.permission.USE_EXACT_ALARM',
+      'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+    ],
+    // Libraries bring permissions Parn does not use: expo-sensors adds activity recognition (the tilt only reads
+    // the accelerometer), expo-location adds precise and background location (the weather sky needs only a rough,
+    // foreground location). MODIFY_AUDIO_SETTINGS (expo-audio, water sound) stays.
+    blockedPermissions: [
+      'android.permission.ACTIVITY_RECOGNITION',
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+    ],
   },
   plugins: [
     'expo-localization',
@@ -37,6 +51,8 @@ const config: ExpoConfig = {
     // Voice input in Talk to AI: the phone's own speech recognition (microphone only while listening).
     ['expo-speech-recognition', { microphonePermission: 'Parn uses the microphone only while you speak to Talk to AI.', speechRecognitionPermission: 'Parn turns your words into text for Talk to AI.', androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'] }],
     ['expo-notifications', { icon: './assets/android-icon-monochrome.png' }],
+    // Weather sky (Settings > Advanced): rough location in the foreground only, asked when it is turned on.
+    ['expo-location', { isAndroidBackgroundLocationEnabled: false, isAndroidForegroundServiceEnabled: false, isAndroidMotionActivityEnabled: false, locationWhenInUsePermission: 'Parn uses your rough location only for the weather sky on past days.' }],
     ['@react-native-google-signin/google-signin'],
     [
       'react-native-android-widget',

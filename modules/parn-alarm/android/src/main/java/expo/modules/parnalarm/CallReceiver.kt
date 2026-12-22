@@ -7,7 +7,7 @@ import java.util.TimeZone
 
 /**
  * A call-like alert's time came, its time ran out or its banner was swiped away; or the phone restarted (alarms are
- * lost on a reboot), the app was updated, or the clock or time zone changed. None of these needs a new permission.
+ * lost on a reboot), the app was updated, the clock or time zone changed, or exact alarms were allowed. None of these needs a new permission.
  */
 class CallReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
@@ -26,7 +26,7 @@ class CallReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(Call.EXTRA_ID) ?: return
         runCatching { Call.dismissed(app, id) }
       }
-      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, QUICKBOOT -> {
+      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, QUICKBOOT, EXACT_ALLOWED -> {
         runCatching { Call.rescheduleAll(app) }
         runCatching { Buzz.rescheduleAll(app) }
         runCatching { WidgetTick.restore(app) }
@@ -46,6 +46,8 @@ class CallReceiver : BroadcastReceiver() {
   companion object {
     /** Some phones send this instead of BOOT_COMPLETED after a quick restart. */
     const val QUICKBOOT = "android.intent.action.QUICKBOOT_POWERON"
+    /** Android 12+: "Alarms and reminders" was just allowed. Set the alarms again so they become exact now. */
+    const val EXACT_ALLOWED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
     const val EXTRA_TIME_ZONE = "time-zone"
   }
 }

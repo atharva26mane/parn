@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 /**
  * Call-like alerts. JS hands over each alert (time, words, colours, the data its buttons need). We keep them in
- * SharedPreferences, set an inexact alarm for each, and set them again after a reboot (CallReceiver).
+ * SharedPreferences, set an alarm for each (exact when allowed, see Exact), and set them again after a reboot (CallReceiver).
  *
  * When one goes off:
  * - Do not disturb on: a quiet, normal notification with the two buttons. No sound, no vibration.
@@ -93,7 +93,7 @@ object Call {
   /** `hm` is a daily alert's local time ("09:00"); it stays the same when the alert moves to its next day. */
   private fun schedule(context: Context, id: String, atMs: Long, daily: Boolean, spec: String, hm: String?) {
     JSONObject(spec) // throws on bad JSON before anything is saved
-    alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, broadcast(context, ACTION_FIRE, id))
+    Exact.set(context, atMs, broadcast(context, ACTION_FIRE, id))
     val saved = JSONObject().put("at", atMs).put("daily", daily).put("spec", spec)
     if (daily && hm != null) saved.put("hm", hm)
     prefs(context).edit().putString(id, saved.toString()).apply()
@@ -292,7 +292,7 @@ object Call {
     }
     // Vibration only, as an alarm: also on silent, on the lock screen and on the banner, for the whole length.
     CallBuzz.start(context, id, stopMs)
-    if (stopMs > 0) alarms(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + stopMs, broadcast(context, ACTION_EXPIRE, id))
+    if (stopMs > 0) Exact.set(context, System.currentTimeMillis() + stopMs, broadcast(context, ACTION_EXPIRE, id))
   }
 
   /** Settings, "Try a call-like alert": shows one now, with the words, colours and length JS sent. Returns its id. */

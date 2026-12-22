@@ -8,7 +8,8 @@ import type { CustomReminder, Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { getRemindersEnabled } from './prefs';
-import { RemindersSheet, setupRows } from './RemindersSheet';
+import { fixSetupRow, RemindersSheet, setupRows } from './RemindersSheet';
+import { setPhoneSetupNativeForTests } from './phoneSetup';
 import { healthSet } from './health';
 
 let mockDb: Db;
@@ -174,8 +175,25 @@ describe('the Reminders sheet health parts', () => {
   it('lists Phone setup rows as On or Allow', () => {
     expect(setupRows(null)).toEqual([]);
     expect(setupRows({ notes: true, fullScreen: false, restricted: false, bucket: 10 })).toEqual([
-      { key: 'notes', on: true }, { key: 'full', on: false }, { key: 'battery', on: true },
+      { key: 'notes', on: true }, { key: 'battery', on: true }, { key: 'full', on: false },
     ]);
+    // Daily Log Next's order, with Alarms and reminders, and Optimised battery use as Allow.
+    expect(setupRows({ notes: true, exact: false, fullScreen: true, restricted: false, bucket: 10, unrestricted: false })).toEqual([
+      { key: 'notes', on: true }, { key: 'exact', on: false }, { key: 'battery', on: false }, { key: 'full', on: true },
+    ]);
+  });
+
+  it('opens the right page from each Allow', () => {
+    const calls: string[] = [];
+    setPhoneSetupNativeForTests({ openExactAlarmSettings: () => { calls.push('exact'); return true; }, askBattery: () => { calls.push('askBattery'); return true; }, openBattery: () => { calls.push('openBattery'); return true; } });
+    fixSetupRow('exact');
+    fixSetupRow('battery');
+    expect(calls).toEqual(['exact', 'askBattery']);
+    // No question on this phone: the battery fix (question or App info) instead.
+    setPhoneSetupNativeForTests({ askBattery: () => false, openBattery: () => { calls.push('openBattery'); return true; } });
+    fixSetupRow('battery');
+    expect(calls).toEqual(['exact', 'askBattery', 'openBattery']);
+    setPhoneSetupNativeForTests(null);
   });
 
   it('puts the add form first when opened to add one', async () => {
