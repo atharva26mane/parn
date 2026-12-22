@@ -72,6 +72,25 @@ describe('Lock screen', () => {
     expect(await hasPin(U)).toBe(true);
   });
 
+  it("uses Daily Log Next's titles while changing the PIN", async () => {
+    await savePin(U, '2468');
+    await show('change', {});
+    expect(screen.getByText('Enter your current PIN')).toBeTruthy();
+    await type('2468');
+    expect(await screen.findByText('Choose a new PIN')).toBeTruthy();
+    await type('1357');
+    expect(screen.getByText('Type the new PIN again')).toBeTruthy();
+  });
+
+  it('asks for the PIN to turn the lock off', async () => {
+    await savePin(U, '2468');
+    const onDone = jest.fn();
+    await show('off', { onDone });
+    expect(screen.getByText('Enter your PIN to turn the lock off')).toBeTruthy();
+    await type('2468');
+    expect(onDone).toHaveBeenCalled();
+  });
+
   it('writes the wait as minutes and seconds', () => {
     expect(waitText(30_000)).toBe('0:30');
     expect(waitText(3_600_000)).toBe('60:00');

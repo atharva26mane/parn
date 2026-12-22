@@ -1,5 +1,6 @@
 // "Share today" (Daily Log Next features/share, PR 33): a preview of today's picture in the current theme, and
-// Share, which opens Android's share sheet (where it can also be saved to Photos or Files).
+// Share, which opens Android's share sheet (where it can also be saved to Photos or Files), and the note that it works
+// with WhatsApp and Instagram stories. Save to gallery is left out (it needs a new package and permission).
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +60,7 @@ export function ShareSheet({ visible, onClose, userId }: { visible: boolean; onC
           {card ? <TodayPicture ref={ref} card={card} colors={colors} width={previewW} /> : <KitText tone="text2">{t(failed ? 'share.failed' : 'share.making')}</KitText>}
         </View>
         <Button full icon={Icons.ShareIcon} label={t('share.share')} disabled={!card} loading={busy} onPress={share} testID="share-go" />
+        <KitText size="label" tone="text2" align="center">{t('share.worksWith')}</KitText>
       </View>
     </BottomSheet>
   );

@@ -77,6 +77,8 @@ it('joins with a nickname, then shows my place, the gap, the top three and the r
   expect(screen.getByText('Number 2')).toBeTruthy();
   expect(screen.getByText('41 points to pass Ravi.')).toBeTruthy();
   expect(screen.getByTestId('friends-podium')).toBeTruthy();
+  expect(screen.getByText('Asha (you)')).toBeTruthy();
+  expect(screen.getByText('Leaderboard')).toBeTruthy();
   expect(screen.getByText('Dev')).toBeTruthy();
   expect(screen.getByText('Shown as Asha on the global board.')).toBeTruthy();
 });
@@ -87,8 +89,8 @@ it('makes a group and shares its code', async () => {
   const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await render(wrap(<FriendsSheet visible onClose={jest.fn()} userId="u1" today={TODAY} client={c} />));
   await fireEvent.press(await screen.findByText('Groups'));
-  expect(await screen.findByText('Make a group, or join one with a code from a friend.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('friends-new'));
+  expect(await screen.findByText('Your own league')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('friends-no-groups-new'));
   await fireEvent.changeText(screen.getByTestId('friends-group-name'), 'Hub');
   await fireEvent.press(screen.getByTestId('friends-group-name-go'));
   expect(await screen.findByText('1 person · code ABCD2345')).toBeTruthy();
@@ -108,11 +110,11 @@ it('asks for a second tap before leaving the global board', async () => {
   expect(await screen.findByText('Shown as Asha. Hidden from the global board.')).toBeTruthy();
 });
 
-it('the Home card asks to join, then shows my place from the kept board', async () => {
+it('the Home line shows my points, then my place from the kept board, and opens the board', async () => {
   const onOpen = jest.fn();
   const first = await render(wrap(<FriendsCard userId="u1" today={TODAY} onOpen={onOpen} />));
-  expect(await screen.findByText('Join the leaderboard to see where you stand with your friends. You can stay anonymous.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('home-friends-open'));
+  expect(await screen.findByText(/points this week$/)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('home-friends'));
   expect(onOpen).toHaveBeenCalled();
   first.unmount();
   await new Promise((r) => setTimeout(r, 50));
@@ -122,8 +124,8 @@ it('the Home card asks to join, then shows my place from the kept board', async 
   await fireEvent.press(screen.getByTestId('friends-save'));
   await screen.findByTestId('friends-hero');
   await render(wrap(<FriendsCard userId="u1" today={TODAY} onOpen={onOpen} />));
-  expect(await screen.findByText('You are number 2')).toBeTruthy();
-  expect(screen.getByText('Ravi')).toBeTruthy();
+  expect(await screen.findByText(/points this week · 2nd$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Friends leaderboard: \d+ points this week, 2nd$/)).toBeTruthy();
 });
 
 describe('invites', () => {

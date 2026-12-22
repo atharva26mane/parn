@@ -5,14 +5,18 @@
   },
   "signIn": {
     "title": "Welcome to Parn",
-    "button": "Sign in with Google",
+    "button": "Continue with Google",
     "language": "Language",
     "cancelled": "Sign-in was cancelled. You can try again.",
     "denied": "Google sign-in was not allowed. Please try again.",
     "offline": "No internet. Please connect to sign in.",
     "failed": "Something went wrong while signing in. Please try again.",
     "sessionExpired": "Your session expired. Please sign in again.",
-    "notConfigured": "App is not configured. Missing sign-in settings."
+    "notConfigured": "App is not configured. Missing sign-in settings.",
+    "pick": "Pick the Google account you want to use on the next screen.",
+    "pointPrivate": "Your logs are yours. They stay on this phone and sync only to your own account.",
+    "pointMedical": "This is a tracker, not medical advice.",
+    "opening": "Opening your log"
   },
   "home": {
     "hello": "Hello, {{name}}",
@@ -2310,7 +2314,9 @@
       "old": "Enter your current PIN",
       "again": "Type it again",
       "choose": "Choose a 4-digit PIN",
-      "newPin": "Choose a new PIN"
+      "newPin": "Choose a new PIN",
+      "off": "Enter your PIN to turn the lock off",
+      "newAgain": "Type the new PIN again"
     },
     "dots": "{{n}} of {{total}} digits typed",
     "delete": "Delete last digit",
@@ -3141,7 +3147,8 @@
     "streakSub_other": "days in a row",
     "alt": "Today's picture: water, to-dos, sleep and streak",
     "row": "Share today",
-    "rowSub": "Your day as a picture"
+    "rowSub": "Your day as a picture",
+    "worksWith": "Works with WhatsApp and Instagram stories."
   },
   "shore": {
     "stopped": "The shore stopped. The rest of Home works as usual.",
@@ -3178,7 +3185,7 @@
     "pts": "{{n}} pts",
     "emptyGlobal": "Nobody on the global board yet. Be the first.",
     "emptyGroup": "Nobody has scored yet this week.",
-    "noGroups": "Make a group, or join one with a code from a friend.",
+    "noGroups": "Create a group for your friends or family, or join one with a code. Only people in the group see the group board.",
     "offline": "No internet. Showing the last board you saw.",
     "loadFailed": "Could not load the board. Try again in a moment.",
     "notSetUp": "The leaderboard is not set up on the server yet.",
@@ -3199,7 +3206,7 @@
     "groupLine_one": "{{count}} person · code {{code}}",
     "groupLine_other": "{{count}} people · code {{code}}",
     "invite": "Invite",
-    "leaveGroup": "Leave group",
+    "leaveGroup": "Leave this group",
     "shareText": "Join my group \"{{name}}\" on Parn and let's see who completes more of their day. Tap {{link}} or open Friends, tap Join with code and type {{code}}.",
     "toastJoined": "You are on the leaderboard",
     "toastLeft": "You left the leaderboard",
@@ -3222,20 +3229,6 @@
     "howSleep": "Sleep logged",
     "howMeds": "Medicines logged",
     "howFoot": "Parts you do not use do not count against you. To-dos only count on days you had some. Scores are based on your own goals, so everyone competes fairly.",
-    "card": {
-      "label": "Friends",
-      "labelWeek": "Friends this week",
-      "goJoin": "Join",
-      "goOpen": "Open",
-      "goAll": "See all",
-      "smallWeek": "points this week",
-      "smallSoFar": "points so far",
-      "rank": "You are number {{rank}}",
-      "none": "Not on the board yet",
-      "emptyJoin": "Join the leaderboard to see where you stand with your friends. You can stay anonymous.",
-      "emptyOpen": "Open the board once to load where everyone stands.",
-      "hint": "Opens the friends board"
-    },
     "inviteTitle": "{{inviter}} invited you to {{name}}",
     "inviteTitleAnon": "You are invited to {{name}}",
     "inviteMeta_one": "{{count}} member · weekly leaderboard",
@@ -3248,7 +3241,18 @@
     "inviteBad": "The code {{code}} was not found. Ask your friend for a new link.",
     "inviteAs": "You will join as {{name}}.",
     "inviteRow": "Invite a friend",
-    "inviteRowSub": "Make a group and share its code"
+    "inviteRowSub": "Make a group and share its code",
+    "card": {
+      "line": "{{points}} points this week",
+      "place": "{{ord}}",
+      "labelPts": "Friends leaderboard: {{points}} points this week",
+      "labelRank": "Friends leaderboard: {{points}} points this week, {{place}}"
+    },
+    "sheetTitle": "Leaderboard",
+    "podiumYou": "{{name}} (you)",
+    "leagueTitle": "Your own league",
+    "haveCode": "I have a code",
+    "createAGroup": "Create a group"
   },
   "forest": {
     "title": "Your forest",
@@ -3283,6 +3287,7 @@
     "note": "Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
     "label": "Your forest, the last 8 weeks",
     "toast": "Badge earned: {{names}}",
-    "sub": "A tree for every day you reach your water goal"
+    "sub": "A tree for every day you reach your water goal",
+    "loading": "Loading your forest"
   }
 }

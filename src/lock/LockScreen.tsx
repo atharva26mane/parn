@@ -128,7 +128,11 @@ export function LockScreen({ mode, userId, onDone, onCancel, onForgot, clock = D
     if (!ok) { haptic.warn(); setForgot({ open: true, busy: false, error: t('lock.forgot.offline') }); }
   }
 
-  const title = step === 'enter' ? t('lock.title.enter') : step === 'old' ? t('lock.title.old') : step === 'new2' ? t('lock.title.again') : mode === 'change' ? t('lock.title.newPin') : t('lock.title.choose');
+  const title =
+    step === 'enter' ? t('lock.title.enter')
+    : step === 'old' ? t(mode === 'off' ? 'lock.title.off' : 'lock.title.old')
+    : step === 'new2' ? t(mode === 'change' ? 'lock.title.newAgain' : 'lock.title.again')
+    : mode === 'change' ? t('lock.title.newPin') : t('lock.title.choose');
   const shown = left > 0 ? t('lock.wait', { time: waitText(left) }) : message;
   const enter = animate ? FadeInDown.duration(motion.slow) : FadeIn.duration(motion.base);
 
