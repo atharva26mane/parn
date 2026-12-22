@@ -27,6 +27,8 @@ import { HabitsCard, MedsCard } from '../track/HomeTrack';
 import { ReviewCard } from '../track/ReviewCard';
 import { CopyBar } from '../home/CopyBar';
 import { ShoreStrip } from '../shore/ShoreStrip';
+import { FriendsCard } from '../social/FriendsCard';
+import { FriendsSheet } from '../social/FriendsSheet';
 import { onScreen } from '../shore/shore';
 import { useIsFocused } from '@react-navigation/native';
 import { shells } from '../water/walk';
@@ -97,6 +99,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const plansData = usePlans(userId);
   const [layout, setLayout] = useState<HomeLayout>(() => homeLayout(null));
   const [customOpen, setCustomOpen] = useState(false);
+  const [friends, setFriends] = useState({ open: false, n: 0 });
   useEffect(() => {
     let live = true;
     void getDb().then((db) => loadHomeLayout(db, userId)).then((l) => { if (live) setLayout(l); }).catch(() => undefined);
@@ -218,6 +221,8 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         );
       case 'shore':
         return theme.name === 'forest' && data.ready ? <ShoreStrip userId={userId} list={shells(data.week, today, data.goal)} total={data.total} goal={data.goal} now={now} onOpenDay={(key) => onOpenDay?.(key)} active={focused && appActive && shoreSeen} /> : null;
+      case 'friends':
+        return <FriendsCard userId={userId} today={today} signal={friends.n} onOpen={() => setFriends((f) => ({ ...f, open: true }))} />;
       case 'sleep':
         return (
           <View style={styles.stack}>
@@ -288,6 +293,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
       <View style={styles.custom}>
         <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
       </View>
+      <FriendsSheet visible={friends.open} onClose={() => setFriends((f) => ({ open: false, n: f.n + 1 }))} userId={userId} today={today} />
       <CustomiseHome visible={customOpen} onClose={() => setCustomOpen(false)} layout={layout} onChange={saveLayout} />
 
       <UpdatesSheet visible={updatesOpen} onClose={() => setUpdatesOpen(false)} due={due} now={now} onOpenReminders={() => onOpenReminders?.()} />
