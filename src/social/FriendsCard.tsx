@@ -1,18 +1,27 @@
-// The Friends card on Home (Daily Log Next lib/home/friendsCard.ts and its Home block): your points this week,
-// your place on the global board and the top three, from what the phone kept. A tap opens the friends board.
+// The Friends line on Home (Daily Log Next PR 34, features/today/HomeCards FriendsCard): one slim tappable card with a
+// star, "451 points this week · 3rd" and a chevron. The whole card opens the friends board. Points come from this
+// week's logs; the place comes from the global board the phone kept (lib/home/friendsCard).
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { getDb } from '../db';
-import { Button, Card, KitText } from '../components/kit';
+import { Card, Icons, KitText } from '../components/kit';
 import { friendsCard } from '../dln/home/friendsCard';
+import { ord, type LbCache } from '../dln/social/leaderboard';
 import { useTheme } from '../theme';
-import { avatarLook } from './avatar';
-import { cachedBoards, cachedMe, myWeekScore, type LbMe, type LbRow } from './lb';
-import type { LbCache } from '../dln/social/leaderboard';
+import { size } from '../theme/tokens';
+import { cachedBoards, cachedMe, myWeekScore, type LbMe } from './lb';
+
+/** The place on the board in the reader's language: "3rd" in English, the number in Hindi and Marathi's own words. */
+export function placeText(t: TFunction, rank: number, lang: string): string {
+  return t('friends.card.place', { rank, ord: lang.startsWith('en') ? `${rank}${ord(rank)}` : String(rank) });
+}
+
+const MARK = '\u0001';
 
 export function FriendsCard({ userId, today, signal = 0, onOpen }: { userId: string; today: string; signal?: number; onOpen: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const [state, setState] = useState<{ me: LbMe; cache: LbCache; points: number } | null>(null);
 
@@ -29,46 +38,30 @@ export function FriendsCard({ userId, today, signal = 0, onOpen }: { userId: str
 
   if (!state) return null;
   const c = friendsCard(state.me, state.cache, state.points, today);
-  const member = !!state.me.member;
-  const rows: LbRow[] = c.people.length ? (state.cache.global?.rows ?? []).slice(0, 3) : [];
-  const mine = rows.length ? (state.cache.global?.rows ?? []).find((r) => r.is_me) : undefined;
-  const big = !member || !c.people.length ? String(state.points) : mine ? t('friends.card.rank', { rank: mine.rank }) : t('friends.card.none');
-  const small = !member ? t('friends.card.smallWeek') : !c.people.length ? t('friends.card.smallSoFar') : t('friends.pts', { n: mine ? mine.points : state.points });
-  const go = !member ? t('friends.card.goJoin') : !c.people.length ? t('friends.card.goOpen') : t('friends.card.goAll');
-  const empty = !member ? t('friends.card.emptyJoin') : !c.people.length ? t('friends.card.emptyOpen') : null;
+  const mine = c.people.length ? (state.cache.global?.rows ?? []).find((r) => r.is_me) : undefined;
+  const place = mine?.rank ? placeText(t, mine.rank, i18n.language) : '';
+  // The points are bold inside the sentence, wherever the language puts them.
+  const [before, after] = t('friends.card.line', { points: MARK }).split(MARK);
+  const label = t(place ? 'friends.card.labelRank' : 'friends.card.labelPts', { points: state.points, place });
 
   return (
-    <Card testID="home-friends">
-      <View style={styles.top}>
-        <KitText size="label" role="bodySemi" tone="text2" style={styles.grow}>{t(member ? 'friends.card.labelWeek' : 'friends.card.label')}</KitText>
-        <Button small variant="secondary" label={go} hint={t('friends.card.hint')} onPress={onOpen} testID="home-friends-open" />
+    <Card onPress={onOpen} label={label} style={styles.card} testID="home-friends">
+      <View style={styles.row}>
+        <Icons.Star size={size.iconMd} color={colors.accent} />
+        <KitText size="body" tone="text2" style={styles.grow}>
+          {before}
+          <KitText size="body" role="bodyBold" tabular>{String(state.points)}</KitText>
+          {after}
+          {place ? ` · ${place}` : ''}
+        </KitText>
+        <Icons.CaretRight size={size.iconSm} color={colors.text3} />
       </View>
-      <View style={styles.big}>
-        <KitText size="title" role="displayBold" tabular>{big}</KitText>
-        <KitText size="caption" tone="text2">{small}</KitText>
-      </View>
-      {empty ? <KitText tone="text2">{empty}</KitText> : null}
-      {rows.map((r) => {
-        const a = avatarLook(r, colors);
-        const name = r.is_me ? t('friends.you') : r.anon ? t('friends.anonymous') : r.name;
-        return (
-          <View key={`${r.rank}-${r.name}`} style={styles.person}>
-            <View style={[styles.avatar, { backgroundColor: a.bg }]}>
-              <KitText size="label" role="displayBold" tone="onAccent">{a.letter}</KitText>
-            </View>
-            <KitText role="bodySemi" numberOfLines={1} style={styles.grow}>{name}</KitText>
-            <KitText size="label" tone="text2" tabular>{`${t('friends.rank', { rank: r.rank })} · ${t('friends.pts', { n: r.points })}`}</KitText>
-          </View>
-        );
-      })}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  card: { paddingVertical: 12, minHeight: size.tap, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
-  big: { marginTop: 8, marginBottom: 4 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

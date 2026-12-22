@@ -3001,20 +3001,6 @@
     "howSleep": "Sleep logged",
     "howMeds": "Medicines logged",
     "howFoot": "Parts you do not use do not count against you. To-dos only count on days you had some. Scores are based on your own goals, so everyone competes fairly.",
-    "card": {
-      "label": "Friends",
-      "labelWeek": "Friends this week",
-      "goJoin": "Join",
-      "goOpen": "Open",
-      "goAll": "See all",
-      "smallWeek": "points this week",
-      "smallSoFar": "points so far",
-      "rank": "You are number {{rank}}",
-      "none": "Not on the board yet",
-      "emptyJoin": "Join the leaderboard to see where you stand with your friends. You can stay anonymous.",
-      "emptyOpen": "Open the board once to load where everyone stands.",
-      "hint": "Opens the friends board"
-    },
     "inviteTitle": "{{inviter}} invited you to {{name}}",
     "inviteTitleAnon": "You are invited to {{name}}",
     "inviteMeta_one": "{{count}} member · weekly leaderboard",
@@ -3027,7 +3013,13 @@
     "inviteBad": "The code {{code}} was not found. Ask your friend for a new link.",
     "inviteAs": "You will join as {{name}}.",
     "inviteRow": "Invite a friend",
-    "inviteRowSub": "Make a group and share its code"
+    "inviteRowSub": "Make a group and share its code",
+    "card": {
+      "line": "{{points}} points this week",
+      "place": "{{ord}}",
+      "labelPts": "Friends leaderboard: {{points}} points this week",
+      "labelRank": "Friends leaderboard: {{points}} points this week, {{place}}"
+    }
   },
   "forest": {
     "title": "Your forest",

@@ -108,11 +108,11 @@ it('asks for a second tap before leaving the global board', async () => {
   expect(await screen.findByText('Shown as Asha. Hidden from the global board.')).toBeTruthy();
 });
 
-it('the Home card asks to join, then shows my place from the kept board', async () => {
+it('the Home line shows my points, then my place from the kept board, and opens the board', async () => {
   const onOpen = jest.fn();
   const first = await render(wrap(<FriendsCard userId="u1" today={TODAY} onOpen={onOpen} />));
-  expect(await screen.findByText('Join the leaderboard to see where you stand with your friends. You can stay anonymous.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('home-friends-open'));
+  expect(await screen.findByText(/points this week$/)).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('home-friends'));
   expect(onOpen).toHaveBeenCalled();
   first.unmount();
   await new Promise((r) => setTimeout(r, 50));
@@ -122,8 +122,8 @@ it('the Home card asks to join, then shows my place from the kept board', async 
   await fireEvent.press(screen.getByTestId('friends-save'));
   await screen.findByTestId('friends-hero');
   await render(wrap(<FriendsCard userId="u1" today={TODAY} onOpen={onOpen} />));
-  expect(await screen.findByText('You are number 2')).toBeTruthy();
-  expect(screen.getByText('Ravi')).toBeTruthy();
+  expect(await screen.findByText(/points this week · 2nd$/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Friends leaderboard: \d+ points this week, 2nd$/)).toBeTruthy();
 });
 
 describe('invites', () => {
