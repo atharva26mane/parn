@@ -2242,7 +2242,9 @@
       "old": "Enter your current PIN",
       "again": "Type it again",
       "choose": "Choose a 4-digit PIN",
-      "newPin": "Choose a new PIN"
+      "newPin": "Choose a new PIN",
+      "off": "Enter your PIN to turn the lock off",
+      "newAgain": "Type the new PIN again"
     },
     "dots": "{{n}} of {{total}} digits typed",
     "delete": "Delete last digit",

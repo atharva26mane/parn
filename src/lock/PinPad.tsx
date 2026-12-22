@@ -1,5 +1,5 @@
 // Daily Log's lock pad: 4 dots and a round 3 x 4 number pad on the dark lock screen.
-// Each key vibrates and shrinks a little; a wrong PIN shakes the dots (still with reduced motion: no move, only the message).
+// Each key vibrates and shrinks a little; a wrong PIN shakes the dots (with reduced motion: no move, only the message).
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
@@ -13,6 +13,8 @@ import { PIN_LENGTH } from '../logic/pinLock';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
 const KEY = 64;
 const DOT = 14;
+/** Where the dots go on a wrong PIN (translateX in dp, --sp-2 each way). */
+export const SHAKE = [-8, 8, -8, 8, 0] as const;
 
 type Props = { value: string; onChange: (next: string) => void; disabled?: boolean; shake: number; paper: keyof Palette };
 
@@ -23,8 +25,9 @@ export function PinPad({ value, onChange, disabled, shake, paper }: Props) {
   const x = useSharedValue(0);
   useEffect(() => {
     if (!shake || !animate) return;
-    const d = motion.fast / 2;
-    x.set(withSequence(withTiming(-12, { duration: d }), withTiming(12, { duration: d }), withTiming(-8, { duration: d }), withTiming(8, { duration: d }), withTiming(0, { duration: d })));
+    // Daily Log Next's r4-shake: -8, 8, -8, 8, 0 over --dur-slow (380 ms), each fifth eased with --ease-out.
+    const step = (to: number) => withTiming(to, { duration: motion.slow / SHAKE.length, easing: motion.ease });
+    x.set(withSequence(...SHAKE.map(step)));
   }, [animate, shake, x]);
   const dotsStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
