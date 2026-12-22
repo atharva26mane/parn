@@ -90,5 +90,5 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenDay, on
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingBottom: 120 },
-  stack: { gap: 16 },
+  stack: { gap: 24 },
 });
