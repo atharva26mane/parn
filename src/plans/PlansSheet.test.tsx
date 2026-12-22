@@ -4,7 +4,7 @@ import '../i18n';
 import { ToastProvider } from '../components/kit';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
-import { listPlans, planTodos } from '../db/plans';
+import { listPlans, planTodos, savePlans } from '../db/plans';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { PlansSheet } from './PlansSheet';
@@ -30,7 +30,7 @@ it('makes a plan, adds steps, sends one to the to-dos, ticks the rest and delete
   mockDb = await createTestDb();
   await show();
   expect(await screen.findByText('No plans yet')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Write my own plan'));
+  await fireEvent.press(screen.getByText('Write my own'));
   await fireEvent.press(screen.getByTestId('plans-create'));
   expect(screen.getByText('Give the plan a name')).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId('plans-name'), 'Gain 3 kg');
@@ -78,4 +78,28 @@ it('starts a plan with the AI from the empty list', async () => {
   await fireEvent.press(await screen.findByText('Start with AI'));
   expect(chat).toHaveBeenCalledWith('Help me make a plan for a big goal.');
   expect(close).toHaveBeenCalled();
+});
+
+it('puts Plan with AI and Write my own side by side, and opens a plan with Plan and Back in its header', async () => {
+  mockDb = await createTestDb();
+  await savePlans(mockDb, 'u', [{ id: 'p1', title: 'Gain 3 kg', why: 'To feel strong', how: 'Eat more often', due: '', created: 1, doneAt: 0, steps: [{ id: 's1', text: 'Buy oats', done: false, due: '', todoId: '' }] }]);
+  await render(
+    <GestureHandlerRootView>
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+          <PlansSheet visible userId="u" onClose={jest.fn()} onOpenChat={jest.fn()} />
+        </ThemeProvider>
+      </MotionProvider>
+    </GestureHandlerRootView>,
+  );
+  expect(await screen.findByText('Plan with AI')).toBeTruthy();
+  expect(screen.getByText('Write my own')).toBeTruthy();
+  expect(screen.getByText('To feel strong')).toBeTruthy();
+  expect(screen.getByText('0 of 1 steps · Next: Buy oats')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('plan-p1'));
+  expect(await screen.findByText('Plan')).toBeTruthy();
+  expect(screen.getByText('How to achieve it')).toBeTruthy();
+  expect(screen.getByText('Adjust with AI')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('plan-back'));
+  expect(await screen.findByText('Plans')).toBeTruthy();
 });
