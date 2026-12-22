@@ -2926,7 +2926,8 @@
     "streakSub_other": "days in a row",
     "alt": "Today's picture: water, to-dos, sleep and streak",
     "row": "Share today",
-    "rowSub": "Your day as a picture"
+    "rowSub": "Your day as a picture",
+    "worksWith": "Works with WhatsApp and Instagram stories."
   },
   "shore": {
     "stopped": "The shore stopped. The rest of Home works as usual.",

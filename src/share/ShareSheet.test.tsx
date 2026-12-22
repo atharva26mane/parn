@@ -28,6 +28,7 @@ it('shows today as a picture and shares it as a PNG', async () => {
   );
   // SVG text is not a Text element, so read the drawn words from the tree.
   await waitFor(() => expect(screen.queryByText('Making your picture…')).toBeNull());
+  expect(screen.getByText('Works with WhatsApp and Instagram stories.')).toBeTruthy();
   const drawn = JSON.stringify(screen.toJSON());
   for (const w of ["Asha's day", '1,850 ml', 'of 2,500 ml', '2 of 3', '7h 30m', 'day in a row', 'Saturday']) expect(drawn).toContain(w);
   await fireEvent.press(screen.getByTestId('share-go'));
