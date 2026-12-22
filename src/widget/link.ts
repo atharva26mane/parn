@@ -11,6 +11,10 @@ export const LINK_PREFIX = 'parn://widget/log-next';
 /** Every other widget tap (body, or the button when there is no sip to log) opens the app with this link, so each tap leaves a line in "Last widget tap". */
 export const LINK_OPEN = 'parn://widget/open';
 export const WIDGET_LINK_ROOT = 'parn://widget/';
+/** Opens the app on one screen (Daily Log Next's widgets open Water or To-do). The `go` names match the notifications' `go`. */
+export const LINK_OPEN_WATER = `${LINK_OPEN}/water`;
+export const LINK_OPEN_TODO = `${LINK_OPEN}/todo`;
+export type WidgetGo = 'water' | 'todo';
 const SLOT = /^water:\d{4}-\d{2}-\d{2}:\d{4}$/;
 
 export type LinkParts = { slot: string; ml: number; at: number };
@@ -21,6 +25,13 @@ export function buildLogNextUrl(parts: LinkParts): string {
 
 export const isWidgetLink = (url: string | null | undefined): url is string => typeof url === 'string' && url.startsWith(WIDGET_LINK_ROOT);
 export const isLogNextLink = (url: string): boolean => url.startsWith(LINK_PREFIX);
+
+/** The screen a widget link asks for, or null for Home. For the app's navigation to route widget taps. */
+export function widgetLinkGo(url: string | null | undefined): WidgetGo | null {
+  if (url === LINK_OPEN_WATER) return 'water';
+  if (url === LINK_OPEN_TODO) return 'todo';
+  return null;
+}
 
 /** Null when the link is damaged. Only checks the shape; staleness is checked when it is used. */
 export function parseLogNextUrl(url: string): LinkParts | null {

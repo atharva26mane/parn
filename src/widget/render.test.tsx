@@ -98,25 +98,25 @@ describe('the new look follows the app theme', () => {
   });
 });
 
-describe('every widget tap carries a link, so it can always be recorded', () => {
-  type Node = { props: { clickAction?: string; clickActionData?: { uri?: string } }; children?: Node[] };
-  const clicks = (n: Node): { action?: string; uri?: string }[] => [...(n.props?.clickAction ? [{ action: n.props.clickAction, uri: n.props.clickActionData?.uri }] : []), ...(n.children ?? []).flatMap((c) => clicks(c))];
+describe('widget taps: the body opens Water, the button logs the next sip in place', () => {
+  type Node = { props: { clickAction?: string; clickActionData?: { uri?: string; slot?: string; ml?: number; at?: number } }; children?: Node[] };
+  const clicks = (n: Node): { action?: string; uri?: string; data?: Node['props']['clickActionData'] }[] => [...(n.props?.clickAction ? [{ action: n.props.clickAction, uri: n.props.clickActionData?.uri, data: n.props.clickActionData }] : []), ...(n.children ?? []).flatMap((c) => clicks(c))];
 
-  it('normal: body opens the app link, the button carries the "Log next sip" link for the planned sip', async () => {
+  it('normal: body opens Water, the button carries the planned sip for the widget task (no app opening)', async () => {
     jest.useFakeTimers({ now: new Date(2026, 2, 10, 10, 30) });
     const s = snapAt(new Date(2026, 2, 10, 10, 0));
     stored(encodeSnapshot(s));
     const found = clicks(buildWidgetTree((await representationFor(WIDGET_NAMES.medium)).dark) as unknown as Node);
-    expect(found.every((c) => c.action === 'OPEN_URI')).toBe(true);
-    expect(found.map((c) => c.uri)).toContain('parn://widget/open');
-    expect(found.map((c) => c.uri)).toContain(`parn://widget/log-next?slot=${encodeURIComponent(s.n!.slot)}&ml=${s.n!.ml}&at=${s.at}`);
+    expect(found.map((c) => c.uri)).toContain('parn://widget/open/water');
+    const sip = found.find((c) => c.action === 'SIP_LOG');
+    expect(sip?.data).toEqual({ slot: s.n!.slot, ml: s.n!.ml, at: s.at });
     jest.useRealTimers();
   });
 
-  it('no sip to log (no snapshot, stale): no log link anywhere, only the open link', async () => {
+  it('no sip to log (no snapshot, stale): nothing logs, every tap opens the app', async () => {
     stored(null);
     const found = clicks(buildWidgetTree((await representationFor(WIDGET_NAMES.small)).light) as unknown as Node);
     expect(found.length).toBeGreaterThan(0);
-    expect(found.every((c) => c.uri === 'parn://widget/open')).toBe(true);
+    expect(found.every((c) => c.action === 'OPEN_URI' && c.uri!.startsWith('parn://widget/open'))).toBe(true);
   });
 });
