@@ -41,7 +41,12 @@ it('shows streaks, the 7 days, the 5 weeks and sleep, opens a day and copies the
       </ThemeProvider>
     </MotionProvider>,
   );
+  expect(await screen.findByText('2/7')).toBeTruthy();
+  // Trends start on Weight; Sleep is one tap away.
+  expect(screen.queryByText('7h 30m')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Sleep'));
   expect(await screen.findByText('7h 30m')).toBeTruthy();
+  expect(screen.getByText('What goes with your better nights')).toBeTruthy();
   expect(screen.getByText('Day streak')).toBeTruthy();
   expect(screen.getAllByText('2').length).toBeGreaterThanOrEqual(2); // streak and best streak
   expect(screen.getByText('2500')).toBeTruthy(); // average on logged days
@@ -71,10 +76,14 @@ it('shows the weight trend, logs a weight from it, and the sleep insights wait a
       </ThemeProvider>
     </MotionProvider>,
   );
+  // The tab stays as it was (Sleep, from the test above).
+  expect(await screen.findByText('Log 6 more nights of sleep to see what goes with your better nights.')).toBeTruthy();
+  expect(screen.getByText(/Yesterday: 1 cup of caffeine, last at 9:00 am/)).toBeTruthy();
+  expect(screen.queryByLabelText('Stool')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Weight'));
   expect(await screen.findByText('71 kg')).toBeTruthy();
   expect(screen.getByText('First weight')).toBeTruthy();
-  expect(screen.getByText('Log 6 more nights of sleep to see what goes with your better nights.')).toBeTruthy();
-  expect(screen.getByText(/Yesterday: 1 cup of caffeine, last at 9:00 am/)).toBeTruthy();
+  expect(screen.getByText('71 kg average this week.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('ins-log-weight'));
   await fireEvent.changeText(screen.getByTestId('weight-kg'), '70');
   await fireEvent.press(screen.getByTestId('weight-save'));
@@ -95,6 +104,25 @@ it('shows the stool trend from lines saved by category', async () => {
       </ThemeProvider>
     </MotionProvider>,
   );
+  await fireEvent.press(await screen.findByLabelText('Stool'));
   expect(await screen.findByTestId('ins-stool')).toBeTruthy();
   expect(screen.getByText('0.1/day')).toBeTruthy();
+});
+
+it('puts the gentle streak first, with a snowflake when a freeze kept it going', async () => {
+  mockDb = await createTestDb();
+  // Met, missed, met, met before today: the missed day is frozen, so the streak is 4.
+  for (const d of [-5, -3, -2, -1]) await addLog(mockDb, U, { drinkType: 'water', amountMl: 2500, loggedAt: at(shiftKey(today, d), 12) }, at(shiftKey(today, d), 12));
+  await addLog(mockDb, U, { drinkType: 'water', amountMl: 100, loggedAt: at(shiftKey(today, -4), 12) }, at(shiftKey(today, -4), 12));
+  await render(
+    <MotionProvider enabled={false}>
+      <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+        <ToastProvider>
+          <InsightsSheet visible onClose={jest.fn()} userId={U} goal={2500} today={today} onOpenDay={jest.fn()} />
+        </ToastProvider>
+      </ThemeProvider>
+    </MotionProvider>,
+  );
+  const first = await screen.findByLabelText(/Day streak, 1 freeze used$/);
+  expect(first.props.accessibilityLabel).toMatch(/^4 Day streak/);
 });
