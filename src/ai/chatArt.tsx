@@ -216,7 +216,7 @@ function Step({ play, i, text, color }: { play: boolean; i: number; text: string
   return (
     <Animated.View style={[styles.step, st]}>
       <View style={[styles.stepDot, { borderColor: color, backgroundColor: colors.surface, borderRadius: radius.pill }]} />
-      <KitText size="subhead" style={styles.stepText}>{text}</KitText>
+      <KitText style={styles.stepText}>{text}</KitText>
     </Animated.View>
   );
 }

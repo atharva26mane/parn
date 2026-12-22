@@ -74,7 +74,8 @@ it('joins with a nickname, then shows my place, the gap, the top three and the r
   await fireEvent.press(screen.getByTestId('friends-save'));
   expect(await screen.findByTestId('friends-hero')).toBeTruthy();
   expect(calls).toEqual(expect.arrayContaining(['lb_join', 'lb_submit', 'lb_global']));
-  expect(screen.getByText('Number 2')).toBeTruthy();
+  expect(screen.getByLabelText('Number 2')).toBeTruthy();
+  expect(screen.getByText('nd')).toBeTruthy();
   expect(screen.getByText('41 points to pass Ravi.')).toBeTruthy();
   expect(screen.getByTestId('friends-podium')).toBeTruthy();
   expect(screen.getByText('Asha (you)')).toBeTruthy();

@@ -125,7 +125,7 @@ describe('chat screen', () => {
   it('applies a change from plain words', async () => {
     await show();
     await say('set wake time to 6:30');
-    await waitFor(() => expect(screen.getByText('Wake-up 07:00 to 06:30')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Wake-up 07:00 → 06:30')).toBeTruthy());
     await fireEvent.press(screen.getByText('Apply'));
     await waitFor(async () => expect((await getProfile(mockDb, U))?.wake_time).toBe('06:30'));
   });

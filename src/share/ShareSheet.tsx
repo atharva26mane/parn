@@ -15,10 +15,11 @@ import { sharePng, svgPng } from './sharePng';
 
 export function ShareSheet({ visible, onClose, userId }: { visible: boolean; onClose: () => void; userId: string }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const toast = useToast();
   const today = useTodayKey();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const ref = useRef<Svg>(null);
   const [card, setCard] = useState<TodayCard | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,12 +52,14 @@ export function ShareSheet({ visible, onClose, userId }: { visible: boolean; onC
       .finally(() => setBusy(false));
   };
 
-  const previewW = Math.min(width - 64, 360);
+  // DLN .sh-frame: as wide as the sheet, but short enough that Share stays in view (4:5, (screen - 300) x 0.8).
+  const previewW = Math.max(200, Math.floor(Math.min(width - 32, 480, (height - 300) * 0.8)));
+  const previewH = (previewW * TODAY_H) / TODAY_W;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('share.title')} testID="share-sheet" toasts>
       <View style={styles.body}>
-        <View style={[styles.frame, { minHeight: (previewW * TODAY_H) / TODAY_W }]} testID="share-frame">
+        <View style={[styles.frame, { width: previewW, height: previewH, backgroundColor: colors.surface2, borderColor: colors.cardEdge, borderRadius: radius.card }, theme.shadow(1)]} testID="share-frame">
           {card ? <TodayPicture ref={ref} card={card} colors={colors} width={previewW} /> : <KitText tone="text2">{t(failed ? 'share.failed' : 'share.making')}</KitText>}
         </View>
         <Button full icon={Icons.ShareIcon} label={t('share.share')} disabled={!card} loading={busy} onPress={share} testID="share-go" />
@@ -67,6 +70,6 @@ export function ShareSheet({ visible, onClose, userId }: { visible: boolean; onC
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 16 },
-  frame: { alignItems: 'center', justifyContent: 'center' },
+  body: { gap: 12 },
+  frame: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
 });
