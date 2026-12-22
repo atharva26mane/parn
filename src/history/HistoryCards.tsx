@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12 },
   bwLabel: { width: 48 },
-  score: { minWidth: 44, height: 32, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  score: { minWidth: 44, minHeight: 32, paddingVertical: 4, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12 },
   dayRight: { alignItems: 'flex-end', gap: 4 },
   bar: { width: 48, height: 4, overflow: 'hidden' },

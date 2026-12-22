@@ -160,7 +160,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
           ))}
           <View pointerEvents="none" style={[styles.goal, { bottom: Math.max(0, bars.goalBottom - 24) }]}>
             <Svg width="100%" height={2}>
-              <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.text3} strokeWidth={1} strokeDasharray="4 4" />
+              <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.text3} strokeWidth={1} strokeDasharray="3 3" />
             </Svg>
           </View>
         </View>
