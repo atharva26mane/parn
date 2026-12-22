@@ -15,7 +15,7 @@ import { DEFAULT_GOAL_ML, DEFAULT_UNITS, type WaterUnits } from '../lib/water';
 import { loadPlan } from '../lib/planData';
 import { reportSyncError } from '../lib/syncReport';
 import { onWaterChanged } from '../lib/waterEvents';
-import { onDayChanged } from '../lib/dayEvents';
+import { emitDayChanged, onDayChanged } from '../lib/dayEvents';
 import { weekKeys } from '../logic/history';
 import type { Routine, SlotState } from '../logic/checkinSlots';
 import type { Plan } from '../plan';
@@ -76,8 +76,9 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
   const reload = useCallback(async () => {
     const db = await getDb();
     const current = new Date();
-    // Every-day to-dos get today's copy before the list is read (the To-do sheet's "Every day").
-    await ensureDailyTodos(db, userId, today, current).catch(() => false);
+    // Every-day to-dos get today's copy before the list is read (the To-do sheet's "Every day"); a new copy with a time
+    // gets its alert through the usual day-changed resync.
+    if (await ensureDailyTodos(db, userId, today, current).catch(() => false)) emitDayChanged();
     const keys = weekKeys(today);
     const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals, welcome] = await Promise.all([
       dayTotalsBetween(db, userId, keys[0], keys[6]),
