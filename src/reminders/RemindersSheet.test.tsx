@@ -52,7 +52,7 @@ describe('the Reminders sheet', () => {
     await waitFor(() => expect(screen.getByText('None yet. Add one below, or tell the AI "remind me to...".')).toBeTruthy());
     expect(screen.getByText('This phone')).toBeTruthy();
     expect(screen.getByText('Water plan')).toBeTruthy();
-    expect(screen.getByText('Call-like for 3 of 4, 2 min')).toBeTruthy();
+    expect(screen.getByText('Call-like for all, 2 min')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Alerts on this phone' }).props.accessibilityState.checked).toBe(true);
   });
 

@@ -3,22 +3,22 @@ import { DEFAULT_ALERT_STYLE, fullScreenAsked, getAlertStyle, getAlertStyles, ge
 import { setSetting } from '../db/profile';
 
 describe('alert settings', () => {
-  it('starts with water normal and bottle steps, reminders and to-dos call-like, stopping after 2 minutes', async () => {
+  it('starts with every kind call-like (as Daily Log Next), stopping after 2 minutes', async () => {
     const db = await createTestDb();
-    expect(await getAlertStyles(db, 'u')).toEqual({ water: 'normal', bottle: 'call', reminder: 'call', todo: 'call' });
-    expect(DEFAULT_ALERT_STYLE.water).toBe('normal');
+    expect(await getAlertStyles(db, 'u')).toEqual({ water: 'call', bottle: 'call', reminder: 'call', todo: 'call' });
+    expect(DEFAULT_ALERT_STYLE.water).toBe('call');
     expect(await getStopAfter(db, 'u')).toBe('2m');
   });
 
   it('saves each choice per user, and ignores a broken saved value', async () => {
     const db = await createTestDb();
-    await setAlertStyle(db, 'u', 'water', 'call');
+    await setAlertStyle(db, 'u', 'water', 'normal');
     await setAlertStyle(db, 'u', 'todo', 'normal');
     await setStopAfter(db, 'u', 'tap');
-    expect(await getAlertStyle(db, 'u', 'water')).toBe('call');
+    expect(await getAlertStyle(db, 'u', 'water')).toBe('normal');
     expect(await getAlertStyle(db, 'u', 'todo')).toBe('normal');
     expect(await getStopAfter(db, 'u')).toBe('tap');
-    expect(await getAlertStyle(db, 'other', 'water')).toBe('normal');
+    expect(await getAlertStyle(db, 'other', 'water')).toBe('call');
     await setSetting(db, 'alerts.style.bottle:u', 'loud');
     await setSetting(db, 'alerts.stopAfter:u', '5m');
     expect(await getAlertStyle(db, 'u', 'bottle')).toBe('call');

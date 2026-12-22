@@ -6,8 +6,11 @@ import { handleBottleDone, handleBottleSnooze, isBottleStep } from './bottleActi
 import { callsAvailable, takeCallPresses, type CallPress } from './call';
 import { callLook } from './callSpec';
 import { CUSTOM_SNOOZE_MINUTES, CUSTOM_SNOOZE_PREFIX } from './custom';
+import { scheduleCustomNormal } from './customActions';
 import { isCustomAlert, scheduleCustomCall } from './customSync';
-import { bottleDeps, bottleSchedulerFor, deps, waterApiFor } from './sync';
+import { SNOOZE_MINUTES } from './planner';
+import { isQuietAt, loadQuiet } from './quiet';
+import { afterButton, bottleDeps, bottleSchedulerFor, deps, waterApiFor } from './sync';
 import { handleTodoDone, handleTodoSnooze, isTodoAlert, todoScheduler } from './todoAlerts';
 
 // Drank it / Done and Snooze on a call-like alert. The phone saves each press (Call.kt); this runs them, either from
@@ -29,22 +32,25 @@ export async function runCallPress(p: CallPress): Promise<'water' | 'bottle' | '
     return 'bottle';
   }
   if (isTodoAlert(d)) {
-    const t = { db, schedule: await todoScheduler(db, d.userId, d.lang), dismiss: noDismiss, now: () => new Date() };
+    const t = { db, schedule: await todoScheduler(db, d.userId, d.lang), dismiss: noDismiss, now: () => new Date(), after: afterButton };
     if (p.action === 'done') await handleTodoDone(d, p.id, t);
     else await handleTodoSnooze(d, p.id, t);
     return 'todo';
   }
   if (isCustomAlert(d)) {
-    // Done needs nothing more: the reminder was seen. Snooze brings it back in 10 minutes, still call-like.
+    // Done needs nothing more: the reminder was seen. Snooze brings it back in 10 minutes, still call-like (a plain,
+    // silent one inside today's quiet time).
     if (p.action === 'snooze' && callsAvailable()) {
-      const look = await callLook(db, d.userId, d.lang);
-      scheduleCustomCall(look, `${CUSTOM_SNOOZE_PREFIX}${d.id}`, new Date(Date.now() + CUSTOM_SNOOZE_MINUTES * 60_000), false, d);
+      const at = new Date(Date.now() + CUSTOM_SNOOZE_MINUTES * 60_000);
+      await loadQuiet(db, d.userId).catch(() => 0);
+      if (isQuietAt(at, 'reminder')) await scheduleCustomNormal(`${CUSTOM_SNOOZE_PREFIX}${d.id}`, at, d);
+      else scheduleCustomCall(await callLook(db, d.userId, d.lang), `${CUSTOM_SNOOZE_PREFIX}${d.id}`, at, false, d);
     }
     return 'custom';
   }
   if (isWater(d)) {
     if (p.action === 'done') await handleDone(d, p.id, { ...deps(db), dismiss: noDismiss });
-    else await handleSnooze(d, p.id, { ...deps(db, await waterApiFor(db, d.userId, d.lang)), dismiss: noDismiss });
+    else await handleSnooze(d, p.id, { ...deps(db, await waterApiFor(db, d.userId, d.lang, new Date(Date.now() + SNOOZE_MINUTES * 60_000))), dismiss: noDismiss });
     return 'water';
   }
   return 'none';

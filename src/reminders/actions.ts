@@ -1,13 +1,19 @@
 import { getSetting, setSetting } from '../db/profile';
 import type { Db } from '../db/types';
-import { SNOOZE_MINUTES, snoozeId } from './planner';
+import { MERGE_MINUTES, SNOOZE_MINUTES, SNOOZE_PREFIX, snoozeId } from './planner';
 import type { Content, NotificationsApi } from './scheduler';
 
 export const ACTION_DONE = 'water-done';
 export const ACTION_SNOOZE = 'water-snooze';
 
-/** What a reminder carries in its data. Stays on the phone. */
-export type ReminderData = { userId: string; slot: string; ml: number; lang: string; notAfter: number };
+/** Which screen a tap on an alert opens (Daily Log Next's `go`): Water, the to-do list, Reminders or Meds. */
+export type AlertGo = 'water' | 'todo' | 'reminders' | 'meds';
+
+/**
+ * What a reminder carries in its data. Stays on the phone. `firstAt` (snoozes): when the first alert of this sip was
+ * snoozed; water logged after it drops the snooze.
+ */
+export type ReminderData = { userId: string; slot: string; ml: number; lang: string; notAfter: number; firstAt?: number; go?: AlertGo };
 
 export type ActionDeps = {
   db: Db;
@@ -44,13 +50,20 @@ export async function handleDone(data: ReminderData, notificationId: string, dep
   }
 }
 
-/** Snooze: the same reminder again in 15 minutes, unless that would be after the cut-off. */
+/**
+ * Snooze: the same reminder again in 10 minutes, unless that would be after the cut-off, or the next planned sip comes
+ * within 5 minutes of it (that one alert is enough).
+ */
 export async function handleSnooze(data: ReminderData, notificationId: string, deps: ActionDeps): Promise<boolean> {
   await deps.dismiss(notificationId);
   if (await getSetting(deps.db, doneKey(data.slot))) return false;
-  const at = new Date(deps.now().getTime() + SNOOZE_MINUTES * 60_000);
+  const now = deps.now().getTime();
+  const at = new Date(now + SNOOZE_MINUTES * 60_000);
   if (at.getTime() > data.notAfter) return false;
+  const planned = await deps.api.listScheduled().catch(() => []);
+  if (planned.some((n) => !n.id.startsWith(SNOOZE_PREFIX) && n.id !== data.slot && Math.abs(n.at - at.getTime()) <= MERGE_MINUTES * 60_000)) return false;
   await deps.api.schedule({
+    firstAt: data.firstAt ?? now,
     id: snoozeId(data.slot),
     at,
     ml: data.ml,

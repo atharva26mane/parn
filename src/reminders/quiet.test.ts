@@ -1,6 +1,6 @@
 import { createTestDb } from '../db/testDb';
-import { getAlertStyle, getSavedAlertStyle, setAlertStyle } from './alerts';
-import { channelAt, isQuietAt, loadQuiet, QUIET_CHANNEL_ID, QUIET_DAILY_DAYS, quietDailyTimes, quietOn, quietUntil, setQuiet, setQuietEndForTests } from './quiet';
+import { getAlertStyle, getSavedAlertStyle, setAlertStyle, styleAt } from './alerts';
+import { channelAt, isQuietAt, loadQuiet, loadQuietKinds, parseQuiet, QUIET_CHANNEL_ID, QUIET_DAILY_DAYS, quietDailyTimes, quietOn, quietToggle, quietUntil, setQuiet, setQuietEndForTests } from './quiet';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);
 
@@ -41,15 +41,39 @@ describe('Quiet for today', () => {
     expect(channelAt(at(19, 22), 'water-plan')).toBe('water-plan');
   });
 
-  it('makes every alert normal (not call-like) while on, without changing what the user picked', async () => {
+  it('makes each alert before 4 AM normal (not call-like) while on, and leaves alerts after 4 AM as picked', async () => {
     const db = await createTestDb();
     await setAlertStyle(db, 'u', 'water', 'call');
-    await setQuiet(db, 'u', true);
-    expect(await getAlertStyle(db, 'u', 'water')).toBe('normal');
-    expect(await getAlertStyle(db, 'u', 'reminder')).toBe('normal');
+    await setQuiet(db, 'u', true, at(19, 20));
+    const style = await getAlertStyle(db, 'u', 'water');
+    expect(style).toBe('call');
     expect(await getSavedAlertStyle(db, 'u', 'water')).toBe('call');
-    await setQuiet(db, 'u', false);
-    expect(await getAlertStyle(db, 'u', 'water')).toBe('call');
+    await loadQuiet(db, 'u', at(19, 21));
+    expect(styleAt(style, at(19, 22), 'water')).toBe('normal');
+    expect(styleAt(style, at(20, 4, 30), 'water')).toBe('call');
+    await setQuiet(db, 'u', false, at(19, 22));
+    expect(styleAt(style, at(19, 23), 'water')).toBe('call');
+  });
+
+  it('covers only the kinds picked with the chips', async () => {
+    const db = await createTestDb();
+    await setQuiet(db, 'u', true, at(19, 20), ['water', 'todo']);
+    expect(await loadQuietKinds(db, 'u', at(19, 21))).toEqual(['water', 'todo']);
+    expect(isQuietAt(at(19, 22), 'water')).toBe(true);
+    expect(isQuietAt(at(19, 22), 'reminder')).toBe(false);
+    expect(channelAt(at(19, 22), 'parn-reminders-v1', 'reminder')).toBe('parn-reminders-v1');
+    expect(channelAt(at(19, 22), 'water-plan-v2', 'water')).toBe(QUIET_CHANNEL_ID);
+  });
+
+  it('toggles kind chips as Daily Log Next: All, one kind, none or every kind back to All', () => {
+    expect(quietToggle('all', 'water')).toEqual(['water']);
+    expect(quietToggle(['water'], 'todo')).toEqual(['water', 'todo']);
+    expect(quietToggle(['water', 'todo'], 'water')).toEqual(['todo']);
+    expect(quietToggle(['todo'], 'todo')).toBe('all');
+    expect(quietToggle(['water', 'bottle', 'reminder'], 'todo')).toBe('all');
+    expect(quietToggle(['water'], 'all')).toBe('all');
+    expect(parseQuiet('2026-12-19|water,todo')).toEqual({ day: '2026-12-19', kinds: ['water', 'todo'] });
+    expect(parseQuiet('2026-12-19')).toEqual({ day: '2026-12-19', kinds: 'all' });
   });
 
   it('turns a daily reminder due in the quiet time into a silent one today and normal ones by date after', () => {

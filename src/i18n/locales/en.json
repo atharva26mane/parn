@@ -924,11 +924,13 @@
   "reminders": {
     "channel": {
       "name": "Water plan",
-      "description": "Reminders for your planned sips of water."
+      "description": "Reminders for your planned sips of water.",
+      "remindersName": "Reminders and to-dos",
+      "remindersDescription": "Your own reminders, medicines and to-dos."
     },
     "actions": {
       "done": "Done",
-      "snooze": "Snooze 15 min",
+      "snooze": "Snooze 10 min",
       "drankIt": "Drank it",
       "snoozeBottle": "Snooze 10 min",
       "snooze10": "Snooze 10 min"
@@ -956,10 +958,11 @@
       "help": "Normal alerts vibrate like an alarm even when the phone is on silent. Call-like alerts always do. Not in Do not disturb."
     },
     "bottle": {
-      "title": "Your bottle",
+      "title": "Your water bottle",
       "body": "Next part of your bottle: about {{ml}} ml.",
-      "last": "Last step: drink to mark {{mark}} ({{ml}} ml)",
-      "mark": "Drink to mark {{mark}} ({{ml}} ml)"
+      "mark": "Drink to mark {{mark}} ({{ml}} ml)",
+      "drink": "Drink {{ml}} ml",
+      "note": "Finished it? Tap to log it."
     },
     "meal": {
       "before": "{{gap}} min before {{meal}}",
@@ -995,7 +998,29 @@
       "usualHelp": "Reminders tied to this meal use it when the meal is not logged"
     },
     "todo": {
-      "title": "To-do"
+      "title": "To-do",
+      "amTitle": "Your to-do today",
+      "amBody_one": "{{count}} task is waiting. Open Parn to see it.",
+      "amBody_other": "{{count}} tasks are waiting. Open Parn to see them.",
+      "pmTitle": "Still to do today",
+      "pmBody_one": "{{count}} task is still open.",
+      "pmBody_other": "{{count}} tasks are still open.",
+      "nextBody_one": "{{count}} task is planned for today.",
+      "nextBody_other": "{{count}} tasks are planned for today."
+    },
+    "water": {
+      "title": "Water: {{ml}} ml",
+      "sip": "{{what}}.",
+      "meal": "Meal hour: sips only.",
+      "checkin": "Morning check-in: goal {{pct}}% ({{ml}} ml)."
+    },
+    "own": {
+      "body": "Your reminder for {{time}}"
+    },
+    "med": {
+      "body": "{{dose}}, your dose for {{time}}.",
+      "bodyNoDose": "Your dose for {{time}}.",
+      "low": "Running low: {{count}} left."
     }
   },
   "checkin": {
@@ -2315,8 +2340,10 @@
       "button": "Open settings"
     },
     "ask": {
-      "title": "Let alerts fill the screen",
-      "text": "Bottle steps, reminders and to-dos come like a call: on the full screen, even when the phone is locked. Android asks you to allow this once for Parn."
+      "title": "Full screen alerts",
+      "text": "Call-like alerts show full screen, even when the phone is locked, so you do not miss a sip or a reminder. Android needs you to allow this once for Parn.",
+      "later": "Not now",
+      "note": "You can turn it on later in Settings, Alerts."
     },
     "channel": {
       "loud": "Call-like alerts",
@@ -2325,12 +2352,17 @@
     },
     "quiet": {
       "title": "Quiet for today",
-      "sub": "No vibration, sound or full-screen alerts until 4:00 AM. Alerts still show.",
+      "sub": "Silent until 4:00 AM",
       "until": "Quiet until 4:00 AM",
       "channel": "Quiet for today",
       "channelDesc": "Alerts while Quiet for today is on: no sound, no vibration.",
       "on": "Quiet until 4:00 AM",
-      "off": "Alerts are back to normal"
+      "off": "Alerts are back to normal",
+      "keep": "Keep quiet",
+      "all": "All",
+      "note": "The kinds you pick come as silent notifications: no vibration, no full screen. It turns itself off at 4:00 AM.",
+      "turnOff": "Turn off now",
+      "turnOffHint": "Alerts go back to normal now"
     },
     "health": {
       "title": "Health check",
@@ -2361,6 +2393,27 @@
       "warnOne": "{{label}}: {{sub}}.",
       "warnMany_one": "{{count}} thing on this phone can stop reminders: {{labels}}.",
       "warnMany_other": "{{count}} things on this phone can stop reminders: {{labels}}."
+    },
+    "kindsTitle": "How each kind alerts you",
+    "callNote": "Call-like: full screen, also on the lock screen, with big Drank it or Done and Snooze buttons. It only vibrates, never rings. In Do not disturb it stays silent and shows a normal notification.",
+    "call": {
+      "title": "Call-like alerts",
+      "vibrateFor": "Vibrate for",
+      "note": "It stops sooner when you tap it. Each of your own reminders can pick its own style in Reminders.",
+      "full": "Full screen alerts",
+      "fullSub": "So call-like alerts can show over the lock screen.",
+      "fullOn": "On",
+      "fullAllow": "Allow",
+      "test": "Try a call-like alert",
+      "testNow": "Now",
+      "testSent": "A test alert is coming now",
+      "testBody": "Alerts work on this phone."
+    },
+    "stopShort": {
+      "30s": "30 s",
+      "1m": "1 min",
+      "2m": "2 min",
+      "tap": "Until tapped"
     }
   },
   "categories": {
