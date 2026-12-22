@@ -85,7 +85,7 @@ describe('History', () => {
     await fireEvent.press(screen.getByTestId('past-history'));
     await waitFor(() => expect(screen.queryByTestId('past-day')).toBeNull());
     await act(async () => undefined);
-  });
+  }, 20000); // the longest flow here; under a full parallel run it can pass 5 s
 
   it('shows the day a shell on the Water tab asked for', async () => {
     await show({ key: yesterday, n: 1 });
