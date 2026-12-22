@@ -5,14 +5,18 @@
   },
   "signIn": {
     "title": "Welcome to Parn",
-    "button": "Sign in with Google",
+    "button": "Continue with Google",
     "language": "Language",
     "cancelled": "Sign-in was cancelled. You can try again.",
     "denied": "Google sign-in was not allowed. Please try again.",
     "offline": "No internet. Please connect to sign in.",
     "failed": "Something went wrong while signing in. Please try again.",
     "sessionExpired": "Your session expired. Please sign in again.",
-    "notConfigured": "App is not configured. Missing sign-in settings."
+    "notConfigured": "App is not configured. Missing sign-in settings.",
+    "pick": "Pick the Google account you want to use on the next screen.",
+    "pointPrivate": "Your logs are yours. They stay on this phone and sync only to your own account.",
+    "pointMedical": "This is a tracker, not medical advice.",
+    "opening": "Opening your log"
   },
   "home": {
     "hello": "Hello, {{name}}",

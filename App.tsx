@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import NetInfo from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
@@ -16,7 +16,7 @@ import { getOnboardingStep } from './src/db/onboarding';
 import { supabase } from './src/lib/supabase';
 import { restoreIfNeeded } from './src/sync/engine';
 import { supabaseRemote } from './src/sync/supabaseRemote';
-import { SignInScreen } from './src/screens/SignInScreen';
+import { OpeningScreen, SignInScreen } from './src/screens/SignInScreen';
 import { clearWidget } from './src/widget/refresh';
 import { writeLastTap } from './src/widget/diagnostics';
 import { isLogNextLink } from './src/widget/link';
@@ -156,7 +156,7 @@ export default function App() {
       <View style={styles.root}>
       <StatusBar style="auto" />
       {dbState === 'error' ? <DatabaseError onRetry={() => { retryDatabaseOpen(); setDbState('opening'); openDatabase(); }} /> : !ready || dbState !== 'ready' || (session && (restored?.userId !== userId || onboardingStep?.userId !== userId)) ? (
-        <ActivityIndicator style={styles.center} />
+        <OpeningScreen fontsLoaded={fontsLoaded} />
       ) : session ? (
         <PreferencesProvider userId={session.user.id} fontsLoaded={fontsLoaded}>{!recoveryPending && onboardingStep?.step !== null ? <OnboardingScreen
           userId={session.user.id}
@@ -185,7 +185,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  center: { flex: 1 },
   error: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16 },
   errorTitle: { fontSize: 22, fontWeight: '700', textAlign: 'center' },
   errorCopy: { fontSize: 16, textAlign: 'center' },
