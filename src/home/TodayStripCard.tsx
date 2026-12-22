@@ -24,7 +24,7 @@ function Cell({ icon: IconC, color, value, label, a11y, bar, line, onPress, test
     <Animated.View style={[styles.slot, pop.style]}>
       {line ? <View style={[styles.line, { borderLeftColor: colors.line }]} /> : null}
       <Tappable label={a11y} onPress={() => { pop.play(); onPress(); }} pressedStyle={{ backgroundColor: colors.surface2 }} style={[styles.cell, { borderRadius: radius.md }]} testID={testID}>
-        <IconC size={size.iconSm} color={colors[color]} />
+        <IconC size={size.iconMd} color={colors[color]} />
         <KitText size="subhead" role="bodyBold" tabular>{value}</KitText>
         <KitText size="caption" tone="text2" numberOfLines={2}>{label}</KitText>
         {bar != null ? (

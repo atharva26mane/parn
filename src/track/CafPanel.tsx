@@ -52,7 +52,7 @@ export function CafRow({ userId, onSave }: Props) {
           return (
             <Tappable key={d.id} label={t('add.caf.log', { name })} hapticKind="success" onPress={() => log(d.label)} testID={`tile-caf-${d.id}`} pressedStyle={{ backgroundColor: colors.surface2 }} style={[styles.drink, { backgroundColor: colors.surface, borderRadius: radius.tile }, theme.shadow(1)]}>
               <Glyph name={d.id === 'cola' ? 'drop' : 'coffee'} size={size.iconMd} color={colors.catFood} />
-              <KitText size="label" role="bodySemi" align="center">{name}</KitText>
+              <KitText role="bodySemi" align="center">{name}</KitText>
             </Tappable>
           );
         })}

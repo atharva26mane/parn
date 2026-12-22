@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -11,7 +11,6 @@ import { size } from '../../theme/tokens';
 import { ClockCounterClockwise, DotsThree, Drop, GearSix, House, type Icon } from './icons';
 import { Fab } from './Fab';
 import { CountDot } from './CountDot';
-import { KitText } from './KitText';
 import { Tappable } from './Tappable';
 
 export type TabKey = 'Home' | 'Water' | 'History' | 'More' | 'Settings';
@@ -123,7 +122,8 @@ export function TabBar({ tabs, current, onTab, onPlus, plusLabel, plusOpen = fal
 const ICON_MOVE = { duration: motion.base, easing: motion.easeSpring };
 
 function Tab({ tab, selected, onPress, badge }: { tab: { key: TabKey; label: string }; selected: boolean; onPress: () => void; badge: number }) {
-  const { colors, radius } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const animate = useMotionEnabled();
   const lift = useSharedValue(selected && animate ? -1 : 0);
   const press = useSharedValue(1);
@@ -146,7 +146,17 @@ function Tab({ tab, selected, onPress, badge }: { tab: { key: TabKey; label: str
         <IconC size={size.iconMd} color={selected ? colors.accent : colors.text3} weight={selected ? 'fill' : 'regular'} />
         <View style={styles.badge}><CountDot count={badge} /></View>
       </Animated.View>
-      <KitText size="caption" role="bodySemi" tone={selected ? 'accent' : 'text3'} align="center">{tab.label}</KitText>
+      {/* The bar is 64 tall: with a large phone text size (or a long Hindi or Marathi word) the label stays on one
+          line and shrinks to fit, instead of spilling out of the bar. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        maxFontSizeMultiplier={1.3}
+        style={[theme.text('caption', 'bodySemi'), styles.label, { color: selected ? colors.accent : colors.text3 }]}
+      >
+        {tab.label}
+      </Text>
     </Tappable>
   );
 }
@@ -159,4 +169,5 @@ const styles = StyleSheet.create({
   tab: { flex: 1, height: size.tabBar, alignItems: 'center', justifyContent: 'center', gap: 4 },
   badge: { position: 'absolute', top: -4, right: -8 },
   plusSlot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  label: { textAlign: 'center', paddingHorizontal: 4 },
 });
