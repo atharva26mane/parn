@@ -38,7 +38,9 @@ export async function failureOf(error: unknown): Promise<{ why: AiFailure; detai
 
 export async function callAi(invoke: Invoke, body: AiBody, timeoutMs = CHAT_TIMEOUT_MS): Promise<AiAnswer> {
   try {
-    const { data, error } = await invoke('ai', { body, timeout: timeoutMs });
+    // The server reads { body, timeoutMs } (supabase/functions/ai/index.ts), as Daily Log's function does.
+    // Sending the AI body bare made every call fail with 400 "bad request".
+    const { data, error } = await invoke('ai', { body: { body, timeoutMs }, timeout: timeoutMs + 3000 });
     if (error) return failureOf(error);
     const d = data as { text?: unknown; why?: string; detail?: string } | null;
     if (d && typeof d.text === 'string' && d.text.trim()) return { text: d.text };

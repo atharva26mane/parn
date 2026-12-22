@@ -130,7 +130,7 @@ describe('chat turn with AI', () => {
 });
 
 describe('AI personality', () => {
-  const sysOf = (invoke: jest.Mock) => (invoke.mock.calls[0][1].body as { systemInstruction: { parts: { text: string }[] } }).systemInstruction.parts[0].text;
+  const sysOf = (invoke: jest.Mock) => (invoke.mock.calls[0][1].body.body as { systemInstruction: { parts: { text: string }[] } }).systemInstruction.parts[0].text;
   it('adds only the chosen tone line at the end of the system prompt', async () => {
     const invoke = jest.fn(answer(base));
     await runTurn('how was my day', ctx({ aiOn: true, invoke, tone: 'short' }));
@@ -144,7 +144,7 @@ describe('AI personality', () => {
 });
 
 describe('plan mode', () => {
-  const bodyOf = (invoke: jest.Mock) => invoke.mock.calls[0][1].body as { systemInstruction: { parts: { text: string }[] }; generationConfig: { responseSchema: { properties: Record<string, unknown> } } };
+  const bodyOf = (invoke: jest.Mock) => invoke.mock.calls[0][1].body.body as { systemInstruction: { parts: { text: string }[] }; generationConfig: { responseSchema: { properties: Record<string, unknown> } } };
   it('tells the AI plan mode is on and asks for a plan, even with no plan words', async () => {
     const invoke = jest.fn(answer(base));
     await runTurn('sleep before 11 every day', ctx({ aiOn: true, invoke, planMode: true }));
