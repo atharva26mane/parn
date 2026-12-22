@@ -1,0 +1,13 @@
+# Native lane (modules/parn-alarm, plugins/withParnVolumeKeys.js): decisions
+
+- 22 Dec: Call-like alerts now buzz through the app itself (CallBuzz, alarm vibration, 1 s on / 0.6 s off for the whole length) in every case except Do not disturb, like DLN's CallAlert. So they buzz full length on silent while the phone is in use too, and a tap, a volume key, a swipe or a button can stop it.
+- 22 Dec: The old call channel `parn-call-v1` vibrated by itself and Android cannot change that, so it is deleted and replaced by `parn-call-v2` (high, no sound, no channel vibration). Users who changed that channel's settings get the defaults again.
+- 22 Dec: Kept Parn's way of showing: full screen only when locked or screen off, a heads-up banner when the phone is in use (DLN always sets the full-screen intent; the result looks the same).
+- 22 Dec: Kept Parn's theme colours on the call screen (DLN uses fixed Forest colours). Layout, sizes and spacing now follow DLN: small line on top, title 30sp bold, body 20sp, Done 72dp, Snooze 64dp, 22sp bold buttons.
+- 22 Dec: The small top line ("Parn · water") is the optional `kicker` field of the call spec, sent by JS in the user's language. Native cannot translate, so without it the line is left out.
+- 22 Dec: When the time runs out only the buzz stops: the call screen stays with its buttons and the notification list gets a quiet copy. Back still closes the screen and leaves a quiet copy (Parn's way, kept).
+- 22 Dec: Swiping the banner away stops the buzz and forgets the alert, logs nothing (DLN). The full-screen notification stays ongoing, as before.
+- 22 Dec: Daily call alerts and daily silent buzzes keep their local time (HH:mm) and move to it again after a reboot, an app update, a clock change or a time-zone change, instead of adding 24 hours. One-off alerts keep their moment; the app rebuilds them when it opens (DLN does the same). Uses BOOT_COMPLETED, QUICKBOOT_POWERON, MY_PACKAGE_REPLACED, TIME_SET and TIMEZONE_CHANGED only: no new permission.
+- 22 Dec: Still inexact alarms (no exact-alarm permission), as decided on 19 Dec.
+- 22 Dec: "Try a call-like alert" (native `testCall`) opens the call screen at once because the app is in front; DLN posts it and Android shows a banner. `testBuzz` vibrates once like a reminder on silent.
+- 22 Dec: Widget tick (`startWidgetTick`): 15-minute inexact repeat that does not wake the phone, sends Android's normal widget update. Skips ParnQuick, ParnUrine and ParnSignals (nothing on them changes with the clock, and an update would wipe their Undo). Stops itself when no other Parn widget is on the home screen, comes back after a reboot while on.
