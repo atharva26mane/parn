@@ -3,12 +3,12 @@
 // Medicines, Habits and Weight open their sheets over More, as in Daily Log Next. Invite a friend opens Friends on its
 // groups. The page fades in and rises 8 px each time it is shown (usePageEnter).
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDailyGoal, getDb } from '../db';
-import { Icons, PageHeader, SettingsGroup, SettingsRow, TileGrid, type Tile } from '../components/kit';
+import { Icons, PageHeader, SettingsGroup, SettingsRow, TileGrid, useTabBarSpace, type Tile } from '../components/kit';
 import { InsightsSheet } from '../history/InsightsSheet';
 import { ShareSheet } from '../share/ShareSheet';
 import { FriendsSheet } from '../social/FriendsSheet';
@@ -40,6 +40,7 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenDay, on
   const [forest, setForest] = useState(false);
   const [track, setTrack] = useState<null | 'meds' | 'habits' | 'weight'>(null);
   const enter = usePageEnter();
+  const barSpace = useTabBarSpace();
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
 
   useEffect(() => {
@@ -61,10 +62,12 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenDay, on
   ];
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.body, { paddingTop: insets.top + 16 }]} testID="more-page">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.body, { paddingTop: insets.top + 8, paddingBottom: barSpace + 24 }]} testID="more-page">
       <Animated.View style={[styles.stack, enter]}>
-        <PageHeader title={t('more.title')} />
-        <TileGrid tiles={places} columns={3} />
+        <PageHeader title={t('more.title')} style={styles.title} />
+        <View style={styles.tiles}>
+          <TileGrid tiles={places} columns={3} />
+        </View>
         <SettingsGroup>
           <SettingsRow title={t('share.row')} description={t('share.rowSub')} icon={Icons.ShareIcon} iconColor="catMove" chevron={false} onPress={() => setShare(true)} testID="more-share" />
           <SettingsRow title={t('friends.inviteRow')} description={t('friends.inviteRowSub')} icon={Icons.Heartbeat} iconColor="catMood" chevron={false} onPress={() => setFriends('groups')} testID="more-invite" />
@@ -85,6 +88,10 @@ export function MoreScreen({ userId, onOpenPlans, onOpenReminders, onOpenDay, on
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, paddingBottom: 120 },
-  stack: { gap: 24 },
+  body: { paddingHorizontal: 16 },
+  // DLN .mo-title / .mo-tiles / .mo-group: 8 above the title, 24 under the tiles and under each group (the group
+  // card brings its own 24), so no extra gap here.
+  stack: {},
+  title: { paddingTop: 8 },
+  tiles: { marginBottom: 24 },
 });

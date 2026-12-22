@@ -34,6 +34,11 @@ export function AIInputBar({ onSend, onEmptySend, onMic, onTextChange, listening
     onTextChange?.('');
   };
   const canSend = (!!text.trim() || !!onEmptySend) && !busy;
+  // DLN's chat bar (.r2-bar): with a microphone and nothing typed only the microphone shows; the send button comes
+  // once there are words. Parn keeps the microphone beside it, so you can still speak after typing. The + sheet
+  // (onEmptySend) always shows both.
+  const showMic = !!onMic;
+  const showSend = !onMic || !!onEmptySend || !!text.trim();
   return (
     <View style={[styles.bar, { backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.line, borderRadius: radius.pill }, theme.shadow(1)]}>
       <TextInput
@@ -50,14 +55,14 @@ export function AIInputBar({ onSend, onEmptySend, onMic, onTextChange, listening
         onSubmitEditing={send}
         style={[theme.text('body'), styles.input, { color: colors.text }]}
       />
-      {onMic ? (
+      {showMic ? (
         <Tappable label={t('kit.speak')} state={{ selected: !!listening }} onPress={onMic} style={[styles.round, { borderRadius: radius.pill, backgroundColor: listening ? colors.badSoft : 'transparent' }]}>
           <Microphone size={size.iconMd} color={listening ? colors.bad : colors.text2} />
         </Tappable>
       ) : null}
-      <Tappable label={t('kit.send')} onPress={send} disabled={!canSend} dimWhenDisabled={false} pressedStyle={{ backgroundColor: colors.accentPress }} style={[styles.round, { backgroundColor: canSend ? colors.accent : colors.surface2, borderRadius: radius.pill }]}>
+      {showSend ? <Tappable label={t('kit.send')} onPress={send} disabled={!canSend} dimWhenDisabled={false} pressedStyle={{ backgroundColor: colors.accentPress }} style={[styles.round, { backgroundColor: canSend ? colors.accent : colors.surface2, borderRadius: radius.pill }]}>
         {busy ? <ActivityIndicator color={colors.text3} /> : <PaperPlaneRight size={size.iconMd} color={canSend ? colors.onAccent : colors.text3} weight="fill" />}
-      </Tappable>
+      </Tappable> : null}
     </View>
   );
 }

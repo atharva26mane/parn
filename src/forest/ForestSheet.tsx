@@ -101,7 +101,7 @@ function ForestBody({ userId, today }: { userId: string; today: string }) {
         <Legend kind="young" label={t('forest.legendYoung')} />
         <Legend kind="dry" label={t('forest.legendDry')} />
       </View>
-      <KitText size="caption" tone="text2">{t('forest.note')}</KitText>
+      <KitText size="label" tone="text2">{t('forest.note')}</KitText>
     </View>
   );
 }
@@ -110,7 +110,7 @@ function Stat({ n, label }: { n: number | null; label: string }) {
   const { colors, radius } = useTheme();
   return (
     <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.card }]}>
-      <KitText size="title" role="displayBold" tabular>{n == null ? ' ' : String(n)}</KitText>
+      <KitText size="title" role="display" tabular>{n == null ? ' ' : String(n)}</KitText>
       <KitText size="caption" role="bodySemi" tone="text2" align="center">{label}</KitText>
     </View>
   );
@@ -146,7 +146,7 @@ export function BadgeRow({ badges, day }: { badges: Badges; day: (k: string) => 
   const { colors, radius } = theme;
   return (
     <View style={styles.stack} testID="forest-badges">
-      <KitText size="label" role="bodySemi" tone="text2" header>{t('forest.badges')}</KitText>
+      <KitText size="label" role="bodyBold" tone="text2" header style={styles.badgesHead}>{t('forest.badges')}</KitText>
       <View style={styles.badges}>
         {BADGE_IDS.map((id: BadgeId) => {
           const b = badges[id];
@@ -156,7 +156,7 @@ export function BadgeRow({ badges, day }: { badges: Badges; day: (k: string) => 
               key={id}
               accessible
               accessibilityLabel={`${t(`forest.badge.${id}`)}: ${b ? sub : `${t('forest.notEarned')}. ${sub}`}`}
-              style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.md }, theme.shadow(1)]}
+              style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.cardEdge, borderRadius: radius.md }, theme.shadow(1)]}
               testID={`forest-badge-${id}${b ? '-on' : ''}`}
             >
               <BadgeIcon id={id} color={b ? colors.accent : colors.text3} />
@@ -188,8 +188,10 @@ function BadgeIcon({ id, color }: { id: BadgeId; color: string }) {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 16, alignItems: 'stretch' },
-  stack: { gap: 8 },
+  // DLN .r5-stack: 12 between the parts. The badge heading sits 16 in from the edge, 8 above the badges (.bd-h).
+  body: { gap: 12, alignItems: 'stretch' },
+  stack: { gap: 0 },
+  badgesHead: { marginHorizontal: 16, marginBottom: 8 },
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 8, borderWidth: 1 },
   scene: { alignSelf: 'center', overflow: 'hidden', borderWidth: 1 },

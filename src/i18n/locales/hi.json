@@ -2549,6 +2549,7 @@
       "planPlaceholder": "प्लान करने के लिए कोई लक्ष्य बताइए...",
       "repeatTomorrow": "कल",
       "drinkSub": "{{time}} · कैफ़ीन",
+      "drinkLabel": "पेय · {{time}} · कैफ़ीन",
       "passedAsk": "आज का समय निकल गया: कल के लिए रखें?",
       "setTomorrow": "कल के लिए रखें",
       "cupsLabel": "कप",

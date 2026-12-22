@@ -8,7 +8,7 @@ import type { TFunction } from 'i18next';
 import { getDb } from '../db';
 import { getProfile } from '../db/profile';
 import { BottomSheet, Button, Card, Chip, Icons, KitText, SegmentedControl, Switch, Tappable, TextField, useToast } from '../components/kit';
-import { checkGroupCode, checkGroupName, checkNick, defaultNick, heroGap, listRows, podium, weekBars, weekDayIndex } from '../dln/social/leaderboard';
+import { checkGroupCode, checkGroupName, checkNick, defaultNick, heroGap, listRows, ord, podium, weekBars, weekDayIndex } from '../dln/social/leaderboard';
 import { mondayOf } from '../dln/time/day';
 import { haptic } from '../lib/haptics';
 import { useTheme } from '../theme';
@@ -262,9 +262,9 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
   if (!me.member || edit)
     return (
       <View style={styles.body}>
-        <KitText size="caption" tone="text2">{weekText(t, today)}</KitText>
+        <WeekLine text={weekText(t, today)} />
         <JoinForm editing={edit && me.member} me={me} name={name} busy={busy === 'save'} sure={sure === 'leave'} onSave={(n, a, g) => void save(n, a, g)} onCancel={() => setEdit(false)} onLeave={() => void doLeave()} />
-        {note ? <KitText tone="warn">{note}</KitText> : null}
+        {note ? <ErrorNote text={note} /> : null}
         <How />
       </View>
     );
@@ -274,7 +274,7 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
 
   return (
     <View style={styles.body}>
-      <KitText size="caption" tone="text2">{weekText(t, today)}</KitText>
+      <WeekLine text={weekText(t, today)} />
       <SegmentedControl label={t('friends.tabs')} options={[{ value: 'global', label: t('friends.tabGlobal') }, { value: 'groups', label: t('friends.tabGroups') }]} value={tab} onChange={pickTab} testID="friends-tab" />
       {tab === 'groups' ? (
         <View style={styles.stack}>
@@ -287,16 +287,11 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
           </View>
           {form === 'new' ? <OneField label={t('friends.groupName')} max={24} button={t('friends.createGroup')} busy={busy === 'create'} onSubmit={(v) => void makeGroup(v)} testID="friends-group-name" /> : null}
           {form === 'join' ? <OneField label={t('friends.code')} help={t('friends.codeHint')} max={9} caps button={t('friends.joinGroup')} busy={busy === 'join'} onSubmit={(v) => void enterCode(v)} testID="friends-code" /> : null}
-          {!form && group ? (
-            <View style={styles.groupRow}>
-              <KitText size="label" tone="text2" style={styles.grow}>{t('friends.groupLine', { count: group.members, code: group.code })}</KitText>
-              <Button small variant="secondary" label={t('friends.invite')} onPress={() => shareGroup(group)} testID="friends-invite" />
-            </View>
-          ) : null}
+          {!form && group ? <CodeBox group={group} onInvite={() => shareGroup(group)} /> : null}
           {!form && !groups.length ? <NoGroups onPick={setForm} /> : null}
         </View>
       ) : null}
-      {note ? <KitText tone="warn" >{note}</KitText> : null}
+      {note ? <ErrorNote text={note} /> : null}
       {!form && (tab === 'global' ? me.in_global : !!group) ? (
         <Board rows={rows} loading={loading} myDaily={myDaily} empty={t(tab === 'global' ? 'friends.emptyGlobal' : 'friends.emptyGroup')} />
       ) : null}
@@ -308,10 +303,10 @@ function FriendsBody({ userId, today, client, startTab, startGroup, joinCode }: 
           <View style={styles.pair}>
             <View style={styles.grow}><Button variant="outline" label={t('friends.edit')} onPress={() => setEdit(true)} testID="friends-edit" /></View>
             <View style={styles.grow}>
-              <Button variant={me.in_global ? 'outline' : 'primary'} label={me.in_global ? (sure === 'global' ? t('friends.tapAgain') : t('friends.leaveGlobal')) : t('friends.joinGlobal')} onPress={() => void toggleGlobal()} testID="friends-global" />
+              <Button variant={me.in_global ? 'danger' : 'primary'} label={me.in_global ? (sure === 'global' ? t('friends.tapAgain') : t('friends.leaveGlobal')) : t('friends.joinGlobal')} onPress={() => void toggleGlobal()} testID="friends-global" />
             </View>
           </View>
-          <KitText size="caption" tone="text2">{t(me.in_global ? 'friends.shownOn' : 'friends.shownOff', { name: shown })}</KitText>
+          <KitText size="label" tone="text2">{t(me.in_global ? 'friends.shownOn' : 'friends.shownOff', { name: shown })}</KitText>
         </View>
       ) : null}
       <How />
@@ -324,15 +319,69 @@ function weekText(t: TFunction, today: string): string {
   return left === 0 ? t('friends.weekLast') : t('friends.weekLeft', { count: left });
 }
 
-/** Groups tab with no groups yet: Daily Log Next's "Your own league" card. */
-function NoGroups({ onPick }: { onPick: (f: Form) => void }) {
+/** DLN .lb-week: the week line under the title, small and semibold. */
+function WeekLine({ text }: { text: string }) {
+  return <KitText size="label" role="bodySemi" tone="text2">{text}</KitText>;
+}
+
+/** DLN .lb-err: a soft red box with the problem in plain words. */
+function ErrorNote({ text }: { text: string }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View style={[styles.err, { backgroundColor: colors.badSoft, borderRadius: radius.card }]} accessibilityLiveRegion="polite" testID="friends-note">
+      <KitText size="label">{text}</KitText>
+    </View>
+  );
+}
+
+/** DLN .r5-card: a card with 20 padding and a thin outline. */
+function useCardBox() {
+  const { colors } = useTheme();
+  return [styles.cardBox, { borderColor: colors.line }];
+}
+
+/** DLN .lb-ic: the 48 px soft box with the board's icon (a star: Parn's icons have no trophy). */
+function BoardIcon({ center }: { center?: boolean }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View style={[styles.lbIcon, center && styles.center, { backgroundColor: colors.accentSoft, borderRadius: radius.lg }]}>
+      <Icons.Star size={size.iconLg} color={colors.accent} weight="fill" />
+    </View>
+  );
+}
+
+/** DLN .lb-opt: the words of a switch (bold) with its help line under them, and the switch on the right. */
+function Opt({ label, help, value, onChange, testID }: { label: string; help: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
+  return (
+    <View style={styles.opt}>
+      <View style={styles.grow}>
+        <KitText role="bodyBold">{label}</KitText>
+        <KitText size="label" tone="text2">{help}</KitText>
+      </View>
+      <Switch label={label} value={value} onChange={onChange} testID={testID} />
+    </View>
+  );
+}
+
+/** DLN .lb-code: the group's code and size on a quiet fill, with Invite on the right. */
+function CodeBox({ group, onInvite }: { group: LbGroup; onInvite: () => void }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (
-    <Card testID="friends-no-groups">
-      <View style={[styles.lbIcon, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}>
-        <Icons.Star size={size.iconLg} color={colors.accent} weight="fill" />
-      </View>
+    <View style={[styles.code, { backgroundColor: colors.surface2, borderRadius: radius.card }]}>
+      <KitText size="label" tone="text2" style={styles.grow}>{t('friends.groupLine', { count: group.members, code: group.code })}</KitText>
+      <Button small variant="secondary" icon={Icons.ShareIcon} label={t('friends.invite')} onPress={onInvite} testID="friends-invite" />
+    </View>
+  );
+}
+
+/** Groups tab with no groups yet: Daily Log Next's "Your own league" card. */
+function NoGroups({ onPick }: { onPick: (f: Form) => void }) {
+  const { t } = useTranslation();
+  const box = useCardBox();
+  return (
+    <Card testID="friends-no-groups" style={box}>
+      <BoardIcon />
       <KitText size="subhead" role="bodyBold" header>{t('friends.leagueTitle')}</KitText>
       <KitText tone="text2">{t('friends.noGroups')}</KitText>
       <Button full label={t('friends.createAGroup')} onPress={() => onPick('new')} testID="friends-no-groups-new" />
@@ -347,24 +396,24 @@ function JoinForm({ editing, me, name, busy, sure, onSave, onCancel, onLeave }: 
   const [anon, setAnon] = useState(!!(editing && me.member && me.anonymous));
   const [global, setGlobalOn] = useState(!editing || !!(me.member && me.in_global));
   const [lastName, setLastName] = useState(name);
+  const box = useCardBox();
   if (name !== lastName) {
     setLastName(name);
     if (!editing && !nick) setNick(defaultNick(name));
   }
   return (
-    <Card testID="friends-join">
+    <Card testID="friends-join" style={box}>
       <View style={styles.stack}>
         {editing ? null : (
           <>
-            <KitText size="subhead" role="bodySemi" header>{t('friends.introTitle')}</KitText>
+            <BoardIcon />
+            <KitText size="subhead" role="bodyBold" header>{t('friends.introTitle')}</KitText>
             <KitText tone="text2">{t('friends.introText')}</KitText>
           </>
         )}
         <TextField label={t('friends.nick')} value={nick} onChangeText={setNick} placeholder={t('friends.nickHint')} maxLength={20} testID="friends-nick" />
-        <Switch label={t('friends.anon')} value={anon} onChange={setAnon} testID="friends-anon" />
-        <KitText size="caption" tone="text2">{t('friends.anonHelp')}</KitText>
-        <Switch label={t('friends.global')} value={global} onChange={setGlobalOn} testID="friends-global-on" />
-        <KitText size="caption" tone="text2">{t('friends.globalHelp')}</KitText>
+        <Opt label={t('friends.anon')} help={t('friends.anonHelp')} value={anon} onChange={setAnon} testID="friends-anon" />
+        <Opt label={t('friends.global')} help={t('friends.globalHelp')} value={global} onChange={setGlobalOn} testID="friends-global-on" />
         <Button full label={editing ? t('friends.save') : t('friends.join')} loading={busy} onPress={() => onSave(nick, anon, global)} testID="friends-save" />
         {editing ? (
           <>
@@ -372,7 +421,7 @@ function JoinForm({ editing, me, name, busy, sure, onSave, onCancel, onLeave }: 
               <View style={styles.grow}><Button variant="outline" label={t('friends.cancel')} onPress={onCancel} testID="friends-cancel" /></View>
               <View style={styles.grow}><Button variant="danger" label={sure ? t('friends.tapAgain') : t('friends.deleteProfile')} onPress={onLeave} testID="friends-delete" /></View>
             </View>
-            <KitText size="caption" tone="text2">{t('friends.deleteNote')}</KitText>
+            <KitText size="label" tone="text2">{t('friends.deleteNote')}</KitText>
           </>
         ) : null}
       </View>
@@ -387,18 +436,26 @@ function InviteCard({ invite, me, name, busy, onJoin, onSkip }: { invite: { code
   const p = invite.peek;
   const line = invite.failed ? t('friends.loadFailed') : !p ? t('friends.inviteBad', { code: invite.code }) : p.joined ? t('friends.inviteAlready', { name: p.name }) : p.is_full ? t('friends.inviteFull', { name: p.name }) : null;
   const canJoin = !!p && !p.joined && !p.is_full;
+  const box = useCardBox();
+  const { colors, radius } = useTheme();
+  // DLN .inv-card: everything centred, the icon on top and the group's size in a small pill.
   return (
-    <Card testID="friends-invite-card">
+    <Card testID="friends-invite-card" style={box}>
       <View style={styles.stack}>
-        {p ? <KitText size="subhead" role="bodySemi" header>{p.inviter ? t('friends.inviteTitle', { inviter: p.inviter, name: p.name }) : t('friends.inviteTitleAnon', { name: p.name })}</KitText> : null}
-        {p ? <KitText size="caption" tone="text2">{t('friends.inviteMeta', { count: p.members })}</KitText> : null}
-        {line ? <KitText tone="text2">{line}</KitText> : null}
-        {canJoin && me.member ? <KitText tone="text2">{t('friends.inviteAs', { name: me.anonymous ? t('friends.anonymous') : me.nickname })}</KitText> : null}
+        <BoardIcon center />
+        {p ? <KitText size="subhead" role="bodyBold" align="center" header>{p.inviter ? t('friends.inviteTitle', { inviter: p.inviter, name: p.name }) : t('friends.inviteTitleAnon', { name: p.name })}</KitText> : null}
+        {p ? (
+          <View style={[styles.meta, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
+            <KitText size="caption" role="bodySemi" tone="text2">{t('friends.inviteMeta', { count: p.members })}</KitText>
+          </View>
+        ) : null}
+        {line ? <KitText tone="text2" align="center">{line}</KitText> : null}
+        {canJoin && me.member ? <KitText tone="text2" align="center">{t('friends.inviteAs', { name: me.anonymous ? t('friends.anonymous') : me.nickname })}</KitText> : null}
         {canJoin && !me.member ? (
           <>
             <TextField label={t('friends.nick')} value={nick} onChangeText={setNick} placeholder={t('friends.nickHint')} maxLength={20} testID="friends-invite-nick" />
-            <Switch label={t('friends.anon')} value={anon} onChange={setAnon} testID="friends-invite-anon" />
-            <KitText size="caption" tone="text2">{t('friends.inviteOnly')}</KitText>
+            <Opt label={t('friends.anon')} help={t('friends.anonHelp')} value={anon} onChange={setAnon} testID="friends-invite-anon" />
+            <KitText size="label" tone="text2" align="center">{t('friends.inviteOnly')}</KitText>
           </>
         ) : null}
         {canJoin ? <Button full label={t('friends.inviteJoin')} loading={busy} onPress={() => onJoin(nick, anon)} testID="friends-invite-join" /> : null}
@@ -410,8 +467,9 @@ function InviteCard({ invite, me, name, busy, onJoin, onSkip }: { invite: { code
 
 function OneField({ label, help, max, caps, button, busy, onSubmit, testID }: { label: string; help?: string; max: number; caps?: boolean; button: string; busy: boolean; onSubmit: (v: string) => void; testID: string }) {
   const [v, setV] = useState('');
+  const box = useCardBox();
   return (
-    <Card>
+    <Card style={box}>
       <View style={styles.stack}>
         <TextField label={label} help={help} value={v} onChangeText={(x) => setV(caps ? x.toUpperCase() : x)} maxLength={max} testID={testID} onSubmitEditing={() => onSubmit(v)} />
         <Button full label={button} loading={busy} onPress={() => onSubmit(v)} testID={`${testID}-go`} />
@@ -422,49 +480,74 @@ function OneField({ label, help, max, caps, button, busy, onSubmit, testID }: { 
 
 function Board({ rows, loading, myDaily, empty }: { rows: LbRow[] | null; loading: boolean; myDaily: number[]; empty: string }) {
   const { t } = useTranslation();
+  const box = useCardBox();
   if (loading && !rows) return <BoardSkeleton testID="friends-loading" />;
   if (!rows || !rows.length)
     return (
-      <Card testID="friends-empty">
+      <Card testID="friends-empty" style={box}>
         <KitText tone="text2">{empty}</KitText>
       </Card>
     );
   const me = rows.find((r) => r.is_me);
   const gap = me ? gapText(t, rows) : null;
   const top = podium(rows);
+  const rest = listRows(rows);
   return (
     <View style={styles.stack} testID="friends-board">
-      {me ? (
-        <Card testID="friends-hero">
-          <View style={styles.heroTop}>
-            <KitText size="heading" role="display" tabular>{t('friends.rank', { rank: me.rank })}</KitText>
-            <View style={styles.heroPts}>
-              <CountUp n={me.points} />
-              <KitText size="caption" tone="text2">{t('friends.pointsWeek')}</KitText>
-            </View>
-          </View>
-          {gap ? <KitText tone="text2">{gap}</KitText> : null}
-          <Bars daily={myDaily} tall />
-        </Card>
-      ) : null}
+      {me ? <Hero me={me} gap={gap} daily={myDaily} /> : null}
       {top ? (
         <View style={styles.podium} testID="friends-podium">
           {top.map(({ row, place, height }) => (
-            <View key={place} style={styles.pod}>
-              <Avatar row={row} />
-              <KitText size="caption" role="bodySemi" align="center">{row.is_me ? t('friends.podiumYou', { name: row.name }) : row.name}</KitText>
-              <KitText size="caption" tone="text2" align="center">{t('friends.pts', { n: row.points })}</KitText>
+            <View key={place} style={[styles.pod, place === 1 && styles.podMid]}>
+              <Avatar row={row} px={place === 1 ? 56 : 46} ring={place === 1} />
+              <KitText size="label" role="bodyBold" align="center" style={styles.podName}>{row.is_me ? t('friends.podiumYou', { name: row.name }) : row.name}</KitText>
+              <KitText size="caption" role="bodyBold" tone="text2" align="center" tabular style={styles.podPts}>{t('friends.pts', { n: row.points })}</KitText>
               <PodBar place={place} height={height} />
             </View>
           ))}
         </View>
       ) : null}
-      {listRows(rows).map((r, i) => (
-        <ListRow key={`${r.rank}-${i}`} row={r} index={i} />
-      ))}
+      {rest.length ? <ListCard rows={rest} /> : null}
     </View>
   );
 }
+
+/** DLN .lb-hero: one accent card with the place (big number, small "rd"), this week's points, the gap to the next
+ * person, seven bars and the day letters under them. */
+function Hero({ me, gap, daily }: { me: LbRow; gap: string | null; daily: number[] }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  // Hindi and Marathi show the number alone, like the Home card.
+  const suffix = i18n.language.startsWith('en') ? ord(me.rank) : '';
+  return (
+    <View testID="friends-hero" style={[styles.hero, { backgroundColor: colors.accent, borderRadius: radius.xl }, theme.shadow(2)]}>
+      <View style={styles.heroTop}>
+        <View accessible accessibilityLabel={t('friends.rank', { rank: me.rank })} style={styles.rankRow}>
+          <KitText size="hero" role="display" tone="onAccent" tabular style={styles.rankNum}>{String(me.rank)}</KitText>
+          {suffix ? <KitText size="title" role="displayBold" tone="onAccent" style={styles.rankSuffix}>{suffix}</KitText> : null}
+        </View>
+        <View style={styles.heroPts}>
+          <CountUp n={me.points} />
+          <KitText size="caption" role="bodySemi" tone="onAccent" style={styles.soft}>{t('friends.pointsWeek')}</KitText>
+        </View>
+      </View>
+      {gap ? <KitText role="bodySemi" tone="onAccent" style={styles.gap}>{gap}</KitText> : null}
+      <View style={styles.spark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {weekBars(daily).map((b, i) => (
+          <View key={i} style={[styles.sparkBar, { height: `${b.height}%`, backgroundColor: colors.onAccent, opacity: b.off ? 0.25 : 0.85 }]} />
+        ))}
+      </View>
+      <View style={styles.days} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {WEEK_KEYS.map((k, i) => (
+          <KitText key={i} size="badge" role="bodyBold" tone="onAccent" align="center" style={styles.day}>{t(`remSheet.dayLetter.${k}`)}</KitText>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const WEEK_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 function gapText(t: TFunction, rows: LbRow[]): string | null {
   const g = heroGap(rows);
@@ -479,15 +562,30 @@ function gapText(t: TFunction, rows: LbRow[]): string | null {
 
 function CountUp({ n }: { n: number }) {
   const shown = useCountUp(n);
-  return <KitText size="title" role="displayBold" tabular>{String(shown)}</KitText>;
+  return <KitText size="heading" role="display" tone="onAccent" tabular style={styles.ptsNum}>{String(shown)}</KitText>;
 }
 
+/** DLN .lb-pb: first place warm, second grey, third soft green; the place number sits at the top of the bar. */
 function PodBar({ place, height }: { place: 1 | 2 | 3; height: number }) {
   const { colors, radius } = useTheme();
+  const bg = place === 1 ? colors.warn : place === 2 ? colors.line : colors.accentSoft;
   return (
-    <PodRise place={place} height={height} style={[styles.podBar, { backgroundColor: place === 1 ? colors.accent : colors.surface2, borderTopLeftRadius: radius.chip, borderTopRightRadius: radius.chip }]}>
-      <KitText size="subhead" role="displayBold" tone={place === 1 ? 'onAccent' : 'text'}>{String(place)}</KitText>
+    <PodRise place={place} height={height} style={[styles.podBar, { backgroundColor: bg, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, borderBottomLeftRadius: radius.sm, borderBottomRightRadius: radius.sm }]}>
+      <KitText size="title" role="display" tone={place === 1 ? 'onAccent' : 'text'}>{String(place)}</KitText>
     </PodRise>
+  );
+}
+
+/** DLN .lb-list: everyone after the top three in one card, rows split by thin lines, your row tinted. */
+function ListCard({ rows }: { rows: LbRow[] }) {
+  const theme = useTheme();
+  const { colors, radius } = theme;
+  return (
+    <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.card }, theme.shadow(1)]}>
+      {rows.map((r, i) => (
+        <ListRow key={`${r.rank}-${i}`} row={r} index={i} />
+      ))}
+    </View>
   );
 }
 
@@ -495,68 +593,70 @@ function ListRow({ row, index }: { row: LbRow; index: number }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   return (
-    <RowIn index={index} style={[styles.row, { backgroundColor: row.is_me ? colors.accentSoft : colors.surface, borderRadius: radius.card }]} testID={row.is_me ? 'friends-row-me' : undefined}>
-      <KitText size="label" role="bodySemi" tone="text2" tabular style={styles.rank}>{String(row.rank)}</KitText>
-      <Avatar row={row} small />
+    <RowIn index={index} style={[styles.row, { backgroundColor: row.is_me ? colors.accentSoft : 'transparent', borderTopColor: colors.line, borderTopWidth: index ? StyleSheet.hairlineWidth : 0 }]} testID={row.is_me ? 'friends-row-me' : undefined}>
+      <KitText size="subhead" role="display" align="center" tabular style={styles.rank}>{String(row.rank)}</KitText>
+      <Avatar row={row} px={38} />
       <View style={[styles.grow, styles.nameRow]}>
-        <KitText role="bodySemi" style={styles.shrink}>{row.name}</KitText>
+        <KitText role="bodyBold" style={styles.shrink}>{row.name}</KitText>
         {row.is_me ? (
           <View style={[styles.youTag, { backgroundColor: colors.accent, borderRadius: radius.pill }]}>
-            <KitText size="caption" role="bodyBold" tone="onAccent">{t('friends.you')}</KitText>
+            <KitText size="caption" role="display" tone="onAccent">{t('friends.you')}</KitText>
           </View>
         ) : null}
       </View>
-      <Bars daily={row.daily} />
-      <KitText role="bodyBold" tabular>{String(row.points)}</KitText>
+      <MiniBars daily={row.daily} />
+      <KitText role="display" align="right" tabular style={styles.pts}>{String(row.points)}</KitText>
     </RowIn>
   );
 }
 
-function Avatar({ row, small }: { row: Pick<LbRow, 'anon' | 'name'>; small?: boolean }) {
+/** DLN .lb-av: a round letter in the person's colour; first place gets a warm ring. */
+function Avatar({ row, px, ring }: { row: Pick<LbRow, 'anon' | 'name'>; px: number; ring?: boolean }) {
   const { colors } = useTheme();
   const a = avatarLook(row, colors);
-  const s = small ? 32 : 44;
-  return (
-    <View style={[styles.avatar, { width: s, height: s, borderRadius: s / 2, backgroundColor: a.bg }]}>
-      <KitText size={small ? 'label' : 'subhead'} role="displayBold" tone="onAccent">{a.letter}</KitText>
+  const face = (
+    <View style={[styles.avatar, { width: px, height: px, borderRadius: px / 2, backgroundColor: a.bg }]}>
+      <KitText role="display" tone="onAccent" style={{ fontSize: Math.round(px * 0.4), lineHeight: Math.round(px * 0.5) }}>{a.letter}</KitText>
     </View>
   );
+  if (!ring) return face;
+  return <View style={[styles.avatar, { width: px + 8, height: px + 8, borderRadius: (px + 8) / 2, backgroundColor: colors.warn }]}>{face}</View>;
 }
 
-function Bars({ daily, tall }: { daily: readonly (number | undefined)[] | null; tall?: boolean }) {
+/** DLN .lb-mini: seven thin bars, 4 px wide. */
+function MiniBars({ daily }: { daily: readonly (number | undefined)[] | null }) {
   const { colors } = useTheme();
-  const h = tall ? 40 : 20;
   return (
-    <View style={[styles.bars, { height: h, width: tall ? undefined : 56 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={styles.mini} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {weekBars(daily).map((b, i) => (
-        <View key={i} style={[styles.bar, { height: (h * b.height) / 100, backgroundColor: b.off ? colors.line : colors.accent }]} />
+        <View key={i} style={[styles.miniBar, { height: `${b.height}%`, backgroundColor: b.off ? colors.line : colors.accent }]} />
       ))}
     </View>
   );
 }
 
+/** DLN .lb-how: a quiet box that opens to show how points work. */
 function How() {
   const { t } = useTranslation();
+  const { colors, radius } = useTheme();
   const [open, setOpen] = useState(false);
   const rows: [string, number][] = [['howWater', 30], ['howTodos', 25], ['howFood', 15], ['howSleep', 15], ['howMeds', 15]];
   return (
-    <View style={styles.stack}>
-      <Tappable label={t(open ? 'friends.howHide' : 'friends.howShow')} onPress={() => setOpen(!open)} testID="friends-how">
-        <KitText role="bodySemi" tone="accent">{t('friends.howTitle')}</KitText>
+    <View style={[styles.how, { backgroundColor: colors.surface2, borderRadius: radius.card }]}>
+      <Tappable label={t(open ? 'friends.howHide' : 'friends.howShow')} onPress={() => setOpen(!open)} style={styles.howHead} testID="friends-how">
+        <KitText role="bodySemi">{t('friends.howTitle')}</KitText>
       </Tappable>
       {open ? (
-        <Card>
-          <View style={styles.stack}>
-            <KitText tone="text2">{t('friends.howText')}</KitText>
-            {rows.map(([k, v]) => (
-              <View key={k} style={styles.howRow}>
-                <KitText style={styles.grow}>{t(`friends.${k}`)}</KitText>
-                <KitText role="bodySemi" tabular>{String(v)}</KitText>
-              </View>
-            ))}
-            <KitText size="caption" tone="text2">{t('friends.howFoot')}</KitText>
-          </View>
-        </Card>
+        <View style={styles.howBody}>
+          <KitText size="label" tone="text2">{t('friends.howText')}</KitText>
+          {rows.map(([k, v]) => (
+            <View key={k} style={styles.howRow}>
+              <KitText size="label" tone="text2" style={styles.grow}>{t(`friends.${k}`)}</KitText>
+              <KitText size="label" role="display" tabular>{String(v)}</KitText>
+            </View>
+          ))}
+          <KitText size="label" tone="text2">{t('friends.howFoot')}</KitText>
+        </View>
       ) : null}
     </View>
   );
@@ -566,21 +666,45 @@ const styles = StyleSheet.create({
   body: { gap: 16 },
   stack: { gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pair: { flexDirection: 'row', gap: 12 },
-  grow: { flex: 1 },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-  heroPts: { alignItems: 'flex-end' },
-  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  pod: { flex: 1, alignItems: 'center', gap: 4 },
-  podBar: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  rank: { width: 24 },
+  pair: { flexDirection: 'row', gap: 8 },
+  grow: { flex: 1, minWidth: 0 },
+  center: { alignSelf: 'center' },
+  cardBox: { padding: 20, borderWidth: StyleSheet.hairlineWidth },
+  err: { paddingVertical: 12, paddingHorizontal: 16 },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  code: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  meta: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4 },
+  hero: { padding: 20 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  rankRow: { flexDirection: 'row', alignItems: 'baseline' },
+  rankNum: { fontSize: 64, lineHeight: 64, letterSpacing: -2.5 },
+  rankSuffix: { marginLeft: 2, opacity: 0.8 },
+  heroPts: { marginLeft: 'auto', alignItems: 'flex-end' },
+  ptsNum: { lineHeight: 32 },
+  soft: { opacity: 0.8 },
+  gap: { marginTop: 12, marginBottom: 10, opacity: 0.95 },
+  spark: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 34 },
+  sparkBar: { flex: 1, minHeight: 4, borderRadius: 4 },
+  days: { flexDirection: 'row', gap: 5, marginTop: 4, opacity: 0.65 },
+  day: { flex: 1 },
+  podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 4 },
+  pod: { flex: 1, minWidth: 0, alignItems: 'center' },
+  podMid: { flex: 1.12 },
+  podName: { marginTop: 6 },
+  podPts: { marginBottom: 8 },
+  podBar: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 8 },
+  list: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 8, paddingLeft: 10, paddingRight: 14 },
+  rank: { width: 26 },
   avatar: { alignItems: 'center', justifyContent: 'center' },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  bar: { flex: 1, borderRadius: 2 },
+  mini: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 22 },
+  miniBar: { width: 4, minHeight: 3, borderRadius: 2 },
+  pts: { minWidth: 40 },
+  how: { overflow: 'hidden' },
+  howHead: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  howBody: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
   howRow: { flexDirection: 'row', gap: 12 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   shrink: { flexShrink: 1 },
   youTag: { paddingHorizontal: 8, paddingVertical: 2 },
   lbIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },

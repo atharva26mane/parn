@@ -5,6 +5,7 @@ import Animated, { cancelAnimation, FadeIn, useAnimatedStyle, useSharedValue, wi
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import i18n from '../i18n';
 import { joinVoice, startVoice, stopVoice } from './voice';
 import { getDb } from '../db';
@@ -84,6 +85,10 @@ const HALO_THINK_MS = 1200;
 const POP_MS = 700;
 const POP_UP = 0.35;
 const TAPS_MS = 900;
+/** The empty page's mark box is 108 px; its halo reaches 24 px past it on every side. */
+const MARK_BOX = 108;
+const HALO_PAD = 24;
+const HALO_SIZE = MARK_BOX + 2 * HALO_PAD;
 
 /** Cards still waiting for Add or Skip, in the order they were shown. */
 function pendingIn(items: readonly Item[]): CardMark[] {
@@ -102,7 +107,7 @@ function withText(p: Proposal, text: string): Proposal {
 
 /** The big mark in the middle of an empty chat, with its soft halo. */
 function BigMark({ thinking }: { thinking: boolean }) {
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
   const moving = useMotionEnabled();
   const k = useSharedValue(1);
   useEffect(() => {
@@ -117,7 +122,17 @@ function BigMark({ thinking }: { thinking: boolean }) {
   const halo = useAnimatedStyle(() => ({ transform: [{ scale: k.get() }] }));
   return (
     <View style={styles.bigMark}>
-      <Animated.View style={[styles.halo, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, halo]} />
+      <Animated.View style={[styles.halo, halo]} pointerEvents="none">
+        <Svg width={HALO_SIZE} height={HALO_SIZE}>
+          <Defs>
+            <RadialGradient id="aiHalo" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={colors.accentSoft} stopOpacity={1} />
+              <Stop offset="0.7" stopColor={colors.accentSoft} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={HALO_SIZE / 2} cy={HALO_SIZE / 2} r={HALO_SIZE / 2} fill="url(#aiHalo)" />
+        </Svg>
+      </Animated.View>
       <AiMark size={92} thinking={thinking} />
     </View>
   );
@@ -446,7 +461,7 @@ function Chat({ userId, firstText, prefill, plan, listen, ui, invoke, onClose, o
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
         <IconButton icon={Icons.CaretLeft} label={t('ai.page.back')} variant="plain" onPress={onClose} testID="chat-close" />
-        {!empty ? <Animated.View style={popStyle}><AiMark size={32} thinking={busy} /></Animated.View> : null}
+        {!empty ? <Animated.View style={[styles.headMark, popStyle]}><AiMark size={32} thinking={busy} /></Animated.View> : null}
         <KitText size="title" role="display" header style={styles.grow}>{t('ai.page.title')}</KitText>
         <Chip label={t('ai.page.plan')} icon={ListIcon} selected={planMode} onPress={() => togglePlan(!planMode)} testID="chat-plan" />
         <IconButton icon={More} label={t('ai.page.more')} variant="plain" onPress={() => setMenu((x) => !x)} testID="chat-menu" />
@@ -458,7 +473,7 @@ function Chat({ userId, firstText, prefill, plan, listen, ui, invoke, onClose, o
             <Tappable label={t('ai.page.planMode', { state: t(planMode ? 'ai.page.on' : 'ai.page.off') })} onPress={() => togglePlan(!planMode)} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-plan-menu">
               <Glyph name="list" size={size.iconMd} color={colors.text2} />
               <KitText role="bodySemi" style={styles.grow}>{t('ai.page.planModeItem')}</KitText>
-              <KitText size="label" tone="text2">{t(planMode ? 'ai.page.on' : 'ai.page.off')}</KitText>
+              <KitText size="caption" role="bodyBold" tone="text2">{t(planMode ? 'ai.page.on' : 'ai.page.off')}</KitText>
             </Tappable>
             <Tappable label={t('ai.page.clear')} onPress={clear} role="menuitem" style={[styles.menuRow, { borderRadius: radius.md }]} pressedStyle={{ backgroundColor: colors.surface2 }} testID="chat-clear">
               <Glyph name="trash" size={size.iconMd} color={colors.text2} />
@@ -563,9 +578,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingBottom: 8 },
+  // DLN places the small mark 8 px further right, so it sits against the title.
+  headMark: { marginLeft: 8, marginRight: -8 },
   hello: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24, paddingBottom: 24 },
-  bigMark: { width: 108, height: 108, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  halo: { position: 'absolute', top: -16, left: -16, right: -16, bottom: -16, opacity: 0.35 },
+  bigMark: { width: MARK_BOX, height: MARK_BOX, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  // DLN .r2-mascot::before on the empty page: inset -24, a radial fade from accent-soft to clear at 70%.
+  halo: { position: 'absolute', top: -HALO_PAD, left: -HALO_PAD, width: HALO_SIZE, height: HALO_SIZE },
   body: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, gap: 12 },
   user: { alignSelf: 'flex-end', maxWidth: '84%', paddingHorizontal: 16, paddingVertical: 12 },
   aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingTop: 4 },

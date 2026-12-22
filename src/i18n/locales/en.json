@@ -2549,6 +2549,7 @@
       "planPlaceholder": "Tell me a goal to plan...",
       "repeatTomorrow": "tomorrow",
       "drinkSub": "{{time}} · caffeine",
+      "drinkLabel": "Drink · {{time}} · caffeine",
       "passedAsk": "Today has passed: set for tomorrow?",
       "setTomorrow": "Set for tomorrow",
       "cupsLabel": "cups",

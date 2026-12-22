@@ -2549,6 +2549,7 @@
       "planPlaceholder": "प्लॅन करायचं ध्येय सांगा...",
       "repeatTomorrow": "उद्या",
       "drinkSub": "{{time}} · कॅफीन",
+      "drinkLabel": "पेय · {{time}} · कॅफीन",
       "passedAsk": "आजची वेळ निघून गेली: उद्यासाठी ठेवायचं?",
       "setTomorrow": "उद्यासाठी ठेवा",
       "cupsLabel": "कप",

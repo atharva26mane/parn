@@ -17,7 +17,7 @@ import { BellRing, CARD_COL, ChipPop, Glass, GoalRing, PillArt, PillTumble, Plan
 import { CARD_RISE_MS, Rise, UndoLine } from './chatMotion';
 import { foodChips, mealOfHour, PLAN_STEPS_MAX, reminderPassed } from './chatPage';
 import { CUPS_MAX, CUPS_MIN, drinkOf, drinkText, drinkTitle } from './drink';
-import { describeProposal } from './describe';
+import { describeProposal, type LineSplit } from './describe';
 import type { ChatState } from './state';
 import type { Proposal } from './turn';
 
@@ -45,11 +45,17 @@ type Props = {
 const fmt = (n: number) => Math.round(n).toLocaleString('en-IN');
 const hhmm = (d: Date | null) => (d ? formatTime(d) : '');
 
-/** The small grey line at the top of a card, like "Water · 10:18" or "Reminder · every day". */
-function cardLabel(t: TFunction, p: Proposal, s: ChatState | undefined): string {
+/** The small grey line at the top of a card, like "Water · 10:18" or "Reminder · every day". In a card of several
+ * things (no pictures) a food line also names the meal and a drink reads "Drink · 23:00 · caffeine", as in DLN. */
+function cardLabel(t: TFunction, p: Proposal, s: ChatState | undefined, multi = false): string {
   if (p.kind === 'change') return s ? describeProposal(t, p, s).title : '';
   const op = p.op;
   const kind = t(`ai.page.cat.${op.table}`);
+  if (multi && op.table === 'food') {
+    const when = op.at ? hhmm(op.at) : t('add.confirm.now');
+    if (drinkOf(op.text)) return t('ai.page.drinkLabel', { time: when });
+    return [kind, t(`home.meal.${op.meal ?? mealOfHour(op.at ? op.at.getHours() : new Date().getHours())}`), when].join(' · ');
+  }
   if (op.table === 'todo') return `${kind} · ${t(`home.due.${op.due}`)}`;
   if (op.table === 'reminder') return [kind, op.link ? mealWhen(t, op.link) : '', (p.tomorrow ? t('ai.page.repeatTomorrow') : t(`ai.page.repeat.${op.repeat}`))].filter(Boolean).join(' · ');
   if (op.table === 'sleep') return kind;
@@ -175,17 +181,33 @@ function hasArt(p: Proposal): boolean {
   return p.kind === 'save' && ['water', 'food', 'supplement', 'todo', 'reminder'].includes(p.op.table);
 }
 
-/** The words of a card with no picture: a change reads "old to new", a log reads its title. */
-function CardText({ p, s }: { p: Proposal; s?: ChatState }) {
+/** The words of a card with no picture: a change reads "old → new" (old struck through, new heavy, as DLN's
+ * r2-old / r2-arrow / r2-new), a log reads its title. In a card of several things the words are body size. */
+function CardText({ p, s, multi }: { p: Proposal; s?: ChatState; multi?: boolean }) {
   const { t } = useTranslation();
   if (!s) return null;
+  const big = multi ? 'body' : 'subhead';
   const d = describeProposal(t, p, s);
-  if (p.kind === 'change') return <>{d.lines.map((l, i) => <KitText key={i} size="subhead" role="bodySemi">{l}</KitText>)}</>;
+  if (p.kind === 'change') return <>{d.lines.map((l, i) => <ChangeLine key={i} line={l} split={d.splits?.[i]} size={big} />)}</>;
   return (
     <>
-      <KitText size="subhead" role="bodySemi">{d.title}</KitText>
+      <KitText size={big} role="bodySemi">{d.title}</KitText>
       {d.lines.map((l, i) => <KitText key={i} size="label" tone="text2">{l}</KitText>)}
     </>
+  );
+}
+
+/** One "from → to" line of a change card. Without the split it reads as plain words. */
+function ChangeLine({ line, split, size: sz }: { line: string; split?: LineSplit; size: 'body' | 'subhead' }) {
+  if (!split) return <KitText size={sz} role="bodySemi">{line}</KitText>;
+  return (
+    <KitText size={sz} role="bodySemi">
+      {split.before}
+      <KitText size={sz} tone="text3" style={styles.old}>{split.from}</KitText>
+      <KitText size={sz} role="display">{' → '}</KitText>
+      <KitText size={sz} role="display">{split.to}</KitText>
+      {split.after}
+    </KitText>
   );
 }
 
@@ -220,7 +242,7 @@ function OneCard({ p, mark, props, multi }: { p: Proposal; mark: CardMark; props
     <View style={styles.grow}>
       <View style={styles.cat}>
         <View style={[styles.dot, { borderRadius: radius.pill, backgroundColor: CARD_COL[p.kind === 'save' ? p.op.table : 'change'] ?? colors.accent }]} />
-        <KitText size="caption" role="bodyBold" tone="text2" style={styles.grow}>{cardLabel(t, p, props.state)}</KitText>
+        <KitText size="caption" role="bodyBold" tone="text2" style={styles.grow}>{cardLabel(t, p, props.state, multi)}</KitText>
       </View>
       {!multi && hasArt(p) ? (
         editText && !editing ? (
@@ -246,18 +268,18 @@ function OneCard({ p, mark, props, multi }: { p: Proposal; mark: CardMark; props
       ) : multi || !hasArt(p) ? (
         editText ? (
           <Tappable label={t('ai.page.editHint')} onPress={() => { setDraft(editText); setEditing(true); }} testID={`chat-line-${id}`}>
-            <CardText p={p} s={props.state} />
+            <CardText p={p} s={props.state} multi={multi} />
           </Tappable>
         ) : (
-          <CardText p={p} s={props.state} />
+          <CardText p={p} s={props.state} multi={multi} />
         )
       ) : null}
       {p.kind === 'save' && p.op.table === 'plan' ? (
         <PlanSteps steps={p.op.plan.steps.slice(0, PLAN_STEPS_MAX).map((x) => x.text)} play={play} color={CARD_COL.todo} />
       ) : null}
       {pending && p.kind === 'save' && p.op.table === 'reminder' && reminderPassed(p.op, new Date(), p.tomorrow) ? (
-        <View style={[styles.passed, { backgroundColor: colors.surface2, borderRadius: radius.md }]} accessibilityLiveRegion="polite" testID={`chat-passed-${id}`}>
-          <KitText size="label" role="bodySemi" style={styles.grow}>{t('ai.page.passedAsk')}</KitText>
+        <View style={[styles.passed, { backgroundColor: colors.warnSoft, borderRadius: radius.md }]} accessibilityLiveRegion="polite" testID={`chat-passed-${id}`}>
+          <KitText size="label" style={styles.grow}>{t('ai.page.passedAsk')}</KitText>
           <Button small variant="secondary" label={t('ai.page.setTomorrow')} onPress={() => props.onTomorrow?.(mark)} testID={`chat-tomorrow-${id}`} />
         </View>
       ) : null}
@@ -361,6 +383,8 @@ const styles = StyleSheet.create({
   edit: { marginTop: 4, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, minHeight: size.tap },
   hint: { marginHorizontal: 4 },
   hintMulti: { marginTop: 12 },
-  passed: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 12 },
+  // DLN .r2-passed: a warm tint, 8 / 12 padding.
+  passed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8, paddingVertical: 8, paddingHorizontal: 12 },
+  old: { textDecorationLine: 'line-through' },
   cups: { marginTop: 8 },
 });
