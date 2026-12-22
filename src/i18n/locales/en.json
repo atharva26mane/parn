@@ -2334,6 +2334,9 @@
         "water": "Log water 250",
         "reminder": "Add a reminder",
         "plan": "How is my plan?",
+        "planGain": "Gain 3 kg in 3 months",
+        "planSleep": "Sleep before 11 pm",
+        "planWater": "Water goal for a month",
         "today": "What did I log today?"
       },
       "cat": {
@@ -2366,7 +2369,21 @@
       "hintFix": "Tap a line to fix it before adding.",
       "hintApply": "Nothing changes until you tap Apply.",
       "addAll_one": "Add 1",
-      "addAll_other": "Add all ({{count}})"
+      "addAll_other": "Add all ({{count}})",
+      "plan": "Plan",
+      "planModeItem": "Plan mode",
+      "planMode": "Plan mode, {{state}}",
+      "on": "On",
+      "off": "Off",
+      "planHello": "Tell me a big goal, and I will plan the steps.",
+      "planPlaceholder": "Tell me a goal to plan...",
+      "repeatTomorrow": "tomorrow",
+      "drinkSub": "{{time}} · caffeine",
+      "passedAsk": "Today has passed: set for tomorrow?",
+      "setTomorrow": "Set for tomorrow",
+      "cupsLabel": "cups",
+      "cups_one": "{{count}} cup",
+      "cups_other": "{{count}} cups"
     },
     "fix": {
       "askWhat": "What should I change: the time, the meal or the amount?",

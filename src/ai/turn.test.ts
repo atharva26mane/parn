@@ -142,3 +142,28 @@ describe('AI personality', () => {
     expect(sysOf(invoke)).not.toMatch(/TONE:/);
   });
 });
+
+describe('plan mode', () => {
+  const bodyOf = (invoke: jest.Mock) => invoke.mock.calls[0][1].body as { systemInstruction: { parts: { text: string }[] }; generationConfig: { responseSchema: { properties: Record<string, unknown> } } };
+  it('tells the AI plan mode is on and asks for a plan, even with no plan words', async () => {
+    const invoke = jest.fn(answer(base));
+    await runTurn('sleep before 11 every day', ctx({ aiOn: true, invoke, planMode: true }));
+    expect(bodyOf(invoke).systemInstruction.parts[0].text).toMatch(/PLAN MODE IS ON/);
+    expect(bodyOf(invoke).generationConfig.responseSchema.properties.plan).toBeDefined();
+  });
+  it('sends a goal to the AI instead of the log reader', async () => {
+    const invoke = jest.fn(answer({ ...base, reply: 'How many weeks?', action: 'none' }));
+    const r = await runTurn('drank 2 glasses of water', ctx({ aiOn: true, invoke, planMode: true }));
+    expect(invoke).toHaveBeenCalled();
+    expect(r.msg.text).toBe('How many weeks?');
+  });
+  it('leaves the prompt alone when plan mode is off', async () => {
+    const invoke = jest.fn(answer(base));
+    await runTurn('how was my day', ctx({ aiOn: true, invoke }));
+    expect(bodyOf(invoke).systemInstruction.parts[0].text).not.toMatch(/PLAN MODE/);
+  });
+  it('still reads logs on the phone in plan mode when AI help is off', async () => {
+    const r = await runTurn('drank 2 glasses of water', ctx({ planMode: true }));
+    expect(r.msg.proposals?.[0]).toMatchObject({ kind: 'save', op: { table: 'water' } });
+  });
+});
