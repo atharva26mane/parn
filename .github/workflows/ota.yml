@@ -1,0 +1,75 @@
+name: OTA update
+
+# Sends JavaScript, UI, theme and logic changes to phones over the air (EAS Update, channel "production"),
+# so they arrive without installing a new APK. Plain steps in docs/OTA.md.
+#
+# Native changes (a new package, a permission, a config plugin, the expo-updates settings) change the
+# app's fingerprint (runtimeVersion policy "fingerprint"). An update made after such a change only reaches
+# APKs built from that same code, so install one new APK first; older APKs simply keep what they have.
+#
+# Until the owner fills EAS_PROJECT_ID in app.config.ts and adds the EXPO_TOKEN repository secret, this
+# workflow only prints why it skipped and ends green.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'App.tsx'
+      - 'assets/**'
+      - 'app.config.ts'
+      - 'package.json'
+  workflow_dispatch:
+
+# One update at a time; a newer push replaces a waiting one.
+concurrency:
+  group: ota-production
+  cancel-in-progress: false
+
+env:
+  # The same values the APK build bakes in (build-apk.yml); they travel inside each update.
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+  GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check OTA is set up
+        id: ready
+        env:
+          HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "OTA skipped: the EXPO_TOKEN repository secret is not set yet (docs/OTA.md, step 3)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! grep -Eq "^export const EAS_PROJECT_ID = '[0-9a-fA-F-]{36}';" app.config.ts; then
+            echo "OTA skipped: EAS_PROJECT_ID in app.config.ts is still empty (docs/OTA.md, step 2)."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "OTA is set up: sending an update to the production channel."
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.go == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+        if: steps.ready.outputs.go == 'true'
+
+      - name: Publish update
+        if: steps.ready.outputs.go == 'true'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          # The latest commit's subject (first line) names the update on expo.dev.
+          MESSAGE=$(git log -1 --format=%s)
+          npx eas-cli@latest update --channel production --platform android --message "$MESSAGE" --non-interactive

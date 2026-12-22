@@ -3623,5 +3623,14 @@
       "line": "tilt {{tilt}} | motion {{n}} ({{x}})",
       "reduced": "reduced motion ON"
     }
+  },
+  "ota": {
+    "ready": "A new Parn update is ready",
+    "readyText": "Restart Parn to use it. Your logs stay as they are.",
+    "restart": "Restart",
+    "restartLabel": "Restart Parn now to use the new update",
+    "close": "Hide the update message",
+    "versionUpdate": "{{version}} · update {{when}}",
+    "versionBuiltIn": "{{version}} · built-in"
   }
 }

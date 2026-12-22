@@ -13,6 +13,7 @@ import { getSetting, setSetting } from '../db/profile';
 import { useFocusReplayKey } from '../theme/useFocusReplayKey';
 import { HOME_GAP, Rise } from '../home/Rise';
 import { OfflineBar } from '../home/OfflineBar';
+import { OtaBanner } from '../updates/OtaBanner';
 import { useTheme } from '../theme';
 import { size } from '../theme/tokens';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -321,6 +322,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
         {restoreFailed ? <Alert tone="warn" title={t('home.restoreFailed')} /> : null}
         {recoveryWaiting ? <Alert tone="warn" title={t('recovery.waiting')} /> : null}
         {recoveryNotice ? <Alert tone="accent" title={t('recovery.notice')} /> : null}
+        <OtaBanner />
 
         {cards.map((id, i) => <Rise key={id} i={i + 1} replay={replay} onLayout={id === 'shore' ? onShoreLayout : undefined} testID={`home-card-${id}`}>{card(id)}</Rise>)}
         <Rise i={cards.length + 1} replay={replay} style={styles.custom}>
