@@ -53,11 +53,11 @@ describe('Done', () => {
 });
 
 describe('Snooze', () => {
-  it('schedules the same amount again in 15 minutes', async () => {
+  it('schedules the same amount again in 10 minutes', async () => {
     const s = await setup();
     expect(await handleSnooze(data(), 'n1', s.deps)).toBe(true);
     expect(s.scheduled).toHaveLength(1);
-    expect(s.scheduled[0].at).toEqual(new Date('2026-03-10T14:15:00'));
+    expect(s.scheduled[0].at).toEqual(new Date('2026-03-10T14:10:00'));
     expect(s.scheduled[0].ml).toBe(150);
     expect(s.scheduled[0].id).toBe('water:snooze:water:2026-03-10:1400');
     expect(s.dismissed).toEqual(['n1']);
@@ -71,9 +71,27 @@ describe('Snooze', () => {
   });
 
   it('does not snooze past the cut-off', async () => {
-    const s = await setup('2026-03-10T20:50:00');
+    const s = await setup('2026-03-10T20:55:00');
     expect(await handleSnooze(data(), 'n1', s.deps)).toBe(false);
     expect(s.scheduled).toEqual([]);
+  });
+
+  it('keeps when the first alert was snoozed, so water logged since can drop the snooze', async () => {
+    const s = await setup();
+    const got: { firstAt?: number }[] = [];
+    s.deps.api.schedule = async (i) => { got.push({ firstAt: i.firstAt }); };
+    await handleSnooze(data(), 'n1', s.deps);
+    await handleSnooze(data({ firstAt: 123 }), 'n2', s.deps);
+    expect(got).toEqual([{ firstAt: new Date('2026-03-10T14:00:00').getTime() }, { firstAt: 123 }]);
+  });
+
+  it('merges into the next planned sip within 5 minutes instead of snoozing', async () => {
+    const s = await setup();
+    s.deps.api.listScheduled = async () => [{ id: 'water:2026-03-10:1414', at: new Date('2026-03-10T14:14:00').getTime(), ml: 100, lang: 'en' }];
+    expect(await handleSnooze(data(), 'n1', s.deps)).toBe(false);
+    expect(s.scheduled).toEqual([]);
+    s.deps.api.listScheduled = async () => [{ id: 'water:2026-03-10:1430', at: new Date('2026-03-10T14:30:00').getTime(), ml: 100, lang: 'en' }];
+    expect(await handleSnooze(data(), 'n1', s.deps)).toBe(true);
   });
 
   it('does not snooze a reminder that was already done', async () => {

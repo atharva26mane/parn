@@ -12,11 +12,12 @@ export async function setRemindersEnabled(db: Db, userId: string, enabled: boole
   await setSetting(db, key(userId), String(enabled));
 }
 
-// "Vibrate on silent" switch (alarm style). Off by default, like the decisions say. Local setting, per user.
+// "Vibrate on silent" switch (alarm style). On by default, as Daily Log Next always does it (22 Dec); turning it off
+// is kept. Local setting, per user.
 const alarmKey = (userId: string) => `reminders.alarm:${userId}`;
 
 export async function getAlarmStyle(db: Db, userId: string): Promise<boolean> {
-  return (await getSetting(db, alarmKey(userId))) === 'true';
+  return (await getSetting(db, alarmKey(userId))) !== 'false';
 }
 
 export async function setAlarmStyle(db: Db, userId: string, on: boolean): Promise<void> {

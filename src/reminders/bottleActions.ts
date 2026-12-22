@@ -11,8 +11,14 @@ export const BOTTLE_SNOOZE_MINUTES = 10;
 /** Snoozed steps keep their own prefix, so a resync that replaces the step reminders leaves them alone. */
 export const BOTTLE_SNOOZE_PREFIX = 'bottlesnooze:';
 
-/** What a bottle step notification carries. Stays on the phone. */
-export type BottleStepData = { kind: 'bottle'; userId: string; start: number; step: number; mark: number; ml: number; last: boolean; lang: string };
+/** A snooze within this much of the next planned step is dropped: that one alert is enough. */
+export const BOTTLE_MERGE_MINUTES = 5;
+
+/**
+ * What a bottle step notification carries. Stays on the phone. `catchUp`: no mark to drink to ("Drink 150 ml").
+ * `firstAt` (snoozes): when the first alert was snoozed; water logged after it drops the snooze.
+ */
+export type BottleStepData = { kind: 'bottle'; userId: string; start: number; step: number; mark: number; ml: number; last: boolean; lang: string; catchUp?: boolean; firstAt?: number; go?: 'water' };
 
 export type BottleActionDeps = {
   db: Db;
@@ -22,6 +28,8 @@ export type BottleActionDeps = {
   resync: (userId: string) => Promise<void>;
   dismiss: (notificationId: string) => Promise<void>;
   now: () => Date;
+  /** Times of the planned step alerts (not snoozes), to merge a snooze into one within 5 minutes. */
+  plannedSteps?: () => Promise<number[]>;
 };
 
 export const isBottleStep = (x: unknown): x is BottleStepData => {
@@ -62,12 +70,18 @@ export async function handleBottleDone(d: BottleStepData, notificationId: string
   }
 }
 
-/** Snooze 10 min: the same step again in 10 minutes, while that bottle is still open and the step not drunk. */
+/**
+ * Snooze 10 min: the same step again in 10 minutes, while that bottle is still open and the step not drunk, unless the
+ * next planned step comes within 5 minutes of it.
+ */
 export async function handleBottleSnooze(d: BottleStepData, notificationId: string, deps: BottleActionDeps): Promise<boolean> {
   await deps.dismiss(notificationId);
   if (await getSetting(deps.db, doneKey(d))) return false;
   if (!(await stillOpen(d, deps))) return false;
-  const at = new Date(deps.now().getTime() + BOTTLE_SNOOZE_MINUTES * 60_000);
-  await deps.schedule(`${BOTTLE_SNOOZE_PREFIX}${d.start}:${d.step}`, at, d);
+  const now = deps.now().getTime();
+  const at = new Date(now + BOTTLE_SNOOZE_MINUTES * 60_000);
+  const planned = deps.plannedSteps ? await deps.plannedSteps().catch(() => []) : [];
+  if (planned.some((t) => Math.abs(t - at.getTime()) <= BOTTLE_MERGE_MINUTES * 60_000)) return false;
+  await deps.schedule(`${BOTTLE_SNOOZE_PREFIX}${d.start}:${d.step}`, at, { ...d, firstAt: d.firstAt ?? now });
   return true;
 }

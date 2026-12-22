@@ -1,10 +1,10 @@
-// Asked once: Android 14 and later need the user's OK before a call-like alert can show over the lock screen.
-// One sheet with a button to the right settings page. Closing it is fine; Settings → Alerts keeps the same button.
+// Asked once, as Daily Log Next's FullScreenAsk: Android 14 and later need the user's OK before a call-like alert can
+// show over the lock screen. One sheet with the reason, "Open settings" and "Not now"; Settings → Alerts keeps the row.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, KitText } from '../components/kit';
-import { getDb } from '../db';
+import { getDb, listReminders } from '../db';
 import { ALERT_KINDS, fullScreenAsked, getSavedAlertStyles, markFullScreenAsked } from '../reminders/alerts';
 import { callsAvailable, canFullScreen, openFullScreenSettings } from '../reminders/call';
 
@@ -14,7 +14,9 @@ export async function shouldAskFullScreen(userId: string): Promise<boolean> {
   const db = await getDb();
   if (await fullScreenAsked(db, userId)) return false;
   const styles = await getSavedAlertStyles(db, userId);
-  return ALERT_KINDS.some((k) => styles[k] === 'call');
+  if (ALERT_KINDS.some((k) => styles[k] === 'call')) return true;
+  // A reminder that picked call-like for itself counts too.
+  return (await listReminders(db, userId)).some((r) => r.alert_style === 'call');
 }
 
 export function FullScreenAsk({ userId }: { userId: string }) {
@@ -35,7 +37,9 @@ export function FullScreenAsk({ userId }: { userId: string }) {
     <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('alerts.ask.title')} testID="fullscreen-ask">
       <View style={s.body}>
         <KitText tone="text2">{t('alerts.ask.text')}</KitText>
-        <Button label={t('alerts.permission.button')} onPress={() => { openFullScreenSettings(); setOpen(false); }} testID="fullscreen-ask-open" />
+        <Button label={t('alerts.permission.button')} onPress={() => { setOpen(false); openFullScreenSettings(); }} testID="fullscreen-ask-open" />
+        <Button variant="ghost" label={t('alerts.ask.later')} onPress={() => setOpen(false)} testID="fullscreen-ask-later" />
+        <KitText size="caption" tone="text3">{t('alerts.ask.note')}</KitText>
       </View>
     </BottomSheet>
   );
