@@ -1,26 +1,43 @@
-// Daily Log's lock pad: 4 dots and a round 3 x 4 number pad on the dark lock screen.
+// Daily Log Next's lock pad (r4-lock .lk-dots and .lk-pad): 4 round dots that fill with the accent colour, and a
+// 3 x 4 pad of pill keys on the surface colour with a soft shadow, filling the 320 px column, 12 apart.
 // Each key vibrates and shrinks a little; a wrong PIN shakes the dots (with reduced motion: no move, only the message).
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { Glyph, KitText, Tappable } from '../components/kit';
-import { useTheme, type Palette } from '../theme/core';
+import { KitText, Tappable } from '../components/kit';
+import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { size } from '../theme/tokens';
 import { PIN_LENGTH } from '../logic/pinLock';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'] as const;
-const KEY = 64;
-const DOT = 14;
+/** --sp-4: each dot, and the space between them. */
+const DOT = 16;
+/** Daily Log Next's key height (min-height 64px). */
+const KEY_H = 64;
+/** The pad dims while a wait runs (.lk-wait). */
+const WAIT_OPACITY = 0.45;
 /** Where the dots go on a wrong PIN (translateX in dp, --sp-2 each way). */
 export const SHAKE = [-8, 8, -8, 8, 0] as const;
 
-type Props = { value: string; onChange: (next: string) => void; disabled?: boolean; shake: number; paper: keyof Palette };
+type Props = { value: string; onChange: (next: string) => void; disabled?: boolean; /** A wait after wrong tries: the pad dims. */ waiting?: boolean; shake: number };
 
-export function PinPad({ value, onChange, disabled, shake, paper }: Props) {
+/** Daily Log Next's delete key: a backspace outline with an x (its own svg). */
+function Backspace({ color }: { color: string }) {
+  return (
+    <Svg width={size.iconMd} height={size.iconMd} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M21 5H9l-6 7 6 7h12z" />
+      <Path d="M13 9l4 6M17 9l-4 6" />
+    </Svg>
+  );
+}
+
+export function PinPad({ value, onChange, disabled, waiting, shake }: Props) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const animate = useMotionEnabled();
   const x = useSharedValue(0);
   useEffect(() => {
@@ -36,25 +53,26 @@ export function PinPad({ value, onChange, disabled, shake, paper }: Props) {
   return (
     <View style={styles.wrap}>
       <Animated.View accessible accessibilityLabel={t('lock.dots', { n: value.length, total: PIN_LENGTH })} style={[styles.dots, dotsStyle]}>
-        {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <View key={i} style={[styles.dot, { borderColor: colors[paper], backgroundColor: i < value.length ? colors[paper] : 'transparent', borderRadius: radius.pill }]} />
-        ))}
+        {Array.from({ length: PIN_LENGTH }, (_, i) => {
+          const on = i < value.length;
+          return <View key={i} style={[styles.dot, { borderRadius: radius.pill }, on ? [styles.on, { backgroundColor: colors.accent }] : { borderWidth: size.focus, borderColor: colors.text3 }]} />;
+        })}
       </Animated.View>
-      <View style={styles.pad}>
-        {KEYS.map((k, i) => k === '' ? <View key={`gap-${i}`} style={styles.gap} importantForAccessibility="no" /> : (
-          <Tappable
-            key={k}
-            testID={`pin-key-${k}`}
-            label={k === 'del' ? t('lock.delete') : k}
-            onPress={() => press(k)}
-            disabled={disabled || (k === 'del' && !value)}
-            hapticKind="tick"
-            style={[styles.key, { borderRadius: radius.pill, borderColor: colors.line }]}
-            pressedStyle={{ backgroundColor: colors.accent }}
-          >
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fill, { backgroundColor: colors[paper], borderRadius: radius.pill }]} />
-            {k === 'del' ? <Glyph name="caret-left" size={size.iconMd} color={colors[paper]} weight="fill" /> : <KitText size="title" role="displayBold" tone={paper}>{k}</KitText>}
-          </Tappable>
+      <View style={[styles.pad, waiting ? styles.wait : null]}>
+        {KEYS.map((k, i) => k === '' ? <View key={`gap-${i}`} style={styles.cell} importantForAccessibility="no" /> : (
+          <View key={k} style={styles.cell}>
+            <Tappable
+              testID={`pin-key-${k}`}
+              label={k === 'del' ? t('lock.delete') : k}
+              onPress={() => press(k)}
+              disabled={disabled || (k === 'del' && !value)}
+              hapticKind="tick"
+              style={[styles.key, { borderRadius: radius.pill, backgroundColor: colors.surface }, theme.shadow(1)]}
+              pressedStyle={{ backgroundColor: colors.surfacePress }}
+            >
+              {k === 'del' ? <Backspace color={colors.text} /> : <KitText size="title" role="displayBold">{k}</KitText>}
+            </Tappable>
+          </View>
         ))}
       </View>
     </View>
@@ -62,12 +80,13 @@ export function PinPad({ value, onChange, disabled, shake, paper }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 32 },
-  dots: { flexDirection: 'row', gap: 20 },
-  dot: { width: DOT, height: DOT, borderWidth: 2 },
-  pad: { width: KEY * 3 + 16 * 2, flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
-  key: { width: KEY, height: KEY, alignItems: 'center', justifyContent: 'center', borderWidth: 1, overflow: 'hidden' },
-  // The empty place left of 0 keeps the grid; it has no border, so it does not look like a key.
-  gap: { width: KEY, height: KEY },
-  fill: { opacity: 0.12 },
+  wrap: { width: '100%', alignItems: 'center', gap: 16 },
+  dots: { flexDirection: 'row', gap: DOT, height: DOT },
+  dot: { width: DOT, height: DOT },
+  on: { transform: [{ scale: 1.1 }] },
+  // Three columns 12 apart: each cell takes a third of the width less its share of the two gaps.
+  pad: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 12 },
+  cell: { width: '30%', flexGrow: 1 },
+  key: { minHeight: KEY_H, alignItems: 'center', justifyContent: 'center' },
+  wait: { opacity: WAIT_OPACITY },
 });

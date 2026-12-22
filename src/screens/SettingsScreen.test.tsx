@@ -127,9 +127,9 @@ describe('Settings', () => {
     }
   });
 
-  it('changes the water goal by 250 a tap and shows the note', async () => {
+  it('changes the water goal by 250 a tap and says so under the title', async () => {
     await show(async () => 'ok');
-    expect(screen.getByTestId('set-goal-note')).toHaveTextContent('Goal in ml. Changes by 250 each tap.');
+    expect(screen.getByTestId('set-goal')).toHaveTextContent(/Changes by 250 ml a tap/);
     await fireEvent.press(screen.getByLabelText('More Daily water goal'));
     await waitFor(async () => expect((await getProfile(mockDb, 'u1'))?.daily_goal_ml).toBe(2750));
     expect(screen.getByTestId('set-goal-stepper')).toHaveTextContent(/2750 ml/);

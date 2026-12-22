@@ -46,7 +46,7 @@ function KindRow({ kind, value, onChange }: { kind: AlertKind; value: AlertStyle
   return (
     <View style={s.kind}>
       <View style={[s.icon, { backgroundColor: colors.catMeds, borderRadius: radius.pill }]}>
-        <Icons.Bell size={size.iconSm} color={colors.surface} weight="fill" />
+        <Icons.Bell size={size.iconSm} color={colors.surface} weight="regular" />
       </View>
       <KitText role="bodySemi" style={s.grow}>{t(`alerts.kind.${kind}`)}</KitText>
       <View style={s.seg}>
@@ -127,7 +127,7 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
     <BottomSheet visible={visible} onClose={onClose} title={t('alerts.title')} testID="alerts-sheet">
       <View style={s.body}>
         {checks.length ? (
-          <SettingsGroup title={t('alerts.health.title')} testID="alerts-health">
+          <SettingsGroup title={t('alerts.health.title')} testID="alerts-health" style={s.flush}>
             {checks.map((c) => (
               <SettingsRow
                 key={c.key}
@@ -142,11 +142,11 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
             ))}
           </SettingsGroup>
         ) : null}
-        <SettingsGroup title={t('alerts.kindsTitle')} testID="alerts-kinds">
+        <SettingsGroup title={t('alerts.kindsTitle')} testID="alerts-kinds" style={s.flush}>
           {ALERT_KINDS.map((k) => <KindRow key={k} kind={k} value={styles_[k]} onChange={(v) => void pickStyle(k, v)} />)}
           <SettingsNote text={t('alerts.callNote')} testID="alerts-note" />
         </SettingsGroup>
-        <SettingsGroup title={t('alerts.quiet.title')} testID="alerts-quiet-group">
+        <SettingsGroup title={t('alerts.quiet.title')} testID="alerts-quiet-group" style={s.flush}>
           <SettingsRow
             kind="switch"
             icon={Icons.Moon}
@@ -158,8 +158,8 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
             testID="alerts-quiet"
           />
           {quiet ? (
-            <View style={s.pad} testID="alerts-quiet-kinds">
-              <KitText size="label" role="bodyBold" tone="text2" header>{t('alerts.quiet.keep')}</KitText>
+            <View style={s.add} testID="alerts-quiet-kinds">
+              <KitText size="label" role="bodyBold" tone="text2" header style={s.h3}>{t('alerts.quiet.keep')}</KitText>
               <View style={s.chips}>
                 <Chip label={t('alerts.quiet.all')} selected={kinds === 'all'} onPress={() => void pickQuietKind('all')} testID="alerts-quiet-all" />
                 {ALERT_KINDS.map((k) => <Chip key={k} label={t(`alerts.kind.${k}`)} selected={has(k)} onPress={() => void pickQuietKind(k)} testID={`alerts-quiet-${k}`} />)}
@@ -167,11 +167,11 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
             </View>
           ) : null}
           <SettingsNote text={t('alerts.quiet.note')} />
-          {quiet ? <SettingsRow icon={Icons.Bell} title={t('alerts.quiet.turnOff')} hint={t('alerts.quiet.turnOffHint')} chevron={false} onPress={() => void pickQuiet(false)} testID="alerts-quiet-off" /> : null}
+          {quiet ? <SettingsRow icon={Icons.Bell} iconColor="accent" title={t('alerts.quiet.turnOff')} hint={t('alerts.quiet.turnOffHint')} chevron={false} onPress={() => void pickQuiet(false)} testID="alerts-quiet-off" /> : null}
         </SettingsGroup>
-        <SettingsGroup title={t('alerts.call.title')} testID="alerts-call">
-          <View style={s.pad}>
-            <KitText size="label" role="bodyBold" tone="text2" header>{t('alerts.call.vibrateFor')}</KitText>
+        <SettingsGroup title={t('alerts.call.title')} testID="alerts-call" style={s.flush}>
+          <View style={s.add}>
+            <KitText size="label" role="bodyBold" tone="text2" header style={s.h3}>{t('alerts.call.vibrateFor')}</KitText>
             <SegmentedControl<StopAfter> label={t('alerts.call.vibrateFor')} options={stopOptions} value={stop} onChange={(v) => void pickStop(v)} testID="alerts-stop" />
           </View>
           <SettingsNote text={t('alerts.call.note')} />
@@ -189,11 +189,14 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
 }
 
 const s = StyleSheet.create({
-  body: { paddingBottom: 8 },
+  body: { gap: 16, paddingBottom: 8 },
+  flush: { marginBottom: 0 },
+  // Daily Log Next's .r4-add (16 above and below, 12 at the sides) with its .r4-h3 heading (16 in from the sides).
+  add: { gap: 12, paddingHorizontal: 12, paddingVertical: 16 },
+  h3: { marginHorizontal: 16 },
   kind: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
   icon: { width: size.setIcon, height: size.setIcon, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1 },
   seg: { flexBasis: 176, flexShrink: 1 },
-  pad: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

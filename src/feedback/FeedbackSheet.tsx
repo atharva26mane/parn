@@ -52,7 +52,7 @@ function FeedbackBody({ userId, insert, onSent }: { userId: string; insert: Inse
 
   return (
     <View style={styles.body}>
-      <KitText tone="text2">{t('feedback.note')}</KitText>
+      <KitText size="label" tone="text2">{t('feedback.note')}</KitText>
       <SegmentedControl
         label={t('feedback.kind')}
         options={[{ value: 'feature', label: t('feedback.idea') }, { value: 'bug', label: t('feedback.problem') }]}
