@@ -1,12 +1,12 @@
-// Insights sheet, matched to Daily Log Next (More > Insights): four stats in one row (the gentle water streak with its
-// snowflake first), water for the last 7 days with the goal line, the 5-week map, the trends switch (Weight with this
+// Insights sheet, matched to Daily Log Next (More > Insights): four plain figures in two columns (the gentle water
+// streak with its snowflake first), water for the last 7 days with the goal line, the 5-week map, the trends switch (Weight with this
 // week's average, the change against last month and Log weight; Sleep with yesterday's caffeine and what goes with
 // better nights; Stool once there are entries) and a summary of the last 7 days to copy.
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet, Button, Divider, Icons, KitText, SegmentedControl, Tappable, useToast } from '../components/kit';
+import { BottomSheet, Button, Icons, KitText, SegmentedControl, Tappable, useToast } from '../components/kit';
 import { useTheme } from '../theme';
 import { getDb } from '../db';
 import { loadDiary } from '../db/diary';
@@ -29,6 +29,7 @@ import { size } from '../theme/tokens';
 import { weightStats } from '../dln/track/weight';
 import { gentleWaterStreak } from './insightsLogic';
 import { keep, type TrendTab } from './keep';
+import { StatGrid } from './WeekSheet';
 
 /** "+1.5" / "-0.8" / "0", to one decimal. */
 const signed = (d: number) => { const r = Math.round(d * 10) / 10; return (r > 0 ? '+' : '') + String(r); };
@@ -138,44 +139,38 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('insights.title')} testID="insights-sheet">
-      <View style={styles.row} testID="ins-stats">
-        {tiles.map((tile, i) => {
-          const frozen = i === 0 ? gentle.frozen.length : 0;
-          const label = `${tile.value} ${tile.label}` + (frozen ? `, ${t('insights.frozen', { count: frozen })}` : '');
-          return (
-            <View key={tile.label} style={styles.stat} accessible accessibilityLabel={label}>
-              <View style={styles.statTop}>
-                <KitText size="subhead" role="displayBold" tabular>{tile.value}</KitText>
-                {frozen ? <Icons.Snowflake size={size.iconSm} color={colors.water} /> : null}
-              </View>
-              <KitText size="caption" tone="text2">{tile.label}</KitText>
-            </View>
-          );
-        })}
+      <View testID="ins-stats">
+        <StatGrid
+          noLastLine
+          tiles={tiles.map((tile, i) => {
+            const frozen = i === 0 ? gentle.frozen.length : 0;
+            return { ...tile, a11y: `${tile.value} ${tile.label}` + (frozen ? `, ${t('insights.frozen', { count: frozen })}` : '') };
+          })}
+          extra={(i) => (i === 0 && gentle.frozen.length ? <View style={styles.frozen}><Icons.Snowflake size={16} color={colors.water} /></View> : null)}
+        />
       </View>
 
-      <KitText size="subhead" role="bodyBold" header>{t('insights.bars')}</KitText>
+      <KitText role="bodyBold" header style={styles.sec}>{t('insights.bars')}</KitText>
       <View>
         <View style={[styles.chart, { height: BAR_H }]}>
           {bars.bars.map((b) => (
             <Tappable key={b.k} label={t('insights.barLabel', { day: dateYear(lang, b.k), ml: b.ml })} onPress={() => open(b.k)} style={styles.barCol} testID={`ins-bar-${b.k}`}>
-              <View style={[styles.bar, { height: Math.max(4, b.h), backgroundColor: b.met ? colors.water : colors.waterSoft, borderRadius: radius.sm }]} />
+              <View style={[styles.waterBar, { height: Math.max(4, b.h), backgroundColor: b.met ? colors.water : colors.waterSoft, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm }]} />
             </Tappable>
           ))}
           <View pointerEvents="none" style={[styles.goal, { bottom: Math.max(0, bars.goalBottom - 24) }]}>
             <Svg width="100%" height={2}>
-              <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.text3} strokeWidth={1} strokeDasharray="4 4" />
+              <Line x1="0" y1="1" x2="100%" y2="1" stroke={colors.text3} strokeWidth={1} strokeDasharray="3 3" />
             </Svg>
           </View>
         </View>
-        <View style={styles.labels}>
-          {bars.bars.map((b) => <KitText key={b.k} size="caption" role={b.today ? 'bodyBold' : 'body'} tone={b.today ? 'text' : 'text2'} align="center" style={styles.labelCol}>{dayShort(b.k)}</KitText>)}
+        <View style={[styles.labels, styles.dayRow, { borderBottomColor: colors.line }]}>
+          {bars.bars.map((b) => <KitText key={b.k} size="caption" role={b.today ? 'display' : 'body'} tone={b.today ? 'text' : 'text2'} align="center" style={styles.labelCol}>{dayShort(b.k)}</KitText>)}
         </View>
       </View>
-      <Divider />
-      <KitText size="label" tone="text2">{t('insights.barsNote', { goal })}</KitText>
+      <KitText size="label" tone="text2" style={styles.note}>{t('insights.barsNote', { goal })}</KitText>
 
-      <KitText size="subhead" role="bodyBold" header>{t('insights.heat')}</KitText>
+      <KitText role="bodyBold" header style={styles.sec}>{t('insights.heat')}</KitText>
       <View style={styles.heat}>
         {[0, 1, 2, 3, 4].map((r) => (
           <View key={r} style={styles.row8}>
@@ -192,26 +187,27 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
       <View style={styles.legend}>
         {[3, 2, 1, 0].map((l) => (
           <View key={l} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: lvlColor[l] }]} />
+            <View style={[styles.swatch, { backgroundColor: lvlColor[l], borderRadius: radius.sm }]} />
             <KitText size="caption" tone="text2">{t(`insights.lvl${l}`)}</KitText>
           </View>
         ))}
       </View>
 
-      <KitText size="subhead" role="bodyBold" header>{t('insights.trends')}</KitText>
+      <KitText role="bodyBold" header style={styles.sec}>{t('insights.trends')}</KitText>
       <SegmentedControl label={t('insights.trend')} options={tabs} value={tab} onChange={setTab} testID="ins-trend" />
       {tab === 'weight' ? (
         <>
           {weight.pts.length ? (
             <View style={styles.gap8} testID="ins-weight">
               <View style={styles.sleepHead}>
-                <KitText size="heading" role="displayBold" tabular>{t('track.weight.kg', { kg: String(weight.pts[weight.pts.length - 1].v) })}</KitText>
+                <KitText size="heading" role="display" tabular>{t('track.weight.kg', { kg: String(weight.pts[weight.pts.length - 1].v) })}</KitText>
                 <KitText size="label" tone="text2">{weight.pts.length > 1 ? t('track.weight.since', { kg: signed(weight.pts[weight.pts.length - 1].v - weight.pts[0].v), day: dateYear(lang, weight.pts[0].k) }) : t('track.weight.first')}</KitText>
               </View>
               <Svg width="100%" height={110} viewBox="0 0 300 110" preserveAspectRatio="none">
-                <Path d={weight.area} fill={colors.accentSoft} />
-                <Path d={weight.line} stroke={colors.accent} strokeWidth={2} fill="none" />
-                {weight.dots.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3} fill={colors.accent} />)}
+                <Line x1="0" x2="300" y1="96" y2="96" stroke={colors.line} strokeWidth={1} />
+                <Path d={weight.area} fill={colors.accent} fillOpacity={0.12} />
+                <Path d={weight.line} stroke={colors.accent} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                {weight.dots.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={3.5} fill={colors.accent} stroke={colors.surface} strokeWidth={2} />)}
               </Svg>
               <KitText size="label" tone="text2">{t('track.weight.note')}</KitText>
             </View>
@@ -233,7 +229,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
           {sleep.view ? (
             <View style={styles.gap8} testID="ins-sleep">
               <View style={styles.sleepHead}>
-                <KitText size="heading" role="displayBold" tabular>{sleep.view.top.replace(/^(\d+)h (\d+)m$/, (_, h: string, m: string) => t('insights.hm', { h, m: String(Number(m)) }))}</KitText>
+                <KitText size="heading" role="display" tabular>{sleep.view.top.replace(/^(\d+)h (\d+)m$/, (_, h: string, m: string) => t('insights.hm', { h, m: String(Number(m)) }))}</KitText>
                 <KitText size="label" tone="text2">{t('insights.sleepAvg')}</KitText>
               </View>
               <Bars bars={sleep.view.bars} days={sleep.view.days} />
@@ -243,20 +239,23 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
             <KitText tone="text2">{t('insights.sleepEmpty')}</KitText>
           )}
           {caf.cups ? <KitText size="label" tone="text2">{t('track.caf.yesterday', { count: caf.cups, time: clock(caf.last || '00:00') })}</KitText> : null}
-          <KitText size="subhead" role="bodyBold" header>{t('insights.betterNights')}</KitText>
+          <KitText role="bodyBold" header style={styles.sec}>{t('insights.betterNights')}</KitText>
           <View style={styles.gap8} testID="ins-sleep-facts">
             {facts.left ? (
               <KitText size="label" tone="text2">{t('track.sleep.wait', { count: facts.left })}</KitText>
             ) : facts.facts.length ? (
               facts.facts.map((f) => (
-                <KitText key={f.kind} tone="text2">
-                  {t(`track.sleep.${f.kind}.${f.more ? 'more' : 'less'}`, { time: f.min >= 60 ? t('insights.hm', { h: Math.floor(f.min / 60), m: f.min % 60 }) : t('track.sleep.min', { m: f.min }), litres: f.litres })}
-                </KitText>
+                <View key={f.kind} style={styles.li}>
+                  <KitText size="label">{'\u2022'}</KitText>
+                  <KitText size="label" style={styles.grow}>
+                    {t(`track.sleep.${f.kind}.${f.more ? 'more' : 'less'}`, { time: f.min >= 60 ? t('insights.hm', { h: Math.floor(f.min / 60), m: f.min % 60 }) : t('track.sleep.min', { m: f.min }), litres: f.litres })}
+                  </KitText>
+                </View>
               ))
             ) : (
               <KitText tone="text2">{t('track.sleep.nothing')}</KitText>
             )}
-            <KitText size="caption" tone="text3">{t('track.sleep.note')}</KitText>
+            <KitText size="caption" tone="text2" style={styles.smallNote}>{t('track.sleep.note')}</KitText>
           </View>
         </>
       ) : null}
@@ -264,7 +263,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
       {tab === 'stool' && stool.view ? (
         <View style={styles.gap8} testID="ins-stool">
           <View style={styles.sleepHead}>
-            <KitText size="heading" role="displayBold" tabular>{t('insights.perDay', { n: parseFloat(stool.view.top) })}</KitText>
+            <KitText size="heading" role="display" tabular>{t('insights.perDay', { n: parseFloat(stool.view.top) })}</KitText>
             <KitText size="label" tone="text2">{t('insights.stoolAvg')}</KitText>
           </View>
           <Bars bars={stool.view.bars} days={stool.view.days} />
@@ -272,7 +271,7 @@ export function InsightsSheet({ visible, onClose, userId, goal, today, onOpenDay
         </View>
       ) : null}
 
-      <KitText size="subhead" role="bodyBold" header>{t('insights.week')}</KitText>
+      <KitText role="bodyBold" header style={styles.sec}>{t('insights.week')}</KitText>
       <KitText tone="text2">{week.logged.length ? t('insights.weekNote', { logged: week.logged.length, met: week.met, avg: week.avg }) : t('insights.weekNone')}</KitText>
       <Button full icon={Icons.CopyIcon} label={t('insights.copy')} onPress={() => void copy()} testID="insights-copy" />
       <KitText size="label" tone="text2">{t('insights.copyNote')}</KitText>
@@ -285,32 +284,38 @@ function Bars({ bars, days }: { bars: { h: number; good: boolean }[]; days: stri
   const { colors, radius } = useTheme();
   return (
     <>
-      <View style={[styles.chart, { height: BAR_H }]}>
+      <View style={[styles.chart, styles.trendChart]}>
         {bars.map((b, i) => (
           <View key={i} style={styles.sleepCol}>
-            <View style={[styles.bar, { height: `${b.h}%`, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderRadius: radius.sm }]} />
+            <View style={[styles.bar, { height: `${b.h}%`, minHeight: 2, backgroundColor: b.good ? colors.accent : colors.accentSoft, borderTopLeftRadius: radius.sm, borderTopRightRadius: radius.sm, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 }]} />
           </View>
         ))}
       </View>
-      <View style={styles.labels}>
-        {days.map((d, i) => <KitText key={i} size="caption" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
+      <View style={[styles.labels, styles.trendDays]}>
+        {days.map((d, i) => <KitText key={i} size="badge" tone="text2" align="center" style={styles.labelCol}>{d}</KitText>)}
       </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, gap: 4, paddingBottom: 8 },
-  statTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  frozen: { marginTop: 4 },
+  // Daily Log Next's .ix-sec: 20 above, 8 under (the sheet's gap is 16).
+  sec: { marginTop: 4, marginBottom: -8 },
+  note: { marginTop: -8 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  barCol: { flex: 1, justifyContent: 'flex-end', alignItems: 'stretch', minHeight: 44 },
+  barCol: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', minHeight: 44 },
+  // .ix-bar: as wide as the day, at most 32, round on top.
+  waterBar: { width: '100%', maxWidth: 32, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
   bar: { width: '100%' },
+  dayRow: { paddingBottom: 8, borderBottomWidth: size.line },
   goal: { position: 'absolute', left: 0, right: 0, height: 2 },
   labels: { flexDirection: 'row', gap: 8, paddingTop: 4 },
   labelCol: { flex: 1 },
   // Stretches to the chart's height so a bar's % height has something to measure against.
   sleepCol: { flex: 1, alignSelf: 'stretch', justifyContent: 'flex-end' },
+  trendChart: { height: 110, gap: 4 },
+  trendDays: { gap: 4 },
   heat: { gap: 8 },
   row8: { flexDirection: 'row', gap: 8 },
   cellWrap: { flex: 1, aspectRatio: 1 },
@@ -319,5 +324,8 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatch: { width: 12, height: 12, borderRadius: 6 },
   gap8: { gap: 8 },
+  li: { flexDirection: 'row', gap: 8, paddingLeft: 8 },
+  grow: { flex: 1 },
+  smallNote: { marginTop: 4 },
   sleepHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
 });

@@ -55,25 +55,28 @@ export function QuickTiles({ userId, tiles, after }: { userId: string; tiles: Pa
     <View style={styles.wrap}>
       <View style={styles.head}>
         <KitText size="label" role="bodyBold" tone="text2" header>{t('add.quick')}</KitText>
-        <Button small variant="ghost" icon={editing ? Icons.Check : Icons.PencilSimple} label={t(editing ? 'add.tiles.done' : 'add.tiles.edit')} onPress={() => setEditing(!editing)} testID="add-tiles-edit" />
+        <Button variant="ghost" icon={editing ? Icons.Check : Icons.PencilSimple} label={t(editing ? 'add.tiles.done' : 'add.tiles.edit')} onPress={() => setEditing(!editing)} testID="add-tiles-edit" />
       </View>
       {editing ? (
         <View style={styles.wrap} testID="add-tiles-list">
           <KitText size="label" tone="text2">{t('add.tiles.hint')}</KitText>
-          {order.map((id, i) => {
-            const label = (tiles[id] as Tile).label;
-            const IconC = (tiles[id] as Tile).icon;
-            return (
-              <View key={id} style={[styles.row, { borderColor: colors.line, borderRadius: radius.card }]} testID={`add-tiles-row-${id}`}>
-                <IconC size={size.iconSm} color={colors[(tiles[id] as Tile).color ?? 'accent']} />
-                <KitText role="bodySemi" style={styles.grow}>{label}</KitText>
-                <IconButton variant="plain" icon={Icons.ArrowUp} label={t('add.tiles.up', { name: label })} disabled={i === 0} onPress={() => save(movePlusTile(layout, id, -1))} testID={`add-tiles-up-${id}`} />
-                <IconButton variant="plain" icon={Icons.ArrowDown} label={t('add.tiles.down', { name: label })} disabled={i === order.length - 1} onPress={() => save(movePlusTile(layout, id, 1))} testID={`add-tiles-down-${id}`} />
-                <Switch label={t('add.tiles.show', { name: label })} value={layout.shown.includes(id)} onChange={(on) => save(showPlusTile(layout, id, on))} testID={`add-tiles-show-${id}`} />
-              </View>
-            );
-          })}
-          <View style={styles.start}>
+          {/* DLN .qa-ed-list: one surface card, rows split by thin lines. */}
+          <View style={[styles.edList, { backgroundColor: colors.surface, borderRadius: radius.card }]}>
+            {order.map((id, i) => {
+              const label = (tiles[id] as Tile).label;
+              const IconC = (tiles[id] as Tile).icon;
+              return (
+                <View key={id} style={[styles.edRow, i ? { borderTopWidth: size.line, borderTopColor: colors.line } : null]} testID={`add-tiles-row-${id}`}>
+                  <IconC size={size.iconSm} color={colors[(tiles[id] as Tile).color ?? 'accent']} />
+                  <KitText role="bodySemi" style={styles.grow}>{label}</KitText>
+                  <IconButton variant="plain" icon={Icons.ArrowUp} label={t('add.tiles.up', { name: label })} disabled={i === 0} onPress={() => save(movePlusTile(layout, id, -1))} testID={`add-tiles-up-${id}`} />
+                  <IconButton variant="plain" icon={Icons.ArrowDown} label={t('add.tiles.down', { name: label })} disabled={i === order.length - 1} onPress={() => save(movePlusTile(layout, id, 1))} testID={`add-tiles-down-${id}`} />
+                  <Switch label={t('add.tiles.show', { name: label })} value={layout.shown.includes(id)} onChange={(on) => save(showPlusTile(layout, id, on))} testID={`add-tiles-show-${id}`} />
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.center}>
             <Button small variant="ghost" icon={Icons.Undo} label={t('add.tiles.reset')} disabled={isDefaultPlus(layout)} onPress={() => save(plusLayout(null))} testID="add-tiles-reset" />
           </View>
         </View>
@@ -85,11 +88,12 @@ export function QuickTiles({ userId, tiles, after }: { userId: string; tiles: Pa
               label={t('add.tiles.more')}
               state={{ expanded: moreOpen }}
               onPress={() => setMoreOpen(!moreOpen)}
-              style={[styles.row, { borderColor: colors.line, borderRadius: radius.card }]}
+              pressedStyle={{ backgroundColor: colors.surfacePress }}
+              style={[styles.moreRow, { backgroundColor: colors.surface2, borderRadius: radius.md }]}
               testID="add-tiles-more"
             >
               <KitText role="bodySemi">{t('add.tiles.more')}</KitText>
-              <KitText size="label" tone="text2" numberOfLines={1} style={styles.grow}>{pick(more).map((x) => x.label).join(', ')}</KitText>
+              <KitText size="label" tone="text2" style={styles.grow}>{pick(more).map((x) => x.label).join(', ')}</KitText>
               <Caret open={moreOpen} color={colors.text3} />
             </Tappable>
           ) : null}
@@ -104,7 +108,10 @@ export function QuickTiles({ userId, tiles, after }: { userId: string; tiles: Pa
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  // DLN .qa-more-row: a filled row (surface 2), no border, 44 tall.
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.tap, paddingHorizontal: 16, paddingVertical: 8 },
+  edList: { paddingHorizontal: 12 },
+  edRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: size.tap, paddingVertical: 4 },
   grow: { flex: 1 },
-  start: { alignItems: 'flex-start' },
+  center: { alignItems: 'center' },
 });

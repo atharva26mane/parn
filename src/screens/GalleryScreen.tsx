@@ -209,7 +209,10 @@ function GalleryBody({ name, dark, onName, onDark, onClose }: { name: ThemeName;
         </Section>
 
         <Section title={t('gallery.tabs')}>
+          {/* The bar floats at the bottom of whatever holds it, so it gets a box of its own here instead of covering the week. */}
+          <View style={styles.tabBox}>
           <TabBar current={tab} onTab={setTab} plusOpen={sheet} onPlus={() => setSheet(true)} plusLabel={t('add.open')} badges={{ History: 2 }} tabs={[{ key: 'Home', label: t('tabs.home') }, { key: 'Water', label: t('tabs.water') }, { key: 'History', label: t('tabs.history') }, { key: 'Settings', label: t('tabs.settings') }]} />
+          </View>
         </Section>
       </ScrollView>
       <BottomSheet visible={sheet} onClose={() => setSheet(false)} title={t('gallery.sheetTitle')}>
@@ -230,5 +233,6 @@ const styles = StyleSheet.create({
   swipeList: { overflow: 'hidden' },
   todo: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   grow: { flex: 1 },
+  tabBox: { height: 160, marginHorizontal: -20, overflow: 'hidden' },
   struck: { textDecorationLine: 'line-through' },
 });

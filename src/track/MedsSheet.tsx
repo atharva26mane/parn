@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet, Button, IconButton, Icons, KitText, SettingsGroup, TextField, useToast } from '../components/kit';
+import { BottomSheet, Button, IconButton, Icons, KitText, TextField, useToast } from '../components/kit';
+import { TrackIcon, TrackList, TrackRow } from './TrackList';
 import { getDb } from '../db';
 import { deleteMed, saveMed } from '../db/track';
 import { haptic } from '../lib/haptics';
@@ -50,22 +51,24 @@ function Body({ userId, today }: Props) {
         <MedForm f={edit} userId={userId} onDone={() => setEdit(null)} onSaved={changed} />
       ) : (
         <>
-          <SettingsGroup testID="meds-list">
-            {data.meds.length ? data.meds.map((m) => (
-              <View key={m.id} style={styles.row} testID={`med-row-${m.id}`}>
-                <Icons.Pill size={size.iconMd} color={colors.catMeds} />
-                <View style={styles.grow}>
-                  <KitText role="bodySemi">{m.name}</KitText>
-                  <KitText size="caption" tone={isLow(m) ? 'bad' : 'text3'}>{medLine(t, m)}</KitText>
-                </View>
-                <Button small variant="ghost" label={t('track.edit')} hint={t('track.editOf', { name: m.name })} onPress={() => setEdit(formOf(m))} testID={`med-edit-${m.id}`} />
-              </View>
-            )) : <KitText size="caption" tone="text3" style={styles.empty}>{t('track.meds.empty')}</KitText>}
-          </SettingsGroup>
-          <Button full icon={Icons.Plus} label={t('track.meds.add')} onPress={() => setEdit(emptyForm())} testID="med-add" />
+          {data.meds.length ? (
+            <TrackList testID="meds-list">
+              {data.meds.map((m) => (
+                <TrackRow
+                  key={m.id}
+                  testID={`med-row-${m.id}`}
+                  lead={<TrackIcon><Icons.Pill size={size.iconSm} color={colors.accent} /></TrackIcon>}
+                  title={m.name}
+                  sub={medLine(t, m)}
+                  end={<Button variant="ghost" label={t('track.edit')} hint={t('track.editOf', { name: m.name })} onPress={() => setEdit(formOf(m))} testID={`med-edit-${m.id}`} />}
+                />
+              ))}
+            </TrackList>
+          ) : <View testID="meds-list"><KitText size="caption" tone="text2">{t('track.meds.empty')}</KitText></View>}
+          <Button full label={t('track.meds.add')} onPress={() => setEdit(emptyForm())} testID="med-add" />
         </>
       )}
-      <KitText size="caption" tone="text3" style={styles.note}>{t('track.meds.note')}</KitText>
+      <KitText size="caption" tone="text2" style={styles.note}>{t('track.meds.note')}</KitText>
     </>
   );
 }
@@ -99,45 +102,46 @@ function MedForm({ f, userId, onDone, onSaved }: { f: Form; userId: string; onDo
   };
   return (
     <View style={styles.form} testID="med-form">
-      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} maxLength={MED_NAME_MAX} testID="med-name" />
-      <TextField label={t('track.meds.dose')} value={v.dose} onChangeText={(dose) => set({ dose })} placeholder={t('track.meds.dosePlaceholder')} maxLength={MED_DOSE_MAX} testID="med-dose" />
+      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name: name.slice(0, MED_NAME_MAX) })} testID="med-name" />
+      <TextField label={t('track.meds.dose')} value={v.dose} onChangeText={(dose) => set({ dose: dose.slice(0, MED_DOSE_MAX) })} placeholder={t('track.meds.dosePlaceholder')} testID="med-dose" />
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.meds.times')}</KitText>
-        {v.times.map((time, i) => (
-          <View key={i} style={styles.timeRow}>
-            <TimeBox value={time} onChange={(x) => set({ times: v.times.map((y, j) => (j === i ? x : y)) })} label={t('track.meds.time', { n: i + 1 })} testID={`med-time-${i}`} grow />
-            {v.times.length > 1 ? <IconButton icon={Icons.X} label={t('track.meds.removeTime', { n: i + 1 })} onPress={() => set({ times: v.times.filter((_, j) => j !== i) })} testID={`med-time-x-${i}`} /> : null}
-          </View>
-        ))}
-        {v.times.length < MED_MAX_TIMES ? <View style={styles.start}><Button small variant="ghost" icon={Icons.Plus} label={t('track.meds.addTime')} onPress={() => set({ times: v.times.concat(ADD_TIME) })} testID="med-add-time" /></View> : null}
+        <View style={styles.times}>
+          {v.times.map((time, i) => (
+            <View key={i} style={styles.timeRow}>
+              <TimeBox value={time} onChange={(x) => set({ times: v.times.map((y, j) => (j === i ? x : y)) })} label={t('track.meds.time', { n: i + 1 })} testID={`med-time-${i}`} />
+              {v.times.length > 1 ? <IconButton icon={Icons.X} label={t('track.meds.removeTime', { n: i + 1 })} variant="plain" onPress={() => set({ times: v.times.filter((_, j) => j !== i) })} testID={`med-time-x-${i}`} /> : null}
+            </View>
+          ))}
+          {v.times.length < MED_MAX_TIMES ? <Button variant="ghost" label={t('track.meds.addTime')} onPress={() => set({ times: v.times.concat(ADD_TIME) })} testID="med-add-time" /> : null}
+        </View>
       </View>
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.days')}</KitText>
         <DayButtons picked={v.days} onToggle={(d) => set({ days: { ...v.days, [d]: !v.days[d] } })} testID="med-days" />
       </View>
       <View style={styles.pair}>
-        <View style={styles.grow}><TextField label={t('track.meds.stock')} value={v.stock} onChangeText={(stock) => set({ stock })} placeholder="30" keyboardType="number-pad" maxLength={5} testID="med-stock" /></View>
-        <View style={styles.grow}><TextField label={t('track.meds.low')} value={v.low} onChangeText={(low) => set({ low })} placeholder="5" keyboardType="number-pad" maxLength={4} testID="med-low" /></View>
+        <View style={styles.grow}><TextField label={t('track.meds.stock')} value={v.stock} onChangeText={(stock) => set({ stock: stock.slice(0, 5) })} placeholder="30" keyboardType="number-pad" testID="med-stock" /></View>
+        <View style={styles.grow}><TextField label={t('track.meds.low')} value={v.low} onChangeText={(low) => set({ low: low.slice(0, 4) })} placeholder="5" keyboardType="number-pad" testID="med-low" /></View>
       </View>
       {err ? <View accessibilityRole="alert" accessibilityLiveRegion="polite"><KitText size="label" tone="bad">{err}</KitText></View> : null}
       <View style={styles.buttons}>
         <Button label={t('track.save')} onPress={() => void save()} testID="med-save" />
         {v.id ? <DeleteButton onDelete={() => void del()} testID="med-delete" /> : null}
-        <Button small variant="ghost" label={t('track.cancel')} onPress={onDone} testID="med-cancel" />
+        <Button variant="ghost" label={t('track.cancel')} onPress={onDone} testID="med-cancel" />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 8 },
-  empty: { padding: 16 },
-  note: { paddingHorizontal: 4 },
-  form: { gap: 16 },
+  note: { marginTop: -4 },
+  // Daily Log Next's .tk-form: 12 between the fields.
+  form: { gap: 12, paddingVertical: 8 },
   block: { gap: 8 },
-  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   pair: { flexDirection: 'row', gap: 12 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  start: { flexDirection: 'row' },
   grow: { flex: 1 },
 });

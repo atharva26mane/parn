@@ -8,7 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDailyGoal, getDb } from '../db';
-import { BottomSheet, Button, Icons, IconButton, PageHeader } from '../components/kit';
+import { BottomSheet, Button, Icons, IconButton, PageHeader, useTabBarSpace } from '../components/kit';
 import { EditLogSheet } from '../components/EditLogSheet';
 import { EditEntrySheet } from '../history/EditEntrySheet';
 import type { WaterLog } from '../db/types';
@@ -40,6 +40,7 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const today = useTodayKey();
   const from = shiftKey(today, -HISTORY_SPAN_DAYS);
   const [range, setRange] = useState<HistoryRange>({ from, to: today, days: {} });
@@ -122,7 +123,9 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
   };
 
   return (
-    <ScrollView ref={scroll} contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scroll} contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top, paddingBottom: tabSpace + 24 }]} keyboardShouldPersistTaps="handled">
+      {/* Daily Log Next's .hist-in > .ds-header has 4 px under it (the kit header has 12), then the page's 12 px gap. */}
+      <View style={styles.header}>
       <PageHeader
         title={t('history.title')}
         right={
@@ -133,6 +136,7 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
           </View>
         }
       />
+      </View>
       <View onLayout={(e) => { calendarY.current = e.nativeEvent.layout.y; }} style={styles.group}>
         <CalendarCard
           month={month}
@@ -180,7 +184,10 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
-  group: { gap: 16 },
+  // Daily Log Next's #history-screen: the page's own padding (the header brings 16 above the title), 12 between cards and
+  // room under the last card for the floating tab bar.
+  container: { flexGrow: 1, paddingHorizontal: 16, gap: 12 },
+  header: { marginBottom: -8 },
+  group: { gap: 12 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
 import { getAiStarters, getAiTone } from '../ai/aiPrefs';
@@ -31,6 +32,13 @@ describe('AI settings page', () => {
     await waitFor(async () => expect(await getAiTone(mockDb, 'u1')).toBe('coach'));
     await fireEvent.press(screen.getByRole('switch', { name: 'Starter ideas' }));
     await waitFor(async () => expect(await getAiStarters(mockDb, 'u1')).toBe(false));
+  });
+
+  it('shows the empty memory line padded inside its card, not against the card edge', async () => {
+    await show();
+    const empty = await screen.findByTestId('ai-memory-empty');
+    expect(empty).toHaveTextContent(/Nothing yet/);
+    expect(StyleSheet.flatten(empty.props.style)).toMatchObject({ paddingHorizontal: 16, paddingVertical: 12, minHeight: 48 });
   });
 
   it('shows the check-in switches it is given', async () => {

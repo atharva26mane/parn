@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet, Button, Glyph, Icons, KitText, SettingsGroup, Tappable, TextField, Tick, useToast } from '../components/kit';
+import { BottomSheet, Button, Glyph, KitText, Tappable, TextField, Tick, useToast } from '../components/kit';
+import { TrackIcon, TrackList, TrackRow } from './TrackList';
 import { getDb } from '../db';
 import { deleteHabit, saveHabit, toggleHabit } from '../db/track';
 import { haptic } from '../lib/haptics';
@@ -28,6 +29,7 @@ export function HabitsSheet(props: Props) {
 }
 
 type Form = { id: string; name: string; icon: HabitIcon; days: Record<number, boolean> };
+const ICON_COLS = 6;
 
 function Body({ userId, today }: Props) {
   const { t } = useTranslation();
@@ -46,31 +48,38 @@ function Body({ userId, today }: Props) {
   if (edit) return <HabitForm f={edit} list={data.habits} userId={userId} onDone={() => setEdit(null)} onSaved={changed} />;
   return (
     <>
-      <SettingsGroup testID="habits-list">
-        {data.habits.length ? data.habits.map((h) => {
-          const due = habitDue(h, today) && h.created <= today;
-          const done = due && data.ticks.has(tickKey(h.id, today));
-          const st = habitStreak(h, (k) => data.ticks.has(tickKey(h.id, k)), today);
-          const days = trackDays(t, h.days);
-          return (
-            <View key={h.id} style={styles.row} testID={`habit-row-${h.id}`}>
-              {due ? (
-                <Tick label={done ? t('track.habits.undo', { name: h.name }) : t('track.habits.done', { name: h.name })} checked={done} onChange={() => void tick(h)} testID={`habit-tick-${h.id}`} />
-              ) : (
-                <View style={styles.icon}><Glyph name={h.icon} size={size.iconMd} color={colors.text2} /></View>
-              )}
-              <View style={styles.grow}>
-                <KitText role="bodySemi" tone={done ? 'text3' : 'text'}>{h.name}</KitText>
-                <KitText size="caption" tone="text3">{due ? days : t('track.habits.notToday', { days })}</KitText>
-              </View>
-              <Streak n={st.n} frozen={st.frozen.length} />
-              <Button small variant="ghost" label={t('track.edit')} hint={t('track.editOf', { name: h.name })} onPress={() => setEdit({ id: h.id, name: h.name, icon: h.icon, days: pickedFrom(h.days) })} testID={`habit-edit-${h.id}`} />
-            </View>
-          );
-        }) : <KitText size="caption" tone="text3" style={styles.empty}>{t('track.habits.empty')}</KitText>}
-      </SettingsGroup>
-      <KitText size="caption" tone="text3" style={styles.note}>{t('track.habits.note')}</KitText>
-      <Button full icon={Icons.Plus} label={t('track.habits.add')} onPress={() => setEdit({ id: '', name: '', icon: HABIT_ICONS[0], days: {} })} testID="habit-add" />
+      {data.habits.length ? (
+        <TrackList testID="habits-list">
+          {data.habits.map((h) => {
+            const due = habitDue(h, today) && h.created <= today;
+            const done = due && data.ticks.has(tickKey(h.id, today));
+            const st = habitStreak(h, (k) => data.ticks.has(tickKey(h.id, k)), today);
+            const days = trackDays(t, h.days);
+            return (
+              <TrackRow
+                key={h.id}
+                testID={`habit-row-${h.id}`}
+                lead={due ? (
+                  <Tick label={done ? t('track.habits.undo', { name: h.name }) : t('track.habits.done', { name: h.name })} checked={done} onChange={() => void tick(h)} testID={`habit-tick-${h.id}`} />
+                ) : (
+                  <TrackIcon><Glyph name={h.icon} size={size.iconSm} color={colors.accent} /></TrackIcon>
+                )}
+                title={h.name}
+                sub={due ? days : t('track.habits.notToday', { days })}
+                done={done}
+                end={(
+                  <>
+                    <Streak n={st.n} frozen={st.frozen.length} />
+                    <Button variant="ghost" label={t('track.edit')} hint={t('track.editOf', { name: h.name })} onPress={() => setEdit({ id: h.id, name: h.name, icon: h.icon, days: pickedFrom(h.days) })} testID={`habit-edit-${h.id}`} />
+                  </>
+                )}
+              />
+            );
+          })}
+        </TrackList>
+      ) : <View testID="habits-list"><KitText size="caption" tone="text2">{t('track.habits.empty')}</KitText></View>}
+      <KitText size="caption" tone="text2" style={styles.note}>{t('track.habits.note')}</KitText>
+      <Button full label={t('track.habits.add')} onPress={() => setEdit({ id: '', name: '', icon: HABIT_ICONS[0], days: {} })} testID="habit-add" />
     </>
   );
 }
@@ -105,18 +114,24 @@ function HabitForm({ f, list, userId, onDone, onSaved }: { f: Form; list: Habit[
   };
   return (
     <View style={styles.form} testID="habit-form">
-      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name })} placeholder={t('track.habits.namePlaceholder')} maxLength={HABIT_NAME_MAX} testID="habit-name" />
+      <TextField label={t('track.name')} value={v.name} onChangeText={(name) => set({ name: name.slice(0, HABIT_NAME_MAX) })} placeholder={t('track.habits.namePlaceholder')} testID="habit-name" />
       <View style={styles.block}>
         <KitText size="label" role="bodySemi" tone="text2">{t('track.habits.icon')}</KitText>
         <View style={styles.icons} accessibilityRole="radiogroup" accessibilityLabel={t('track.habits.icon')} testID="habit-icons">
-          {HABIT_ICONS.map((ic) => {
-            const on = v.icon === ic;
-            return (
-              <Tappable key={ic} label={t(`track.habits.icons.${ic}`)} role="radio" state={{ selected: on, checked: on }} hapticKind="tick" onPress={() => set({ icon: ic })} pressedStyle={{ opacity: 0.8 }} style={[styles.pick, { borderRadius: radius.input, backgroundColor: on ? colors.accentSoft : colors.surface2, borderColor: on ? colors.accent : 'transparent' }]} testID={`habit-icon-${ic}`}>
-                <Glyph name={ic} size={size.iconMd} color={on ? colors.accent : colors.text2} weight={on ? 'fill' : 'regular'} />
-              </Tappable>
-            );
-          })}
+          {Array.from({ length: Math.ceil(HABIT_ICONS.length / ICON_COLS) }, (_, r) => (
+            <View key={r} style={styles.iconRow}>
+              {Array.from({ length: ICON_COLS }, (_, c) => {
+                const ic = HABIT_ICONS[r * ICON_COLS + c];
+                if (!ic) return <View key={c} style={styles.pick} />;
+                const on = v.icon === ic;
+                return (
+                  <Tappable key={ic} label={t(`track.habits.icons.${ic}`)} role="radio" state={{ selected: on, checked: on }} hapticKind="tick" onPress={() => set({ icon: ic })} pressedStyle={{ opacity: 0.8 }} style={[styles.pick, { borderRadius: radius.md, backgroundColor: on ? colors.accent : colors.surface2 }]} testID={`habit-icon-${ic}`}>
+                    <Glyph name={ic} size={20} color={on ? colors.onAccent : colors.text2} />
+                  </Tappable>
+                );
+              })}
+            </View>
+          ))}
         </View>
       </View>
       <View style={styles.block}>
@@ -127,21 +142,21 @@ function HabitForm({ f, list, userId, onDone, onSaved }: { f: Form; list: Habit[
       <View style={styles.buttons}>
         <Button label={t('track.save')} onPress={() => void save()} testID="habit-save" />
         {v.id ? <DeleteButton onDelete={() => void del()} testID="habit-delete" /> : null}
-        <Button small variant="ghost" label={t('track.cancel')} onPress={onDone} testID="habit-cancel" />
+        <Button variant="ghost" label={t('track.cancel')} onPress={onDone} testID="habit-cancel" />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 16, paddingRight: 8 },
-  icon: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center', marginVertical: -8, marginLeft: -8 },
-  empty: { padding: 16 },
-  note: { paddingHorizontal: 4 },
-  form: { gap: 16 },
+  note: { marginTop: -4 },
+  // Daily Log Next's .tk-form: 12 between the fields.
+  form: { gap: 12, paddingVertical: 8 },
   block: { gap: 8 },
-  icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pick: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  // Daily Log Next's .tk-icons: six to a row sharing the width, the picked one filled with the accent.
+  icons: { gap: 8 },
+  iconRow: { flexDirection: 'row', gap: 8 },
+  pick: { flex: 1, height: size.tap, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
 });

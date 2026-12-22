@@ -31,6 +31,7 @@ export function TileGrid({ tiles, columns = 4 }: { tiles: Tile[]; columns?: 3 | 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
   cell: { padding: 4 },
-  tile: { minHeight: size.tileMin, alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 4 },
+  // flexGrow: tiles in one row are as tall as the tallest (DLN grid rows), so a tile with a second line does not stand out.
+  tile: { flexGrow: 1, minHeight: size.tileMin, alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingVertical: 12, paddingHorizontal: 4 },
   icon: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center' },
 });

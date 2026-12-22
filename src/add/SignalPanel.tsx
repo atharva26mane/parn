@@ -213,7 +213,7 @@ export function SignalPanel({ userId, onAsk, onDone }: Props) {
   return (
     <View style={styles.wrap} testID="signal-form">
       {failed ? <Alert tone="warn" title={t('add.signal.saveFailed')} /> : null}
-      <KitText size="subhead" tone="text2">{t('add.signal.lead')}</KitText>
+      <KitText tone="text2">{t('add.signal.lead')}</KitText>
       <SigCard icon="toilet" tint="waterSoft" ink="catWater" title={t('add.signal.quickTitle')} testID="signal-quick">
         <UrineQuick userId={userId} />
       </SigCard>

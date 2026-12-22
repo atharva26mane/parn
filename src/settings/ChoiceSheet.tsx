@@ -21,4 +21,4 @@ export function ChoiceSheet({ visible, title, groups, note, onClose, testID }: {
   );
 }
 
-const styles = StyleSheet.create({ body: { gap: 20, paddingBottom: 8 }, group: { gap: 8 } });
+const styles = StyleSheet.create({ body: { gap: 16, paddingBottom: 8 }, group: { gap: 8 } });

@@ -6,15 +6,18 @@ import { FACE_COLS } from './deck';
 
 const CURVE = [7, 4, 0, -4, -7];
 
-/** Face 0 (great) to 4 (bad). */
-export function Face({ m, size }: { m: number; size: number }) {
+/**
+ * Face 0 (great) to 4 (bad). `line` is the outline round the face and the eyes: DLN's svg rule strokes them in the text
+ * colour (1.8 wide), so the faces have a dark ring in light mode and a light ring in dark mode.
+ */
+export function Face({ m, size, line }: { m: number; size: number; line: string }) {
   const ink = C.c_1d1d1f;
   const mouth = `M8.2 15.2 Q12 ${(15.2 + CURVE[m] * 0.55).toFixed(1)} 15.8 15.2`;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={11} fill={C[FACE_COLS[m]]} />
-      <Circle cx={8.6} cy={10} r={1.25} fill={ink} />
-      <Circle cx={15.4} cy={10} r={1.25} fill={ink} />
+      <Circle cx={12} cy={12} r={11} fill={C[FACE_COLS[m]]} stroke={line} strokeWidth={1.8} />
+      <Circle cx={8.6} cy={10} r={1.25} fill={ink} stroke={line} strokeWidth={1.8} />
+      <Circle cx={15.4} cy={10} r={1.25} fill={ink} stroke={line} strokeWidth={1.8} />
       <Path d={mouth} stroke={ink} strokeWidth={1.7} fill="none" strokeLinecap="round" />
       {m === 0 ? <Path d="M5.5 7.6l1.4-.8M18.5 7.6l-1.4-.8" stroke={ink} strokeWidth={1.3} strokeLinecap="round" /> : null}
     </Svg>

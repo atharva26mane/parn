@@ -1,13 +1,15 @@
-// Sign-in, in Parn's kit (Daily Log Next features/auth/AuthGate "signin" state): the theme's background, the app mark,
-// a heading, the tagline, "Pick the Google account you want to use on the next screen.", the Continue with Google
+// Sign-in, in Parn's kit (Daily Log Next features/auth/AuthGate "signin" state): the theme's background, the app's name
+// in the big heavy type (auth-brand), the tagline, "Pick the Google account you want to use on the next screen.", the Continue with Google
 // button with Google's mark, and two short points (your logs stay yours; a tracker, not medical advice). The approval
-// line is left out: Parn has no admin approval. OpeningScreen is the gate's "Opening your log" state with a spinner.
+// line is left out: Parn has no admin approval. OpeningScreen is the gate's "Opening your log" state: the same name, a
+// spinner and the line. Both stack from the top, 16 apart, as auth-inner does.
 // Before sign-in there are no saved preferences yet, so it uses the Forest theme and follows the phone's light or dark mode.
 import { useContext, useState, type ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Icons, KitText } from '../components/kit';
+import { Alert, Button, KitText } from '../components/kit';
 import type { IconProps } from '../components/kit/icons';
 import { signInWithGoogle, type SignInErrorKey } from '../lib/auth';
 import { buildTheme, ThemeContext, ThemeProvider, useTheme } from '../theme/core';
@@ -15,7 +17,6 @@ import { size } from '../theme/tokens';
 
 type Props = { notice?: 'sessionExpired' | null; fontsLoaded?: boolean };
 
-const MARK = 72;
 
 /** Uses the app's theme when there is one; otherwise Forest in the phone's light or dark mode. */
 function Themed({ fontsLoaded, children }: { fontsLoaded?: boolean; children: ReactNode }) {
@@ -36,13 +37,23 @@ export function OpeningScreen({ fontsLoaded }: { fontsLoaded?: boolean }) {
   return <Themed fontsLoaded={fontsLoaded}><OpeningBody /></Themed>;
 }
 
+/** Daily Log Next's auth-brand: the app's name in hero type (56, heavy, tight). */
+function Brand() {
+  const { t } = useTranslation();
+  return <KitText size="hero" role="display" header>{t('app.name')}</KitText>;
+}
+
 function OpeningBody() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.opening, { backgroundColor: colors.bg }]} testID="opening" accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.accent} size="large" />
-      <KitText tone="text2" align="center">{t('signIn.opening')}</KitText>
+    <View style={[styles.page, { backgroundColor: colors.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="opening">
+      <Brand />
+      <View style={styles.stack} accessibilityLiveRegion="polite">
+        <ActivityIndicator color={colors.accent} size="large" style={styles.spin} />
+        <KitText tone="text2">{t('signIn.opening')}</KitText>
+      </View>
     </View>
   );
 }
@@ -64,7 +75,8 @@ export function GoogleMark({ size: s = size.iconMd }: IconProps) {
 
 function SignInBody({ notice }: { notice?: 'sessionExpired' | null }) {
   const { t } = useTranslation();
-  const { colors, radius } = useTheme();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SignInErrorKey | null>(null);
   const onSignIn = async () => {
@@ -76,17 +88,12 @@ function SignInBody({ notice }: { notice?: 'sessionExpired' | null }) {
   };
   const message = error ? t(`signIn.${error}`) : notice ? t(`signIn.${notice}`) : null;
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.container} testID="sign-in">
-      <View style={styles.top}>
-        <View style={[styles.mark, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}>
-          <Icons.Drop size={size.iconLg} color={colors.accent} weight="fill" />
-        </View>
-        <KitText size="heading" role="display" header>{t('signIn.title')}</KitText>
-        <KitText size="body" tone="text2">{t('app.tagline')}</KitText>
-      </View>
-      <View style={styles.bottom}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="sign-in">
+      <Brand />
+      <View style={styles.stack}>
+        <KitText tone="text2">{t('app.tagline')}</KitText>
+        <KitText size="label" tone="text3">{t('signIn.pick')}</KitText>
         {message ? <Alert tone={error ? 'bad' : 'warn'} title={message} testID="sign-in-message" /> : null}
-        <KitText size="label" tone="text2">{t('signIn.pick')}</KitText>
         <Button full label={t('signIn.button')} icon={GoogleMark} onPress={() => void onSignIn()} loading={busy} disabled={busy} testID="sign-in-button" />
         <View style={styles.points} testID="sign-in-points">
           {(['pointPrivate', 'pointMedical'] as const).map((k) => (
@@ -100,12 +107,11 @@ function SignInBody({ notice }: { notice?: 'sessionExpired' | null }) {
   );
 }
 
+// Daily Log Next's auth.css: padding 24 / 16, parts 16 apart, the points 8 below the button and 12 apart.
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'space-between', padding: 24, paddingTop: 96, paddingBottom: 48, gap: 32 },
-  top: { gap: 12 },
-  mark: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  bottom: { gap: 16 },
+  page: { flexGrow: 1, paddingHorizontal: 16, gap: 16 },
+  stack: { gap: 16 },
+  spin: { alignSelf: 'flex-start' },
   points: { gap: 12, marginTop: 8 },
   point: { borderLeftWidth: 4, paddingLeft: 16 },
-  opening: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
 });
