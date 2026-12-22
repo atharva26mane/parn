@@ -63,13 +63,13 @@ export async function askNotifications(): Promise<boolean> {
 /**
  * On each app open, as Daily Log Next: ask for notifications while they are not allowed and Android still shows the
  * question. Once Android stops asking, the Reminders sheet's "blocked" card points to Android settings instead.
- * Returns true when notifications are allowed now.
+ * 'granted' only when this ask turned them on (then the alerts are set again).
  */
-export async function askNotificationsOnOpen(): Promise<boolean> {
+export async function askNotificationsOnOpen(): Promise<'already' | 'granted' | 'no'> {
   const cur = await Notifications.getPermissionsAsync();
-  if (cur.granted) return true;
-  if (cur.canAskAgain === false) return false;
-  return askNotifications();
+  if (cur.granted) return 'already';
+  if (cur.canAskAgain === false) return 'no';
+  return (await askNotifications()) ? 'granted' : 'no';
 }
 
 // One resync at a time, so two triggers close together can never leave a duplicate.
@@ -251,7 +251,7 @@ export async function sendTestReminder(userId: string): Promise<void> {
   const t = i18n.getFixedT(lang);
   const db = await getDb();
   // The test follows Settings → Alerts → Reminders, so a call-like test shows the full-screen alert: lock the phone and wait.
-  if (callsAvailable() && (await getAlertStyle(db, userId, 'reminder')) === 'call') {
+  if (callsAvailable() && styleAt(await getAlertStyle(db, userId, 'reminder'), Date.now() + 5000, 'reminder') === 'call') {
     scheduleCall(TEST_ID, new Date(Date.now() + 5000), false, callSpec(await callLook(db, userId, lang), { title: t('app.name'), body: t('reminders.test.body'), done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10') }, { kind: 'test' }));
     return;
   }

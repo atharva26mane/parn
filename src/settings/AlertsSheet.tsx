@@ -1,35 +1,74 @@
-// Settings → Alerts: Quiet for today, call-like or normal for each kind of alert, how long a call-like alert vibrates,
-// each reminder's own choice, the full-screen permission and the health check. Every choice applies at once.
+// Settings → Alerts, laid out as Daily Log Next's Alerts.tsx: the health check, "How each kind alerts you" (call-like or
+// normal for each kind), Quiet for today (with the kinds it covers, until 4 AM, and "Turn off now"), and the call-like
+// group: how long it vibrates, the full screen alerts row and "Try a call-like alert". Each of your own reminders picks
+// its own style in Reminders, not here. Every choice applies at once.
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Alert, BottomSheet, Button, Chip, Icons, KitText, SegmentedControl, SettingsGroup, SettingsRow } from '../components/kit';
-import { editReminder, getDb, listReminders, type CustomReminder } from '../db';
+import { BottomSheet, Button, Chip, Icons, KitText, SegmentedControl, SettingsGroup, SettingsNote, SettingsRow, useToast } from '../components/kit';
+import { getDb } from '../db';
+import i18n from '../i18n';
 import { haptic } from '../lib/haptics';
 import { ALERT_KINDS, getSavedAlertStyles, getStopAfter, setAlertStyle, setStopAfter, STOP_AFTER, DEFAULT_ALERT_STYLE, type AlertKind, type AlertStyle, type StopAfter } from '../reminders/alerts';
-import { callsAvailable, canFullScreen, openFullScreenSettings } from '../reminders/call';
+import { callsAvailable, canFullScreen, openFullScreenSettings, scheduleCall } from '../reminders/call';
+import { callLook, callSpec } from '../reminders/callSpec';
 import { emitRemindersChanged } from '../reminders/events';
 import { healthItems, healthRefresh, runFix, useHealth } from '../reminders/health';
-import { loadQuiet, setQuiet } from '../reminders/quiet';
+import { appLanguage } from '../reminders/lang';
+import { loadQuiet, loadQuietKinds, quietToggle, setQuiet, type QuietPick } from '../reminders/quiet';
+import { useTheme } from '../theme/core';
+import { size } from '../theme/tokens';
 
-type Own = 'default' | AlertStyle;
+/** The id of the "Try a call-like alert" test. It rings a moment after the tap. */
+export const TEST_CALL_ID = 'test:call';
+const TEST_CALL_DELAY_MS = 1500;
+
+/** "Try a call-like alert": one call-like alert now, with the person's theme and vibrate time (Daily Log Next testCall). */
+export async function sendTestCall(userId: string): Promise<void> {
+  const db = await getDb();
+  const lang = await appLanguage(userId);
+  const t = i18n.getFixedT(lang);
+  const look = await callLook(db, userId, lang);
+  scheduleCall(TEST_CALL_ID, new Date(Date.now() + TEST_CALL_DELAY_MS), false, callSpec(look, { title: t('app.name'), body: t('alerts.call.testBody'), done: t('reminders.actions.done'), snooze: t('reminders.actions.snooze10') }, { kind: 'test' }));
+}
+
+/** One kind's row: a bell, its name and the Call-like / Normal choice (Daily Log Next's FormRow with an AttrSeg). */
+function KindRow({ kind, value, onChange }: { kind: AlertKind; value: AlertStyle; onChange: (v: AlertStyle) => void }) {
+  const { t } = useTranslation();
+  const { colors, radius } = useTheme();
+  const options = (['call', 'normal'] as AlertStyle[]).map((v) => ({ value: v, label: t(`alerts.style.${v}`) }));
+  return (
+    <View style={s.kind}>
+      <View style={[s.icon, { backgroundColor: colors.catMeds, borderRadius: radius.pill }]}>
+        <Icons.Bell size={size.iconSm} color={colors.surface} weight="fill" />
+      </View>
+      <KitText role="bodySemi" style={s.grow}>{t(`alerts.kind.${kind}`)}</KitText>
+      <View style={s.seg}>
+        <SegmentedControl<AlertStyle> label={t(`alerts.kind.${kind}`)} options={options} value={value} onChange={onChange} testID={`alerts-${kind}`} />
+      </View>
+    </View>
+  );
+}
 
 export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; userId: string; onClose: () => void }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [styles_, setStyles] = useState<Record<AlertKind, AlertStyle>>(DEFAULT_ALERT_STYLE);
   const [stop, setStop] = useState<StopAfter>('2m');
-  const [reminders, setReminders] = useState<CustomReminder[]>([]);
   const [fullScreen, setFullScreen] = useState(true);
   const [quiet, setQuietOn] = useState(false);
+  const [kinds, setKinds] = useState<QuietPick>('all');
   const health = useHealth();
+  const calls = callsAvailable();
 
   const load = useCallback(async () => {
     const db = await getDb();
     setStyles(await getSavedAlertStyles(db, userId));
     setStop(await getStopAfter(db, userId));
-    setReminders(await listReminders(db, userId));
     setFullScreen(!callsAvailable() || canFullScreen());
-    setQuietOn((await loadQuiet(db, userId)) > 0);
+    const on = (await loadQuiet(db, userId)) > 0;
+    setQuietOn(on);
+    setKinds(on ? await loadQuietKinds(db, userId) : 'all');
     healthRefresh(userId);
   }, [userId]);
 
@@ -37,98 +76,50 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
     if (!visible) return;
     void Promise.resolve().then(load);
     // Coming back from Android's settings page: check the permission again.
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') return;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
       setFullScreen(!callsAvailable() || canFullScreen());
       healthRefresh(userId);
     });
     return () => sub.remove();
   }, [visible, load, userId]);
 
-  const pickQuiet = async (on: boolean) => {
-    haptic.tick();
+  const saveQuiet = async (on: boolean, pick: QuietPick) => {
     setQuietOn(on);
-    await setQuiet(await getDb(), userId, on);
+    setKinds(pick);
+    await setQuiet(await getDb(), userId, on, new Date(), pick);
     emitRemindersChanged();
   };
-
+  const pickQuiet = async (on: boolean) => {
+    haptic.tick();
+    await saveQuiet(on, 'all');
+  };
+  const pickQuietKind = async (pick: AlertKind | 'all') => {
+    haptic.tick();
+    await saveQuiet(true, quietToggle(kinds, pick));
+  };
   const pickStyle = async (kind: AlertKind, v: AlertStyle) => {
-    setStyles((s) => ({ ...s, [kind]: v }));
+    setStyles((x) => ({ ...x, [kind]: v }));
     await setAlertStyle(await getDb(), userId, kind, v);
     emitRemindersChanged();
   };
   const pickStop = async (v: StopAfter) => {
-    haptic.tick();
     setStop(v);
     await setStopAfter(await getDb(), userId, v);
     emitRemindersChanged();
   };
-  const pickOwn = async (r: CustomReminder, v: Own) => {
-    haptic.tick();
-    const next = v === 'default' ? null : v;
-    setReminders((list) => list.map((x) => (x.id === r.id ? { ...x, alert_style: next } : x)));
-    await editReminder(await getDb(), userId, r.id, { alertStyle: next });
-    emitRemindersChanged();
+  const tryCall = async () => {
+    await sendTestCall(userId);
+    toast({ message: t('alerts.call.testSent'), kind: 'success' });
   };
 
-  const styleOptions = (['call', 'normal'] as AlertStyle[]).map((v) => ({ value: v, label: t(`alerts.style.${v}`) }));
-  const anyCall = ALERT_KINDS.some((k) => styles_[k] === 'call') || reminders.some((r) => r.alert_style === 'call');
+  const stopOptions = STOP_AFTER.map((v) => ({ value: v, label: t(`alerts.stopShort.${v}`) }));
   const checks = health ? healthItems(health.st, health.ctx, t) : [];
+  const has = (k: AlertKind) => kinds !== 'all' && kinds.includes(k);
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('alerts.title')} testID="alerts-sheet">
       <View style={s.body}>
-        <SettingsGroup testID="alerts-quiet-group">
-          <SettingsRow
-            kind="switch"
-            icon={Icons.Moon}
-            iconColor="catSleep"
-            title={t('alerts.quiet.title')}
-            description={quiet ? t('alerts.quiet.until') : t('alerts.quiet.sub')}
-            checked={quiet}
-            onChange={(v) => void pickQuiet(v)}
-            testID="alerts-quiet"
-          />
-        </SettingsGroup>
-        {!fullScreen && anyCall ? (
-          <Alert
-            tone="warn"
-            title={t('alerts.permission.title')}
-            text={t('alerts.permission.text')}
-            actions={<Button small variant="secondary" label={t('alerts.permission.button')} onPress={openFullScreenSettings} testID="alerts-allow" />}
-            testID="alerts-permission"
-          />
-        ) : null}
-        {ALERT_KINDS.map((k) => (
-          <View key={k} style={s.group}>
-            <KitText size="label" role="bodyBold" tone="text2">{t(`alerts.kind.${k}`)}</KitText>
-            <SegmentedControl<AlertStyle> label={t(`alerts.kind.${k}`)} options={styleOptions} value={styles_[k]} onChange={(v) => void pickStyle(k, v)} testID={`alerts-${k}`} />
-          </View>
-        ))}
-        <View style={s.group}>
-          <KitText size="label" role="bodyBold" tone="text2">{t('alerts.stopAfter')}</KitText>
-          <View style={s.chips}>
-            {STOP_AFTER.map((v) => <Chip key={v} label={t(`alerts.stop.${v}`)} selected={stop === v} onPress={() => void pickStop(v)} testID={`alerts-stop-${v}`} />)}
-          </View>
-        </View>
-        {reminders.length ? (
-          <View style={s.group}>
-            <KitText size="label" role="bodyBold" tone="text2">{t('alerts.yourReminders')}</KitText>
-            {reminders.map((r) => {
-              const own: Own = r.alert_style === 'call' || r.alert_style === 'normal' ? r.alert_style : 'default';
-              return (
-                <View key={r.id} style={s.reminder} testID={`alerts-rem-${r.id}`}>
-                  <KitText size="body">{r.title} · {r.time}</KitText>
-                  <View style={s.chips}>
-                    <Chip label={t('alerts.own.default', { style: t(`alerts.style.${styles_.reminder}`) })} selected={own === 'default'} onPress={() => void pickOwn(r, 'default')} testID={`alerts-rem-${r.id}-default`} />
-                    <Chip label={t('alerts.style.call')} selected={own === 'call'} onPress={() => void pickOwn(r, 'call')} testID={`alerts-rem-${r.id}-call`} />
-                    <Chip label={t('alerts.style.normal')} selected={own === 'normal'} onPress={() => void pickOwn(r, 'normal')} testID={`alerts-rem-${r.id}-normal`} />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
         {checks.length ? (
           <SettingsGroup title={t('alerts.health.title')} testID="alerts-health">
             {checks.map((c) => (
@@ -145,15 +136,58 @@ export function AlertsSheet({ visible, userId, onClose }: { visible: boolean; us
             ))}
           </SettingsGroup>
         ) : null}
-        <KitText size="label" tone="text3">{t('alerts.note')}</KitText>
+        <SettingsGroup title={t('alerts.kindsTitle')} testID="alerts-kinds">
+          {ALERT_KINDS.map((k) => <KindRow key={k} kind={k} value={styles_[k]} onChange={(v) => void pickStyle(k, v)} />)}
+          <SettingsNote text={t('alerts.callNote')} testID="alerts-note" />
+        </SettingsGroup>
+        <SettingsGroup title={t('alerts.quiet.title')} testID="alerts-quiet-group">
+          <SettingsRow
+            kind="switch"
+            icon={Icons.Moon}
+            iconColor="catSleep"
+            title={t('alerts.quiet.title')}
+            description={quiet ? t('alerts.quiet.until') : t('alerts.quiet.sub')}
+            checked={quiet}
+            onChange={(v) => void pickQuiet(v)}
+            testID="alerts-quiet"
+          />
+          {quiet ? (
+            <View style={s.pad} testID="alerts-quiet-kinds">
+              <KitText size="label" role="bodyBold" tone="text2" header>{t('alerts.quiet.keep')}</KitText>
+              <View style={s.chips}>
+                <Chip label={t('alerts.quiet.all')} selected={kinds === 'all'} onPress={() => void pickQuietKind('all')} testID="alerts-quiet-all" />
+                {ALERT_KINDS.map((k) => <Chip key={k} label={t(`alerts.kind.${k}`)} selected={has(k)} onPress={() => void pickQuietKind(k)} testID={`alerts-quiet-${k}`} />)}
+              </View>
+            </View>
+          ) : null}
+          <SettingsNote text={t('alerts.quiet.note')} />
+          {quiet ? <SettingsRow icon={Icons.Bell} title={t('alerts.quiet.turnOff')} hint={t('alerts.quiet.turnOffHint')} chevron={false} onPress={() => void pickQuiet(false)} testID="alerts-quiet-off" /> : null}
+        </SettingsGroup>
+        <SettingsGroup title={t('alerts.call.title')} testID="alerts-call">
+          <View style={s.pad}>
+            <KitText size="label" role="bodyBold" tone="text2" header>{t('alerts.call.vibrateFor')}</KitText>
+            <SegmentedControl<StopAfter> label={t('alerts.call.vibrateFor')} options={stopOptions} value={stop} onChange={(v) => void pickStop(v)} testID="alerts-stop" />
+          </View>
+          <SettingsNote text={t('alerts.call.note')} />
+          {calls && fullScreen ? (
+            <SettingsRow kind="custom" icon={Icons.Bell} iconColor="good" title={t('alerts.call.full')} description={t('alerts.call.fullSub')} right={<KitText size="label" tone="text2">{t('alerts.call.fullOn')}</KitText>} testID="alerts-full" />
+          ) : null}
+          {calls && !fullScreen ? (
+            <SettingsRow icon={Icons.Bell} iconColor="warn" title={t('alerts.call.full')} description={t('alerts.call.fullSub')} value={t('alerts.call.fullAllow')} onPress={openFullScreenSettings} testID="alerts-allow" />
+          ) : null}
+          {calls ? <SettingsRow icon={Icons.PaperPlaneRight} title={t('alerts.call.test')} value={t('alerts.call.testNow')} chevron={false} onPress={() => void tryCall()} testID="alerts-test-call" /> : null}
+        </SettingsGroup>
       </View>
     </BottomSheet>
   );
 }
 
 const s = StyleSheet.create({
-  body: { gap: 20, paddingBottom: 8 },
-  group: { gap: 8 },
+  body: { paddingBottom: 8 },
+  kind: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  icon: { width: size.setIcon, height: size.setIcon, alignItems: 'center', justifyContent: 'center' },
+  grow: { flex: 1 },
+  seg: { flexBasis: 176, flexShrink: 1 },
+  pad: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  reminder: { gap: 8 },
 });

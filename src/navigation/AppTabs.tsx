@@ -15,7 +15,7 @@ import { AddSheet, type AddTarget } from '../add/AddSheet';
 import { UndoToast } from '../components/UndoToast';
 import type { LoggedResult } from '../lib/waterActions';
 import { usePreferences, useTheme } from '../theme';
-import { useReminders } from '../reminders';
+import { useReminders, type AlertTarget } from '../reminders';
 import { RemindersSheet } from '../reminders/RemindersSheet';
 import { AlertsSheet } from '../settings/AlertsSheet';
 import { PlansSheet } from '../plans/PlansSheet';
@@ -40,8 +40,12 @@ import { cancelAccountDeletion, everythingSaved } from '../lib/accountRemote';
 import { signOut } from '../lib/auth';
 const Tab = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
-// A tap on a reminder opens the Home tab, where the Next sip card is.
 const openHome = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
+// A tap on an alert can come before the tabs are ready (the app opened from it): wait a moment for them, then go.
+const whenReady = (go: () => void, tries = 20) => {
+  if (navigationRef.isReady()) go();
+  else if (tries > 0) setTimeout(() => whenReady(go, tries - 1), 150);
+};
 const openSettingsTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Settings' as never); };
 const openHomeTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Home' as never); };
 const openWaterTab = () => { if (navigationRef.isReady()) navigationRef.navigate('Water' as never); };
@@ -59,7 +63,6 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const prefs = usePreferences();
   const { language } = prefs;
   const { t } = useTranslation();
-  useReminders(userId, language, openHome);
   useWidgetRefresh(userId, language, prefs.themeName);
   const [sleepUndo, setSleepUndo] = useState<{ saved: Saved[]; dayKey: string; key: number } | null>(null);
   const lock = useAppLock(userId);
@@ -110,6 +113,16 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const openReminders = useCallback(() => setRemSheet('reminders'), []);
   const closeRemSheet = useCallback(() => setRemSheet(null), []);
   const openAlerts = useCallback(() => setRemSheet('alerts'), []);
+  // A tap on an alert opens its screen, as in Daily Log Next: water and bottle → Water, to-dos → the to-do list,
+  // your reminders → Reminders, medicines → Meds. One with no screen (the test alert) opens Home.
+  const onAlertTap = useCallback((target: AlertTarget) => whenReady(() => {
+    if (target === 'water') openWaterTab();
+    else if (target === 'todo') openTodos();
+    else if (target === 'reminders') openReminders();
+    else if (target === 'meds') openTrack('meds');
+    else openHome();
+  }), [openTodos, openReminders, openTrack]);
+  useReminders(userId, language, onAlertTap);
   const [plansOpen, setPlansOpen] = useState(false);
   // A group invite link (parn://join?code=...) opens the friends board on that invite, over any tab.
   const [invite, setInvite] = useState<{ code: string; n: number } | null>(null);

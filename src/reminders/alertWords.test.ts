@@ -4,6 +4,7 @@ import { planReminders, slotHasMeal } from './planner';
 import { reconcile, type NotificationsApi, type ScheduledInfo } from './scheduler';
 import { bottleBody, contentFor, snoozeDropped } from './sync';
 import { nudgeWords, planTodoNudges } from './todoAlerts';
+import { alertTarget } from './useReminders';
 import type { PlanSettings } from '../plan';
 
 jest.mock('expo-notifications', () => ({ setNotificationHandler: () => undefined, AndroidImportance: { HIGH: 4, DEFAULT: 3 }, SchedulableTriggerInputTypes: { DATE: 'date' } }));
@@ -109,5 +110,16 @@ describe('to-do morning and evening nudges', () => {
   it('has Daily Log Next\'s words', () => {
     expect(nudgeWords('en', { kind: 'am', count: 2 })).toEqual({ title: 'Your to-do today', body: '2 tasks are waiting. Open Parn to see them.' });
     expect(nudgeWords('en', { kind: 'pm', count: 1 })).toEqual({ title: 'Still to do today', body: '1 task is still open.' });
+  });
+});
+
+describe('a tap on an alert opens its screen', () => {
+  it('reads `go` from the alert, and goes Home for one without', () => {
+    expect(alertTarget({ go: 'water' })).toBe('water');
+    expect(alertTarget({ kind: 'todo', go: 'todo' })).toBe('todo');
+    expect(alertTarget({ go: 'reminders' })).toBe('reminders');
+    expect(alertTarget({ go: 'meds' })).toBe('meds');
+    expect(alertTarget({ go: 'elsewhere' })).toBe('home');
+    expect(alertTarget(null)).toBe('home');
   });
 });
