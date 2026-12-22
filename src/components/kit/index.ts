@@ -17,7 +17,7 @@ export { Ring } from './Ring';
 export { RowCard } from './RowCard';
 export { SearchField } from './SearchField';
 export { SegmentedControl } from './SegmentedControl';
-export { SettingsGroup, SettingsNote, SettingsRow } from './SettingsRow';
+export { SettingsGroup, SettingsNote, SettingsRow, SettingsText } from './SettingsRow';
 export { Slider, snapValue } from './Slider';
 export { Stepper } from './Stepper';
 export { SwipeRow, swipeArmPx } from './SwipeRow';

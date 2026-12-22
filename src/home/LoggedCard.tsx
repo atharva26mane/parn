@@ -5,7 +5,8 @@ import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, w
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { canEdit, deleteEntry, getDb, restoreEntry, restoreLog, type ActivityLog, type BodySignal, type DailyLogTable, type Entry, type FoodLog, type Note, type SupplementLog, type Todo, type WaterLog } from '../db';
-import { Card, Divider, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
+import { Card, Icons, KitText, SwipeRow, Tappable, useToast } from '../components/kit';
+import { size } from '../theme/tokens';
 import type { Icon } from '../components/kit/icons';
 import { removeWellbeing, restoreWellbeing, type FeelRow, type SleepRecord } from '../db/wellbeing';
 import { signalNote, sleepTitle } from '../add/describe';
@@ -164,7 +165,9 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
     <Card title={title ?? t('home.logged.title')} testID={testID}>
       {subtitle ? <KitText size="label" tone="text2" tabular>{subtitle}</KitText> : null}
       {rows.length === 0 ? <KitText tone="text2">{emptyText ?? t('home.logged.empty')}</KitText> : null}
-      {rows.map((row, i) => {
+      {/* One list: rows sit right under each other with a thin line between them (DLN .ds-swipe-list), not 12 apart plus a
+          divider's 24. */}
+      {rows.length ? <View>{rows.map((row, i) => {
         const time = formatTime(new Date(row.at));
         const waterEdit = !readOnly && row.water ? canEdit(row.water) : false;
         const rowEdit = !readOnly && !row.water && !!onEditRow && EDITABLE_TABLES.includes(row.table);
@@ -179,7 +182,7 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
         );
         return (
           <FlashRow key={row.key} flash={fresh.includes(row.key)}>
-            {i ? <Divider /> : null}
+            {i ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
             {readOnly ? content : (
               <SwipeRow label={row.title} onEdit={row.water && waterEdit ? () => row.water && onEditWater(row.water) : rowEdit ? () => onEditRow?.(row) : undefined} onDelete={() => void remove(row)}>
                 {row.water && waterEdit ? (
@@ -195,13 +198,15 @@ export function LoggedCard({ userId, rows, onEditWater, onEditRow, title, subtit
             )}
           </FlashRow>
         );
-      })}
+      })}</View> : null}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
+  // The line starts after the round icon (44) and its gap (12).
+  line: { height: size.line, marginLeft: size.tap + 12 },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1 },
 });

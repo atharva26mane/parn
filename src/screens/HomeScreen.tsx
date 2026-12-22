@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { deleteEntry, getDb, restoreEntry, setTodoDone } from '../db';
 import { SyncDot } from '../components/SyncDot';
-import { Alert, Button, Card, Icons, KitText, RowCard, WeekStrip, useToast } from '../components/kit';
+import { Alert, Button, Card, Icons, KitText, RowCard, WeekStrip, useTabBarSpace, useToast } from '../components/kit';
 import { healthProblems, healthRefresh, runFix, useHealth, warnText } from '../reminders/health';
 import { openFullScreenSettings } from '../reminders/call';
 import { getSetting, setSetting } from '../db/profile';
 import { useFocusReplayKey } from '../theme/useFocusReplayKey';
-import { Rise } from '../home/Rise';
+import { HOME_GAP, Rise } from '../home/Rise';
 import { OfflineBar } from '../home/OfflineBar';
 import { OtaBanner } from '../updates/OtaBanner';
 import { useTheme } from '../theme';
@@ -95,6 +95,8 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // The last card ends above the floating tab bar, on any phone (gesture bar or buttons).
+  const tabSpace = useTabBarSpace();
   const toast = useToast();
   const today = useTodayKey();
   const { data, now } = useHomeData(userId, today, 0);
@@ -313,7 +315,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
   const cards = shownCards(layout);
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.bg }]}>
-      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]} onScroll={onScroll} scrollEventThrottle={250} onLayout={onViewLayout} testID="home-scroll">
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: insets.top + 12, paddingBottom: tabSpace + 24 }]} onScroll={onScroll} scrollEventThrottle={250} onLayout={onViewLayout} testID="home-scroll">
         <Rise i={0} replay={replay}>
           <Hero now={now} active={focused && appActive} count={bellCount(due, seen.day === today ? seen.ids : [])} onBell={() => { setSeen({ day: today, ids: seenNow(due) }); setUpdatesOpen(true); }} right={<SyncDot status={data.status} now={now.getTime()} />} />
         </Rise>
@@ -324,7 +326,7 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
 
         {cards.map((id, i) => <Rise key={id} i={i + 1} replay={replay} onLayout={id === 'shore' ? onShoreLayout : undefined} testID={`home-card-${id}`}>{card(id)}</Rise>)}
         <Rise i={cards.length + 1} replay={replay} style={styles.custom}>
-          <Button small variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
+          <Button variant="ghost" icon={Icons.PencilSimple} label={t('home.custom.open')} onPress={() => setCustomOpen(true)} testID="home-customise" />
         </Rise>
         {/* Daily Log Next order: the reminder warning and the copy buttons come after Customise Home. */}
         {showHealth ? (
@@ -358,7 +360,7 @@ const healthHideKey = (userId: string) => `home.healthHide:${userId}`;
 const styles = StyleSheet.create({
   root: { flex: 1 },
   // DLN #hx: 12 px between Home's cards (--sp-3).
-  container: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 120, gap: 12 },
+  container: { flexGrow: 1, paddingHorizontal: 16, gap: HOME_GAP },
   week: { padding: 8 },
   morning: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   stack: { gap: 12 },

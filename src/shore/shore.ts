@@ -31,14 +31,18 @@ export const emitShoreAnim = (on: boolean) => listeners.forEach((fn) => fn(on));
 
 /** The scene keeps Daily Log Next's own shore colours (shore3d/scene.ts), like the water walk keeps its sky. */
 export const SHORE_C = {
-  /** Sand: DLN's shader mixes 0.95,0.88,0.76 and 0.87,0.77,0.60, lit at about 0.97. */
-  sandTop: '#ead7b7',
-  sandBottom: '#e0c9a1',
-  ripple: '#c7ad84',
-  speck: '#b89a68',
-  light: '#fbf1dd',
+  /**
+   * Sand: DLN's shader mixes 0.95,0.88,0.76 and 0.87,0.77,0.60, but its sand also takes a grain texture (grey 110 to
+   * 200) that darkens it to about 0.75. Measured on DLN's own Home picture (22 Dec): about 190,164,130 in the middle and
+   * 187,150,112 near the sea, so these are those colours, not the brighter shader ones.
+   */
+  sandTop: '#c8ab86',
+  sandBottom: '#bb9872',
+  ripple: '#a88a63',
+  speck: '#8c6f4c',
+  light: '#dcc8a6',
   /** Wet sand: DLN darkens by 0.8, 0.75, 0.7 at 75%. */
-  wet: '#c6ab87',
+  wet: '#a2845f',
   dig: '#6e5330',
   /** Sea: DLN `shal` and `deep`. */
   shallow: '#94d1c2',

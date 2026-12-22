@@ -5,13 +5,13 @@
 //   change: type the PIN, then choose a new one and type it again
 // Wrong tries and waits follow src/logic/pinLock.ts and survive a restart.
 import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, KitText, Tappable } from '../components/kit';
+import { Button, KitText } from '../components/kit';
 import { haptic } from '../lib/haptics';
-import { useTheme, type Palette } from '../theme/core';
+import { useTheme } from '../theme/core';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { PIN_LENGTH } from '../logic/pinLock';
 import { checkPin, clearPin, savePin, waitLeft } from './pinStore';
@@ -42,12 +42,9 @@ export function waitText(ms: number): string {
 export function LockScreen({ mode, userId, onDone, onCancel, onForgot, clock = Date.now }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { colors, radius } = theme;
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
   const animate = useMotionEnabled();
-  // The lock screen is the dark ink colour in light mode and stays dark in dark mode.
-  const ink: keyof Palette = theme.dark ? 'bg' : 'text';
-  const paper: keyof Palette = theme.dark ? 'text' : 'bg';
 
   const [step, setStep] = useState<Step>(mode === 'unlock' ? 'enter' : mode === 'set' ? 'new1' : 'old');
   const [value, setValue] = useState('');
@@ -136,44 +133,43 @@ export function LockScreen({ mode, userId, onDone, onCancel, onForgot, clock = D
   const shown = left > 0 ? t('lock.wait', { time: waitText(left) }) : message;
   const enter = animate ? FadeInDown.duration(motion.slow) : FadeIn.duration(motion.base);
 
+  // Daily Log Next's r4-lock: the page colour of the theme, everything in one centred column at most 320 wide.
   return (
     <Modal visible transparent={false} statusBarTranslucent animationType={animate ? 'fade' : 'none'} onRequestClose={() => { if (mode !== 'unlock') onCancel?.(); }}>
-      <View testID="lock-screen" style={[styles.root, { backgroundColor: colors[ink], paddingTop: insets.top + 96, paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView testID="lock-screen" style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         {forgot.open ? (
-          <Animated.View entering={enter} style={[styles.panel, { backgroundColor: colors.surface, borderRadius: radius.card }]}>
+          <Animated.View entering={enter} style={styles.confirm} accessibilityRole="alert">
             <KitText size="title" role="display" header>{t('lock.forgot.title')}</KitText>
-            <KitText>{t('lock.forgot.text')}</KitText>
-            {forgot.error ? <View accessibilityLiveRegion="polite"><KitText role="bodyBold" tone="bad">{forgot.error}</KitText></View> : null}
+            <KitText size="label" tone="text2">{t('lock.forgot.text')}</KitText>
+            <View accessibilityLiveRegion="polite" style={styles.err}>
+              {forgot.error ? <KitText size="label" role="bodyBold" tone="bad">{forgot.error}</KitText> : null}
+            </View>
             <Button variant="danger" full label={t('lock.forgot.confirm')} loading={forgot.busy} onPress={() => void confirmForgot()} testID="lock-forgot-confirm" />
-            <Button variant="secondary" full label={t('lock.cancel')} disabled={forgot.busy} onPress={() => setForgot({ open: false, busy: false, error: '' })} />
+            <Button variant="ghost" full label={t('lock.cancel')} disabled={forgot.busy} onPress={() => setForgot({ open: false, busy: false, error: '' })} />
           </Animated.View>
         ) : (
-          <>
-            <KitText size="title" role="displayBold" tone={paper} align="center" header>{title}</KitText>
+          <View style={styles.box}>
+            <KitText size="title" role="display" align="center" header>{title}</KitText>
             <View accessibilityLiveRegion="polite" style={styles.message}>
-              <KitText role="bodySemi" tone={paper} align="center">{shown}</KitText>
+              <KitText size="label" role="bodyMedium" tone="text2" align="center">{shown}</KitText>
             </View>
-            <PinPad value={value} onChange={onChange} disabled={busy || left > 0} shake={shake} paper={paper} />
+            <PinPad value={value} onChange={onChange} disabled={busy || left > 0} waiting={left > 0} shake={shake} />
             {mode === 'unlock' ? (
-              <Tappable label={t('lock.forgot.link')} onPress={() => setForgot({ open: true, busy: false, error: '' })} style={styles.link} testID="lock-forgot">
-                <KitText role="bodyBold" tone={paper} style={styles.underline}>{t('lock.forgot.link')}</KitText>
-              </Tappable>
+              <Button variant="ghost" label={t('lock.forgot.link')} onPress={() => setForgot({ open: true, busy: false, error: '' })} testID="lock-forgot" />
             ) : (
-              <Tappable label={t('lock.cancel')} onPress={() => onCancel?.()} style={styles.link} testID="lock-cancel">
-                <KitText role="bodyBold" tone={paper} style={styles.underline}>{t('lock.cancel')}</KitText>
-              </Tappable>
+              <Button variant="ghost" label={t('lock.cancel')} onPress={() => onCancel?.()} testID="lock-cancel" />
             )}
-          </>
+          </View>
         )}
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', paddingHorizontal: 24, gap: 16 },
-  message: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
-  link: { paddingHorizontal: 16, paddingVertical: 12, marginTop: 8 },
-  underline: { textDecorationLine: 'underline' },
-  panel: { alignSelf: 'stretch', padding: 20, gap: 12, marginTop: 96 },
+  root: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  box: { width: '100%', maxWidth: 320, alignItems: 'center', gap: 16 },
+  message: { minHeight: 24, justifyContent: 'center' },
+  confirm: { width: '100%', maxWidth: 360, gap: 12 },
+  err: { minHeight: 20 },
 });

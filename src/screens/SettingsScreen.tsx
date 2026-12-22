@@ -36,6 +36,7 @@ import { GalleryScreen } from './GalleryScreen';
 import { getCheckInEnabled, setCheckInEnabled } from '../checkin/prefs';
 import { getAiOn, setAiOn } from '../ai/aiPrefs';
 import { usePreferences, useTheme, type Palette } from '../theme';
+import { size } from '../theme/tokens';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { signOut } from '../lib/auth';
 import { getDb, getPlanPrefs, getProfile, getWaterUnits, readRecoveryDiagnostic, savePlanPrefs, saveProfile, type RecoveryDiagnostic } from '../db';
@@ -87,6 +88,27 @@ type Sheet = 'theme' | 'language' | 'lock' | 'alerts' | 'cats' | 'bottle' | null
 /** Daily Log Next's cloud icon for the Weather sky row. */
 function CloudIcon(props: IconProps) {
   return <Glyph name="cloud" {...props} />;
+}
+
+/** Daily Log Next's AI helper icon. */
+function AiIcon(props: IconProps) {
+  return <Glyph name="ai" {...props} />;
+}
+
+/** Daily Log Next's speaker icon for the Water sound row. */
+function Speaker(props: IconProps) {
+  return <Glyph name="speaker" {...props} />;
+}
+
+/** Daily Log Next's OpenRow caret: points down, and turns over (120 ms) while the rows under it are open. */
+function OpenCaret({ open, animate }: { open: boolean; animate: boolean }) {
+  const { colors } = useTheme();
+  const turn = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    turn.set(animate ? withTiming(open ? 1 : 0, { duration: motion.fast, easing: motion.ease }) : open ? 1 : 0);
+  }, [animate, open, turn]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 180}deg` }] }));
+  return <Animated.View style={style}><Icons.CaretDown size={size.iconSm} color={colors.text3} /></Animated.View>;
 }
 
 /** Daily Log Next's coffee icon for the Caffeine cutoff row (the kit has no named shortcut for it). */
@@ -396,13 +418,13 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   // description is still searched and read out to screen readers.
   const rows = useMemo<Row[]>(() => [
     { group: 'account', key: 'who', kind: 'custom', title: email || name || t('settingsPage.account'), description: t('settingsPage.syncHelp'), value: syncWord, icon: Icons.User, iconColor: 'catMood', right: <View testID="set-sync"><KitText size="label" tone="text2">{syncWord}</KitText></View> },
-    { group: 'account', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, onPress: () => setSheet('lock') },
+    { group: 'account', key: 'lock', kind: 'link', title: t('lockSettings.title'), description: t('lockSettings.rowHelp'), value: lockOn ? t('common.on') : t('common.off'), icon: Icons.Lock, iconColor: 'catBody', onPress: () => setSheet('lock') },
     { group: 'about', key: 'version', kind: 'link', chevron: false, title: t('settings.version'), description: t('app.name'), value: versionText, icon: Icons.Info, iconColor: 'catBody', onPress: tapVersion },
     { group: 'account', key: 'signOut', kind: 'link', chevron: false, danger: signOutArmed, title: t('settings.signOut'), description: t('settings.signOutHelp'), value: t(signOutArmed ? 'settingsPage.signOutArm' : 'settingsPage.signOutIdle'), icon: Icons.User, onPress: tapSignOut },
     { group: 'account', key: 'delete', kind: 'link', danger: true, title: t('deleteAccount.row'), description: t('deleteAccount.rowHelp'), sub: t('deleteAccount.rowHelp'), icon: Icons.Trash, onPress: () => setDel({ open: true, code: newDeleteCode() }) },
     { group: 'profile', key: 'name', kind: 'custom', title: t('settingsPage.yourName'), description: t('settingsPage.nameHelp'), value: nameDraft, icon: Icons.User, iconColor: 'catMood', right: <InlineField label={t('settingsPage.yourName')} value={nameDraft} onChangeText={setNameDraft} onDone={() => void saveName()} placeholder={t('settingsPage.namePlaceholder')} maxLength={NAME_MAX} testID="set-name-input" /> },
     { group: 'profile', key: 'plan', kind: 'link', title: t('settingsPage.plan'), description: t('settingsPage.planHelp'), value: t('settingsPage.planValue'), icon: Icons.Target, iconColor: 'catMove', onPress: openOnboardingRedo },
-    { group: 'water', key: 'goal', kind: 'custom', title: t('settingsPage.dailyGoal'), description: t('settingsWater.goalHelp'), note: t('settingsPage.goalNote'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Drop, iconColor: 'water', right: (
+    { group: 'water', key: 'goal', kind: 'custom', title: t('settingsPage.dailyGoal'), description: t('settingsWater.goalHelp'), sub: t('settingsPage.goalSub'), value: t('settingsWater.goalValue', { ml: schedule.goalMl }), icon: Icons.Drop, iconColor: 'water', right: (
       <Stepper label={t('settingsPage.dailyGoal')} value={schedule.goalMl} step={GOAL_STEP} min={GOAL_MIN} max={GOAL_MAX} format={(ml) => t('settingsWater.goalValue', { ml })} onChange={(v) => void savePlan({ ...schedule, goalMl: stepGoal(schedule.goalMl, v > schedule.goalMl ? 1 : -1) })} testID="set-goal-stepper" />
     ) },
     { group: 'water', key: 'wake', kind: 'link', title: t('settingsWater.wake'), description: t('settingsWater.wakeHelp'), value: schedule.wake, icon: Icons.Sun, iconColor: 'water', onPress: () => setPicker('wake') },
@@ -416,7 +438,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
       void savePlan({ ...schedule, stopHours: schedule.stopHours >= 4 ? 1 : schedule.stopHours + 1 });
     } },
     { group: 'water', key: 'bottle', kind: 'link', title: t('settingsPage.bottle'), description: t('settingsPage.bottleHelp'), value: bottle?.size ? t('waterScreen.mlValue', { ml: bottle.size }) : t('settingsPage.bottleNone'), icon: Icons.Drop, iconColor: 'water', onPress: () => setSheet('bottle') },
-    { group: 'water', key: 'units', kind: 'link', title: t('settingsPage.waterSizes'), description: `${t('settings.waterUnits')} ${t('settings.waterUnitsHelp')}`, value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Drop, iconColor: 'water', onPress: () => setUnitsOpen(true) },
+    { group: 'water', key: 'units', kind: 'link', title: t('settingsPage.waterSizes'), description: `${t('settings.waterUnits')} ${t('settings.waterUnitsHelp')}`, value: t('water.unitsValue', { glass: units.glass, cup: units.cup, katori: units.katori }), icon: Icons.Bowl, iconColor: 'water', onPress: () => setUnitsOpen(true) },
     { group: 'tracking', key: 'meds', kind: 'link', title: t('track.meds.title'), description: t('track.meds.rowHelp'), value: track.meds.length ? String(track.meds.length) : t('track.none'), icon: Icons.Pill, iconColor: 'catMeds', onPress: () => setTrackOpen('meds') },
     { group: 'tracking', key: 'habits', kind: 'link', title: t('track.habits.title'), description: t('track.habits.rowHelp'), value: track.habits.length ? String(track.habits.length) : t('track.none'), icon: Icons.Star, iconColor: 'accent', onPress: () => setTrackOpen('habits') },
     { group: 'tracking', key: 'cats', kind: 'link', title: t('settingsPage.cats.title'), description: t('settingsPage.cats.intro'), value: customCount(cats.prefs) ? t('settingsPage.cats.rowMine', { count: customCount(cats.prefs) }) : t('settingsPage.cats.rowNone'), icon: Icons.ListChecks, iconColor: 'catFood', onPress: () => setSheet('cats') },
@@ -426,17 +448,17 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
     { group: 'reminders', key: 'remAlarm', kind: 'switch', title: t('reminders.alarm.title'), description: t('reminders.alarm.help'), icon: Icons.Vibrate, iconColor: 'catMeds', checked: alarmOn, onChange: (next) => void toggleAlarm(next) },
     { group: 'reminders', key: 'remList', kind: 'link', title: t('scheduled.title'), description: t('scheduled.help'), icon: Icons.ListChecks, iconColor: 'catMeds', onPress: () => setListOpen(true) },
     { group: 'reminders', key: 'ciOpen', kind: 'link', title: t('checkin.open.title'), description: t('checkin.open.help'), icon: Icons.Heartbeat, iconColor: 'catMood', onPress: () => setCheckInOpen(true) },
-    { group: 'tracking', key: 'ai', kind: 'link', title: t('aiSettings.row'), description: t('ai.settingHelp'), value: t(aiOn ? 'aiSettings.on' : 'aiSettings.off'), icon: Icons.Sparkle, onPress: () => setAiOpen(true) },
+    { group: 'tracking', key: 'ai', kind: 'link', title: t('aiSettings.row'), description: t('ai.settingHelp'), value: t(aiOn ? 'aiSettings.on' : 'aiSettings.off'), icon: AiIcon, onPress: () => setAiOpen(true) },
     { group: 'advanced', key: 'shoreAnim', kind: 'switch', title: t('settingsPage.shoreAnim'), description: t('settingsPage.shoreAnimHelp'), icon: Icons.Drop, iconColor: 'catWater', checked: shoreOn, onChange: (next) => void toggleShore(next) },
     { group: 'advanced', key: 'copyButtons', kind: 'switch', title: t('settingsPage.copyButtons'), description: t('settingsPage.copyButtonsHelp'), icon: Icons.CopyIcon, iconColor: 'catBody', checked: copyOn, onChange: (next) => void toggleCopy(next) },
-    { group: 'advanced', key: 'waterSound', kind: 'switch', title: t('waterScreen.sound.title'), description: t('waterScreen.sound.help'), icon: Icons.Drop, iconColor: 'catWater', checked: waterSound, onChange: setWaterSound },
+    { group: 'advanced', key: 'waterSound', kind: 'switch', title: t('waterScreen.sound.title'), description: t('waterScreen.sound.help'), icon: Speaker, iconColor: 'catWater', checked: waterSound, onChange: setWaterSound },
     { group: 'advanced', key: 'tilt', kind: 'link', chevron: false, title: t('extras.tilt.title'), description: t('extras.tilt.help'), sub: tiltText(tilt.readout, t), icon: Icons.Timer, iconColor: 'catSleep', onPress: tilt.toggle },
     { group: 'advanced', key: 'weather', kind: 'link', chevron: false, title: t('extras.wx.title'), description: t('extras.wx.help'), value: wxRow.value, icon: CloudIcon, iconColor: 'catWater', onPress: wxRow.press },
     { group: 'look', key: 'language', kind: 'link', title: t('settings.language'), description: t('settings.languageHelp'), value: languageLabel, icon: Icons.Globe, onPress: () => setSheet('language') },
     { group: 'data', key: 'backup', kind: 'link', title: t('backup.row'), description: t('backup.rowHelp'), value: t('settingsPage.backupValue'), icon: Icons.Download, iconColor: 'catBody', onPress: () => setBackupOpen(true) },
     { group: 'look', key: 'text', kind: 'link', chevron: false, title: t('settings.textSize'), description: t('settings.textSizeHelp'), value: t(`settings.textValues.${prefs.textScale}`), icon: Icons.PencilSimple, iconColor: 'catBody', onPress: () => prefs.setTextScale(nextTextScale(prefs.textScale)) },
     { group: 'advanced', key: 'contrast', kind: 'switch', title: t('settings.contrast'), description: t('settings.contrastHelp'), icon: Icons.Sun, checked: prefs.highContrast, onChange: (next) => prefs.setHighContrast(next) },
-    { group: 'advanced', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
+    { group: 'advanced', key: 'haptics', kind: 'switch', title: t('settings.haptics'), description: t('settings.hapticsHelp'), icon: Icons.Vibrate, iconColor: 'catMove', checked: prefs.haptics, onChange: (next) => prefs.setHaptics(next) },
     { group: 'about', key: 'feedback', kind: 'link', title: t('feedback.row'), description: t('feedback.rowHelp'), value: t('settingsPage.feedbackValue'), icon: Icons.NoteIcon, iconColor: 'catMood', onPress: () => setFeedbackOpen(true) },
     { group: 'about', key: 'about', kind: 'link', title: t('settings.about'), description: t('settings.aboutHelp'), icon: Icons.Leaf, onPress: () => RNAlert.alert(t('app.name'), t('app.tagline')) },
     { group: 'advanced', key: 'recovery', kind: 'info', title: t('recovery.last'), description: recoveryLine(recovery, t), sub: recoveryLine(recovery, t), icon: Icons.Info },
@@ -458,7 +480,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
   };
 
   return (
-    <ScrollView ref={scrollRef} style={{ backgroundColor: theme.colors.bg }} contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef} style={{ backgroundColor: theme.colors.bg }} contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, paddingTop: insets.top }]} keyboardShouldPersistTaps="handled">
       <Animated.View style={riseStyle} testID="settings-page">
       <PageHeader title={t('settings.title')} right={<IconButton icon={Icons.X} variant="plain" label={t('settingsPage.close')} onPress={leave} testID="set-close" />} />
       <View style={styles.search}>
@@ -475,14 +497,35 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, invo
                 <Alert tone="warn" icon={Icons.Bell} title={t('reminders.blocked.title')} text={t('reminders.blocked.body')} actions={<Button small variant="secondary" label={t('reminders.blocked.button')} onPress={notifications.openSettings} />} />
               </View>
             ) : null}
-            {list.length ? <SettingsGroup title={t(`settings.sections.${group}`)} testID={`set-group-${group}`}>{list.flatMap(drawRow)}</SettingsGroup> : null}
+            {list.length ? <SettingsGroup dense title={t(`settings.sections.${group}`)} testID={`set-group-${group}`}>{list.flatMap(drawRow)}</SettingsGroup> : null}
           </View>
         );
       })}
       {advanced.length ? (
-        <SettingsGroup title={t('settings.sections.advanced')} testID="set-group-advanced">
-          {q ? null : <SettingsRow title={t('settings.advanced')} value={t('settings.advancedCount', { count: advanced.length })} icon={Icons.GearSix} iconColor="text2" chevron={false} onPress={() => setAdvOpen(!advOpen)} testID="set-advanced" />}
-          {q || advOpen ? advanced.flatMap(drawRow) : null}
+        <SettingsGroup dense lineInset="full" title={t('settings.sections.advanced')} testID="set-group-advanced">
+          {q ? null : (
+            <SettingsRow
+              kind="custom"
+              title={t('settings.advanced')}
+              value={t('settings.advancedCount', { count: advanced.length })}
+              icon={Icons.GearSix}
+              iconColor="text2"
+              onPress={() => setAdvOpen(!advOpen)}
+              right={<View style={styles.open}><KitText size="label" tone="text2">{t('settings.advancedCount', { count: advanced.length })}</KitText><OpenCaret open={advOpen} animate={animate} /></View>}
+              testID="set-advanced"
+            />
+          )}
+          {q || advOpen ? (
+            // Daily Log Next's .set-fold: the open rows sit on the second surface colour, under a full-width line.
+            <View style={{ backgroundColor: theme.colors.surface2 }} testID="set-advanced-fold">
+              {advanced.flatMap(drawRow).map((row, i) => (
+                <View key={row.key ?? i}>
+                  {i > 0 && row.type !== SettingsNote ? <View style={[styles.foldLine, { backgroundColor: theme.colors.line }]} /> : null}
+                  {row}
+                </View>
+              ))}
+            </View>
+          ) : null}
         </SettingsGroup>
       ) : null}
       {shown.length === 0 ? <KitText tone="text2" align="center">{t('settingsPage.noMatch', { query: query.trim() })}</KitText> : null}
@@ -545,5 +588,7 @@ const styles = StyleSheet.create({
   root: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: TAB_BAR_SPACE + 24 },
   search: { marginBottom: 16 },
   alert: { marginBottom: 12 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  foldLine: { height: size.line, marginLeft: 16 + size.setIcon + 12 },
   note: { marginTop: 8, paddingHorizontal: 16 },
 });

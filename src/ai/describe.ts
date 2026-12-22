@@ -6,7 +6,21 @@ import type { Planned } from '../logic/ai/actions';
 import type { ChatState } from './state';
 import type { Proposal } from './turn';
 
-export type CardWords = { title: string; lines: string[] };
+/** A "from … to …" line cut into its parts, so a card can strike the old value and make the new one heavy. */
+export type LineSplit = { before: string; from: string; to: string; after: string };
+/** splits[i], when set, is lines[i] cut into its parts. */
+export type CardWords = { title: string; lines: string[]; splits?: (LineSplit | undefined)[] };
+
+const FROM_MARK = '\u0001';
+const TO_MARK = '\u0002';
+/** Cuts a translated "… {{from}} … {{to}} …" line into its parts; undefined when the words put "to" first. */
+export function splitFromTo(t: TFunction, key: string, from: string, to: string): LineSplit | undefined {
+  const raw = t(key, { from: FROM_MARK, to: TO_MARK });
+  const a = raw.indexOf(FROM_MARK);
+  const b = raw.indexOf(TO_MARK);
+  if (a < 0 || b < a) return undefined;
+  return { before: raw.slice(0, a), from, to, after: raw.slice(b + 1) };
+}
 
 const str = (v: unknown) => (v == null ? '' : String(v));
 
@@ -27,13 +41,17 @@ export function describeChange(t: TFunction, p: Planned, s: ChatState): CardWord
   const b = p.before;
   const a = p.after;
   const lines: string[] = [];
-  const fromTo = (key: string, from: unknown, to: unknown) => lines.push(t(key, { from: str(from), to: str(to) }));
+  const splits: (LineSplit | undefined)[] = [];
+  const fromTo = (key: string, from: unknown, to: unknown) => {
+    splits[lines.length] = splitFromTo(t, key, str(from), str(to));
+    lines.push(t(key, { from: str(from), to: str(to) }));
+  };
   switch (p.action) {
     case 'log_edit': {
       const log = s.snapshot.logs.find((x) => x.id === p.args.id);
       if ('time' in a) fromTo('ai.card.timeFromTo', b.time, a.time);
       if ('text' in a) lines.push(t('ai.card.textTo', { text: str(a.text) }));
-      return { title: t('ai.card.logEdit', { what: log?.text ?? str(b.text) }), lines };
+      return { title: t('ai.card.logEdit', { what: log?.text ?? str(b.text) }), lines, splits };
     }
     case 'log_delete':
       return { title: t('ai.card.logDelete', { what: str(b.text) }), lines: b.time ? [t('add.confirm.at', { time: str(b.time) })] : [] };
@@ -50,19 +68,21 @@ export function describeChange(t: TFunction, p: Planned, s: ChatState): CardWord
       if ('label' in a) lines.push(t('ai.card.textTo', { text: str(a.label) }));
       if ('time' in a) fromTo('ai.card.timeFromTo', b.time, a.time);
       if ('days' in a) lines.push(t(Array.isArray(a.days) && a.days.length === 7 ? 'ai.card.everyDay' : 'ai.card.onceOnly'));
-      return { title: t('ai.card.reminderEdit', { what: r?.label ?? str(b.label) }), lines };
+      return { title: t('ai.card.reminderEdit', { what: r?.label ?? str(b.label) }), lines, splits };
     }
     case 'reminder_delete':
       return { title: t('ai.card.reminderDelete', { what: str(b.label) }), lines: b.time ? [t('add.confirm.at', { time: str(b.time) })] : [] };
     case 'set_times':
       if ('wake' in a) fromTo('ai.card.wakeFromTo', b.wake, a.wake);
       if ('bed' in a) fromTo('ai.card.bedFromTo', b.bed, a.bed);
-      return { title: t('ai.card.setTimes'), lines };
+      return { title: t('ai.card.setTimes'), lines, splits };
     case 'set_water_goal':
-      return { title: t('ai.card.goal'), lines: [t('ai.card.mlFromTo', { from: str(b.goalMl), to: str(a.goalMl) })] };
+      fromTo('ai.card.mlFromTo', b.goalMl, a.goalMl);
+      return { title: t('ai.card.goal'), lines, splits };
     case 'setting_set': {
       const key = Object.keys(a)[0] ?? '';
-      return { title: t('ai.card.setting', { what: settingName(t, key) }), lines: [t('ai.card.valueFromTo', { from: settingValue(t, key, b[key]), to: settingValue(t, key, a[key]) })] };
+      fromTo('ai.card.valueFromTo', settingValue(t, key, b[key]), settingValue(t, key, a[key]));
+      return { title: t('ai.card.setting', { what: settingName(t, key) }), lines, splits };
     }
     default:
       return { title: t('ai.card.other'), lines };

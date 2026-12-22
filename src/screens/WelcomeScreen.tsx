@@ -206,7 +206,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
     const label = t(which === 'bed' ? 'welcome.bed' : 'welcome.wakeTime');
     return (
       <View style={styles.grow}>
-        <KitText size="label" tone="text2">{label}</KitText>
+        <KitText size="label" role="bodySemi" tone="text2">{label}</KitText>
         <Tappable label={`${label}: ${value}`} onPress={() => setPicker(which)} pressedStyle={{ backgroundColor: colors.surfacePress }} style={field} testID={`welcome-${which}`}>
           <KitText tabular style={styles.grow}>{value}</KitText>
           <Icons.ClockIcon color={colors.text2} size={size.iconSm} />
@@ -216,7 +216,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]} testID="welcome">
+    <View style={[styles.root, { backgroundColor: colors.bg, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }]} testID="welcome">
       <View style={styles.top}>
         <View style={styles.dots} accessible accessibilityLabel={t('welcome.stepOf', { n: step, total: 3 })}>
           {[1, 2, 3].map((n) => (
@@ -228,10 +228,11 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
 
       {done !== null ? (
         <Animated.View entering={doneIn(moving)} style={styles.done} accessibilityLiveRegion="polite" testID="welcome-saved">
-          <Animated.View style={[styles.badge, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, badgePop]}>
-            <Icons.Check color={colors.accent} size={size.tap} weight="fill" />
+          {/* DLN .mw-done: a grey (surface 2) circle with the check in the "good" green. */}
+          <Animated.View style={[styles.badge, { backgroundColor: colors.surface2, borderRadius: radius.pill }, badgePop]}>
+            <Icons.Check color={colors.good} size={size.tap} weight="fill" />
           </Animated.View>
-          <KitText size="heading" role="displayBold" align="center" header>{t('welcome.saved')}</KitText>
+          <KitText size="heading" role="display" align="center" header>{t('welcome.saved')}</KitText>
           <KitText size="title" role="bodyMedium" tone="text2" align="center">{done}</KitText>
         </Animated.View>
       ) : (
@@ -304,11 +305,12 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props)
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 16, gap: 12 },
+  // DLN .mw: 12 + safe area at the top, 24 + safe area at the bottom; the step starts 24 under the dots (.mw-step).
+  root: { flex: 1, paddingHorizontal: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   step: { flex: 1, gap: 20 },
-  gap20: { gap: 20, paddingTop: 32 },
+  gap20: { gap: 20, paddingTop: 24 },
   art: { alignItems: 'center', paddingTop: 16 },
   actions: { gap: 8 },
   times: { flexDirection: 'row', gap: 12 },

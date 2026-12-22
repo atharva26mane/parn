@@ -2193,7 +2193,7 @@
       "whyLater": "Spaced out: very light urine, {{count}} visits in 2 hours"
     },
     "eyebrow": "Water",
-    "heading": "Today's water",
+    "heading": "Today’s water",
     "tank": {
       "toGo": "{{left}} ml to go of {{goal}}",
       "reached": "Target reached ({{goal}} ml)",
@@ -2254,7 +2254,7 @@
       "big": "a big glass"
     },
     "walk": {
-      "title": "Today's water walk",
+      "title": "Today’s water walk",
       "fullDay": "Full day",
       "aria": "Water walk. {{status}}. {{sub}}. Opens the full day.",
       "sceneLabel": "A walker crossing your day from {{from}} to {{to}}",
@@ -2549,6 +2549,7 @@
       "planPlaceholder": "Tell me a goal to plan...",
       "repeatTomorrow": "tomorrow",
       "drinkSub": "{{time}} · caffeine",
+      "drinkLabel": "Drink · {{time}} · caffeine",
       "passedAsk": "Today has passed: set for tomorrow?",
       "setTomorrow": "Set for tomorrow",
       "cupsLabel": "cups",
@@ -2935,6 +2936,7 @@
     "signOutArm": "Tap again to confirm",
     "dailyGoal": "Daily water goal",
     "goalNote": "Goal in ml. Changes by 250 each tap.",
+    "goalSub": "Changes by 250 ml a tap",
     "waterSizes": "Water sizes",
     "account": "Signed in",
     "syncHelp": "Your account and whether your logs have reached it.",
@@ -3532,7 +3534,8 @@
     "podiumYou": "{{name}} (you)",
     "leagueTitle": "Your own league",
     "haveCode": "I have a code",
-    "createAGroup": "Create a group"
+    "createAGroup": "Create a group",
+    "done": "Done"
   },
   "forest": {
     "title": "Your forest",
@@ -3568,7 +3571,8 @@
     "label": "Your forest, the last 8 weeks",
     "toast": "Badge earned: {{names}}",
     "sub": "A tree for every day you reach your water goal",
-    "loading": "Loading your forest"
+    "loading": "Loading your forest",
+    "done": "Done"
   },
   "glue": {
     "kicker": {

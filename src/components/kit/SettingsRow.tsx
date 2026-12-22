@@ -1,5 +1,5 @@
-import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Children, createContext, Fragment, isValidElement, useContext, type ReactElement, type ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme, type Palette } from '../../theme/core';
 import { size } from '../../theme/tokens';
 import { CaretRight, type Icon } from './icons';
@@ -18,8 +18,12 @@ type Props = { title: string; description?: string; value?: string; icon?: Icon;
  * and a value with an arrow, a switch, or anything on the right. At least 56 tall.
  * Put rows in a <SettingsGroup>, which draws the card and the thin lines between rows.
  */
+/** Daily Log Next's shorter Settings page (#settings-modal .r4-group): rows 48 tall instead of 56. */
+const Dense = createContext(false);
+
 export function SettingsRow(props: Props) {
   const { colors, radius } = useTheme();
+  const dense = useContext(Dense);
   const { title, description, value, icon: IconC, iconColor = 'accent', danger, chevron = true, hint, testID } = props;
   const left = (
     <>
@@ -36,7 +40,7 @@ export function SettingsRow(props: Props) {
   );
   if (props.kind === 'switch') {
     return (
-      <View testID={testID} style={styles.row}>
+      <View testID={testID} style={[styles.row, dense ? styles.dense : null]}>
         {left}
         <Switch label={title} value={props.checked} onChange={props.onChange} />
       </View>
@@ -49,30 +53,52 @@ export function SettingsRow(props: Props) {
     </View>
   );
   const onPress = props.onPress;
-  if (!onPress) return <View testID={testID} style={styles.row}>{left}{right}</View>;
+  if (!onPress) return <View testID={testID} style={[styles.row, dense ? styles.dense : null]}>{left}{right}</View>;
   return (
-    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={hint ?? description} onPress={onPress} hapticKind={danger ? 'warn' : 'tap'} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.row}>
+    <Tappable testID={testID} label={value ? `${title}, ${value}` : title} hint={hint ?? description} onPress={onPress} hapticKind={danger ? 'warn' : 'tap'} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={[styles.row, dense ? styles.dense : null]}>
       {left}
       {right}
     </Tappable>
   );
 }
 
-/** Daily Log's .ds-group: a small title over one card holding rows, with a thin line between rows (not under the icon). */
-export function SettingsGroup({ title, children, testID }: { title?: string; children: ReactNode; testID?: string }) {
+/** Where the thin line above a row starts: under the text when the row has no round icon, else after the icon. */
+function lineInset(row: ReactElement, fallback: 'icon' | 'text' | 'full'): number {
+  if (row.type === SettingsRow) return (row.props as { icon?: unknown }).icon ? ICON_INSET : TEXT_INSET;
+  if (row.type === SettingsText) return TEXT_INSET;
+  return fallback === 'full' ? 0 : fallback === 'text' ? TEXT_INSET : ICON_INSET;
+}
+
+/** Plain KitText put straight in a card with no style of its own (one with a style is taken as already padded). */
+function bareText(row: ReactElement): boolean {
+  return row.type === KitText && !(row.props as { style?: unknown }).style;
+}
+
+/**
+ * Daily Log's .ds-group: a small title over one card holding rows, with a thin line between rows (not under the icon).
+ * Children should be SettingsRow, SettingsNote or SettingsText. Plain KitText put straight in the card is wrapped in
+ * SettingsText's padding (unless it brings its own style), so it never touches or is clipped by the card's round edge.
+ * `dense` is Daily Log Next's shorter Settings page (groups 12 apart, title 4 above the card, rows 48 tall).
+ * `lineInset` sets where lines start above your own (non-kit) rows: after an icon (default), under the text, or
+ * across the whole card ('full', for a block such as Daily Log Next's open fold).
+ * `style` changes the outer box, for example `{ marginBottom: 0 }` inside a sheet that spaces its parts with a gap.
+ */
+export function SettingsGroup({ title, children, testID, dense, lineInset: fallback = 'icon', style }: { title?: string; children: ReactNode; testID?: string; dense?: boolean; lineInset?: 'icon' | 'text' | 'full'; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <View testID={testID} style={styles.group}>
-      {title ? <KitText size="label" role="bodyBold" tone="text2" header style={styles.groupTitle}>{title}</KitText> : null}
+    <View testID={testID} style={[styles.group, dense ? styles.groupDense : null, style]}>
+      {title ? <KitText size="label" role="bodyBold" tone="text2" header style={[styles.groupTitle, dense ? styles.groupTitleDense : null]}>{title}</KitText> : null}
       <View style={[styles.groupBody, { backgroundColor: colors.surface, borderRadius: radius.card }, theme.shadow(1)]}>
-        {rows.map((row, i) => (
-          <Fragment key={row.key ?? i}>
-            {i > 0 && row.type !== SettingsNote ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
-            {row}
-          </Fragment>
-        ))}
+        <Dense.Provider value={!!dense}>
+          {rows.map((row, i) => (
+            <Fragment key={row.key ?? i}>
+              {i > 0 && row.type !== SettingsNote ? <View style={[styles.line, { backgroundColor: colors.line, marginLeft: lineInset(row, fallback) }]} /> : null}
+              {bareText(row) ? <SettingsText>{row}</SettingsText> : row}
+            </Fragment>
+          ))}
+        </Dense.Provider>
       </View>
     </View>
   );
@@ -87,14 +113,34 @@ export function SettingsNote({ text, testID }: { text: string; testID?: string }
   );
 }
 
+/**
+ * Words or any small block inside a settings card, with a row's padding (16 at the sides, 12 above and below) and
+ * at least a row's height, for example the empty line of a list ("Nothing yet...") or a label over a choice.
+ * Pass `text` for a plain grey line, or children for your own parts.
+ */
+export function SettingsText({ text, children, testID }: { text?: string; children?: ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={styles.text_}>
+      {text !== undefined ? <KitText size="label" tone="text2">{text}</KitText> : children}
+    </View>
+  );
+}
+
+const ICON_INSET = 16 + size.setIcon + 12;
+const TEXT_INSET = 16;
+
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 16, paddingBottom: 12, marginTop: -4 },
   row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  dense: { minHeight: 48 },
+  text_: { minHeight: 48, justifyContent: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   icon: { width: size.setIcon, height: size.setIcon, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 0 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '45%' },
   group: { marginBottom: 24 },
+  groupDense: { marginBottom: 12 },
   groupTitle: { marginHorizontal: 16, marginBottom: 8 },
+  groupTitleDense: { marginBottom: 4 },
   groupBody: { overflow: 'hidden' },
-  line: { height: size.line, marginLeft: 16 + size.setIcon + 12 },
+  line: { height: size.line },
 });

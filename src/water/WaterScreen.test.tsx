@@ -150,7 +150,7 @@ describe('water screen', () => {
     jest.useFakeTimers({ now: new Date().setHours(12, 0, 0, 0), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     await show();
     await waitFor(() => expect(screen.getByText('No water logged yet today')).toBeTruthy());
-    expect(screen.getByText("Today's water")).toBeTruthy();
+    expect(screen.getByText("Today’s water")).toBeTruthy();
     expect(screen.getByText('2500 ml to go of 2500')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('water-quick-250'));
     await waitFor(() => expect(screen.getByText('2250 ml to go of 2500')).toBeTruthy());
@@ -177,7 +177,7 @@ describe('water screen', () => {
     const onOpenDay = jest.fn();
     await show({ onOpenDay });
     await waitFor(() => expect(screen.getByTestId('water-walk')).toBeTruthy());
-    expect(screen.getByText("Today's water walk")).toBeTruthy();
+    expect(screen.getByText("Today’s water walk")).toBeTruthy();
     expect(screen.getByText('Out of breath, needs water')).toBeTruthy();
     expect(screen.getByText(/ml behind · 0 of 2,500 ml · next sip/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('water-walk'));

@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { QuickTiles } from './QuickTiles';
 import type { PlusTileId } from './tiles';
 import { useTranslation } from 'react-i18next';
-import { AIInputBar, Alert, BottomSheet, Button, Chip, Glyph, Icons, KitText, RowCard, useToast, type Tile } from '../components/kit';
+import { AIInputBar, Alert, BottomSheet, Button, Chip, Glyph, Icons, KitText, RowCard, Tappable, useToast, type Tile } from '../components/kit';
+import { useTheme } from '../theme/core';
+import { size as kitSize } from '../theme/tokens';
 import type { IconProps } from '../components/kit/icons';
 import type { Invoke } from '../ai/client';
 import { AiMark } from '../components/AiMark';
@@ -229,13 +231,24 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
             <KitText size="label" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
             <View style={styles.chips}>
               {visibleCategories(st).map((c) => (
-                <Chip key={c.id} label={catName(t, c)} dotColor={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id, forced: false })} testID={`add-cat-${c.id}`} />
+                <CatChip key={c.id} label={catName(t, c)} color={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id, forced: false })} testID={`add-cat-${c.id}`} />
               ))}
             </View>
           </>
         )}
       </View>
     </BottomSheet>
+  );
+}
+
+/** DLN .qa-cat: a pill on the surface colour (not the grey chip), 44 tall, with the category's colour dot. */
+function CatChip({ label, color, onPress, testID }: { label: string; color: string; onPress: () => void; testID: string }) {
+  const { colors, radius } = useTheme();
+  return (
+    <Tappable label={label} onPress={onPress} hapticKind="tick" pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.cat, { backgroundColor: colors.surface, borderRadius: radius.chip }]} testID={testID}>
+      <View style={[styles.catDot, { backgroundColor: color, borderRadius: radius.pill }]} />
+      <KitText size="label" role="bodySemi">{label}</KitText>
+    </Tappable>
   );
 }
 
@@ -247,4 +260,6 @@ const styles = StyleSheet.create({
   askText: { flex: 1, gap: 4 },
   sugg: { gap: 8, paddingRight: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cat: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: kitSize.tap, paddingHorizontal: 16, paddingVertical: 8 },
+  catDot: { width: kitSize.dot, height: kitSize.dot },
 });

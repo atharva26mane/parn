@@ -60,7 +60,7 @@ export function WaterUnitsSheet({ visible, userId, onClose, onSaved }: { visible
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('water.unitsTitle')} testID="water-units-sheet">
       <KitText size="label" tone="text2">{t('water.unitsHelp')}</KitText>
-      <SettingsGroup>
+      <SettingsGroup style={styles.flush}>
         {NAMES.map((name) => {
           const unit = t(`water.units.${name}`);
           return (
@@ -122,5 +122,7 @@ function UnitInput({ label, value, invalid, onChangeText, testID }: { label: str
 }
 
 const styles = StyleSheet.create({
-  box: { width: 96, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, textAlign: 'right' },
+  flush: { marginBottom: 0 },
+  // InlineField's width (45% of the row), as Daily Log Next's .r4-input in this sheet.
+  box: { width: '45%', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 8, textAlign: 'right' },
 });

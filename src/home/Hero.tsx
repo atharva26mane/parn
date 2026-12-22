@@ -63,7 +63,7 @@ export function Hero({ now, count, onBell, right, active = true }: { now: Date; 
         <View style={styles.prov} accessible accessibilityLabel={`${t('home.hero.proverbLabel')}. ${proverb}`}>
           <Text style={[styles.quote, { color: C.c_ffffff }]} allowFontScaling={false}>{'\u201C'}</Text>
           <KitText size="caption" role="bodySemi" style={{ color: C.c_ffffff, opacity: 0.82 }}>{t('home.hero.proverbLabel')}</KitText>
-          <KitText size="subhead" role="bodySemi" style={[styles.shadowSoft, { color: C.c_ffffff }]}>{proverb}</KitText>
+          <KitText size="subhead" role="bodySemi" style={[styles.shadowSoft, styles.italic, { color: C.c_ffffff }]}>{proverb}</KitText>
         </View>
         <View style={styles.bell}>
           <BellRing.Provider value={ring}>
@@ -135,6 +135,8 @@ const styles = StyleSheet.create({
   // DLN text-shadow: 0 1px 10px on the proverb, 0 2px 12px on the greeting.
   shadowSoft: { textShadowColor: HERO_TEXT_SHADOW, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 10 },
   shadowHi: { textShadowColor: HERO_TEXT_SHADOW, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 12 },
+  // DLN draws the proverb in italics (.hx-prov p { font-style: italic }).
+  italic: { fontStyle: 'italic' },
   date: { opacity: 0.88, letterSpacing: 0 },
   bell: { paddingTop: 12, paddingRight: 12 },
   foot: { marginTop: 'auto', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16 },

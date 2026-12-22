@@ -175,7 +175,7 @@ export function Tank({ total, goal, onLog, since, ghost, crab, quick = DEF_Q, on
         accessibilityLabel={t('waterScreen.tankLabel', { total: fmt(total), goal: fmt(goal) })}
         accessibilityHint={t('waterScreen.pourHint')}
         onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        style={[styles.tank, { backgroundColor: colors.surface, borderRadius: radius.card, borderColor: pouring ? colors.water : 'transparent' }, theme.shadow(2), bumpStyle]}
+        style={[styles.tank, { backgroundColor: colors.surface, borderRadius: radius.xl, borderColor: pouring ? colors.water : 'transparent' }, theme.shadow(2), bumpStyle]}
       >
         {box.h > 0 ? (
           // With the live water running, this plain water hides under it (DLN .tank.sim .tank-fill).
@@ -197,9 +197,9 @@ export function Tank({ total, goal, onLog, since, ghost, crab, quick = DEF_Q, on
           <KitText size="hero" role="display" tabular tone={pouring ? 'water' : 'text'}>{fmt(value)}</KitText>
           <KitText size="subhead" role="bodyBold" tone="text2">{t('home.ml')}</KitText>
         </Animated.View>
-        <KitText tone={done ? 'text' : 'text2'} role={done ? 'bodyBold' : 'bodySemi'} tabular>{done ? t('waterScreen.tank.reached', { goal }) : t('waterScreen.tank.toGo', { left: goal - total, goal })}</KitText>
+        <KitText tone={done ? 'text' : 'text2'} role={done ? 'bodyBold' : 'bodySemi'} tabular style={styles.sub}>{done ? t('waterScreen.tank.reached', { goal }) : t('waterScreen.tank.toGo', { left: goal - total, goal })}</KitText>
         {since !== undefined ? <Since drinks={since} /> : null}
-        {ghost ? <KitText size="label" tone="text2">{ghostText(t, ghost, fmt)}</KitText> : null}
+        {ghost ? <KitText size="label" role="bodyMedium" tone="text2">{ghostText(t, ghost, fmt)}</KitText> : null}
         {crab && !pouring ? <Crab total={total} goal={goal} hop={hop} replay={replay} {...crab} /> : null}
         {pour ? (
           <View pointerEvents="none" style={[styles.tip, { backgroundColor: colors.accent, borderRadius: radius.pill, top: Math.max(8, pour.y - TIP_UP), left: Math.max(8, Math.min(box.w - TIP_W, pour.x - TIP_UP)) }]}>
@@ -229,7 +229,8 @@ export function Tank({ total, goal, onLog, since, ghost, crab, quick = DEF_Q, on
 
 /** One quick amount: a tap adds it (the button springs back from 0.92), a hold opens "Change this button". */
 function QuickButton({ label, a11y, onPress, onHold, onLayout, testID }: { label: string; a11y: string; onPress: () => void; onHold?: () => void; onLayout: (x: number, y: number, w: number) => void; testID: string }) {
-  const { colors, radius } = useTheme();
+  const theme = useTheme();
+  const { colors, radius } = theme;
   const moving = useMotionEnabled();
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
@@ -244,9 +245,9 @@ function QuickButton({ label, a11y, onPress, onHold, onLayout, testID }: { label
         }}
         onLongPress={onHold}
         pressedStyle={{ backgroundColor: colors.surface2 }}
-        style={[styles.qBtn, { backgroundColor: colors.surface, borderColor: colors.line, borderRadius: radius.chip }]}
+        style={[styles.qBtn, { backgroundColor: colors.surface, borderColor: colors.cardEdge, borderRadius: radius.pill }, theme.shadow(1)]}
       >
-        <KitText size="label" role="bodyBold" tabular align="center">{label}</KitText>
+        <KitText role="bodyBold" tabular align="center">{label}</KitText>
       </Tappable>
     </Animated.View>
   );
@@ -262,7 +263,7 @@ function Since({ drinks }: { drinks: readonly { at: Date }[] }) {
   }, []);
   const s = sinceLast(drinks, now);
   const text = s === null ? t('waterScreen.tank.none') : t('waterScreen.tank.since', { time: s < 0 ? '--:--:--' : hms(s) });
-  return <KitText size="label" tone="text2" tabular>{text}</KitText>;
+  return <KitText size="label" role="bodyMedium" tone="text2" tabular>{text}</KitText>;
 }
 
 function ghostText(t: TFunction, g: Ghost, fmt: (n: number) => string): string {
@@ -282,8 +283,11 @@ const styles = StyleSheet.create({
   body: { position: 'absolute', top: 12, left: 0, right: 0, bottom: 0 },
   lab: { marginRight: CRAB_BOX.w },
   valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, flexWrap: 'wrap', alignSelf: 'flex-start' },
+  // DLN .tank-sub: 8 px under the number (the column already has 4).
+  sub: { marginTop: 4 },
   tip: { position: 'absolute', width: TIP_W, alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8 },
   quick: { flexDirection: 'row', gap: 8, marginTop: 16 },
   qWrap: { flex: 1 },
+  // DLN .quick-btn: a pill on the surface with a soft shadow and the faint card edge, bold 16.
   qBtn: { minHeight: size.tap, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 1 },
 });

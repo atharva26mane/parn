@@ -151,8 +151,9 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
     </SettingsGroup>
   );
 
+  // One column with no gap of its own: the groups bring their own 24 under them, so the sheet's gap does not add to it.
   return (
-    <>
+    <View>
       {problems.length ? (
         <Alert
           tone="warn"
@@ -162,6 +163,7 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
           testID="rem-health"
         />
       ) : null}
+      {problems.length ? <View style={styles.space} /> : null}
       {addFirst ? addGroup : null}
       <SettingsGroup title={t('remSheet.phone')} testID="rem-phone">
         <SettingsRow kind="switch" icon={Icons.Bell} iconColor="catMeds" title={t('remSheet.alertsOn')} description={perm.allowed === false ? t('remSheet.alertsOffNote') : t('remSheet.alertsOnNote')} checked={perm.allowed === true} onChange={(v) => void setPhone(v)} testID="rem-push" />
@@ -199,7 +201,7 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
         ))) : <KitText key="empty" size="caption" tone="text3" style={styles.note}>{t('remSheet.empty')}</KitText>}
       </SettingsGroup>
       {addFirst ? null : addGroup}
-    </>
+    </View>
   );
 }
 
@@ -208,14 +210,18 @@ function ReminderRow({ r, now, meal, onEdit, onSwitch }: { r: CustomReminder; no
   const { colors } = useTheme();
   const on = reminderOn(r);
   const link = reminderLink(r);
+  // Daily Log Next's .r4-rem.off: the time and words at 55 %.
+  const off = on ? null : styles.off;
   const why = link && meal && on ? mealToday(r, meal, now) : null;
   const sub = rowLine(t, r, on, now, link ? mealLine(t, link, why) : null);
   return (
     <Tappable label={t('remSheet.edit', { title: r.title })} hint={sub} onPress={onEdit} pressScale={1} pressedStyle={{ backgroundColor: colors.surface2 }} style={styles.rem} testID={`rem-row-${r.id}`}>
-      <KitText size="subhead" role="bodyBold" tabular tone={on ? 'text' : 'text3'}>{r.time}</KitText>
-      <View style={styles.grow}>
-        <KitText role="bodySemi" tone={on ? 'text' : 'text3'}>{r.title}</KitText>
-        <KitText size="caption" tone="text3">{sub}</KitText>
+      <View style={[styles.time, off]}>
+        <KitText size="subhead" role="bodyBold" tabular>{r.time}</KitText>
+      </View>
+      <View style={[styles.grow, off]}>
+        <KitText role="bodySemi">{r.title}</KitText>
+        <KitText size="caption" role="bodyMedium" tone="text3">{sub}</KitText>
       </View>
       <Switch label={t('remSheet.onOff', { title: r.title })} value={on} onChange={onSwitch} testID={`rem-on-${r.id}`} />
       <Icons.CaretRight size={size.iconSm} color={colors.text3} />
@@ -250,7 +256,7 @@ function EditRow({ r, userId, defaultStyle, onDone, onSaved, guard }: { r: Custo
   });
   return (
     <View style={styles.form} testID={`rem-edit-${r.id}`}>
-      <TextField label={t('remSheet.name')} value={title} onChangeText={setTitle} maxLength={LABEL_MAX} testID="rem-edit-name" />
+      <TextField label={t('remSheet.name')} value={title} onChangeText={(v) => setTitle(v.slice(0, LABEL_MAX))} testID="rem-edit-name" />
       {link ? (
         <>
           <MealPick link={link} onChange={setLink} testID="rem-edit-meal" />
@@ -266,8 +272,8 @@ function EditRow({ r, userId, defaultStyle, onDone, onSaved, guard }: { r: Custo
       <KitText size="caption" tone="text3">{t('remSheet.daysNote')}</KitText>
       <AlertPick value={alert} onChange={setAlert} defaultStyle={defaultStyle} testID="rem-edit-alert" />
       <View style={styles.buttons}>
-        <Button small variant="outline" label={t('remSheet.save')} onPress={() => void save()} testID="rem-edit-save" />
-        <Button small variant="ghost" label={t('remSheet.cancel')} onPress={onDone} testID="rem-edit-cancel" />
+        <Button variant="outline" label={t('remSheet.save')} onPress={() => void save()} testID="rem-edit-save" />
+        <Button variant="ghost" label={t('remSheet.cancel')} onPress={onDone} testID="rem-edit-cancel" />
         <DeleteButton onDelete={() => void del()} testID="rem-edit-delete" />
       </View>
     </View>
@@ -302,7 +308,7 @@ function AddForm({ userId, defaultStyle, onAdded, guard }: { userId: string; def
   });
   return (
     <View style={styles.form}>
-      <TextField label={t('remSheet.what')} value={label} onChangeText={type} placeholder={t('remSheet.placeholder')} maxLength={LABEL_MAX} testID="rem-add-name" />
+      <TextField label={t('remSheet.what')} value={label} onChangeText={(v) => type(v.slice(0, LABEL_MAX))} placeholder={t('remSheet.placeholder')} testID="rem-add-name" />
       {link ? <MealPick link={link} onChange={setLink} testID="rem-add-meal" /> : null}
       <View style={styles.addRow}>
         {link ? null : <TimeBox value={time} onChange={setTime} label={t('remSheet.time')} testID="rem-add-time" grow />}
@@ -318,9 +324,13 @@ function AddForm({ userId, defaultStyle, onAdded, guard }: { userId: string; def
 }
 
 const styles = StyleSheet.create({
-  rem: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
+  // Daily Log Next's .r4-rem (64 tall, the time at least 56 wide), .r4-edit and .r4-add (16 by 12).
+  rem: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  time: { minWidth: 56 },
+  off: { opacity: 0.55 },
+  space: { height: 16 },
   note: { padding: 16 },
-  form: { gap: 12, padding: 16 },
+  form: { gap: 12, paddingVertical: 16, paddingHorizontal: 12 },
   block: { gap: 8 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

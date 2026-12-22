@@ -17,7 +17,7 @@ export function TodayTodosCard({ view, onTick, onEdit, onDelete, onSeeAll }: Pro
     <View style={styles.section} testID="home-todos">
       <View style={styles.head}>
         <KitText size="subhead" role="bodyBold" header style={styles.grow}>{t('home.todayTodos')}</KitText>
-        <Button variant="ghost" small label={view.more > 0 ? t('home.seeAllCount', { count: view.total }) : t('home.seeAll')} onPress={onSeeAll} testID="home-todos-all" />
+        <Button variant="ghost" label={view.more > 0 ? t('home.seeAllCount', { count: view.total }) : t('home.seeAll')} onPress={onSeeAll} testID="home-todos-all" />
       </View>
       {/* Daily Log Next's .ds-swipe-list: rows sit edge to edge on one surface, with a line between them that starts after the tick. */}
       <Card style={styles.list}>
@@ -30,8 +30,9 @@ export function TodayTodosCard({ view, onTick, onEdit, onDelete, onSeeAll }: Pro
                 <View style={styles.row}>
                   <Tick label={r.done ? t('home.markOpenHint', { title: r.title }) : t('home.markDoneHint', { title: r.title })} checked={r.done} onChange={() => onTick(r.id, !r.done)} testID={`home-todo-tick-${r.id}`} />
                   <View style={styles.grow}>
-                    <KitText role="bodySemi" tone={r.done ? 'text3' : 'text'} style={r.done ? styles.struck : null}>{r.title}</KitText>
-                    <KitText size="caption" tone={r.late ? 'bad' : 'text3'}>{sub}</KitText>
+                    {/* DLN .ds-row-title bold 16, .ds-row-sub 14 in text-2 (a late one red and semibold). */}
+                    <KitText role="bodyBold" tone={r.done ? 'text3' : 'text'} style={r.done ? styles.struck : null}>{r.title}</KitText>
+                    <KitText size="label" role={r.late ? 'bodySemi' : 'body'} tone={r.late ? 'bad' : 'text2'}>{sub}</KitText>
                   </View>
                   {r.at !== null ? <KitText size="label" tone="text3" tabular>{todoClock(r.at)}</KitText> : null}
                 </View>
@@ -46,7 +47,7 @@ export function TodayTodosCard({ view, onTick, onEdit, onDelete, onSeeAll }: Pro
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 4 },
   list: { padding: 0, gap: 0, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.swipeMin, paddingVertical: 8, paddingHorizontal: 16 },
   line: { height: size.line, marginLeft: 16 + 44 + 12 },

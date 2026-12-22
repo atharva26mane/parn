@@ -59,8 +59,8 @@ export function ThemeSheet({ visible, themeName, mode, onPick, onMode, onClose }
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 20, paddingBottom: 8 },
-  stack: { gap: 12 },
+  body: { gap: 16, paddingBottom: 8 },
+  stack: { gap: 8 },
   row: { minHeight: ROW_MIN, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 },
   dot: { width: DOT, height: DOT },
   text: { flex: 1 },

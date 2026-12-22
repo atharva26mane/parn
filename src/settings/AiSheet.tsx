@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet, Button, Icons, KitText, SettingsGroup, SettingsRow } from '../components/kit';
+import { BottomSheet, Button, Icons, KitText, SettingsGroup, SettingsRow, SettingsText } from '../components/kit';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
 import { getDb } from '../db';
@@ -89,11 +89,14 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
     <BottomSheet visible={visible} onClose={onClose} title={t('aiSettings.title')} testID="ai-sheet">
       <View style={s.body}>
         <KitText size="label" tone="text2">{t('aiSettings.intro')}</KitText>
-        <SettingsGroup testID="ai-group-main">
+        <SettingsGroup testID="ai-group-main" style={s.flush}>
           <SettingsRow kind="switch" title={t('ai.settingRow')} description={t(aiOn ? 'aiSettings.statusOn' : 'aiSettings.statusOff')} icon={Icons.Sparkle} checked={aiOn} onChange={onToggleAi} testID="ai-on" />
         </SettingsGroup>
+        {/* Daily Log Next: the Personality heading, the note under it, then the choices. */}
         <View style={s.block}>
-          <SettingsGroup title={t('aiSettings.personality')} testID="ai-tones">
+          <KitText size="label" role="bodyBold" tone="text2" header style={s.h3}>{t('aiSettings.personality')}</KitText>
+          <KitText size="label" tone="text2">{t('aiSettings.personalityNote')}</KitText>
+          <SettingsGroup testID="ai-tones" style={s.flush}>
             {TONES.map((k) => (
               <SettingsRow
                 key={k}
@@ -102,32 +105,35 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
                 description={t(`aiSettings.tone.${k}.desc`)}
                 hint={k === tone ? t('aiSettings.picked') : t(`aiSettings.tone.${k}.desc`)}
                 onPress={() => void pickTone(k)}
-                right={k === tone ? <Icons.CheckCircle size={size.iconMd} color={colors.accent} weight="fill" /> : null}
+                right={<View style={s.pick}>{k === tone ? <Icons.CheckCircle size={size.iconMd} color={colors.accent} weight="fill" /> : null}</View>}
                 testID={`ai-tone-${k}`}
               />
             ))}
           </SettingsGroup>
-          <KitText size="label" tone="text3">{t('aiSettings.personalityNote')}</KitText>
         </View>
-        <SettingsGroup title={t('aiSettings.chat')} testID="ai-group-chat">
+        <SettingsGroup title={t('aiSettings.chat')} testID="ai-group-chat" style={s.flush}>
           <SettingsRow kind="switch" title={t('aiSettings.starters')} description={t('aiSettings.startersSub')} checked={starters} onChange={(on) => void flipStarters(on)} testID="ai-starters" />
         </SettingsGroup>
-        <SettingsGroup title={t('aiSettings.memory.title')} testID="ai-group-memory">
-          {notes.length ? notes.map((n) => (
-            <View key={n.id} style={s.note}>
-              <KitText style={s.grow}>{n.text}</KitText>
-              <Button small variant="ghost" label={t('aiSettings.memory.remove')} hint={t('aiSettings.memory.removeHint', { text: n.text })} onPress={() => void forget(n.id)} testID={`ai-memory-remove-${n.id}`} />
-            </View>
-          )) : <KitText size="label" tone="text2">{t('aiSettings.memory.empty')}</KitText>}
-        </SettingsGroup>
-        <KitText size="label" tone="text3">{t('aiSettings.memory.note')}</KitText>
-        <SettingsGroup title={t('aiSettings.checkins')} testID="ai-group-checkins">
+        <View style={s.block}>
+          <SettingsGroup title={t('aiSettings.memory.title')} testID="ai-group-memory" style={s.flush}>
+            {notes.length ? notes.map((n) => (
+              <SettingsText key={n.id}>
+                <View style={s.note}>
+                  <KitText style={s.grow}>{n.text}</KitText>
+                  <Button small variant="ghost" label={t('aiSettings.memory.remove')} hint={t('aiSettings.memory.removeHint', { text: n.text })} onPress={() => void forget(n.id)} testID={`ai-memory-remove-${n.id}`} />
+                </View>
+              </SettingsText>
+            )) : <SettingsText text={t('aiSettings.memory.empty')} testID="ai-memory-empty" />}
+          </SettingsGroup>
+          <KitText size="label" tone="text3">{t('aiSettings.memory.note')}</KitText>
+        </View>
+        <SettingsGroup title={t('aiSettings.checkins')} testID="ai-group-checkins" style={s.flush}>
           {checkIns.map((c) => <SettingsRow key={c.key} kind="switch" title={c.title} description={c.sub} checked={c.on} onChange={c.onChange} testID={`ai-${c.key}`} />)}
         </SettingsGroup>
         {lines ? (
           <View style={s.diag} testID="ai-diag">
             {lines.map((l, i) => (
-              <KitText key={i} size="label" tone={l.ok ? 'text2' : 'bad'}>{t(l.ok ? 'aiSettings.diag.ok' : 'aiSettings.diag.problem', { text: l.text })}</KitText>
+              <KitText key={i} size="label" tone={l.ok ? 'good' : 'bad'}>{t(l.ok ? 'aiSettings.diag.ok' : 'aiSettings.diag.problem', { text: l.text })}</KitText>
             ))}
           </View>
         ) : null}
@@ -138,9 +144,12 @@ export function AiSheet({ visible, onClose, userId, email, aiOn, onToggleAi, che
 }
 
 const s = StyleSheet.create({
-  body: { gap: 20, paddingBottom: 8 },
+  body: { gap: 16, paddingBottom: 8 },
   block: { gap: 8 },
+  h3: { marginHorizontal: 16 },
+  flush: { marginBottom: 0 },
+  pick: { width: size.iconMd, alignItems: 'center' },
   diag: { gap: 4 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
 });

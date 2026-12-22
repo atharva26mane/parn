@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '../db';
 import { getSetting, setSetting } from '../db/profile';
-import { CountDot, IconButton, Icons, PageHeader, useToast } from '../components/kit';
+import { CountDot, IconButton, Icons, KitText, useTabBarSpace, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
 import { emitRemindersChanged } from '../reminders/events';
@@ -57,6 +57,7 @@ export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
   const { t, i18n } = useTranslation();
   const { colors, name: themeName } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
   const toast = useToast();
   const moving = useMotionEnabled();
   const replay = useFocusReplayKey();
@@ -234,17 +235,20 @@ export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
   const bellLabel = bell.count ? t('home.bellCount', { count: bell.count }) : t('home.bell');
   return (
     <View ref={root} style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 120 }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 12, paddingBottom: tabSpace + 24 }]}>
         <Animated.View key={`head-${replay}`} entering={enter(0)}>
-          <PageHeader
-            eyebrow={t('waterScreen.eyebrow')}
-            title={t('waterScreen.heading')}
-            right={onOpenUpdates ? (
+          {/* DLN #hx-wtitle: a small spaced capital "WATER" over the heavy 30 title, the bell on the right. */}
+          <View style={styles.head}>
+            <View style={styles.headText}>
+              <KitText size="badge" role="bodyBold" tone="text2" style={i18n.language === 'en' ? styles.kicker : null}>{t('waterScreen.eyebrow')}</KitText>
+              <KitText size="heading" role="display" header>{t('waterScreen.heading')}</KitText>
+            </View>
+            {onOpenUpdates ? (
               <Animated.View style={ring}>
                 <IconButton icon={Icons.Bell} label={bellLabel} badge={bell.count ? <CountDot count={bell.count} label="" /> : null} onPress={() => { bell.open(); onOpenUpdates(); }} variant="raised" testID="water-bell" />
               </Animated.View>
-            ) : undefined}
-          />
+            ) : null}
+          </View>
         </Animated.View>
         <Animated.View key={`tank-${replay}`} entering={enter(1)}>
           <Tank
@@ -311,4 +315,8 @@ export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { paddingHorizontal: 16, gap: 12 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 4, paddingBottom: 8 },
+  headText: { flex: 1, gap: 8 },
+  // DLN .hx-lab: 11 px bold, letter spacing 0.14 em, capitals (English only: spacing would break Hindi and Marathi letters).
+  kicker: { letterSpacing: 1.5, textTransform: 'uppercase' },
 });
