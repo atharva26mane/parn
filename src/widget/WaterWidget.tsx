@@ -2,7 +2,8 @@ import type { TFunction } from 'i18next';
 import { FlexWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import { makePalette, THEME_NAMES, type Palette, type ThemeName } from '../theme/palettes';
 import { radius, size, textSizes } from '../theme/tokens';
-import { buildLogNextUrl, LINK_OPEN } from './link';
+import { LINK_OPEN, LINK_OPEN_WATER } from './link';
+import { SIP_LOG, SIP_UNDO, sipNoteLine, type SipNote } from './sipNote';
 import type { WidgetView } from './state';
 
 export type WidgetSize = 'small' | 'medium' | 'large';
@@ -34,13 +35,16 @@ export function widgetColors(theme: ThemeName | undefined): { light: Colors; dar
 
 // The new look, matching the app's water card: a small "Water" label and the percent, the amount large with
 // "of goal" beside it, a water-coloured bar, the next sip, and the one main action as a round button.
-function Content({ view, size: wSize, t, c }: { view: WidgetView; size: WidgetSize; t: TFunction; c: Colors }) {
+const HINT: SipNote = { kind: 'hint' };
+
+function Content({ view, size: wSize, t, c, note }: { view: WidgetView; size: WidgetSize; t: TFunction; c: Colors; note: SipNote }) {
   const line = stateLine(view, t);
   const snap = 'snapshot' in view ? view.snapshot : null;
   const pct = snap ? Math.max(0, Math.min(100, Math.round((snap.t / Math.max(1, snap.g)) * 100))) : 0;
   const canLog = view.kind === 'normal' && !!snap?.n;
-  // The button opens the app, which logs the sip and shows the 5-second undo (see link.ts).
-  const logUri = canLog && snap?.n ? buildLogNextUrl({ slot: snap.n.slot, ml: snap.n.ml, at: snap.at }) : '';
+  // The button logs the next sip right here, without opening the app (sipAction.ts), then shows Undo for 5 seconds.
+  const undo = note.kind === 'logged' && note.undo ? note : null;
+  const noteLine = sipNoteLine(note, t);
   const top: unknown[] = [];
   top.push(
     <FlexWidget key="head" style={{ width: 'match_parent', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -66,8 +70,9 @@ function Content({ view, size: wSize, t, c }: { view: WidgetView; size: WidgetSi
       </FlexWidget>,
     );
   }
+  if (noteLine) top.push(<TextWidget key="note" text={noteLine} style={{ fontSize: T.label, color: c.text, fontWeight: '600', marginTop: 8 }} maxLines={2} />);
   if (line) top.push(<TextWidget key="line" text={line} style={{ fontSize: T.label, color: snap ? c.text2 : c.text, fontWeight: snap ? '400' : '600', marginTop: 8 }} maxLines={3} />);
-  if (wSize !== 'small' && view.kind === 'normal' && snap?.n) {
+  if (wSize !== 'small' && view.kind === 'normal' && snap?.n && !noteLine) {
     top.push(<TextWidget key="next" text={t('widget.nextSip', { ml: snap.n.ml, time: snap.n.at })} style={{ fontSize: T.label, color: c.text2, marginTop: 8 }} maxLines={2} />);
   }
   if (wSize === 'large' && snap && snap.l.length > 0) {
@@ -81,15 +86,18 @@ function Content({ view, size: wSize, t, c }: { view: WidgetView; size: WidgetSi
   }
   // Streak: reserved spot. Streaks are not built yet (task 09 rule 2).
   return (
-    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.surface, borderRadius: radius.card, padding: PAD, flexDirection: 'column', justifyContent: 'space-between' }}>
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: LINK_OPEN_WATER }} accessibilityLabel={t('widget.openA11y')} style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c.surface, borderRadius: radius.card, padding: PAD, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>{top}</FlexWidget>
       <FlexWidget
-        clickAction="OPEN_URI"
-        clickActionData={{ uri: canLog ? logUri : LINK_OPEN }}
-        accessibilityLabel={canLog ? t('widget.logNextA11y', { ml: snap?.n?.ml ?? 0 }) : t('widget.openA11y')}
-        style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: c.accent, borderRadius: MIN_TAP / 2, justifyContent: 'center', alignItems: 'center', marginTop: 8 }}
+        {...(undo
+          ? { clickAction: SIP_UNDO, clickActionData: { id: undo.id, at: undo.at, key: undo.key } }
+          : canLog && snap?.n
+            ? { clickAction: SIP_LOG, clickActionData: { slot: snap.n.slot, ml: snap.n.ml, at: snap.at } }
+            : { clickAction: 'OPEN_URI', clickActionData: { uri: LINK_OPEN } })}
+        accessibilityLabel={undo ? t('widget.next.undoA11y', { ml: undo.ml }) : canLog ? t('widget.next.drankA11y', { ml: snap?.n?.ml ?? 0 }) : t('widget.openA11y')}
+        style={{ height: MIN_TAP, width: 'match_parent', backgroundColor: undo ? c.surface2 : c.accent, borderRadius: MIN_TAP / 2, justifyContent: 'center', alignItems: 'center', marginTop: 8 }}
       >
-        <TextWidget text={canLog ? t('widget.logNext') : t('widget.open')} style={{ fontSize: T.label, fontWeight: '700', color: c.onAccent }} maxLines={1} />
+        <TextWidget text={undo ? t('water.undo') : canLog ? t('widget.logNext') : t('widget.open')} style={{ fontSize: T.label, fontWeight: '700', color: undo ? c.text : c.onAccent }} maxLines={1} />
       </FlexWidget>
     </FlexWidget>
   );
@@ -98,11 +106,11 @@ function Content({ view, size: wSize, t, c }: { view: WidgetView; size: WidgetSi
 export type Representation = { light: React.JSX.Element; dark: React.JSX.Element };
 
 /** Light and dark versions in the app's theme; Android picks the one that matches the phone theme. */
-export function renderWaterWidget(view: WidgetView, wSize: WidgetSize, t: TFunction): Representation {
+export function renderWaterWidget(view: WidgetView, wSize: WidgetSize, t: TFunction, note: SipNote = HINT): Representation {
   const c = widgetColors('snapshot' in view ? view.snapshot.th : undefined);
   return {
-    light: <Content view={view} size={wSize} t={t} c={c.light} />,
-    dark: <Content view={view} size={wSize} t={t} c={c.dark} />,
+    light: <Content view={view} size={wSize} t={t} c={c.light} note={note} />,
+    dark: <Content view={view} size={wSize} t={t} c={c.dark} note={note} />,
   };
 }
 
@@ -140,9 +148,9 @@ export function canDraw(rep: Representation): boolean {
 }
 
 /** Always returns something drawable: the real widget, or one plain line ("Open Parn to get started" / "Open Parn to refresh"). */
-export function safeWidget(view: WidgetView, size: WidgetSize, t: TFunction): Representation {
+export function safeWidget(view: WidgetView, size: WidgetSize, t: TFunction, note: SipNote = HINT): Representation {
   try {
-    const rep = renderWaterWidget(view, size, t);
+    const rep = renderWaterWidget(view, size, t, note);
     if (canDraw(rep)) return rep;
   } catch {
     // fall through to the plain line

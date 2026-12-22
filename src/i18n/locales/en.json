@@ -1482,6 +1482,38 @@
       "todosValue": "{{done}} of {{total}}",
       "sleepValue": "{{h}} h",
       "none": "–"
+    },
+    "next": {
+      "title": "Next sip",
+      "start": "Open Parn to start your plan",
+      "goal": "Goal reached",
+      "noMore": "No more sips today",
+      "thirsty": "Sip only when you feel thirsty",
+      "now": "Now · {{ml}} ml",
+      "at": "{{time}} · {{ml}} ml",
+      "markNow": "Mark {{mark}} now",
+      "markBy": "Mark {{mark}} by {{time}}",
+      "bottleDue": "Your bottle, {{ml}} ml, due now",
+      "bottleIn": "Your bottle, {{ml}} ml, {{when}}",
+      "subDue": "{{cup}}, due now",
+      "subIn": "{{cup}}, {{when}}",
+      "drank": "Drank {{ml}} ml",
+      "drankA11y": "Log {{ml}} ml of water now, without opening Parn",
+      "undoA11y": "Undo: remove the {{ml}} ml just logged",
+      "openA11y": "Open water in Parn"
+    },
+    "timeline": {
+      "title": "Water plan",
+      "add": "+{{ml}}",
+      "openA11y": "Open your water plan in Parn"
+    },
+    "todo": {
+      "title": "To-do",
+      "head": "To-do  {{done}}/{{total}}",
+      "allDone": "All done for today",
+      "nothing": "Nothing planned",
+      "a11y": "To-do: {{done}} of {{total}} done. Opens your to-do list.",
+      "a11yNone": "To-do. Opens your to-do list."
     }
   },
   "kit": {
