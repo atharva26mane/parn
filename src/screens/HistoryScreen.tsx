@@ -1,7 +1,7 @@
 // History, calendar first as in Daily Log Next PR 32: the month calendar with today picked, then the picked day's
-// lines in time order (tap or swipe right to edit, swipe left to delete with Undo) and "View all days". Search and
-// Best and worst day open from the small header buttons as sheets. "Open day" shows the whole past day (water, copy);
-// entries can be changed for 30 days.
+// lines in time order (tap or swipe right to edit, swipe left to delete with Undo) and "View all days". Tap the picked
+// day again to hide it. Search and Best and worst day open from the small header buttons as sheets. "Open day" shows
+// the whole past day (water, copy); entries can be changed for 30 days, older days say "View day".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -9,10 +9,8 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDailyGoal, getDb } from '../db';
 import { BottomSheet, Button, Icons, IconButton, PageHeader } from '../components/kit';
-import { LoggedCard } from '../home/LoggedCard';
 import { EditLogSheet } from '../components/EditLogSheet';
 import { EditEntrySheet } from '../history/EditEntrySheet';
-import { longDay } from '../history/format';
 import type { WaterLog } from '../db/types';
 import { useTheme } from '../theme';
 import { useTodayKey } from '../lib/useTodayKey';
@@ -20,12 +18,14 @@ import { DEFAULT_GOAL_ML } from '../lib/water';
 import { emitDayChanged, onDayChanged } from '../lib/dayEvents';
 import { onWaterChanged } from '../lib/waterEvents';
 import { shiftKey } from '../logic/dates';
-import { bestWorst, canEdit, computeBadges, rangeKeys, type RangeKind } from '../logic/history';
+import { bestWorst, computeBadges, rangeKeys, type RangeKind } from '../logic/history';
 import { loggedRows, type LoggedRow } from '../home/LoggedCard';
 import { HISTORY_SPAN_DAYS, dayStats, entryCount, firstLogKey, loadHistory, waterMl, type HistoryRange } from '../history/historyData';
 import { addMonths, monthOf, type Month } from '../history/calendar';
 import { AllDaysCard, BestWorstCard, CalendarCard, SearchCard, WeeklyCard, type CalendarDay } from '../history/HistoryCards';
 import { WeekSheet } from '../history/WeekSheet';
+import { DayLines, useDayExtras } from '../history/DayLines';
+import { keep } from '../history/keep';
 import { PastDaySheet } from '../history/PastDaySheet';
 
 type Props = {
@@ -37,16 +37,18 @@ type Props = {
 };
 
 export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const today = useTodayKey();
   const from = shiftKey(today, -HISTORY_SPAN_DAYS);
   const [range, setRange] = useState<HistoryRange>({ from, to: today, days: {} });
+  const [ready, setReady] = useState(false);
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
-  const [selected, setSelected] = useState(today);
+  const [selected, setSelected] = useState<string | null>(today);
   const [month, setMonth] = useState<Month>(() => monthOf(today));
-  const [bw, setBw] = useState<RangeKind>('week');
+  const [bw, setBwState] = useState<RangeKind>(keep.bw);
+  const setBw = (r: RangeKind) => { keep.bw = r; setBwState(r); };
   const [weekOpen, setWeekOpen] = useState(false);
   const [past, setPast] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'search' | 'bw' | 'all' | null>(null);
@@ -60,6 +62,7 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
     const [r, g] = await Promise.all([loadHistory(db, userId, from, today), getDailyGoal(db, userId)]);
     setRange(r);
     setGoal(g);
+    setReady(true);
   }, [from, today, userId]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -106,7 +109,10 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
   /** A day picked in a sheet: the sheet closes and the day opens. */
   const openFromSheet = (key: string) => { setSheet(null); setSelected(key); setMonth(monthOf(key)); setPast(key); };
   // The picked day in time order, oldest first.
-  const dayRows = useMemo(() => [...(rowsByDay[selected] ?? [])].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()), [rowsByDay, selected]);
+  const dayRows = useMemo(() => (selected ? [...(rowsByDay[selected] ?? [])].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()) : []), [rowsByDay, selected]);
+  const extras = useDayExtras(userId, selected, today);
+  /** Daily Log Next's toggleSelected: the picked day again clears the pick and hides its card. */
+  const pick = (key: string) => setSelected((s) => (s === key ? null : key));
 
   const goToday = () => {
     setPast(null);
@@ -119,7 +125,6 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
     <ScrollView ref={scroll} contentContainerStyle={[styles.container, { backgroundColor: theme.colors.bg, paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title={t('history.title')}
-        subtitle={t('history.subtitle')}
         right={
           <View style={styles.actions}>
             <IconButton icon={Icons.MagnifyingGlass} label={t('history.search.title')} onPress={() => setSheet('search')} testID="history-open-search" />
@@ -137,20 +142,22 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
           goal={goal}
           today={today}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={pick}
         />
-        <LoggedCard
-          userId={userId}
-          rows={dayRows}
-          title={longDay(i18n.language, selected)}
-          subtitle={t('history.day.summary', { ml: waterMl(range.days[selected]), count: dayRows.length })}
-          emptyText={t('history.day.empty')}
-          readOnly={!canEdit(selected, today)}
-          onEditWater={setWaterEdit}
-          onEditRow={(row) => setEdit((e) => ({ row, open: true, n: e.n + 1 }))}
-          testID="history-day"
-        />
-        <Button full variant="secondary" label={t('history.day.open')} onPress={() => setPast(selected)} testID="history-open-day" />
+        {selected ? (
+          <DayLines
+            userId={userId}
+            day={selected}
+            today={today}
+            rows={dayRows}
+            ml={waterMl(range.days[selected])}
+            ready={ready}
+            extras={extras}
+            onEditWater={setWaterEdit}
+            onEditRow={(row) => setEdit((e) => ({ row, open: true, n: e.n + 1 }))}
+            onOpen={() => setPast(selected)}
+          />
+        ) : null}
       </View>
       <Button full variant="secondary" icon={Icons.ListChecks} label={t('history.allDays.view')} onPress={() => setSheet('all')} testID="history-open-all" />
       <WeeklyCard onOpen={() => setWeekOpen(true)} />
@@ -165,7 +172,7 @@ export function HistoryScreen({ userId, openDaySignal, onGoToday }: Props) {
         {sheet === 'all' ? <AllDaysCard days={allDays} goal={goal} today={today} onOpenDay={openFromSheet} /> : null}
       </BottomSheet>
       <EditLogSheet log={waterEdit} userId={userId} onClose={() => setWaterEdit(null)} onChanged={() => emitDayChanged()} />
-      <EditEntrySheet key={edit.n} userId={userId} row={edit.row} day={selected} visible={edit.open} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
+      <EditEntrySheet key={edit.n} userId={userId} row={edit.row} day={selected ?? today} visible={edit.open} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
       <WeekSheet visible={weekOpen} onClose={() => setWeekOpen(false)} stats={stats} goal={goal} today={today} firstLog={firstLogKey(range)} badges={badges} />
       <PastDaySheet userId={userId} dayKey={past} today={today} onClose={() => setPast(null)} onToday={goToday} />
     </ScrollView>

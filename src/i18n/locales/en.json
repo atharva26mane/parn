@@ -504,7 +504,6 @@
   },
   "history": {
     "title": "History",
-    "subtitle": "Tap a day to open it",
     "today": "Today",
     "noLogs": "No water logged.",
     "goalNotReached": "Goal not reached",
@@ -518,10 +517,16 @@
       "summary_one": "{{ml}} ml · {{count}} entry",
       "summary_other": "{{ml}} ml · {{count}} entries",
       "readOnly": "view only after 30 days",
-      "empty": "Nothing logged this day.",
+      "empty": "Nothing was logged on this day.",
       "open": "Open day",
       "viewOnly": "Older than 30 days: view only.",
-      "rowLabel": "{{text}}, {{day}}. Open the day."
+      "rowLabel": "{{text}}, {{day}}. Open the day.",
+      "hint": "Tap a line to edit it. Swipe left to delete.",
+      "view": "View day",
+      "habits": "Habits: {{done}} of {{total}} done",
+      "habitsNames": "Habits: {{done}} of {{total}} done, {{names}}",
+      "caf_one": "{{count}} cup of caffeine, last at {{time}}",
+      "caf_other": "{{count}} cups of caffeine, last at {{time}}"
     },
     "edit": {
       "title": "Change entry",
@@ -566,7 +571,9 @@
       "allCats": "All categories",
       "from": "From",
       "to": "To",
-      "anyDay": "Any day"
+      "anyDay": "Any day",
+      "nothing": "Nothing found.",
+      "newest": "Showing the newest {{max}} of {{count}}"
     },
     "bestWorst": {
       "title": "Best and worst day",
@@ -614,8 +621,12 @@
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
       "empty": "Your days show here once you log something.",
-      "more": "Show more days",
-      "view": "View all days"
+      "more": "Show more",
+      "view": "View all days",
+      "emptyTitle": "No saved days yet",
+      "emptyBody": "Log something on the main page and it will show up here.",
+      "none_one": "Nothing logged in the last {{count}} day.",
+      "none_other": "Nothing logged in the last {{count}} days."
     },
     "weekly": {
       "title": "Weekly summary",
@@ -2436,7 +2447,19 @@
     "stool": "Stool",
     "perDay": "{{n}}/day",
     "stoolAvg": "average per day, last 14 days",
-    "stoolNote": "Dark bars are days with at least one entry."
+    "stoolNote": "Dark bars are days with at least one entry.",
+    "trends": "Trends",
+    "trend": "Trend",
+    "tab": {
+      "weight": "Weight",
+      "sleep": "Sleep",
+      "stool": "Stool"
+    },
+    "weightWeek": "{{kg}} kg average this week.",
+    "weightMonth": "{{line}}.",
+    "betterNights": "What goes with your better nights",
+    "frozen_one": "{{count}} freeze used",
+    "frozen_other": "{{count}} freezes used"
   },
   "remSheet": {
     "title": "Reminders",
