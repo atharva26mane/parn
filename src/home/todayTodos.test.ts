@@ -21,10 +21,14 @@ describe("Today's to-dos", () => {
 
   it('six open at most, then no done ones; See all counts the rest', () => {
     const many = Array.from({ length: 8 }, (_, i) => td(`t${i}`));
-    const v = todayTodos([...many, td('d', { done: 1 })], '2026-12-13', now)!;
+    const v = todayTodos([...many, td('d', { done: 1, done_at: now.toISOString() })], '2026-12-13', now)!;
     expect(v.rows).toHaveLength(6);
     expect(v.total).toBe(9);
     expect(v.more).toBe(3);
+  });
+
+  it('a done to-do with no done time is not counted as done today (Daily Log Next)', () => {
+    expect(todayTodos([td('x', { done: 1 })], '2026-12-13', now)).toBeNull();
   });
 
   it('a to-do done on another day is left out', () => {

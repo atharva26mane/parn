@@ -8,7 +8,8 @@ import type { CustomReminder, Db } from '../db/types';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { getRemindersEnabled } from './prefs';
-import { RemindersSheet } from './RemindersSheet';
+import { RemindersSheet, setupRows } from './RemindersSheet';
+import { healthSet } from './health';
 
 let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
@@ -155,5 +156,32 @@ describe('the Reminders sheet', () => {
     await fireEvent.press(screen.getByRole('switch', { name: 'Alerts on this phone' }));
     await waitFor(() => expect(mockSync.ask).toHaveBeenCalled());
     await waitFor(() => expect(mockOpenSettings).toHaveBeenCalled());
+  });
+});
+
+describe('the Reminders sheet health parts', () => {
+  afterEach(() => healthSet(null));
+
+  it('shows the warning card when something on the phone can stop reminders, with Fix opening Alerts', async () => {
+    const alerts = jest.fn();
+    healthSet({ st: { notes: false }, ctx: { anyCall: false, alertsOn: true } });
+    await show({ onOpenAlerts: alerts });
+    expect(await screen.findByText('Some reminders may not ring')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('rem-health-fix'));
+    expect(alerts).toHaveBeenCalled();
+  });
+
+  it('lists Phone setup rows as On or Allow', () => {
+    expect(setupRows(null)).toEqual([]);
+    expect(setupRows({ notes: true, fullScreen: false, restricted: false, bucket: 10 })).toEqual([
+      { key: 'notes', on: true }, { key: 'full', on: false }, { key: 'battery', on: true },
+    ]);
+  });
+
+  it('puts the add form first when opened to add one', async () => {
+    await show({ addFirst: true });
+    await screen.findByTestId('rem-add-panel');
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('rem-add-panel')).toBeLessThan(tree.indexOf('rem-phone'));
   });
 });
