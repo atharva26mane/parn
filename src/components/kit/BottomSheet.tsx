@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { haptic } from '../../lib/haptics';
@@ -13,12 +13,17 @@ import { X } from './icons';
 import { KitText } from './KitText';
 import { ToastProvider } from './Toast';
 
-const CLOSE_DRAG = 120;
+/** DLN's drag rule: close past a quarter of the sheet's height, or on a quick flick after 24 px. */
+export function shouldCloseOnDrag(dy: number, velocityY: number, sheetHeight: number): boolean {
+  'worklet';
+  return dy > sheetHeight * motion.sheetDragRatio || (velocityY > motion.sheetDragVelocity && dy > motion.sheetDragMin);
+}
 
 /**
  * Daily Log's .ds-sheet: slides up over a dimmed page, page-coloured with radius 28 at the top, a grab handle and a title row with a close button.
  * Drag it down, tap outside, press the close button or use the back button to close.
- * With reduced motion or battery saver it only fades (Daily Log rule 6).
+ * Opens in 340 ms on DLN's sheet curve and closes fast (160 ms ease-in), with a tap vibration both ways.
+ * With reduced motion or battery saver it only fades (100 ms), and a drag fades it instead of moving it.
  */
 export function BottomSheet({ visible, onClose, title, children, testID, toasts }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; testID?: string; toasts?: boolean }) {
   const { t } = useTranslation();
@@ -37,29 +42,51 @@ export function BottomSheet({ visible, onClose, title, children, testID, toasts 
   const shown = visible || closing;
   const y = useSharedValue(animate ? height : 0);
   const scrim = useSharedValue(0);
+  // With motion off, a drag dims the sheet instead of moving it (DLN).
+  const dragFade = useSharedValue(1);
+  const sheetHeight = useSharedValue(height);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     const done = () => setClosing(false);
     if (visible) {
+      wasOpen.current = true;
       haptic.tap();
-      y.set(animate ? withTiming(0, { duration: motion.slow, easing: motion.ease }) : 0);
-      scrim.set(withTiming(1, { duration: motion.base, easing: motion.ease }));
-    } else if (animate) {
-      scrim.set(withTiming(0, { duration: motion.base, easing: motion.ease }));
-      y.set(withTiming(height, { duration: motion.base, easing: motion.ease }, (finished) => { if (finished) runOnJS(done)(); }));
-    } else {
-      scrim.set(withTiming(0, { duration: motion.base, easing: motion.ease }, (finished) => { if (finished) runOnJS(done)(); }));
+      dragFade.set(1);
+      if (animate) {
+        y.set(withTiming(0, motion.sheetOpen));
+        scrim.set(withTiming(1, motion.scrimOpen));
+      } else {
+        y.set(0);
+        scrim.set(withTiming(1, motion.sheetFade));
+      }
+      return;
     }
-  }, [animate, height, scrim, visible, y]);
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    haptic.tap();
+    if (animate) {
+      scrim.set(withTiming(0, motion.scrimClose));
+      y.set(withTiming(Math.max(height, sheetHeight.get()), motion.sheetClose, (finished) => { if (finished) runOnJS(done)(); }));
+    } else {
+      scrim.set(withTiming(0, motion.sheetFade, (finished) => { if (finished) runOnJS(done)(); }));
+    }
+  }, [animate, dragFade, height, scrim, sheetHeight, visible, y]);
 
   const drag = Gesture.Pan()
-    .onUpdate((e) => { y.set(Math.max(0, e.translationY)); })
+    .onUpdate((e) => {
+      const dy = Math.max(0, e.translationY);
+      if (animate) y.set(dy);
+      else dragFade.set(1 - Math.min(0.6, dy / 400));
+    })
     .onEnd((e) => {
-      if (e.translationY > CLOSE_DRAG || e.velocityY > 900) runOnJS(onClose)();
-      else y.set(withSpring(0, motion.spring));
+      const dy = Math.max(0, e.translationY);
+      if (shouldCloseOnDrag(dy, e.velocityY, sheetHeight.get())) runOnJS(onClose)();
+      else if (animate) y.set(withTiming(0, { duration: motion.slow, easing: motion.ease }));
+      else dragFade.set(1);
     });
 
-  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }], opacity: animate ? 1 : scrim.get() }));
+  const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }], opacity: animate ? 1 : scrim.get() * dragFade.get() }));
   const back = useAnimatedStyle(() => ({ opacity: scrim.get() }));
 
   return (
@@ -68,7 +95,7 @@ export function BottomSheet({ visible, onClose, title, children, testID, toasts 
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }, back]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('kit.close')} style={styles.fill} onPress={onClose} />
         </Animated.View>
-        <Animated.View testID={testID} accessibilityViewIsModal style={[styles.sheet, { backgroundColor: colors.bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: insets.bottom + 24, maxHeight: height * 0.92 }, theme.shadow(2), sheet]}>
+        <Animated.View testID={testID} accessibilityViewIsModal onLayout={(e) => sheetHeight.set(e.nativeEvent.layout.height)} style={[styles.sheet, { backgroundColor: colors.bg, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingBottom: insets.bottom + 24, maxHeight: height * 0.92 }, theme.shadow(2), sheet]}>
           <SheetToasts on={!!toasts}>
           <GestureDetector gesture={drag}>
             <View>
