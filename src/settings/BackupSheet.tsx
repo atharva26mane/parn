@@ -96,11 +96,14 @@ export function BackupSheet({ visible, onClose, userId }: Props) {
         <KitText size="label" tone="text2">{t('backup.intro')}</KitText>
         <View style={s.block}>
           <Button full icon={Icons.Download} label={t('backup.export')} onPress={() => void doExport()} disabled={busy !== null} testID="backup-export" />
-          <Button variant="secondary" full icon={Icons.Undo} label={t('backup.import')} onPress={() => void doImport()} disabled={busy !== null} testID="backup-import" />
+          <Button variant="outline" full icon={Icons.Undo} label={t('backup.import')} onPress={() => void doImport()} disabled={busy !== null} testID="backup-import" />
         </View>
+        {/* Daily Log Next's weekly part: a heading, what it does, then the list (or "none yet") and Back up now. */}
         <View style={s.block}>
+          <KitText size="label" role="bodyBold" tone="text2" header style={s.h3}>{t('backup.weekly.title')}</KitText>
+          <KitText size="label" tone="text2">{t('backup.weekly.about')}</KitText>
           {list?.length ? (
-            <SettingsGroup title={t('backup.weekly.title')} testID="backup-weekly">
+            <SettingsGroup testID="backup-weekly" lineInset="text" style={s.flush}>
               {list.map((b) => (
                 <SettingsRow
                   key={b.name}
@@ -108,26 +111,24 @@ export function BackupSheet({ visible, onClose, userId }: Props) {
                   title={label(b)}
                   description={backupSize(b.size)}
                   hint={t('backup.weekly.restoreHint', { day: label(b) })}
-                  right={<Button small variant="secondary" label={t('backup.weekly.restore')} onPress={() => void restore(b)} disabled={busy !== null} testID={`backup-restore-${weeklyDay(b.name)}`} />}
+                  right={<Button small variant="ghost" label={t('backup.weekly.restore')} onPress={() => void restore(b)} disabled={busy !== null} testID={`backup-restore-${weeklyDay(b.name)}`} />}
                   testID={`backup-row-${weeklyDay(b.name)}`}
                 />
               ))}
             </SettingsGroup>
           ) : (
-            <View style={s.block} testID="backup-none">
-              <KitText role="bodySemi" header>{t('backup.weekly.title')}</KitText>
-              <KitText size="label" tone="text2">{t('backup.weekly.none')}</KitText>
-            </View>
+            <View testID="backup-none"><KitText size="label" tone="text2">{t('backup.weekly.none')}</KitText></View>
           )}
-          <KitText size="label" tone="text3">{t('backup.weekly.about')}</KitText>
         </View>
-        <Button variant="secondary" full icon={Icons.Download} label={t('backup.weekly.now')} onPress={() => void backUpNow()} disabled={busy !== null} testID="backup-now" />
+        <Button variant="outline" full icon={Icons.Download} label={t('backup.weekly.now')} onPress={() => void backUpNow()} disabled={busy !== null} testID="backup-now" />
       </View>
     </BottomSheet>
   );
 }
 
 const s = StyleSheet.create({
-  body: { gap: 20, paddingBottom: 8 },
+  body: { gap: 16, paddingBottom: 8 },
   block: { gap: 8 },
+  h3: { marginHorizontal: 16 },
+  flush: { marginBottom: 0 },
 });

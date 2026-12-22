@@ -2935,6 +2935,7 @@
     "signOutArm": "Tap again to confirm",
     "dailyGoal": "Daily water goal",
     "goalNote": "Goal in ml. Changes by 250 each tap.",
+    "goalSub": "Changes by 250 ml a tap",
     "waterSizes": "Water sizes",
     "account": "Signed in",
     "syncHelp": "Your account and whether your logs have reached it.",

@@ -12,7 +12,7 @@ export function LockSheet({ visible, on, onClose, onPick }: Props) {
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('lockSettings.title')} testID="lock-sheet">
       <View style={styles.body}>
-        <SettingsGroup>
+        <SettingsGroup style={styles.flush}>
           <SettingsRow kind="switch" title={t('lockSettings.switch')} description={t('lockSettings.switchHelp')} icon={Icons.Lock} iconColor="catBody" checked={on} onChange={(next) => onPick(next ? 'set' : 'off')} testID="lock-switch" />
           {on ? <SettingsRow title={t('lockSettings.change')} value={t('settingsPage.lockChangeValue')} hint={t('lockSettings.changeHelp')} icon={Icons.PencilSimple} iconColor="catBody" onPress={() => onPick('change')} testID="lock-change" /> : null}
         </SettingsGroup>
@@ -23,4 +23,4 @@ export function LockSheet({ visible, on, onClose, onPick }: Props) {
   );
 }
 
-const styles = StyleSheet.create({ body: { gap: 12, paddingBottom: 8 } });
+const styles = StyleSheet.create({ body: { gap: 12, paddingBottom: 8 }, flush: { marginBottom: 0 } });

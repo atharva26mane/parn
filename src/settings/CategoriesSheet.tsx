@@ -58,13 +58,13 @@ function Body({ userId }: { userId: string }) {
   return (
     <View style={styles.body}>
       <KitText size="label" tone="text2">{t('settingsPage.cats.intro')}</KitText>
-      <SettingsGroup testID="cats-list">
+      <SettingsGroup testID="cats-list" lineInset="text" style={styles.flush}>
         {list.map((c) => (
           <CatRow key={`${c.id}:${c.name ?? ''}`} c={c} color={categoryColor(cats.state, c.id)} onRename={(v) => void cats.save(renameCat(cats.prefs, c.id, v))} onShow={(on) => void cats.save(setCatHidden(cats.prefs, c.id, on))} onDelete={() => remove(c)} />
         ))}
       </SettingsGroup>
       <View style={styles.add}>
-        <KitText role="bodyBold" header>{t('settingsPage.cats.addTitle')}</KitText>
+        <KitText size="label" role="bodyBold" tone="text2" header style={styles.h3}>{t('settingsPage.cats.addTitle')}</KitText>
         <TextField label={t('settingsPage.cats.name')} value={name} onChangeText={setName} placeholder={t('settingsPage.cats.namePlaceholder')} maxLength={CAT_NAME_MAX} testID="cat-new-name" />
         <TextField label={t('settingsPage.cats.words')} value={words} onChangeText={setWords} placeholder={t('settingsPage.cats.wordsPlaceholder')} testID="cat-new-words" />
         <Swatches value={pick} onChange={setPick} />
@@ -83,7 +83,7 @@ function CatRow({ c, color, onRename, onShow, onDelete }: { c: Category; color: 
   const [focused, setFocused] = useState(false);
   const done = () => { if (draft.trim() !== (c.name ?? '')) onRename(draft); };
   return (
-    <View style={[styles.row, c.hidden ? styles.off : null]} testID={`cat-${c.id}`}>
+    <View style={styles.row} testID={`cat-${c.id}`}>
       <View style={[styles.dot, { backgroundColor: color, borderRadius: radius.pill }]} />
       <TextInput
         testID={`cat-name-${c.id}`}
@@ -98,13 +98,11 @@ function CatRow({ c, color, onRename, onShow, onDelete }: { c: Category; color: 
         onSubmitEditing={done}
         onFocus={() => setFocused(true)}
         onBlur={() => { setFocused(false); done(); }}
-        style={[theme.text('body'), styles.input, { color: colors.text, backgroundColor: focused ? colors.surface : colors.surface2, borderColor: focused ? colors.accent : 'transparent', borderRadius: radius.input, minHeight: size.control }]}
+        style={[theme.text('body'), styles.input, c.hidden ? styles.off : null, { color: colors.text, backgroundColor: focused ? colors.surface : 'transparent', paddingLeft: focused ? 12 : 0, borderColor: focused ? colors.accent : 'transparent', borderRadius: radius.input, minHeight: size.control }]}
       />
       {c.custom ? <IconButton icon={Icons.Trash} variant="plain" hapticKind="warn" label={t('settingsPage.cats.deleteOne', { name: shown })} onPress={onDelete} testID={`cat-delete-${c.id}`} /> : null}
       {c.id === 'water' ? (
-        <View style={[styles.tag, { backgroundColor: colors.surface2, borderRadius: radius.pill }]}>
-          <KitText size="caption" role="bodySemi" tone="text2">{t('settingsPage.cats.alwaysOn')}</KitText>
-        </View>
+        <KitText size="caption" tone="text3">{t('settingsPage.cats.alwaysOn')}</KitText>
       ) : (
         <Switch label={t('settingsPage.cats.show', { name: shown })} value={!c.hidden} onChange={onShow} testID={`cat-show-${c.id}`} />
       )}
@@ -132,12 +130,15 @@ function Swatches({ value, onChange }: { value: string; onChange: (c: string) =>
 
 const styles = StyleSheet.create({
   body: { gap: 16, paddingBottom: 8 },
-  row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 16 },
-  off: { opacity: 0.6 },
-  dot: { width: 14, height: 14 },
+  // Daily Log Next's .r4-cat: 56 tall, 12 between parts, a 16 px colour dot, a full-width line between rows.
+  row: { minHeight: size.rowMin, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16 },
+  flush: { marginBottom: 0 },
+  h3: { marginHorizontal: 16 },
+  // Daily Log Next dims only a hidden category's name (0.55), not its switch.
+  off: { opacity: 0.55 },
+  dot: { width: 16, height: 16 },
   input: { flex: 1, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
-  tag: { paddingHorizontal: 12, paddingVertical: 4 },
-  add: { gap: 12 },
+  add: { gap: 8 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tick: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: size.tap, height: size.tap, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
