@@ -1,8 +1,9 @@
 // A past day, opened from History ("Open day", a search result, best or worst, a bar in Insights).
 // Daily Log Next shows this as Home in past-day mode: the weekday, "Past day, 9 Dec 2026", History and Today,
 // water that day, "Copy this day" and every entry. Entries can be changed for 30 days, as on History.
+// Behind it, the theme's painted backdrop (PastDayBackdrop), with the weather sky on Forest when it is on.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +25,10 @@ import { emptyBundle, loadHistory, waterMl, type DayBundle } from './historyData
 import { EditEntrySheet } from './EditEntrySheet';
 import { dayCopyText } from './dayCopy';
 import { dateYear, weekdayLong } from './format';
+import { pageEnd, pageMinHeight, PastDayBackdrop, sceneGap } from './PastDayBackdrop';
+import { useWeather } from '../weather/store';
+import { HEAD, PAGE_BG } from '../weather/sky';
+import { shownKind } from '../weather/wx';
 
 type Props = { userId: string; dayKey: string | null; today: string; onClose: () => void; onToday: () => void };
 
@@ -47,6 +52,15 @@ function PastDay({ userId, dayKey, today, onClose, onToday }: Props & { dayKey: 
   const { colors } = theme;
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const animate = useMotionEnabled();
+  const { width } = useWindowDimensions();
+  const weather = useWeather(userId);
+  // DLN hides the weather layers on Himalaya and Volcano (.sky-fx is not shown there).
+  const kind = theme.name === 'forest' ? shownKind(weather.on, weather.wx) : null;
+  const head = HEAD[theme.name];
+  const pageBg = theme.name === 'forest' ? colors.bg : PAGE_BG[theme.name];
+  const gap = sceneGap(theme.name, width);
+  const [treeBottom, setTreeBottom] = useState(insets.top + 160 + gap);
   const [bundle, setBundle] = useState<DayBundle>(emptyBundle());
   const [goal, setGoal] = useState(DEFAULT_GOAL_ML);
   const [waterEdit, setWaterEdit] = useState<WaterLog | null>(null);
@@ -81,16 +95,19 @@ function PastDay({ userId, dayKey, today, onClose, onToday }: Props & { dayKey: 
   };
 
   return (
-    <View style={[styles.fill, { backgroundColor: colors.bg }]}>
-      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 48 }]} keyboardShouldPersistTaps="handled">
+    <View style={[styles.fill, { backgroundColor: pageBg }]}>
+      <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 48, minHeight: pageMinHeight(theme.name, width) }]} keyboardShouldPersistTaps="handled">
+        <PastDayBackdrop name={theme.name} width={width} treeBottom={treeBottom} ground={colors.bg} kind={kind} animate={animate} />
         <View testID="past-day">
-          <KitText size="heading" role="display" header>{weekdayLong(i18n.language, dayKey)}</KitText>
-          <KitText size="label" tone="text2">{t('history.past.sub', { date: dateYear(i18n.language, dayKey) })}</KitText>
+          <KitText size="heading" role="display" header style={{ color: head.head }}>{weekdayLong(i18n.language, dayKey)}</KitText>
+          <KitText size="label" style={{ color: head.sub }}>{t('history.past.sub', { date: dateYear(i18n.language, dayKey) })}</KitText>
         </View>
         <View style={styles.nav}>
           <Button small variant="secondary" icon={Icons.ClockCounterClockwise} label={t('history.past.history')} onPress={onClose} testID="past-history" />
           <Button small variant="secondary" icon={Icons.House} label={t('history.past.today')} onPress={onToday} testID="past-today" />
         </View>
+        {/* The picture shows through here (DLN keeps the tree's, or the hidden forest's, height). */}
+        <View style={{ height: gap }} onLayout={(e) => setTreeBottom(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))} testID="past-scene-gap" />
         <Card testID="past-water">
           <KitText size="label" tone="text2">{t('history.past.water')}</KitText>
           <View style={styles.big}>
@@ -100,7 +117,11 @@ function PastDay({ userId, dayKey, today, onClose, onToday }: Props & { dayKey: 
           <KitText tone="text2">{left > 0 ? t('history.past.toGo', { left, goal }) : t('history.past.met', { goal })}</KitText>
         </Card>
         <Button full variant="secondary" icon={Icons.CopyIcon} label={t('history.past.copy')} onPress={() => void copy()} testID="past-copy" />
-        {editable ? null : <KitText size="label" tone="text2">{t('history.past.viewOnly')}</KitText>}
+        {editable ? null : (
+          <View style={[styles.pill, { backgroundColor: colors.surface, borderRadius: theme.radius.md }]}>
+            <KitText size="label" tone="text2">{t('history.past.viewOnly')}</KitText>
+          </View>
+        )}
         <LoggedCard
           userId={userId}
           rows={rows}
@@ -112,6 +133,7 @@ function PastDay({ userId, dayKey, today, onClose, onToday }: Props & { dayKey: 
           onEditRow={(row) => setEdit((e) => ({ row, open: true, n: e.n + 1 }))}
           testID="past-logged"
         />
+        {pageEnd(theme.name, width) ? <View style={{ height: pageEnd(theme.name, width) }} /> : null}
       </ScrollView>
       <EditLogSheet log={waterEdit} userId={userId} onClose={() => setWaterEdit(null)} onChanged={() => emitDayChanged()} />
       <EditEntrySheet key={edit.n} userId={userId} row={edit.row} day={dayKey} visible={edit.open} onClose={() => setEdit((e) => ({ ...e, open: false }))} />
@@ -124,4 +146,5 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 16 },
   nav: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   big: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8 },
 });

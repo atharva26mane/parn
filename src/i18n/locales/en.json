@@ -1702,15 +1702,15 @@
         "label": "Urine"
       },
       "lips": {
-        "label": "Lips",
         "0": "Fine",
-        "1": "Dry"
+        "1": "Dry",
+        "label": "Lips"
       },
       "sweat": {
-        "label": "Sweat",
         "0": "Little",
         "1": "Some",
-        "2": "Heavy"
+        "2": "Heavy",
+        "label": "Sweat"
       }
     },
     "today": {
@@ -2108,10 +2108,10 @@
       "finished": "Finished",
       "howMuch": "How much did you drink?",
       "part": {
-        "100": "All",
-        "75": "Three quarters",
+        "25": "A quarter",
         "50": "Half",
-        "25": "A quarter"
+        "75": "Three quarters",
+        "100": "All"
       },
       "error": {
         "times": "Type the start and finish time, like 09:30.",
@@ -3574,6 +3574,50 @@
     "kicker": {
       "water": "Parn · water",
       "reminder": "Parn · reminder"
+    }
+  },
+  "extras": {
+    "exact": {
+      "label": "Alarms and reminders",
+      "ok": "Reminders ring on their minute",
+      "off": "Off: reminders can come late",
+      "rowWhy": "So a reminder rings on its minute, not late.",
+      "why": "Turn on Alarms and reminders so reminders ring on their minute."
+    },
+    "buzz": {
+      "title": "Test the silent buzz",
+      "sub": "Reminders still buzz when the phone is on silent.",
+      "now": "Now",
+      "toast": "That is how a reminder buzzes when the phone is on silent."
+    },
+    "wx": {
+      "title": "Weather sky",
+      "help": "Shows the weather where you are on past days in the Forest theme. Uses your rough location once, and Open-Meteo for the weather.",
+      "off": "Off",
+      "on": "On",
+      "value": "{{temp}}° · {{sky}}",
+      "kind": {
+        "clear": "clear",
+        "cloud": "cloud",
+        "fog": "fog",
+        "drizzle": "drizzle",
+        "rain": "rain",
+        "snow": "snow",
+        "storm": "storm"
+      },
+      "toast": {
+        "noGeo": "This phone cannot share its location",
+        "allow": "Allow location to see your weather",
+        "failed": "Could not get weather",
+        "denied": "Location was not allowed"
+      }
+    },
+    "tilt": {
+      "title": "Tilt test",
+      "help": "Checks that the phone reports its tilt, which moves the water.",
+      "idle": "Tap to test",
+      "line": "tilt {{tilt}} | motion {{n}} ({{x}})",
+      "reduced": "reduced motion ON"
     }
   }
 }

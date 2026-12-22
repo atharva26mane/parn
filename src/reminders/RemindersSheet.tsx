@@ -1,6 +1,6 @@
 // The Reminders sheet, as in Daily Log Next (Settings → Reminders): the warning card when something on the phone can stop
-// reminders; alerts on this phone, a test alert and the Alerts row; Phone setup (notifications, full screen alerts,
-// running in the background, each On or Allow); the water plan (with its value) and the water reminders switch; your own reminders (tap a row to change it, a switch to turn it
+// reminders; alerts on this phone, a test alert and the Alerts row; Phone setup (notifications, alarms and reminders,
+// running in the background, full screen alerts, each On or Allow, and Test the silent buzz); the water plan (with its value) and the water reminders switch; your own reminders (tap a row to change it, a switch to turn it
 // off, week days, a meal link, its own alert, Delete with a second tap); and a form to add one.
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
@@ -21,6 +21,7 @@ import { askNotifications, cancelWaterReminders, sendTestReminder } from './sync
 import { useNotificationPermission } from './usePermission';
 import { batteryOk, healthProblems, healthRefresh, runFix, useHealth, warnText, type HealthStatus } from './health';
 import { openFullScreenSettings } from './call';
+import { askBattery, buzzTestAvailable, canExactAlarms, exactAvailable, openExactAlarmSettings, testBuzz } from './phoneSetup';
 import { alertsSummary, LABEL_MAX, parseDays, pickedDays, pickedFrom, reminderOn, sortReminders } from './sheet';
 import { AlertPick, DayButtons, DeleteButton, MealPick, TimeBox, mealLine, rowLine, type AlertPickValue } from './ReminderParts';
 
@@ -48,17 +49,30 @@ export function RemindersSheet(props: Props) {
 
 type Loaded = { list: CustomReminder[]; styles: Record<AlertKind, AlertStyle>; stop: StopAfter; waterOn: boolean; meal: MealCtx | null; slot: number };
 
-type SetupRowKey = 'notes' | 'full' | 'battery';
-/** Phone setup's rows (Daily Log Next PhoneSetup): each is On or Allow; a tap on Allow opens the phone's page for it. */
+type SetupRowKey = 'notes' | 'exact' | 'battery' | 'full';
+/**
+ * Phone setup's rows, in Daily Log Next's order (PhoneSetup): Notifications, Alarms and reminders, Run in the
+ * background, then Full screen alerts. Each is On or Allow; a tap on Allow opens the phone's page or question for it.
+ */
 export function setupRows(st: HealthStatus | null): { key: SetupRowKey; on: boolean }[] {
   if (!st) return [];
   const out: { key: SetupRowKey; on: boolean }[] = [{ key: 'notes', on: st.notes }];
+  if (st.exact !== undefined) out.push({ key: 'exact', on: st.exact });
+  if (st.restricted !== undefined || st.bucket !== undefined || st.unrestricted !== undefined) out.push({ key: 'battery', on: batteryOk(st) });
   if (st.fullScreen !== undefined) out.push({ key: 'full', on: st.fullScreen });
-  if (st.restricted !== undefined || st.bucket !== undefined) out.push({ key: 'battery', on: batteryOk(st) });
   return out;
 }
 
-const SETUP_ICON = { notes: Icons.Bell, full: Icons.Bell, battery: Icons.Moon } as const;
+/** Allow on a Phone setup row: exact alarms and the background question have their own pages (Daily Log Next allow()). */
+export function fixSetupRow(key: SetupRowKey): void {
+  if (key === 'full') openFullScreenSettings();
+  else if (key === 'exact') runFix({ key, label: '', ok: false, sub: '', fix: 'exact' }, openFullScreenSettings);
+  else if (key === 'battery') {
+    if (!askBattery()) runFix({ key, label: '', ok: false, sub: '', fix: 'battery' }, openFullScreenSettings);
+  } else runFix({ key, label: '', ok: false, sub: '', fix: 'notes' }, openFullScreenSettings);
+}
+
+const SETUP_ICON = { notes: Icons.Bell, exact: Icons.ClockIcon, battery: Icons.Moon, full: Icons.Bell } as const;
 
 function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Props) {
   const { t } = useTranslation();
@@ -102,7 +116,16 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
 
   const setPhone = async (next: boolean) => {
     // Android owns this switch: turning it on asks once, then opens Android settings; off always opens them.
-    if (next && (await askNotifications())) { perm.recheck(); emitRemindersChanged(); return; }
+    if (next && (await askNotifications())) {
+      perm.recheck();
+      emitRemindersChanged();
+      // Daily Log Next enableAlerts: with alerts on, ask for "Alarms and reminders" too, with its reason line.
+      if (exactAvailable() && !canExactAlarms()) {
+        toast({ message: t('extras.exact.why'), kind: 'info' });
+        openExactAlarmSettings();
+      }
+      return;
+    }
     perm.openSettings();
   };
   const setWater = (next: boolean) => guard(async () => {
@@ -116,8 +139,11 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
   const setup = Platform.OS === 'android' && health ? setupRows(health.st) : [];
   const setupOff = setup.filter((r) => !r.on).length;
   const fixSetup = (key: SetupRowKey) => {
-    if (key === 'full') openFullScreenSettings();
-    else runFix({ key, label: '', ok: false, sub: '', fix: key === 'notes' ? 'notes' : 'battery' }, openFullScreenSettings);
+    fixSetupRow(key);
+    healthRefresh(userId);
+  };
+  const buzz = () => {
+    if (testBuzz()) toast({ message: t('extras.buzz.toast'), kind: 'info' });
   };
   const addGroup = (
     <SettingsGroup title={t('remSheet.add')} testID="rem-add-panel">
@@ -146,11 +172,14 @@ function Body({ userId, onClose, onOpenAlerts, onOpenWaterPlan, addFirst }: Prop
         <SettingsGroup title={t('remSetup.title')} testID="rem-setup">
           {setup.map((r) => (
             r.on ? (
-              <SettingsRow key={r.key} kind="custom" icon={SETUP_ICON[r.key]} iconColor="good" title={t(`remSetup.${r.key}`)} description={t(`remSetup.${r.key}Why`)} right={<KitText size="label" tone="text2">{t('remSetup.on')}</KitText>} testID={`rem-setup-${r.key}`} />
+              <SettingsRow key={r.key} kind="custom" icon={SETUP_ICON[r.key]} iconColor="good" title={t(r.key === 'exact' ? 'extras.exact.label' : `remSetup.${r.key}`)} description={t(r.key === 'exact' ? 'extras.exact.rowWhy' : `remSetup.${r.key}Why`)} right={<KitText size="label" tone="text2">{t('remSetup.on')}</KitText>} testID={`rem-setup-${r.key}`} />
             ) : (
-              <SettingsRow key={r.key} icon={SETUP_ICON[r.key]} iconColor="warn" title={t(`remSetup.${r.key}`)} description={t(`remSetup.${r.key}Why`)} value={t('remSetup.allow')} onPress={() => fixSetup(r.key)} testID={`rem-setup-${r.key}`} />
+              <SettingsRow key={r.key} icon={SETUP_ICON[r.key]} iconColor="warn" title={t(r.key === 'exact' ? 'extras.exact.label' : `remSetup.${r.key}`)} description={t(r.key === 'exact' ? 'extras.exact.rowWhy' : `remSetup.${r.key}Why`)} value={t('remSetup.allow')} onPress={() => fixSetup(r.key)} testID={`rem-setup-${r.key}`} />
             )
           ))}
+          {buzzTestAvailable() ? (
+            <SettingsRow icon={Icons.Vibrate} iconColor="accent" title={t('extras.buzz.title')} description={t('extras.buzz.sub')} value={t('extras.buzz.now')} onPress={buzz} testID="rem-setup-buzz" />
+          ) : null}
           <SettingsNote text={setupOff ? t('remSetup.someOff', { count: setupOff }) : t('remSetup.allSet')} testID="rem-setup-note" />
         </SettingsGroup>
       ) : null}

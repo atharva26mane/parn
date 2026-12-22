@@ -18,7 +18,7 @@ import android.os.VibratorManager
  * A reminder notification does not vibrate while the phone is on silent: Android skips it.
  * So for each reminder we also set a quiet alarm at the same time. When it goes off and the phone is on
  * silent (not Do not disturb), we vibrate as an alarm, which Android allows on silent and in battery saver.
- * Inexact alarms only (setAndAllowWhileIdle), like the reminders themselves. No exact-alarm permission.
+ * Exact alarms when Android allows them ("Alarms and reminders"), else inexact (Exact.set).
  * Set again after a reboot, and daily ones keep their local time after a clock or time-zone change (CallReceiver).
  */
 object Buzz {
@@ -45,8 +45,7 @@ object Buzz {
 
   /** Saved as "at|daily|HH:mm": a daily buzz keeps its local time when it moves to its next day. */
   private fun schedule(context: Context, id: String, atMs: Long, daily: Boolean, hm: String?) {
-    val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, intentFor(context, id))
+    Exact.set(context, atMs, intentFor(context, id))
     val saved = if (daily && hm != null) "$atMs|1|$hm" else "$atMs|${if (daily) 1 else 0}"
     prefs(context).edit().putString(id, saved).apply()
   }
