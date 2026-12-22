@@ -15,6 +15,7 @@ import { dayMinutes, mealsOf, nowDayMinutes, type MealTimes, type Routine } from
 import { hm } from '../dln/checkins/time';
 import { BATT_COLS, MEAL_ICON, MEALS3, MEALTIME_KEYS, MEALTIME_OPTS, QTY, SIGS, URINE_COLS, type DeckCard, type FoodAnswer, type Meal3, type MedsAnswer } from './deck';
 import { Drop, Face } from './deckArt';
+import { Lift } from './Lift';
 
 /** The faces Daily Log Next draws 48 wide. */
 const FACE = 48;
@@ -136,9 +137,9 @@ function Faces({ a, pick }: { a: unknown; pick: (v: number) => void }) {
         const on = a === i;
         return (
           <Tappable key={i} label={labels[i]} role="radio" state={{ checked: on }} hapticKind="none" onPress={() => pick(i)} testID={`deck-face-${i}`} style={[styles.face, { borderRadius: radius.md, backgroundColor: on ? colors.surface2 : 'transparent' }]}>
-            <View style={on ? styles.faceOn : null}>
+            <Lift on={on} kind="face">
               <Face m={i} size={FACE} />
-            </View>
+            </Lift>
             <KitText size="caption" role="bodySemi" tone={on ? 'text' : 'text2'} align="center">{labels[i]}</KitText>
           </Tappable>
         );
@@ -214,7 +215,7 @@ function Swatch({ a, pick }: { a: unknown; pick: (v: number) => void }) {
       <View style={styles.drops} accessibilityRole="radiogroup" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {URINE_COLS.map((col, i) => (
           <Tappable key={col} label={names[i]} role="radio" state={{ checked: u === i }} hapticKind="none" onPress={() => pick(i)} testID={`deck-drop-${i}`} style={[styles.drop, { width: cell }]}>
-            <View style={u === i ? styles.dropOn : null}>{cell ? <Drop color={C[col]} width={drop} /> : null}</View>
+            <Lift on={u === i} kind="drop">{cell ? <Drop color={C[col]} width={drop} /> : null}</Lift>
             <View style={[styles.dropDot, { borderRadius: radius.pill, backgroundColor: u === i ? colors.text : 'transparent' }]} />
           </Tappable>
         ))}
@@ -465,7 +466,6 @@ const styles = StyleSheet.create({
   lab: { marginTop: 16, marginBottom: 8 },
   faces: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   face: { flex: 1, minHeight: size.tap, alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 4 },
-  faceOn: { transform: [{ scale: 1.16 }] },
   battRow: { flexDirection: 'row', alignItems: 'center', paddingRight: 12 },
   battBody: { flex: 1, flexDirection: 'row', gap: 4, padding: 8, borderWidth: 2.5 },
   cell: { flex: 1, height: STEP, minWidth: size.tap },
@@ -476,7 +476,6 @@ const styles = StyleSheet.create({
   stepOut: { minWidth: 72 },
   drops: { flexDirection: 'row', marginHorizontal: -20 },
   drop: { alignItems: 'center', minHeight: size.tap, minWidth: 0 },
-  dropOn: { transform: [{ translateY: -6 }, { scale: 1.12 }] },
   dropDot: { width: 6, height: 6, marginTop: 4 },
   scale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   note: { marginTop: 12, padding: 12 },

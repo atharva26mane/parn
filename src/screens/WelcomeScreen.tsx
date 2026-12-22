@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInLeft, FadeInRight, ZoomIn } from 'react-native-reanimated';
+import Animated, { withTiming } from 'react-native-reanimated';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,12 +17,19 @@ import { PLAN_DEFAULT_SLEEP, PLAN_DEFAULT_WAKE } from '../lib/planData';
 import { hoursBetween, nowDayMin, pickDefaults } from '../dln/welcome/core';
 import { useTheme } from '../theme/core';
 import { size } from '../theme/tokens';
-import { motion as motionTokens, useMotionEnabled } from '../theme/motion';
+import { motion as motionTokens, useMotionEnabled, usePop } from '../theme/motion';
+import { ProgressDot } from '../checkin/Lift';
+import type { Invoke } from '../ai/client';
+import { askWelcomeLine } from '../welcome/aiLine';
+import i18n from '../i18n';
 import { DONE_MS, helloKind, sleptText, summaryText } from '../welcome/rules';
 
 type Step = 1 | 2 | 3;
 /** The sun on the first step: Daily Log Next draws it 200 wide on a phone. */
 const SUN = 200;
+/** Step dots: 8 px, the current one 24 px (DLN .mw-dot). */
+const DOT = 8;
+const DOT_ON = 24;
 type Props = {
   visible: boolean;
   userId: string;
@@ -32,6 +39,8 @@ type Props = {
   onClose: () => void;
   /** After Save: what was saved, so the app can offer the 5-second undo once this screen has closed. */
   onSaved?: (saved: Saved[], dayKey: string) => void;
+  /** The AI call for the line of the day (with AI help on); the app's own AI function when left out. */
+  invoke?: Invoke;
 };
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
@@ -42,6 +51,35 @@ const toDate = (hhmm: string) => {
   return d;
 };
 const fromDate = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** How far a step slides in (DLN .mw-step: ±24 px over 380 ms ease-out). */
+const SLIDE = 24;
+
+/** DLN mw-in / mw-back: the new step fades in from 24 px right (Next) or left (Back). A plain fade with motion off. */
+function stepIn(dir: 1 | -1, animate: boolean) {
+  const dx = animate ? dir * SLIDE : 0;
+  return () => {
+    'worklet';
+    const timing = { duration: motionTokens.slow, easing: motionTokens.ease };
+    return {
+      initialValues: { opacity: 0, transform: [{ translateX: dx }] },
+      animations: { opacity: withTiming(1, timing), transform: [{ translateX: withTiming(0, timing) }] },
+    };
+  };
+}
+
+/** DLN mw-pop: the Saved block grows from 0.9 and fades in, 380 ms ease-spring. A plain fade with motion off. */
+function doneIn(animate: boolean) {
+  const from = animate ? 0.9 : 1;
+  return () => {
+    'worklet';
+    const timing = { duration: motionTokens.slow, easing: animate ? motionTokens.easeSpring : motionTokens.ease };
+    return {
+      initialValues: { opacity: 0, transform: [{ scale: from }] },
+      animations: { opacity: withTiming(1, timing), transform: [{ scale: withTiming(1, timing) }] },
+    };
+  };
+}
 
 /**
  * Daily Log Next's morning welcome: three steps (the day's message, how you slept, bedtime and wake time) and a
@@ -59,7 +97,7 @@ export function WelcomeScreen(props: Props) {
 
 type Loaded = { key: string; first: string; line: string };
 
-function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
+function Welcome({ userId, name, startAt = 1, onClose, onSaved, invoke }: Props) {
   const { t } = useTranslation();
   const { colors, radius, shadow } = useTheme();
   const insets = useSafeAreaInsets();
@@ -75,6 +113,10 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // The AI line swaps in only while the first step is still showing (DLN welcome.messageAsync).
+  const stepRef = useRef<Step>(startAt);
+  const doneRef = useRef(false);
+  const badgePop = usePop(done !== null);
 
   useEffect(() => {
     let live = true;
@@ -94,18 +136,21 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
       setWake(answered?.wake ?? def.wake ?? PLAN_DEFAULT_WAKE);
       setQuality(answered?.quality ?? 3);
       setData({ key, first: firstName(profile?.name || name), line: count ? (lines[index] ?? '') : '' });
+      const ai = await askWelcomeLine(db, userId, now, i18n.language, invoke).catch(() => null);
+      if (live && ai && stepRef.current === 1 && !doneRef.current) setData((d) => (d ? { ...d, line: ai } : d));
     })();
     return () => {
       live = false;
       clearTimeout(closeTimer.current);
     };
-  }, [userId, name, t]);
+  }, [userId, name, t, invoke]);
 
   if (!data) return <View style={[styles.root, { backgroundColor: colors.bg }]} />;
 
   const go = (n: Step) => {
     setBack(n < step);
     setStep(n);
+    stepRef.current = n;
     if (n === 3) setErr('');
   };
 
@@ -134,6 +179,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
       emitWaterChanged();
       emitDayChanged();
       haptic.success();
+      doneRef.current = true;
       setDone(summaryText({ skipped: false, quality, hours: hoursBetween(bed, wake), wake }, t));
       closeTimer.current = setTimeout(() => {
         onClose();
@@ -152,7 +198,7 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
   const hello = kind === 'hi' ? (data.first ? t('welcome.hi', { name: data.first }) : t('welcome.hello')) : data.first ? `${t(`checkin.greet.${kind}`)}, ${data.first}` : t(`checkin.greet.${kind}`);
   const hours = sleptText(bed, wake);
   const labels = t('mood.labels', { returnObjects: true }) as string[];
-  const enter = moving ? (back ? FadeInLeft : FadeInRight).duration(motionTokens.base) : undefined;
+  const enter = stepIn(back ? -1 : 1, moving);
   const field = [styles.field, { backgroundColor: colors.surface2, borderRadius: radius.input }];
 
   const timeField = (which: 'bed' | 'wake') => {
@@ -174,15 +220,15 @@ function Welcome({ userId, name, startAt = 1, onClose, onSaved }: Props) {
       <View style={styles.top}>
         <View style={styles.dots} accessible accessibilityLabel={t('welcome.stepOf', { n: step, total: 3 })}>
           {[1, 2, 3].map((n) => (
-            <View key={n} style={[styles.dot, { width: n === step ? 24 : 8, backgroundColor: n === step ? colors.accent : colors.line, borderRadius: radius.pill }]} />
+            <ProgressDot key={n} on={n === step} width={DOT} onWidth={DOT_ON} height={DOT} radius={radius.pill} color={n === step ? colors.accent : colors.line} />
           ))}
         </View>
         {done === null ? <Button variant="ghost" small label={t('welcome.skip')} onPress={() => void skip()} testID="welcome-skip" /> : null}
       </View>
 
       {done !== null ? (
-        <Animated.View entering={moving ? FadeIn.duration(motionTokens.base) : undefined} style={styles.done} accessibilityLiveRegion="polite" testID="welcome-saved">
-          <Animated.View entering={moving ? ZoomIn.springify() : undefined} style={[styles.badge, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }]}>
+        <Animated.View entering={doneIn(moving)} style={styles.done} accessibilityLiveRegion="polite" testID="welcome-saved">
+          <Animated.View style={[styles.badge, { backgroundColor: colors.accentSoft, borderRadius: radius.pill }, badgePop]}>
             <Icons.Check color={colors.accent} size={size.tap} weight="fill" />
           </Animated.View>
           <KitText size="heading" role="displayBold" align="center" header>{t('welcome.saved')}</KitText>
@@ -261,7 +307,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 16, gap: 12 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { height: 8 },
   step: { flex: 1, gap: 20 },
   gap20: { gap: 20, paddingTop: 32 },
   art: { alignItems: 'center', paddingTop: 16 },

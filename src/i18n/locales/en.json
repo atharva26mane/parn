@@ -479,7 +479,105 @@
       "save": "Save how I feel",
       "notePrefix": "How I feel:",
       "urineNote": "Urine shade {{shade}} of 8.",
-      "moodNote": "Mood {{mood}}."
+      "moodNote": "Mood {{mood}}.",
+      "lead": "How are you right now? Tap only what you notice. The water plan changes with it, and you get tips straight away.",
+      "quickTitle": "Quick log",
+      "quick": {
+        "level": {
+          "0": "Very light",
+          "1": "Light",
+          "2": "Yellow",
+          "3": "Dark"
+        },
+        "log": "Log a bathroom visit: {{level}}",
+        "hint": "Tap the colour to log a bathroom visit.",
+        "logged": "Logged: {{level}} urine at {{time}}.",
+        "removed": "Visit removed"
+      },
+      "skipNote": "Skip it if you have not been since the last time.",
+      "moodTitle": "Mood and cravings",
+      "noteTitle": "Anything else",
+      "notePlaceholder": "For example: ate late, long screen day",
+      "saveN_one": "Save {{count}} signal",
+      "saveN_other": "Save {{count}} signals",
+      "tapWhat": "Tap what you notice",
+      "saved": "Saved",
+      "yourNote": "Your note",
+      "word": {
+        "row": "{{row}} {{level}}",
+        "urine": "urine {{name}}",
+        "mood": "mood {{mood}}"
+      },
+      "helpsNow": "What helps now",
+      "planTitle": "Water plan",
+      "planNext": "Next: {{ml}} ml at {{time}}",
+      "planNow": "Next: {{ml}} ml now",
+      "planSub": "The plan now uses what you just tracked.",
+      "askAi": "Ask AI",
+      "done": "Done",
+      "ask": "Track signal right now: {{what}}{{note}}. What should I do in the next hour? Keep it short.",
+      "askNote": ". Note: {{note}}",
+      "askNothing": "nothing marked",
+      "savedToast": "Signals saved",
+      "saveFailed": "Couldn't save. Try again.",
+      "choices": {
+        "thirst": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "headache": [
+          "No",
+          "Mild",
+          "Strong"
+        ],
+        "tired": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "weak": [
+          "No",
+          "A bit",
+          "Very"
+        ],
+        "lips": [
+          "No",
+          "Yes"
+        ],
+        "sweat": [
+          "Little",
+          "Some",
+          "A lot"
+        ],
+        "dizzy": [
+          "No",
+          "Yes"
+        ],
+        "cramps": [
+          "No",
+          "Yes"
+        ],
+        "stress": [
+          "Low",
+          "Some",
+          "High"
+        ],
+        "sweet": [
+          "No",
+          "A bit",
+          "Strong"
+        ],
+        "salty": [
+          "No",
+          "Yes"
+        ],
+        "hunger": [
+          "No",
+          "A bit",
+          "Very"
+        ]
+      }
     },
     "ask": {
       "title": "Ask AI",
@@ -521,7 +619,22 @@
       "time": "Time",
       "cancel": "Cancel",
       "save": "Save",
-      "waterAmount": "How much water? Add an amount, like 300 ml or 2 glasses."
+      "waterAmount": "How much water? Add an amount, like 300 ml or 2 glasses.",
+      "aiPick": "(AI will pick)",
+      "sorting": "Sorting",
+      "typeLine": "Type a line",
+      "forcedHint": "{{name}}: {{hint}}",
+      "aiSuggest": "AI suggests: {{name}}",
+      "aiSuggestSub": "Pick one to save.",
+      "saveAs": "Save as {{name}}",
+      "aiUnsure": "Didn't get that. Pick a category, then Save.",
+      "aiDown": "AI not available, used keyword sorting",
+      "timeValue": "Time: {{time}}",
+      "favs": "Favourite meals"
+    },
+    "caf": {
+      "log": "Log {{name}}",
+      "hint": "Shows four drinks under the tiles"
     }
   },
   "history": {
