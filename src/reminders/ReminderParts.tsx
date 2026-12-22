@@ -30,7 +30,12 @@ export function rowLine(t: TFunction, r: { time: string; days?: string | null },
 
 export { mealLine } from './words';
 
-/** Seven round day buttons, Monday first. None picked means every day. */
+/**
+ * Seven round day buttons, Monday first, sharing the row's width with 4 between (Daily Log Next's .r4-days). None
+ * picked means every day. On a narrow phone a button may draw a little under 44 wide; its touch area still reaches 44.
+ */
+const DAY_SLOP = { left: 2, right: 2, top: 0, bottom: 0 };
+
 export function DayButtons({ picked, onToggle, testID }: { picked: Record<number, boolean>; onToggle: (day: number) => void; testID: string }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
@@ -39,7 +44,7 @@ export function DayButtons({ picked, onToggle, testID }: { picked: Record<number
       {DAY_BUTTONS.map(([d, key]) => {
         const on = !!picked[d];
         return (
-          <Tappable key={d} label={t(`remSheet.dayName.${key}`)} role="checkbox" state={{ checked: on }} hapticKind="tick" onPress={() => onToggle(d)} pressedStyle={{ opacity: 0.8 }} style={[styles.day, { borderRadius: radius.pill, backgroundColor: on ? colors.accent : colors.surface2 }]} testID={`${testID}-${d}`}>
+          <Tappable key={d} label={t(`remSheet.dayName.${key}`)} role="checkbox" state={{ checked: on }} hapticKind="tick" onPress={() => onToggle(d)} pressedStyle={{ opacity: 0.8 }} hitSlop={DAY_SLOP} style={[styles.day, { borderRadius: radius.pill, backgroundColor: on ? colors.accent : colors.surface2 }]} testID={`${testID}-${d}`}>
             <KitText size="label" role="bodyBold" tone={on ? 'onAccent' : 'text'} align="center">{t(`remSheet.dayLetter.${key}`)}</KitText>
           </Tappable>
         );
@@ -55,7 +60,7 @@ export function AlertPick({ value, onChange, defaultStyle, testID }: { value: Al
   const { t } = useTranslation();
   return (
     <View style={styles.block}>
-      <KitText size="label" role="bodySemi" tone="text2">{t('remSheet.alert')}</KitText>
+      <KitText size="label" role="bodyBold" tone="text2" header style={styles.h3}>{t('remSheet.alert')}</KitText>
       <SegmentedControl<AlertPickValue>
         label={t('remSheet.alert')}
         value={value}
@@ -104,7 +109,7 @@ export function TimeBox({ value, onChange, label, testID, grow }: { value: strin
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Tappable label={`${label}, ${value}`} onPress={() => setOpen(true)} pressScale={1} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.time, grow ? styles.grow : null, { backgroundColor: colors.surface2, borderRadius: radius.input }]} testID={testID}>
+      <Tappable label={`${label}, ${value}`} onPress={() => setOpen(true)} pressScale={1} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.time, grow ? styles.grow : styles.timeAuto, { backgroundColor: colors.surface2, borderRadius: radius.input }]} testID={testID}>
         <KitText role="bodySemi" tabular style={styles.grow}>{value}</KitText>
         <Icons.ClockIcon size={size.iconSm} color={colors.text2} />
       </Tappable>
@@ -152,9 +157,12 @@ export function DeleteButton({ onDelete, testID }: { onDelete: () => void; testI
 const styles = StyleSheet.create({
   block: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // Seven 44-wide days need 308; the row reaches 8 into the card's padding so they fit a 360-wide phone too.
-  days: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -8 },
-  day: { width: size.tap, height: size.tap, alignItems: 'center', justifyContent: 'center' },
+  days: { flexDirection: 'row', gap: 4 },
+  day: { flex: 1, minWidth: 0, height: size.tap, alignItems: 'center', justifyContent: 'center' },
+  // Daily Log Next's .r4-h3: small, bold, set in by 16.
+  h3: { marginHorizontal: 16 },
+  // .r4-time: as wide as the time, at least 120.
+  timeAuto: { minWidth: 120 },
   time: { minHeight: size.control, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
   grow: { flex: 1 },
 });

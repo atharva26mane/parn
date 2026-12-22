@@ -9,7 +9,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { BottomSheet, Button, Card, Divider, EmptyState, IconButton, Icons, KitText, Tappable, TextField, Tick, useToast } from '../components/kit';
+import { BottomSheet, Button, Card, EmptyState, IconButton, Icons, KitText, Tappable, TextField, Tick, useToast } from '../components/kit';
 import { motion, useMotionEnabled } from '../theme/motion';
 import { size } from '../theme/tokens';
 import { flushTodos, getDb, listPlans, planTodos, savePlans } from '../db';
@@ -161,13 +161,13 @@ function PlansBody({ onClose, userId, onOpenChat, onDetail }: Props & { onDetail
             <KitText size="label" tone="text2">{plan.how}</KitText>
           </View>
         ) : null}
-        <Card testID="plan-steps">
+        <Card testID="plan-steps" style={styles.stepsCard}>
           {plan.steps.length ? plan.steps.map((st, i) => {
             const done = stepDone({ ...st }, todos);
             const linked = st.todoId ? todoOf(st, todos) : null;
             return (
               <View key={st.id}>
-                {i ? <Divider /> : null}
+                {i ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
                 <View style={styles.step} testID={`plan-step-${st.id}`}>
                   <Tick
                     label={done ? t('plans.markOpen', { text: st.text }) : t('plans.markDone', { text: st.text })}
@@ -197,7 +197,7 @@ function PlansBody({ onClose, userId, onOpenChat, onDetail }: Props & { onDetail
                 </View>
               </View>
             );
-          }) : <KitText tone="text2">{t('plans.noSteps')}</KitText>}
+          }) : <KitText tone="text2" style={styles.noSteps}>{t('plans.noSteps')}</KitText>}
         </Card>
         <View style={styles.addRow}>
           <TextInput
@@ -272,7 +272,7 @@ function PlansBody({ onClose, userId, onOpenChat, onDetail }: Props & { onDetail
       {form ? (
         <Card testID="plans-form">
           <View style={styles.form}>
-            <TextField label={t('plans.name')} value={title} onChangeText={(v) => { setTitle(v); setTitleError(undefined); }} maxLength={60} placeholder={t('plans.namePlaceholder')} error={titleError} testID="plans-name" />
+            <TextField label={t('plans.name')} value={title} onChangeText={(v) => { setTitle(v.slice(0, 60)); setTitleError(undefined); }} placeholder={t('plans.namePlaceholder')} error={titleError} testID="plans-name" />
             <View style={styles.field}>
               <KitText size="label" role="bodySemi" tone="text2">{t('plans.goalDate')}</KitText>
               <Tappable label={`${t('plans.goalDate')}, ${due ? longDay(lang, due) : t('plans.noDate')}`} onPress={() => setPicking(true)} pressScale={1} pressedStyle={{ backgroundColor: colors.surfacePress }} style={[styles.date, { backgroundColor: colors.surface2, borderRadius: radius.input }]} testID="plans-date">
@@ -313,6 +313,10 @@ const styles = StyleSheet.create({
   bar: { height: 8, overflow: 'hidden' },
   fill: { height: 8 },
   how: { gap: 4, paddingLeft: 16, borderLeftWidth: 4 },
+  // Daily Log Next's .pl-steps-card (8 by 16) and .pl-step: a thin line between steps, no extra space around it.
+  stepsCard: { paddingVertical: 8, gap: 0 },
+  line: { height: size.line },
+  noSteps: { paddingVertical: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: size.tap, paddingVertical: 8 },
   struck: { textDecorationLine: 'line-through' },
   grow: { flex: 1 },
