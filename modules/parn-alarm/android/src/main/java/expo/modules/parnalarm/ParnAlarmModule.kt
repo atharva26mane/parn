@@ -10,7 +10,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-/** JS side: src/reminders/alarm.ts. */
+/** JS side: src/reminders/alarm.ts, call.ts and health.ts, and modules/parn-alarm/index.ts (tests, widget tick). */
 class ParnAlarmModule : Module() {
   private val context: Context
     get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
@@ -57,6 +57,28 @@ class ParnAlarmModule : Module() {
 
     Function("canFullScreen") {
       Call.canFullScreen(context)
+    }
+
+    /**
+     * Settings, "Try a call-like alert": shows one now, full screen, with the words, colours and length in `spec`
+     * (the same JSON as scheduleCall; its data should be {"kind":"test"} so a press logs nothing). Returns its id.
+     */
+    Function("testCall") { spec: String ->
+      Call.test(context, spec)
+    }
+
+    /** Settings, "Test the silent buzz": vibrates once now, the way a reminder does on silent. */
+    Function("testBuzz") {
+      Buzz.vibrate(context)
+    }
+
+    /** Home screen widgets: a 15-minute refresh while a widget that shows the time is on the home screen (WidgetTick). */
+    Function("startWidgetTick") {
+      WidgetTick.start(context)
+    }
+
+    Function("stopWidgetTick") {
+      WidgetTick.stop(context)
     }
 
     /**
