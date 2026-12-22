@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { BottomSheet, Button, Card, Chip, Divider, Icons, KitText } from '../components/kit';
 import { formatTime } from '../lib/water';
@@ -13,7 +13,7 @@ import { cupText } from './PlanCard';
 import type { MealId } from './dayBar';
 import { C } from '../dln/design/jsPalette';
 import { dayMin } from './tankText';
-import { eqAt, ground, land, mix, night, SCENE, sceneX, sky, skyT, walkModel, walkRows, type WalkInput, type WalkKind, type WalkModel, type WalkRow } from './walk';
+import { armPath, eqAt, gaitOf, gaitPose, gaitStart, gaitStep, GAIT_FPS, ground, land, legPath, mix, night, SCENE, sceneX, sky, skyT, walkModel, walkRows, type Gait, type GaitState, type WalkInput, type WalkKind, type WalkModel, type WalkRow } from './walk';
 
 type Props = {
   plan: Plan;
@@ -26,13 +26,13 @@ type Props = {
   due: boolean;
   sips: readonly Sip[];
   onLog: (ml: number) => void;
+  /** The walker moves only while the Water tab is in front and the app is open. */
+  live?: boolean;
 };
 
 const PERSON_W = 40;
 const PERSON_H = 72;
 const DOT = 10;
-/** Gentle up and down of the walker while it walks, in ms per step. */
-const STEP_MS = 420;
 const W = SCENE.W;
 const H = SCENE.H;
 /** The colour of the status dot, from the walker's state. Daily Log Next uses fixed colours; these are the theme's. */
@@ -49,7 +49,7 @@ const CLOUDS = [[30, 24, 1], [160, 40, 0.8], [270, 18, 1.1]] as const;
  * Daily Log Next's "Today's water walk" card: a walker crosses the day from wake to sleep and slows down when you
  * fall behind the plan. Tap it for the full day.
  */
-export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, due, sips, onLog }: Props) {
+export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, due, sips, onLog, live = true }: Props) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -81,7 +81,7 @@ export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, du
         label={t('waterScreen.walk.aria', { status, sub })}
         testID="water-walk"
       >
-        <Scene input={input} m={m} meals={meals} />
+        <Scene input={input} m={m} meals={meals} live={live} />
         <View style={styles.status}>
           <View style={[styles.dot, { backgroundColor: dotColor(colors, m), borderRadius: DOT / 2 }]} />
           <KitText size="subhead" role="bodyBold">{status}</KitText>
@@ -93,7 +93,7 @@ export function WaterWalk({ plan, now, sleepAt, slotMin, meals, drinks, next, du
   );
 }
 
-function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: readonly { id: MealId; at: Date }[] }) {
+function Scene({ input, m, meals, live }: { input: WalkInput; m: WalkModel; meals: readonly { id: MealId; at: Date }[]; live: boolean }) {
   const { t } = useTranslation();
   const { radius } = useTheme();
   const moving = useMotionEnabled();
@@ -107,14 +107,6 @@ function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: rea
   const wx = sceneX(m.x);
   const sunX = 40 + 260 * Math.max(0, Math.min(1, (tm - 390) / 780));
   const nextMeal = meals.find((x) => x.at.getTime() + 25 * 60_000 >= input.now.getTime() && x.at.getTime() >= input.wakeAt.getTime() && x.at.getTime() <= input.sleepAt.getTime());
-  const bob = useSharedValue(0);
-  const walking = moving && m.k !== 'done' && !m.meal && input.state === 'active';
-  useEffect(() => {
-    if (walking) bob.set(withRepeat(withTiming(-1.5, { duration: STEP_MS * (m.k === 'run' ? 0.6 : m.k === 'tired' ? 1.8 : m.k === 'slow' ? 1.4 : 1) }), -1, true));
-    else { cancelAnimation(bob); bob.set(0); }
-    return () => cancelAnimation(bob);
-  }, [walking, m.k, bob]);
-  const bobStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.get() }] }));
   let far = 'M0 98';
   for (let i = 0; i <= W + 10; i += 10) far += ` L${i} ${(78 - 12 * Math.abs(Math.sin(i / 37)) - 8 * Math.abs(Math.sin(i / 17 + 1))).toFixed(1)}`;
   far += ' V160 H0Z';
@@ -188,9 +180,13 @@ function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: rea
               );
             })}
           </Svg>
-          <Animated.View style={[styles.person, { width: PERSON_W * k, height: PERSON_H * k, left: (wx - PERSON_W / 2) * k, top: (ground(wx) + 4 - PERSON_H) * k }, bobStyle]} testID="water-walker">
-            <Person kind={m.k} k={k} />
-          </Animated.View>
+          {moving ? (
+            <Walker kind={m.k} k={k} wanted={gaitOf(m.k, !!m.meal)} running={live} style={[styles.person, { width: PERSON_W * k, height: PERSON_H * k, left: (wx - PERSON_W / 2) * k, top: (ground(wx) + 4 - PERSON_H) * k }]} />
+          ) : (
+            <View style={[styles.person, { width: PERSON_W * k, height: PERSON_H * k, left: (wx - PERSON_W / 2) * k, top: (ground(wx) + 4 - PERSON_H) * k }]} testID="water-walker">
+              <Person kind={m.k} k={k} />
+            </View>
+          )}
           {nextMeal ? (
             <View style={[styles.mealLabel, { left: Math.min(w - 96, Math.max(0, (at(nextMeal.at) - 8) * k - 48)), top: (ground(at(nextMeal.at) - 8) + 6) * k }]}>
               <KitText size="caption" align="center" tabular style={{ color: n > 0.4 ? C.c_e8e6da : C.c_5e4e38 }}>{`${t(`waterScreen.plan.meal.${nextMeal.id}`)} ${formatTime(nextMeal.at)}`}</KitText>
@@ -207,25 +203,25 @@ function Scene({ input, m, meals }: { input: WalkInput; m: WalkModel; meals: rea
 }
 
 /** The walker, in Daily Log Next's colours: leans forward when jogging, bends over when out of breath, holds a bottle. */
-function Person({ kind, k }: { kind: WalkKind; k: number }) {
+function Person({ kind, k, gait }: { kind: WalkKind; k: number; gait?: GaitAnim }) {
   const lean = kind === 'run' ? 12 : kind === 'tired' ? 22 : kind === 'slow' ? 7 : 3;
-  const s = kind === 'run' ? 1.5 : kind === 'tired' ? 0.55 : kind === 'slow' ? 0.8 : kind === 'done' ? 0.9 : 1;
   const hip = { x: 20, y: 40 };
-  const leg = (dx: number, kx: number) => `M${hip.x} ${hip.y} L${hip.x + kx * s} ${hip.y + 14} L${hip.x + dx * s} ${hip.y + 28}`;
+  const back = legPath(STILL, -1);
+  const front = legPath(STILL, 1);
   return (
     <Svg width={PERSON_W * k} height={PERSON_H * k} viewBox={`0 0 ${PERSON_W} ${PERSON_H}`}>
       <Ellipse cx={22} cy={70} rx={11} ry={2.2} fill={C.c_1e261a} opacity={0.18} />
-      <Path d={leg(-7, -3)} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d={leg(-7, -3)} stroke={C.c_25304a} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Ellipse cx={hip.x - 7 * s + 2} cy={69} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
-      <Path d={leg(7, 4)} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Path d={leg(7, 4)} stroke={C.c_2f3b52} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      <Ellipse cx={hip.x + 7 * s + 2} cy={69} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
+      <AnimatedPath d={back.d} animatedProps={gait?.leg0} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <AnimatedPath d={back.d} animatedProps={gait?.leg0} stroke={C.c_25304a} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <AnimatedEllipse cx={back.foot.x + 2} cy={back.foot.y + 1} animatedProps={gait?.shoe0} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
+      <AnimatedPath d={front.d} animatedProps={gait?.leg1} stroke={C.c_2b2a26} strokeWidth={6.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <AnimatedPath d={front.d} animatedProps={gait?.leg1} stroke={C.c_2f3b52} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <AnimatedEllipse cx={front.foot.x + 2} cy={front.foot.y + 1} animatedProps={gait?.shoe1} rx={4.5} ry={1.8} fill={C.c_f4f1e6} stroke={C.c_2b2a26} strokeWidth={0.9} />
       <G rotation={lean} origin={`${hip.x}, ${hip.y}`}>
         <Path d={`M${hip.x - 1} ${hip.y - 6} L${hip.x - 2} ${hip.y + 13}`} stroke={C.c_2b2a26} strokeWidth={2} fill="none" />
         <Path d="M16 22 L24 22 L25 42 L15 42 Z" fill={C.c_e3a43a} stroke={C.c_2b2a26} strokeWidth={1.1} strokeLinejoin="round" />
-        <Path d="M17 24 L13 33 L15 41" stroke={C.c_2b2a26} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <Path d="M17 24 L13 33 L15 41" stroke={C.c_c68a64} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <AnimatedPath d={armPath(0)} animatedProps={gait?.arm} stroke={C.c_2b2a26} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <AnimatedPath d={armPath(0)} animatedProps={gait?.arm} stroke={C.c_c68a64} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         <Circle cx={20} cy={13} r={7} fill={C.c_c68a64} stroke={C.c_2b2a26} strokeWidth={1.1} />
         <Path d="M13.4 12 C13 5 20 3.5 24 6 C27 7.5 27.4 10 27 12 C24 9.5 18 9 13.4 12 Z" fill={C.c_2a211c} />
         <Path d="M23 24 L27 32 L32 30" stroke={C.c_2b2a26} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -235,6 +231,59 @@ function Person({ kind, k }: { kind: WalkKind; k: number }) {
       </G>
     </Svg>
   );
+}
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
+/** The still walker (motion off): mid-stride, as Parn drew it before. */
+const STILL = { swing: 7, lift: 0, sin: 1, cos: 0 };
+type GaitAnim = ReturnType<typeof useGait>;
+
+/**
+ * DLN's walker loop: the gait blends toward the wanted one (walk, slow, run, tired or eating) at 4 a second, the
+ * step phase runs at the blended rate, and the legs, shoes, back arm and a small bob are redrawn 24 times a second.
+ * With motion off, or while the tab is away, the walker stands still mid-stride.
+ */
+/** The moving walker: only drawn with motion on. */
+function Walker({ kind, k, wanted, running, style }: { kind: WalkKind; k: number; wanted: Gait; running: boolean; style: StyleProp<ViewStyle> }) {
+  const gait = useGait(wanted, running);
+  return (
+    <Animated.View style={[style, gait.bob]} testID="water-walker">
+      <Person kind={kind} k={k} gait={gait} />
+    </Animated.View>
+  );
+}
+
+function useGait(wanted: Gait, running: boolean) {
+  const [first] = useState(() => gaitStart(wanted));
+  const state = useSharedValue<GaitState>(first);
+  const want = useSharedValue<Gait>(wanted);
+  const acc = useSharedValue(0);
+  const pose = useSharedValue<{ swing: number; lift: number; bob: number; arm: number; sin: number; cos: number } | null>(null);
+  useEffect(() => { want.set(wanted); }, [want, wanted]);
+  const frame = useFrameCallback((info) => {
+    'worklet';
+    const dt = Math.min(0.1, (info.timeSincePreviousFrame ?? 16) / 1000);
+    const s = state.get();
+    gaitStep(s, want.get(), dt);
+    acc.set(acc.get() + dt);
+    if (acc.get() > 1 / GAIT_FPS) {
+      acc.set(0);
+      pose.set(gaitPose(s));
+    }
+  }, false);
+  useEffect(() => {
+    frame.setActive(running);
+    if (!running) pose.set(null);
+    return () => frame.setActive(false);
+  }, [frame, pose, running]);
+  const leg0 = useAnimatedProps(() => ({ d: legPath(pose.get() ?? STILL, -1).d }));
+  const leg1 = useAnimatedProps(() => ({ d: legPath(pose.get() ?? STILL, 1).d }));
+  const shoe0 = useAnimatedProps(() => { const f = legPath(pose.get() ?? STILL, -1).foot; return { cx: f.x + 2, cy: f.y + 1 }; });
+  const shoe1 = useAnimatedProps(() => { const f = legPath(pose.get() ?? STILL, 1).foot; return { cx: f.x + 2, cy: f.y + 1 }; });
+  const arm = useAnimatedProps(() => { const p = pose.get(); return { d: armPath(p ? -p.arm * p.sin : 0) }; });
+  const bob = useAnimatedStyle(() => { const p = pose.get(); return { transform: [{ translateY: p ? -p.bob * Math.abs(p.sin) : 0 }] }; });
+  return { leg0, leg1, shoe0, shoe1, arm, bob };
 }
 
 function WalkSheet({ visible, onClose, input, m, plan, slotMin, drinks, next, due, sips, onLog }: { visible: boolean; onClose: () => void; input: WalkInput; m: WalkModel; plan: Plan; slotMin: number; drinks: readonly { at: Date; ml: number }[]; next: Sip | null; due: boolean; sips: readonly Sip[]; onLog: (ml: number) => void }) {

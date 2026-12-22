@@ -175,3 +175,87 @@ export const ground = (x: number) => 118 - 3.2 * Math.sin(x / 46) - 2 * Math.sin
 export const SCENE = { W: 340, H: 150 } as const;
 /** x on the path for a place 0 to 1 through the day (wake at 22, sleep at 318). */
 export const sceneX = (f: number) => 22 + clamp(f, 0, 1) * 296;
+
+// ---------- the walker's gait (DLN walkScene.svg.tsx POSES and WaterWalk.tsx loop) ----------
+
+/** Steps per second of each gait (DLN RATE); eating is slow chewing. */
+export const GAIT_RATE = { walk: 0.95, slow: 0.6, run: 1.7, tired: 0.45, eat: 0.42 } as const;
+export type Gait = keyof typeof GAIT_RATE;
+/** The walker is redrawn 24 times a second (DLN K.FPS). */
+export const GAIT_FPS = 24;
+/** Per gait: how far a foot swings, how high it lifts and how much the body bobs (px of the 40 x 72 walker), and the back arm's swing in degrees. */
+export const GAIT_SHAPE: Record<Gait, { swing: number; lift: number; bob: number; arm: number }> = {
+  walk: { swing: 7, lift: 3, bob: 1, arm: 22 },
+  slow: { swing: 4, lift: 1.5, bob: 0.5, arm: 6 },
+  run: { swing: 11, lift: 6, bob: 2, arm: 48 },
+  tired: { swing: 0, lift: 0, bob: 0.6, arm: 0 },
+  eat: { swing: 0, lift: 0, bob: 0, arm: 0 },
+};
+/** The gait the walker wants now: a meal wins, and a finished day walks on calmly (DLN: done walks). */
+export function gaitOf(k: WalkKind, meal: boolean): Gait {
+  if (meal) return 'eat';
+  return k === 'done' ? 'walk' : k;
+}
+
+export type GaitState = { phase: number; w: Record<Gait, number> };
+/** A gait state that has fully settled on one gait. */
+export function gaitStart(g: Gait): GaitState {
+  return { phase: Math.PI / 2, w: { walk: g === 'walk' ? 1 : 0, slow: g === 'slow' ? 1 : 0, run: g === 'run' ? 1 : 0, tired: g === 'tired' ? 1 : 0, eat: g === 'eat' ? 1 : 0 } };
+}
+
+/** One step of DLN's loop: each gait's weight moves toward the wanted one (4/s, eating 3/s) and the phase runs at the blended rate. */
+export function gaitStep(s: GaitState, wanted: Gait, dt: number): void {
+  'worklet';
+  let rate = 0;
+  const keys: Gait[] = ['walk', 'slow', 'run', 'tired', 'eat'];
+  for (let i = 0; i < keys.length; i++) {
+    const g = keys[i];
+    const speed = g === 'eat' ? 3 : 4;
+    s.w[g] += ((g === wanted ? 1 : 0) - s.w[g]) * Math.min(1, dt * speed);
+    rate += GAIT_RATE[g] * s.w[g];
+  }
+  s.phase += dt * rate * Math.PI * 2;
+}
+
+/** The blended look of the walker at this moment: foot swing and lift, body bob and arm swing, from the gait weights. */
+export function gaitPose(s: GaitState): { swing: number; lift: number; bob: number; arm: number; sin: number; cos: number } {
+  'worklet';
+  const keys: Gait[] = ['walk', 'slow', 'run', 'tired', 'eat'];
+  let swing = 0;
+  let lift = 0;
+  let bob = 0;
+  let arm = 0;
+  let tot = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const g = keys[i];
+    const w = s.w[g];
+    tot += w;
+    swing += GAIT_SHAPE[g].swing * w;
+    lift += GAIT_SHAPE[g].lift * w;
+    bob += GAIT_SHAPE[g].bob * w;
+    arm += GAIT_SHAPE[g].arm * w;
+  }
+  const k = tot > 0 ? 1 / tot : 0;
+  return { swing: swing * k, lift: lift * k, bob: bob * k, arm: arm * k, sin: Math.sin(s.phase), cos: Math.cos(s.phase) };
+}
+
+/** A leg as a path from the hip (20, 40): `side` 1 or -1 swings it the other way; the foot lifts in its forward half. */
+export function legPath(p: { swing: number; lift: number; sin: number; cos: number }, side: 1 | -1): { d: string; foot: { x: number; y: number } } {
+  'worklet';
+  const sw = p.swing * p.sin * side;
+  const up = p.lift * Math.max(0, p.cos * side);
+  const foot = { x: 20 + sw, y: 68 - up };
+  const knee = { x: 20 + sw * 0.5 + up * 0.8 + (side === 1 ? -1 : 2), y: 54 - up * 0.5 };
+  return { d: `M20 40 L${knee.x.toFixed(2)} ${knee.y.toFixed(2)} L${foot.x.toFixed(2)} ${foot.y.toFixed(2)}`, foot };
+}
+
+/** The back arm from the shoulder (17, 24), swung by `deg`: upper arm then forearm, as Parn's drawing. */
+export function armPath(deg: number): string {
+  'worklet';
+  const a = (deg * Math.PI) / 180;
+  const rot = (x: number, y: number) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  const [ex, ey] = rot(-4, 9);
+  const [hx, hy] = rot(2, 8);
+  const e = { x: 17 + ex, y: 24 + ey };
+  return `M17 24 L${e.x.toFixed(2)} ${e.y.toFixed(2)} L${(e.x + hx).toFixed(2)} ${(e.y + hy).toFixed(2)}`;
+}

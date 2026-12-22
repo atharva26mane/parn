@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Button, Card, Divider, Icons, KitText } from '../components/kit';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Button, Card, Divider, Icons, KitText, Tappable } from '../components/kit';
+import { motion, useMotionEnabled } from '../theme/motion';
 import { formatTime } from '../lib/water';
 import { scheduleFor, type Plan, type PlanSettings, type Sip } from '../plan';
 import type { ReasonCode } from '../plan/reason';
@@ -21,6 +23,8 @@ type Props = {
   now: Date;
   /** An open bottle sets the next step, so this card shows no next sip of its own. */
   bottleOpen?: boolean;
+  /** The open bottle's steps: how many are done, and the next one (DLN "Step 4 of 10 · next 100 ml at 10:38"). */
+  bottleSteps?: { done: number; total: number; next: { ml: number; at: Date } | null } | null;
   settings: PlanSettings | null;
   meals: UsualMeals;
   /** Today's drinks, for the drunk blocks on the bar. */
@@ -42,9 +46,11 @@ export function cupText(t: TFunction, ml: number, cap = false): string {
  * The water plan card, from Daily Log Next's Wp2Plan: what is drunk of the goal, the next sip with its Log button,
  * the "Your day" bar with meals, wake and sleep, the next three sips, and the plan's rule.
  */
-export function PlanCard({ plan, reason, timeline, now, bottleOpen, settings, meals, drinks, onLog }: Props) {
+export function PlanCard({ plan, reason, timeline, now, bottleOpen, bottleSteps, settings, meals, drinks, onLog }: Props) {
   const { t, i18n } = useTranslation();
   const { colors, radius } = useTheme();
+  // The bottle's steps start closed (DLN Wp2Plan): open the list only when you want it.
+  const [stepsOpen, setStepsOpen] = useState(false);
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const sip = timeline?.next ? { at: timeline.next.at, ml: timeline.next.ml } : plan.nextSip;
   const due = !!timeline?.due;
@@ -72,8 +78,17 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, settings, me
         <KitText size="label" tone="text2" tabular>{t('waterScreen.plan.total', { ml: fmt(plan.consumedMl), goal: fmt(plan.goalMl) })}</KitText>
       </View>
       <View style={styles.hero} accessibilityLiveRegion="polite">
-        {bottleOpen && live ? (
-          <KitText tone="text2">{t('waterScreen.plan.bottlePause')}</KitText>
+        {bottleOpen ? (
+          <>
+            <KitText size="subhead" role="bodyBold">{t('waterScreen.planBottle.on')}</KitText>
+            {bottleSteps ? (
+              <KitText size="label" tone="text2" tabular>
+                {bottleSteps.next
+                  ? t('waterScreen.planBottle.now', { n: Math.min(bottleSteps.done + 1, bottleSteps.total), total: bottleSteps.total, ml: fmt(bottleSteps.next.ml), time: formatTime(bottleSteps.next.at) })
+                  : t('waterScreen.planBottle.allDone')}
+              </KitText>
+            ) : null}
+          </>
         ) : live && sip ? (
           <>
             <View style={[styles.when, { backgroundColor: due ? colors.accentSoft : colors.surface2, borderRadius: radius.pill }]}>
@@ -92,9 +107,12 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, settings, me
       {live && sip && !bottleOpen ? <Button full variant="primary" label={t('waterScreen.plan.log', { ml: fmt(sip.ml) })} hint={t('waterScreen.plan.logHint', { ml: sip.ml })} onPress={() => onLog(sip.ml)} testID="water-drank" /> : null}
       {live && !bottleOpen && reason !== 'onSchedule' ? <KitText size="label" tone="text2">{t(`plan.reason.${reason}`)}</KitText> : null}
       {live && !bottleOpen && plan.urine ? <KitText size="label" tone="text2">{urineWhy(t, plan.urine)}</KitText> : null}
-      {bar ? (
+      {bottleOpen && bottleSteps ? (
+        <Fold open={stepsOpen} onToggle={() => setStepsOpen((v) => !v)} title={t('waterScreen.bottle.stepsTitle')} sub={t('waterScreen.bottle.stepsDone', { done: bottleSteps.done, total: bottleSteps.total })} />
+      ) : null}
+      {bar && (!bottleOpen || stepsOpen) ? (
         <>
-          <KitText size="label" role="bodyBold" header>{t(bottleOpen ? 'waterScreen.plan.bottleSteps' : 'waterScreen.plan.yourDay')}</KitText>
+          {bottleOpen ? null : <KitText size="label" role="bodyBold" header>{t('waterScreen.plan.yourDay')}</KitText>}
           <Bar bar={bar} />
           <View style={styles.legend}>
             <Legend kind="done" label={t('waterScreen.plan.legendDrunk')} />
@@ -104,7 +122,7 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, settings, me
           </View>
         </>
       ) : null}
-      {rows.length ? (
+      {rows.length && (!bottleOpen || stepsOpen) ? (
         <View accessibilityLabel={t(bottleOpen ? 'waterScreen.plan.bottleSteps' : 'waterScreen.plan.comingUp')} testID={bottleOpen ? 'water-bottle-steps' : 'water-coming-up'}>
           {rows.map((s, i) => {
             const meal = bottleOpen ? null : mealNear(s.at, slotMin, mealAt);
@@ -128,6 +146,24 @@ export function PlanCard({ plan, reason, timeline, now, bottleOpen, settings, me
       ) : null}
       {settings && !bottleOpen ? <KitText size="caption" tone="text2">{t('waterScreen.plan.rule', { count: settings.stopHours })}</KitText> : null}
     </Card>
+  );
+}
+
+/** DLN wr2-fold: a header row that opens the bottle's steps; its arrow turns over in 220 ms. */
+function Fold({ open, onToggle, title, sub }: { open: boolean; onToggle: () => void; title: string; sub: string }) {
+  const { colors } = useTheme();
+  const moving = useMotionEnabled();
+  const turn = useSharedValue(open ? 180 : 0);
+  useEffect(() => { turn.set(moving ? withTiming(open ? 180 : 0, { duration: motion.base, easing: motion.ease }) : open ? 180 : 0); }, [moving, open, turn]);
+  const caret = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+  return (
+    <Tappable label={`${title}, ${sub}`} state={{ expanded: open }} onPress={onToggle} style={styles.fold} testID="water-bottle-steps-toggle">
+      <View style={styles.foldText}>
+        <KitText role="bodyBold">{title}</KitText>
+        <KitText size="label" tone="text3">{sub}</KitText>
+      </View>
+      <Animated.View style={caret}><Icons.CaretDown size={size.iconSm} color={colors.text2} /></Animated.View>
+    </Tappable>
   );
 }
 
@@ -218,4 +254,6 @@ const styles = StyleSheet.create({
   legendBar: { width: 3, height: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
   time: { width: 56 },
+  fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: size.tap },
+  foldText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8, flex: 1 },
 });

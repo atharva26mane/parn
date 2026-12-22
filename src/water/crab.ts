@@ -28,3 +28,26 @@ export function crabMood(i: CrabInput): CrabMood {
   if (t < i.happyUntil) return 'happy';
   return i.behind ? 'sleepy' : 'ok';
 }
+
+/** The crab's motion, from DLN's .pal styles (01-main.css palBlink, palBob, palBreathe, palZ, palDance, palHop). */
+export const CRAB_MOTION = {
+  /** Eyes close for a moment at 94-96% of every 5.5 s. */
+  blinkMs: 5500,
+  /** Sleepy: down 2 px and turned -3° and back, 3.2 s ease-in-out. */
+  bobMs: 3200,
+  /** Asleep: breathes (scaleY 0.95) every 4 s, and a "z" floats up every 3.6 s. */
+  breatheMs: 4000,
+  zMs: 3600,
+  /** Party: sways ±8° and up 2 px, 0.5 s each way, 8 times. */
+  danceMs: 500,
+  danceTimes: 8,
+  /** Tap: hops 12 px, 600 ms ease-spring. */
+  hopMs: 600,
+  /** Claws move in 300 ms ease-spring when the mood changes. */
+  clawMs: 300,
+} as const;
+
+/** The left claw's turn in degrees (the right one turns the other way): up when happy, down when sleepy. */
+export function crabClaw(mood: CrabMood): number {
+  return mood === 'happy' || mood === 'party' ? 28 : mood === 'sleepy' ? -22 : 0;
+}

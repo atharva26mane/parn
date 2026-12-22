@@ -1879,6 +1879,45 @@
     "sleepAsk": "How did you sleep?"
   },
   "waterScreen": {
+    "pourTip": "New: hold the water card and drag up to pour. Hold a + button to change it.",
+    "quick": {
+      "label": "Add {{ml}} ml. Press and hold to change",
+      "title": "Change this button",
+      "note": "Set it to your own glass, cup or bottle, so one tap logs the right amount.",
+      "amount": "Amount",
+      "reset": "Reset all four to {{list}}",
+      "saved": "Button set to +{{ml}} ml",
+      "resetDone": "Buttons reset"
+    },
+    "sound": {
+      "title": "Water sound",
+      "help": "A soft plop when water is logged"
+    },
+    "bottleRow": {
+      "since": "Since {{time}} · {{span}}"
+    },
+    "bottlePlan": {
+      "label": "Bottle plan",
+      "leftMl": "ml left",
+      "ofSize": "of {{size}} ml",
+      "allDone": "Tap Finish above to close the bottle.",
+      "drinkNow": "Drink {{ml}} ml now",
+      "drinkBy": "Drink {{ml}} ml by {{time}}",
+      "shortTail": "No sips in the last 2 hours before bed, so the last one is at {{time}} and {{ml}} ml can stay in the bottle.",
+      "catchingUp": "Catching up: {{left}} ml left, at most {{max}} ml every {{gap}} min.",
+      "newFinish": "New finish {{time}}.",
+      "doneBy": "Done by {{time}}.",
+      "fromBottle": "{{ml}} ml from your {{size}} ml bottle.",
+      "stepSub": "{{ml}} ml · finish by {{time}} · {{left}} ml left",
+      "catchUp": "Catch up",
+      "now": "Now",
+      "next": "Next"
+    },
+    "planBottle": {
+      "on": "Your bottle plan is on",
+      "now": "Step {{n}} of {{total}} · next {{ml}} ml at {{time}}",
+      "allDone": "All steps done. Tap Finish to close the bottle."
+    },
     "title": "Water",
     "tankLabel": "Water today: {{total}} of {{goal}} ml",
     "pourHint": "Hold the card and drag up to pour",

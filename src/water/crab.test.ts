@@ -14,3 +14,14 @@ describe('crab pal mood', () => {
     expect(crabMood(base)).toBe('ok');
   });
 });
+
+describe('crab claws and motion (DLN .pal)', () => {
+  it('claws up when happy, down when sleepy', () => {
+    const { crabClaw, CRAB_MOTION } = jest.requireActual('./crab') as typeof import('./crab');
+    expect(crabClaw('party')).toBe(28);
+    expect(crabClaw('happy')).toBe(28);
+    expect(crabClaw('sleepy')).toBe(-22);
+    expect(crabClaw('ok')).toBe(0);
+    expect(CRAB_MOTION.danceMs * CRAB_MOTION.danceTimes).toBe(4000);
+  });
+});
