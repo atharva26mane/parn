@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { TFunction } from 'i18next';
 import { LANGUAGES, type LanguageCode } from '../i18n';
 import { onLastTapChanged, readLastTap, type LastTap } from '../widget/diagnostics';
-import { Alert, Button, Icons, InlineField, KitText, PageHeader, SearchField, SettingsGroup, SettingsNote, SettingsRow, Stepper, useToast } from '../components/kit';
+import { Alert, Button, Icons, InlineField, KitText, PageHeader, SearchField, SettingsGroup, SettingsNote, SettingsRow, Stepper, TAB_BAR_SPACE, useToast } from '../components/kit';
 import { useTodayKey } from '../lib/useTodayKey';
 import type { Icon } from '../components/kit/icons';
 import { WaterUnitsSheet } from '../components/WaterUnitsSheet';
@@ -438,7 +438,7 @@ export function SettingsScreen({ userId, name, email = '', onBeforeSignOut, onOp
 }
 
 const styles = StyleSheet.create({
-  root: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 48 },
+  root: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: TAB_BAR_SPACE + 24 },
   search: { marginBottom: 16 },
   alert: { marginBottom: 12 },
   note: { marginTop: 8, paddingHorizontal: 16 },

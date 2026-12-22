@@ -25,7 +25,7 @@ export function SettingsRow(props: Props) {
     <>
       {IconC ? (
         <View style={[styles.icon, { backgroundColor: danger ? colors.bad : colors[iconColor], borderRadius: radius.pill }]}>
-          <IconC size={size.iconSm} color={colors.surface} weight="fill" />
+          <IconC size={size.iconSm} color={colors.surface} weight="regular" />
         </View>
       ) : null}
       <View style={styles.text}>

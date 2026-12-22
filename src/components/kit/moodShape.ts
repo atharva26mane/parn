@@ -6,25 +6,35 @@ export const N = 120;
 export const VIEWBOX = '-1.15 -1.15 2.3 2.3';
 export const MOOD_STEPS = 5;
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+// Every function here is a worklet too, so the shape can morph on the UI thread (no React render per frame).
+const lerp = (a: number, b: number, t: number) => {
+  'worklet';
+  return a + (b - a) * t;
+};
 const smooth = (e0: number, e1: number, x: number) => {
+  'worklet';
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
 /** 1..5 to 0..1. */
 export function toT(value: number): number {
+  'worklet';
   return Math.max(0, Math.min(1, (value - 1) / (MOOD_STEPS - 1)));
 }
 
 type Rgb = [number, number, number];
 
 function parseHex(hex: string): Rgb {
+  'worklet';
   let h = hex.replace('#', '');
   if (h.length === 3) h = h.split('').map((c) => c + c).join('');
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
 }
-const toHex = (c: Rgb) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+const toHex = (c: Rgb) => {
+  'worklet';
+  return `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
+};
 
 /** Light mode lifts the stops 16% toward white, like the web version, so the shape is not too dark. */
 export function liftStops(stops: string[], dark: boolean): string[] {
@@ -34,6 +44,7 @@ export function liftStops(stops: string[], dark: boolean): string[] {
 
 /** The colour at t (0..1), mixed straight between the stops. */
 export function colorAt(stops: string[], t: number): string {
+  'worklet';
   const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
   const i = Math.min(stops.length - 2, Math.floor(x));
   const a = parseHex(stops[i]);
@@ -43,10 +54,14 @@ export function colorAt(stops: string[], t: number): string {
 }
 
 /** How far the whole shape sits down; the face moves with it. */
-export const liftAt = (t: number) => lerp(0.1, -0.02, t);
+export const liftAt = (t: number) => {
+  'worklet';
+  return lerp(0.1, -0.02, t);
+};
 
 /** The 120 outline points at t, with ph as the breathing phase. */
 export function outline(t: number, ph: number): [number, number][] {
+  'worklet';
   const sy = lerp(0.74, 1, smooth(0, 0.6, t));
   const droop = lerp(0.22, 0, smooth(0, 0.55, t));
   const cloud = 0.085 * Math.exp(-(((t - 0.27) / 0.16) ** 2));
@@ -68,10 +83,14 @@ export function outline(t: number, ph: number): [number, number][] {
   return pts;
 }
 
-const f3 = (n: number) => Math.round(n * 10000) / 10000;
+const f3 = (n: number) => {
+  'worklet';
+  return Math.round(n * 10000) / 10000;
+};
 
 /** A closed Catmull-Rom curve through the points, as cubic Béziers. */
 export function pathFrom(pts: [number, number][]): string {
+  'worklet';
   const n = pts.length;
   let d = `M${f3(pts[0][0])} ${f3(pts[0][1])}`;
   for (let i = 0; i < n; i++) {
@@ -99,6 +118,7 @@ export type FaceParts = {
 
 /** The face at t: heavy eyes and sad brows at 1, closed happy eyes and a wide smile at 5. */
 export function face(t: number): FaceParts {
+  'worklet';
   const lift = liftAt(t);
   const cy = lerp(0.02, -0.04, t) + lift * 0.6;
   const open = lerp(0.28, 1, smooth(0, 0.7, t));
@@ -127,6 +147,7 @@ export function face(t: number): FaceParts {
 
 /** One step closer to the target each frame, as on the web (22% of the gap). */
 export function approach(shown: number, target: number): number {
+  'worklet';
   const next = shown + (target - shown) * 0.22;
   return Math.abs(target - shown) > 0.002 ? next : target;
 }
