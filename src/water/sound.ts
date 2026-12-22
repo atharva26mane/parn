@@ -4,7 +4,10 @@
 // assets/sounds/water-plop.wav and played with expo-audio.
 import { useEffect, useState } from 'react';
 import { getDb } from '../db';
+import { listLogsForDay } from '../db/logs';
 import { getSetting, setSetting } from '../db/profile';
+import { dayKey } from '../lib/day';
+import { onWaterChanged } from '../lib/waterEvents';
 
 const KEY = 'water.sound';
 /** No plop in the first 3 s after the app starts (water that loads is not water just logged). */
@@ -67,6 +70,45 @@ export function playPlop(): void {
   } catch {
     player = null;
   }
+}
+
+/**
+ * The plop watcher (DLN's WaterLayer, always mounted): after every water change, today's total is read again and a
+ * rise plays the plop, wherever the water was logged (+ sheet, Home, Water, the chat, a widget or alert button).
+ * One watcher for the app (AppTabs mounts it), so a log plays once. Returns the stop function.
+ */
+export function watchWaterPlop(userId: string, now: () => Date = () => new Date()): () => void {
+  let live = true;
+  const bootAt = now().getTime();
+  let last: { day: string; total: number } | null = null;
+  let chain: Promise<void> = Promise.resolve();
+  const check = () => {
+    chain = chain
+      .then(async () => {
+        const at = now();
+        const day = dayKey(at);
+        const db = await getDb();
+        const [logs] = await Promise.all([listLogsForDay(db, userId, day), getWaterSoundOn()]);
+        if (!live) return;
+        const total = logs.reduce((s, l) => s + l.amount_ml, 0);
+        // A new day starts from 0, so its first glass plops too.
+        const prev = last === null ? null : last.day === day ? last.total : 0;
+        last = { day, total };
+        if (shouldPlop(prev, total, at.getTime() - bootAt)) playPlop();
+      })
+      .catch(() => undefined);
+  };
+  check();
+  const off = onWaterChanged(check);
+  return () => {
+    live = false;
+    off();
+  };
+}
+
+/** Mounts the app-wide plop watcher for this person. */
+export function useWaterPlop(userId: string): void {
+  useEffect(() => watchWaterPlop(userId), [userId]);
 }
 
 /** Tests only. */

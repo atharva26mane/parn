@@ -29,6 +29,7 @@ import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { SleepUndo } from '../welcome/SleepUndo';
 import type { Saved } from '../home/saveCards';
 import { WaterScreen } from '../water/WaterScreen';
+import { useWaterPlop } from '../water/sound';
 import { ChatScreen, type ChatUi } from '../ai/ChatScreen';
 import { supabaseInvoke } from '../ai/invoke';
 import { LockScreen } from '../lock/LockScreen';
@@ -64,6 +65,8 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   const { language } = prefs;
   const { t } = useTranslation();
   useWidgetRefresh(userId, language, prefs.themeName);
+  // The water plop plays for a log made anywhere (Daily Log Next's watcher is always mounted).
+  useWaterPlop(userId);
   const [sleepUndo, setSleepUndo] = useState<{ saved: Saved[]; dayKey: string; key: number } | null>(null);
   const lock = useAppLock(userId);
   // Signing in again within 7 days cancels a requested account deletion.
