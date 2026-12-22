@@ -27,6 +27,7 @@ import { MotionProvider } from './src/theme/motion';
 import { useBatterySaver } from './src/theme/battery';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
+import { onOnboardingRedo } from './src/screens/onboarding/redo';
 
 configureGoogle();
 
@@ -56,6 +57,9 @@ export default function App() {
   const userId = session?.user.id ?? null;
   // Parn rule 9: motion stops in battery saver (see src/theme/battery.ts) as well as with the phone's Reduce Motion.
   const batterySaver = useBatterySaver();
+  // Settings, My plan, Redo questions: the questionnaire again, over the tabs (they stay as they were).
+  const [redo, setRedo] = useState(false);
+  useEffect(() => onOnboardingRedo(() => setRedo(true)), []);
   // Fonts load in the background; until then (or if they fail) the phone's own font is used.
   const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
 
@@ -184,7 +188,12 @@ export default function App() {
             onBeforeSignOut={() => {
               manualSignOut.current = true;
             }}
-          />}</PreferencesProvider>
+          />}{redo && onboardingStep?.step === null ? <View style={StyleSheet.absoluteFill}><OnboardingScreen
+          mode="redo"
+          userId={session.user.id}
+          googleName={displayName(session)}
+          onDone={() => setRedo(false)}
+        /></View> : null}</PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} fontsLoaded={fontsLoaded} />
       )}

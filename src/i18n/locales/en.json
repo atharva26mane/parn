@@ -824,62 +824,155 @@
   },
   "onboarding": {
     "continue": "Continue",
+    "go": "Let's go",
+    "start": "Start tracking",
     "back": "Back",
+    "skip": "Skip",
+    "skipAll": "Skip all",
     "selected": "Selected",
-    "progress": "Step {{step}} of {{total}}",
-    "progressLabel": "Onboarding progress: step {{step}} of {{total}}",
+    "progressLabel": "Step {{step}} of {{total}}",
     "language": {
       "title": "Choose your language",
       "description": "You can change this later in Settings."
     },
-    "name": {
-      "title": "What should we call you?",
-      "description": "So Parn can greet you.",
-      "label": "Your name"
-    },
-    "age": {
-      "title": "How old are you?",
-      "description": "To suggest a daily water goal.",
-      "label": "Your age"
-    },
-    "schedule": {
-      "title": "When are you awake?",
-      "description": "So reminders only come while you are awake.",
-      "wake": "Wake time",
-      "sleep": "Sleep time"
-    },
-    "goal": {
-      "title": "Choose a daily water goal",
-      "description": "This is approximate and you can change it later in Settings.",
-      "label": "Daily goal in ml",
-      "glasses": "About {{count}} glasses (250 ml each)"
+    "welcome": {
+      "title": "Welcome. Let's set up Parn.",
+      "description": "A few quick questions so the app fits you. You can skip anything and change it later.",
+      "namePlaceholder": "What should I call you?",
+      "nameLabel": "Your name"
     },
     "privacy": {
       "title": "Your privacy",
       "description": "A few important things to know.",
       "stored": "Parn stores your entries and settings.",
       "synced": "They stay on this phone and sync to your own account.",
+      "body": "Your weight, height and goals stay on this phone only.",
+      "ai": "Nothing goes to an AI unless you tap to ask.",
       "delete": "You can delete health entries at any time.",
       "medical": "Parn is not a medical advice app.",
       "button": "I understand"
     },
+    "goals": {
+      "title": "What do you want from this app?",
+      "description": "Pick all that apply.",
+      "water": {
+        "title": "Drink more water",
+        "sub": "Hit a daily target"
+      },
+      "gain": {
+        "title": "Gain weight",
+        "sub": "Eat more, steadily"
+      },
+      "lose": {
+        "title": "Lose weight",
+        "sub": "Track food and weight"
+      },
+      "food": {
+        "title": "Eat better",
+        "sub": "Log meals and snacks"
+      },
+      "digestion": {
+        "title": "Better digestion",
+        "sub": "Fibre, stool, symptoms"
+      },
+      "sleep": {
+        "title": "Sleep better",
+        "sub": "Bed and wake times"
+      },
+      "meds": {
+        "title": "Remember medicines",
+        "sub": "Tablets and supplements"
+      },
+      "diary": {
+        "title": "Just a daily diary",
+        "sub": "Keep it simple"
+      }
+    },
+    "rank": {
+      "title": "What matters most?",
+      "description": "Drag the handle to put your top goal first.",
+      "item": "Number {{n}}: {{goal}}",
+      "grip": "Drag to reorder",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "body": {
+      "title": "A little about you",
+      "description": "Used only to suggest a water goal. Drag the sliders.",
+      "age": "Age",
+      "height": "Height",
+      "weight": "Weight",
+      "yrs": "yrs",
+      "cm": "cm",
+      "kg": "kg"
+    },
+    "activity": {
+      "title": "How active are you?",
+      "description": "On a normal day.",
+      "light": {
+        "title": "Mostly sitting",
+        "sub": "Desk, study, light walking"
+      },
+      "moderate": {
+        "title": "Moderately active",
+        "sub": "On my feet, regular walks"
+      },
+      "active": {
+        "title": "Very active",
+        "sub": "Workouts or physical work"
+      }
+    },
+    "rhythm": {
+      "title": "Your usual day",
+      "description": "So reminders and water tips fit your meals.",
+      "wake": "Wake up",
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "bed": "Bedtime",
+      "change": "{{label}}, {{time}}. Tap to change."
+    },
     "notifications": {
       "title": "Stay gently on track",
-      "description": "Allow notifications so Parn can send your water reminders.",
+      "description": "Allow notifications so Parn can send your water and meal reminders at the times you just picked.",
       "allow": "Allow",
       "notNow": "Not now"
     },
-    "firstLog": {
-      "title": "Your first small step",
-      "description": "Let’s log a glass of water to get started.",
-      "button": "Log my first glass",
-      "done": "Done — your first glass is saved."
+    "extra": {
+      "title": "Anything else?",
+      "ai": "Tell me anything about you or what you want to track or improve. On the next step you can let the AI pick your categories from all your answers.",
+      "noAi": "Tell me what else you want to track. (With AI switched on, it can pick your categories from your answers.)",
+      "placeholder": "e.g. I drink lots of coffee and want to cut down, and I get headaches in the evening",
+      "label": "Anything else you want to track"
+    },
+    "plan": {
+      "title": "Your plan",
+      "titleName": "Your plan, {{name}}",
+      "description": "Change anything before you start.",
+      "water": "DAILY WATER GOAL",
+      "fromWeight": "From your weight and activity",
+      "standard": "Standard goal",
+      "less": "Less water",
+      "more": "More water",
+      "ml": "{{ml}} ml",
+      "see": "WHAT YOU'LL SEE",
+      "picked": "PICKED FOR YOU",
+      "alwaysOn": "always on",
+      "meals": "MEALS",
+      "mealAt": "{{meal}} {{time}}",
+      "note": "These are general targets, not medical advice. For health concerns, talk to a doctor.",
+      "ready": "Your plan is ready"
+    },
+    "ai": {
+      "title": "Let AI pick for you",
+      "body": "Sends your goals, age, height, weight, activity, times and your own words to Parn’s AI. It only suggests: you choose before you start.",
+      "button": "Ask AI",
+      "building": "Building your plan from your answers…",
+      "done": "Picked by AI from your answers. Change anything below.",
+      "failed": "The AI could not answer just now. Your plan below still works."
     },
     "errors": {
-      "name": "Please enter your name.",
-      "age": "Please enter an age from 5 to 110.",
-      "times": "Wake and sleep times need to be different.",
-      "goal": "Please choose a goal from 500 to 6000 ml.",
+      "sameTimes": "Wake and bed times need to be different.",
       "save": "Your answer could not be saved. Please try again."
     }
   },
