@@ -2872,6 +2872,56 @@
     "startText": "Help me make a plan for a big goal.",
     "adjustText": "I want to change my plan \"{{title}}\"."
   },
+  "todoSheet": {
+    "title": "To-do",
+    "placeholder": "What do you want to get done?",
+    "inputLabel": "New to-do",
+    "add": "Add to-do",
+    "when": "When",
+    "whens": {
+      "today": "Today",
+      "daily": "Every day",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "2weeks": "2 weeks",
+      "month": "This month"
+    },
+    "addTime": "Add a time for an alert",
+    "alertAt": "Alert at {{time}}",
+    "timeHint": "Opens the time picker",
+    "clearTime": "Remove time",
+    "empty": "Nothing here yet. Write what you want to do and pick when.",
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "later": "Later"
+    },
+    "groupCount": "{{group}}, {{count}}",
+    "tag": {
+      "overdue": "Overdue",
+      "daily": "Daily"
+    },
+    "openHint": "Shows move and delete",
+    "closeHint": "Hides move and delete",
+    "showDone": "Show done ({{count}})",
+    "hideDone": "Hide done ({{count}})",
+    "delete": "Delete",
+    "deleted": "Deleted",
+    "deletedDaily": "Deleted. It will not come back tomorrow.",
+    "nowDaily": "This to-do now comes back every day",
+    "noRepeat": "It will not repeat any more",
+    "addedFor": {
+      "daily": "Added. It comes back every day.",
+      "tomorrow": "Added for tomorrow.",
+      "week": "Added for this week.",
+      "2weeks": "Added for 2 weeks from now.",
+      "month": "Added for this month."
+    },
+    "cheer": "All done for today. Nicely done.",
+    "failed": "That did not save. Try again."
+  },
   "copyBar": {
     "today": "Copy today",
     "last3": "Last 3 days",

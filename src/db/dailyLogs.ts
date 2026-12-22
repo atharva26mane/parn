@@ -227,12 +227,24 @@ export function dueDayKey(due: TodoDue, now: Date): string {
   return shiftKeyBy(today, weekday === 0 ? 0 : 7 - weekday);
 }
 
-/** `id` lets a plan step link to the to-do it makes. */
-export async function addTodo(db: Db, userId: string, input: { title: string; due: TodoDue; id?: string }, now: Date = new Date()): Promise<Todo> {
+const TODO_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** A to-do's alert time: "HH:MM" or null (no alert). Anything else is refused. */
+function todoTime(time: string | null | undefined): string | null {
+  if (time === undefined || time === null || time === '') return null;
+  if (!TODO_TIME.test(time)) throw new DailyLogError('invalid');
+  return time;
+}
+
+/**
+ * `id` lets a plan step link to the to-do it makes. `time` gives it an alert at that time; `dailyId` marks it as a copy
+ * of an every-day to-do (Daily Log Next's "Every day"; the copies share the id).
+ */
+export async function addTodo(db: Db, userId: string, input: { title: string; due: TodoDue; id?: string; time?: string | null; dailyId?: string | null }, now: Date = new Date()): Promise<Todo> {
   if (!TODO_DUES.includes(input.due)) throw new DailyLogError('invalid');
   const title = cleanText(input.title, LIMITS.todo) as string;
+  const time = todoTime(input.time);
   const stamp = now.toISOString();
-  return insert<Todo>(db, userId, 'todos', { id: input.id ?? newId(), user_id: userId, day_key: dayKey(now), title, due: input.due, due_day_key: dueDayKey(input.due, now), done: 0, done_at: null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
+  return insert<Todo>(db, userId, 'todos', { id: input.id ?? newId(), user_id: userId, day_key: dayKey(now), title, due: input.due, due_day_key: dueDayKey(input.due, now), done: 0, done_at: null, time, daily_id: input.dailyId ?? null, created_at: stamp, updated_at: stamp, deleted_at: null }, now);
 }
 
 export async function setTodoDone(db: Db, userId: string, id: string, done: boolean, now: Date = new Date()): Promise<Todo> {
@@ -372,17 +384,21 @@ export async function moveEntry(db: Db, userId: string, table: Timed, id: string
   });
 }
 
-/** Changes a to-do's words or when it is due. */
-export async function editTodo(db: Db, userId: string, id: string, changes: { title?: string; due?: TodoDue }, now: Date = new Date()): Promise<Todo> {
+/** Changes a to-do's words, when it is due, its alert time (null clears it) or its every-day link (null ends it). */
+export async function editTodo(db: Db, userId: string, id: string, changes: { title?: string; due?: TodoDue; time?: string | null; dailyId?: string | null }, now: Date = new Date()): Promise<Todo> {
   if (changes.due !== undefined && !TODO_DUES.includes(changes.due)) throw new DailyLogError('invalid');
   const title = changes.title !== undefined ? (cleanText(changes.title, LIMITS.todo) as string) : undefined;
+  const time = changes.time !== undefined ? todoTime(changes.time) : undefined;
   return db.transaction(async (tx) => {
     const cur = await tx.first<Todo>('SELECT * FROM todos WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [id, userId]);
     if (!cur) throw new DailyLogError('notFound');
     const stamp = now.toISOString();
     const due = changes.due ?? cur.due;
-    const next: Todo = { ...cur, title: title ?? cur.title, due, due_day_key: changes.due ? dueDayKey(changes.due, now) : cur.due_day_key, updated_at: stamp };
-    await tx.run('UPDATE todos SET title = ?, due = ?, due_day_key = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, next.due, next.due_day_key, stamp, id, userId]);
+    const next: Todo = {
+      ...cur, title: title ?? cur.title, due, due_day_key: changes.due ? dueDayKey(changes.due, now) : cur.due_day_key,
+      time: time !== undefined ? time : (cur.time ?? null), daily_id: changes.dailyId !== undefined ? changes.dailyId : (cur.daily_id ?? null), updated_at: stamp,
+    };
+    await tx.run('UPDATE todos SET title = ?, due = ?, due_day_key = ?, time = ?, daily_id = ?, updated_at = ? WHERE id = ? AND user_id = ?', [next.title, next.due, next.due_day_key, next.time ?? null, next.daily_id ?? null, stamp, id, userId]);
     await enqueue(tx, userId, 'update', 'todos', id, toRemote(next), now);
     return next;
   });
