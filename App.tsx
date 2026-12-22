@@ -25,6 +25,7 @@ import { rejectPendingWidgetLink } from './src/widget/readiness';
 import { PreferencesProvider } from './src/theme';
 import { AppTabs } from './src/navigation/AppTabs';
 import { OnboardingScreen } from './src/screens/onboarding/OnboardingScreen';
+import { onOnboardingRedo } from './src/screens/onboarding/redo';
 
 configureGoogle();
 
@@ -49,6 +50,9 @@ export default function App() {
   const [restored, setRestored] = useState<{ userId: string; ok: boolean } | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<{ userId: string; step: number | null } | null>(null);
   const userId = session?.user.id ?? null;
+  // Settings, My plan, Redo questions: the questionnaire again, over the tabs (they stay as they were).
+  const [redo, setRedo] = useState(false);
+  useEffect(() => onOnboardingRedo(() => setRedo(true)), []);
   // Fonts load in the background; until then (or if they fail) the phone's own font is used.
   const [fontsLoaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
 
@@ -173,7 +177,12 @@ export default function App() {
             onBeforeSignOut={() => {
               manualSignOut.current = true;
             }}
-          />}</PreferencesProvider>
+          />}{redo && onboardingStep?.step === null ? <View style={StyleSheet.absoluteFill}><OnboardingScreen
+          mode="redo"
+          userId={session.user.id}
+          googleName={displayName(session)}
+          onDone={() => setRedo(false)}
+        /></View> : null}</PreferencesProvider>
       ) : (
         <SignInScreen notice={expired ? 'sessionExpired' : null} fontsLoaded={fontsLoaded} />
       )}
