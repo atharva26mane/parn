@@ -1,6 +1,6 @@
 import { createTestDb } from '../db/testDb';
 import { categoryState, NEW_USER_PREFS, visibleCategories, type CategoryPrefs } from '../logic/categories';
-import { addCat, CUSTOM_COLORS, customCount, deleteCat, getCategoryPrefs, MAX_CUSTOM, onCategoriesChanged, parsePrefs, renameCat, saveCategoryPrefs, setCatHidden } from './categories';
+import { addCat, CUSTOM_COLORS, customCount, deleteCat, getCategoryPrefs, MAX_CUSTOM, onCategoriesChanged, parsePrefs, planHidden, renameCat, saveCategoryPrefs, setCatHidden } from './categories';
 
 jest.mock('../db/expoDb', () => ({ getDb: async () => { throw new Error('not used'); }, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 
@@ -74,5 +74,15 @@ describe('your categories (phone only)', () => {
     expect(heard).toHaveBeenCalledWith('u1', p);
     expect(await getCategoryPrefs(db, 'u1')).toEqual(p);
     expect(await getCategoryPrefs(db, 'u2')).toEqual(NEW_USER_PREFS);
+  });
+
+  test("onboarding's plan switches become the show switches, keeping gudlax and your own", () => {
+    const p: CategoryPrefs = { names: { food: 'Meals' }, hidden: ['gudlax', 'sleep', 'c_tea123'], custom: [{ id: 'c_tea123', name: 'Tea', keywords: ['tea'] }] };
+    const out = planHidden(p, ['water', 'food', 'sleep', 'notes']);
+    expect(out.hidden).toEqual(['fibre', 'gudlax', 'stool', 'medicines', 'symptoms', 'weight', 'c_tea123']);
+    expect(out.names).toEqual({ food: 'Meals' });
+    expect(out.custom).toBe(p.custom);
+    expect(planHidden(empty, []).hidden).not.toContain('gudlax');
+    expect(planHidden(empty, []).hidden).not.toContain('water');
   });
 });

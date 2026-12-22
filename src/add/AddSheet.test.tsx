@@ -44,6 +44,13 @@ jest.mock('../db', () => ({
   LIMITS: { food: 500, note: 500, supplementName: 80, dose: 40, todo: 120, entry: 500 },
 }));
 
+// Your categories (Settings > Categories): null is the new-user default.
+let mockCatPrefs: import('../logic/categories').CategoryPrefs | null = null;
+jest.mock('../settings/categories', () => {
+  const real = jest.requireActual('../logic/categories');
+  return { useCategories: () => ({ state: mockCatPrefs ? real.categoryState(mockCatPrefs) : real.DEFAULT_STATE }) };
+});
+
 let mockTiles: unknown = null;
 jest.mock('./tiles', () => {
   const real = jest.requireActual('./tiles');
@@ -86,6 +93,19 @@ describe('+ sheet', () => {
     expect(screen.getByTestId('add-cat-medicines')).toBeTruthy();
     expect(screen.queryByTestId('add-cat-gudlax')).toBeNull();
     expect(await screen.findByText('300 ml')).toBeTruthy();
+  });
+
+  it('shows your categories: renamed, hidden and your own', async () => {
+    mockCatPrefs = { names: { food: 'Meals' }, hidden: ['sleep'], custom: [{ id: 'c_tea123', name: 'Tea', keywords: ['tea'] }] };
+    try {
+      await show();
+      expect(screen.getByTestId('add-cat-food')).toHaveTextContent(/Meals/);
+      expect(screen.queryByTestId('add-cat-sleep')).toBeNull();
+      expect(screen.getByTestId('add-cat-c_tea123')).toHaveTextContent(/Tea/);
+      expect(screen.getByTestId('add-cat-gudlax')).toBeTruthy();
+    } finally {
+      mockCatPrefs = null;
+    }
   });
 
   it('lets you pick and order the tiles, kept for next time, and Medicines opens on Home', async () => {
