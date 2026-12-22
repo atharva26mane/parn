@@ -22,8 +22,8 @@ export function callWaterApi(look: CallLook): NotificationsApi {
     async listScheduled(): Promise<ScheduledInfo[]> {
       return scheduledCalls(REMINDER_PREFIX).map((c) => {
         const d = (c.data ?? {}) as Partial<ReminderData> & { v?: string; tx?: string };
-        // A different look counts as a different language, so reconcile sends it again.
-        return { id: c.id, at: c.at, ml: d.ml ?? 0, lang: d.v === sig ? d.lang ?? '' : '', text: d.tx, firstAt: typeof d.firstAt === 'number' ? d.firstAt : undefined };
+        // A different look counts as a different language, so reconcile sends it again; so do older words (no tx).
+        return { id: c.id, at: c.at, ml: d.ml ?? 0, lang: d.v === sig ? d.lang ?? '' : '', text: d.tx ?? '', firstAt: typeof d.firstAt === 'number' ? d.firstAt : undefined };
       });
     },
     async schedule(item) {
