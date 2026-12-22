@@ -89,3 +89,46 @@ export function signalNote(t: TFunction, a: SignalAnswers): string {
   if (note) parts.push(note.endsWith('.') ? note : `${note}.`);
   return `${t('add.signal.notePrefix')} ${parts.join(' ')}`.trim();
 }
+
+// ---------- Track signal (DLN SignalSheet) ----------
+
+/** The words under a row's choices, like No / A bit / Very (DLN BODY and MIND choice words). */
+export function choiceWords(t: TFunction, row: string): string[] {
+  const w = t(`add.signal.choices.${row}`, { returnObjects: true });
+  return Array.isArray(w) ? (w as string[]) : [];
+}
+
+/** DLN words(): urine, then body and mind rows above their first step, then mood. In sheet order. */
+export function signalResultWords(t: TFunction, a: SignalAnswers): string[] {
+  const out: string[] = [];
+  for (const w of signalWords(a)) {
+    if (w.row === 'urine') {
+      const names = t('checkin.deck.urine.names', { returnObjects: true }) as string[];
+      out.push(t('add.signal.word.urine', { name: (names[w.level] ?? '').toLowerCase() }));
+    } else if (w.row === 'mood') out.push(t('add.signal.word.mood', { mood: t(`home.mood.${MOODS[w.level] ?? 'okay'}`).toLowerCase() }));
+    else out.push(t('add.signal.word.row', { row: t(`add.signal.rows.${w.row}`).toLowerCase(), level: (choiceWords(t, w.row)[w.level] ?? '').toLowerCase() }));
+  }
+  return out;
+}
+
+/** DLN resultTitle(): the words, first letter upper case, or "Your note". */
+export function signalResultTitle(t: TFunction, words: readonly string[]): string {
+  return words.length ? words.join(', ').replace(/^./, (c) => c.toUpperCase()) : t('add.signal.yourNote');
+}
+
+/** DLN saveButton(): "Save 3 signals", or "Tap what you notice" and disabled at 0. */
+export function signalSaveButton(t: TFunction, count: number): { label: string; disabled: boolean } {
+  return count ? { label: t('add.signal.saveN', { count }), disabled: false } : { label: t('add.signal.tapWhat'), disabled: true };
+}
+
+/** DLN askAiMessage(): what Ask AI sends to the chat. */
+export function signalAskMessage(t: TFunction, words: readonly string[], note: string): string {
+  return t('add.signal.ask', { what: words.length ? words.join(', ') : t('add.signal.askNothing'), note: note ? t('add.signal.askNote', { note }) : '', interpolation: { escapeValue: false } });
+}
+
+/** DLN planLine(): "Next: 150 ml at 10:00" or "Next: 150 ml now"; null without a next sip. */
+export function signalPlanLine(t: TFunction, sip: { ml: number; at: Date } | null, now: Date): string | null {
+  if (!sip || !(sip.ml > 0)) return null;
+  const ml = Math.round(sip.ml);
+  return sip.at.getTime() <= now.getTime() ? t('add.signal.planNow', { ml }) : t('add.signal.planNext', { ml, time: formatTime(sip.at) });
+}
