@@ -58,13 +58,13 @@ jest.mock('./onboarding/redo', () => ({ openOnboardingRedo: () => mockRedo(), is
 let mockTime: ((e: unknown, d?: Date) => void) | null = null;
 
 const theme = buildTheme({ name: 'forest', dark: false });
-const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
+const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn()) =>
   render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} onOpenReminders={onOpenReminders} deleteAccount={deleteAccount} />
+            <SettingsScreen userId="u1" name="Asha" email="asha@example.com" onBeforeSignOut={onBeforeSignOut} deleteAccount={deleteAccount} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>

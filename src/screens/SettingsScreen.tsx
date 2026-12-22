@@ -68,7 +68,7 @@ import { LockSheet } from '../settings/LockSheet';
 import { DeleteAccountSheet, newDeleteCode } from '../settings/DeleteAccountSheet';
 import { useWaterSound } from '../water/sound';
 
-type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** No longer used here: Reminders moved to More, as in Daily Log Next. Kept so callers still build. */ onOpenReminders?: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
+type Props = { userId: string; name: string; /** The signed-in email, shown at the top of Account as in Daily Log Next. */ email?: string; onBeforeSignOut: () => void; /** The AI call for "Check my AI access". */ invoke?: Invoke; deleteAccount?: (userId: string) => Promise<DeletionResult> };
 type Group = 'account' | 'profile' | 'water' | 'reminders' | 'tracking' | 'look' | 'data' | 'about' | 'advanced';
 // Daily Log Next PR 35: short groups, and Advanced closed until tapped (a search opens it).
 const GROUPS: Group[] = ['account', 'profile', 'water', 'reminders', 'tracking', 'look', 'data', 'about'];

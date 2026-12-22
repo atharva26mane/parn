@@ -30,7 +30,7 @@ const show = (props: Partial<React.ComponentProps<typeof WaterScreen>> = {}, loo
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={look}>
-          <ToastProvider><WaterScreen userId={U} onTrackSignal={jest.fn()} {...props} /></ToastProvider>
+          <ToastProvider><WaterScreen userId={U} {...props} /></ToastProvider>
         </ThemeProvider>
       </MotionProvider>
     </GestureHandlerRootView>,

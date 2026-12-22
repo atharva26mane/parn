@@ -40,8 +40,6 @@ import { urineWhy } from './words';
 
 type Props = {
   userId: string;
-  /** Kept for the tab's caller; body signals are tracked from the + sheet now (Track signal), as in Daily Log Next. */
-  onTrackSignal?: () => void;
   /** The bell: opens Updates (reminders due soon) on Home. */
   onOpenUpdates?: () => void;
   /** A shell on "Your week": opens that day in History. */
