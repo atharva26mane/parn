@@ -5,10 +5,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Easing, ZoomIn, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Glyph, KitText, Tappable } from '../components/kit';
+import { Glimmer, Glyph, KitText, Tappable } from '../components/kit';
 import { answered } from '../dln/checkins/cards';
 import { autoAdvanceMs, FLY_MS, goNext, isOneTap, QTY_SKIP_MS } from '../dln/checkins/answers';
 import type { Card } from '../dln/checkins/cards';
@@ -25,6 +25,7 @@ import { clockText } from '../welcome/rules';
 import { CardBody } from './DeckBodies';
 import { doneCard, laterSnooze, SLOT_ICON, type DeckCard, type FoodAnswer, type Line } from './deck';
 import { loadDeck, reloadReminders, type DeckData } from './deckData';
+import { ProgressDot } from './Lift';
 import { saveDeck } from './saveDeck';
 
 export type DeckRequest = { slot: SlotId | null; force: boolean; n: number };
@@ -40,7 +41,28 @@ const NEXT_MIN = 96;
 const BODY_MIN = 120;
 const MAX_W = 460;
 const BAR = 4;
-const SPARKS = 12;
+/** A thrown card turns to this many degrees as it flies off (DLN .ck-card.fly-l / .fly-r). */
+const FLY_ROT = 14;
+/** The fly-off itself: 300 ms ease-in; the next card still comes after FLY_MS (230 ms). */
+const FLY_OUT = { duration: 300, easing: Easing.bezier(0.42, 0, 1, 1) }; // CSS ease-in
+/** A card let go before the throw line goes back: 220 ms ease-spring. */
+const SNAP = { duration: motion.base, easing: motion.easeSpring };
+/** The deck rises in 380 ms on ease-spring (DLN ck-up). */
+const OPEN = { duration: motion.slow, easing: motion.easeSpring };
+/** The done card's big tick: from scale 0.3 and faded, 520 ms ease-spring (DLN ck-pop). */
+const TICK_MS = 520;
+
+/** DLN ck-pop: the big tick on the done card grows from 0.3 and fades in. */
+function tickIn() {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 0.3 }] },
+    animations: {
+      opacity: withTiming(1, { duration: TICK_MS, easing: motion.easeSpring }),
+      transform: [{ scale: withTiming(1, { duration: TICK_MS, easing: motion.easeSpring }) }],
+    },
+  };
+}
 
 type Deck = { i: number; a: Record<string, unknown>; done: Record<string, boolean>; lines: Line[]; after: SlotState | null; saving: boolean };
 const START: Deck = { i: 0, a: {}, done: {}, lines: [], after: null, saving: false };
@@ -91,6 +113,9 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
   const scrim = useSharedValue(moving ? 0 : 1);
   const x = useSharedValue(0);
   const enter = useSharedValue(1);
+  // While a card flies off, its turn goes from the drag's to ±14°.
+  const thrown = useSharedValue(0);
+  const spin = useSharedValue(0);
 
   const put = (n: Deck) => {
     dRef.current = n;
@@ -99,7 +124,7 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
 
   useEffect(() => {
     if (moving) {
-      deckY.set(withSpring(0, motion.spring));
+      deckY.set(withTiming(0, OPEN));
       scrim.set(withTiming(1, { duration: motion.base, easing: motion.ease }));
     }
   }, [deckY, moving, scrim]);
@@ -114,10 +139,12 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
   const cardId = c?.id ?? 'done';
   useEffect(() => {
     x.set(0);
+    thrown.set(0);
+    spin.set(0);
     if (!moving) return;
     enter.set(0);
     enter.set(withTiming(1, { duration: motion.slow, easing: motion.ease }));
-  }, [cardId, enter, moving, x]);
+  }, [cardId, enter, thrown, moving, spin, x]);
 
   const close = useCallback(() => {
     if (closing.current) return;
@@ -167,7 +194,10 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
       return;
     }
     flying.current = true;
-    x.set(withTiming(dir * width * 1.3, { duration: FLY_MS, easing: Easing.in(Easing.ease) }));
+    spin.set(x.get() / 22);
+    thrown.set(1);
+    spin.set(withTiming(dir * FLY_ROT, FLY_OUT));
+    x.set(withTiming(dir * width * 1.3, FLY_OUT));
     timer.current = setTimeout(() => void step(skip), FLY_MS);
   };
 
@@ -226,7 +256,7 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
     // eslint-disable-next-line react-hooks/refs
     .onEnd((e) => {
       if (Math.abs(e.translationX) > THROW) runOnJS(swiped)(e.translationX < 0);
-      else x.set(withSpring(0, motion.spring));
+      else x.set(moving ? withTiming(0, SNAP) : 0);
     });
 
   const deckStyle = useAnimatedStyle(() => ({ transform: [{ translateY: deckY.get() }] }));
@@ -235,7 +265,7 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
     const e = enter.get();
     const dx = x.get();
     return {
-      transform: [{ translateY: -12 * (1 - e) }, { scale: 0.955 + 0.045 * e }, { translateX: dx }, { rotate: `${dx / 22}deg` }],
+      transform: [{ translateY: -12 * (1 - e) }, { scale: 0.955 + 0.045 * e }, { translateX: dx }, { rotate: `${thrown.get() ? spin.get() : dx / 22}deg` }],
       opacity: Math.max(0, 1 - Math.max(0, Math.abs(dx) - width * 0.6) / (width * 0.7)),
     };
   });
@@ -303,7 +333,7 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
                         </Tappable>
                         <View style={styles.dots} importantForAccessibility="no-hide-descendants">
                           {data.cards.map((x0, k) => (
-                            <View key={x0.id} style={[styles.dot, { borderRadius: radius.pill, width: k === d.i ? DOT_ON : DOT, backgroundColor: k === d.i ? colors.accent : k < d.i ? colors.text3 : colors.line }]} />
+                            <ProgressDot key={x0.id} on={k === d.i} width={DOT} onWidth={DOT_ON} height={DOT} radius={radius.pill} color={k === d.i ? colors.accent : k < d.i ? colors.text3 : colors.line} />
                           ))}
                         </View>
                         <Tappable label={last ? t('checkin.deck.finish') : t('checkin.deck.next')} onPress={() => go(1, false)} disabled={!canNext} dimWhenDisabled={false} hapticKind="press" testID="deck-next" style={[styles.next, { borderRadius: radius.pill, backgroundColor: canNext ? colors.accent : colors.surface2 }]}>
@@ -314,10 +344,12 @@ function DeckView({ data: start, userId, onGone }: { data: DeckData; userId: str
                   ) : dc && !d.saving ? (
                     <View style={styles.done}>
                       <View style={styles.bigWrap}>
-                        <Animated.View entering={moving ? ZoomIn.springify().damping(12) : undefined} style={[styles.big, { borderRadius: radius.pill, backgroundColor: colors.accent }]}>
-                          <Glyph name="check" size={size.iconLg + 6} color={colors.onAccent} />
-                        </Animated.View>
-                        {moving ? <Sparkles /> : null}
+                        <View style={styles.bigBox}>
+                          <Animated.View entering={moving ? tickIn : undefined} style={[styles.big, { borderRadius: radius.pill, backgroundColor: colors.accent }]}>
+                            <Glyph name="check" size={size.iconLg + 6} color={colors.onAccent} />
+                          </Animated.View>
+                          <Glimmer x={BIG / 2} y={BIG / 2} />
+                        </View>
                       </View>
                       <KitText size="title" role="bodyBold" align="center" header>{t(dc.head, { name: dc.name })}</KitText>
                       {dc.lines.length ? (
@@ -378,37 +410,6 @@ function Stamp({ x, side, label }: { x: SharedValue<number>; side: 'skip' | 'nex
   );
 }
 
-/** The small celebration on the done card (Daily Log Next `glimmer`): dots and stars flying out. Not drawn with reduced motion. */
-function Sparkles() {
-  const { colors } = useTheme();
-  const tones = [colors.accent, colors.good, colors.warn, colors.water, colors.catMood];
-  return (
-    <View pointerEvents="none" style={styles.sparks}>
-      {Array.from({ length: SPARKS }, (_, i) => (
-        <Spark key={i} i={i} color={tones[i % tones.length]} />
-      ))}
-    </View>
-  );
-}
-
-function Spark({ i, color }: { i: number; color: string }) {
-  const { radius } = useTheme();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    p.set(withDelay((i % 3) * 40, withTiming(1, { duration: 900, easing: Easing.bezier(0.15, 0.7, 0.3, 1) })));
-  }, [i, p]);
-  const angle = (i / SPARKS) * Math.PI * 2;
-  const dist = 56 + (i % 4) * 14;
-  const s = useAnimatedStyle(() => {
-    const v = p.get();
-    return {
-      opacity: v < 0.7 ? 1 : 1 - (v - 0.7) / 0.3,
-      transform: [{ translateX: Math.cos(angle) * dist * v }, { translateY: Math.sin(angle) * dist * v }, { scale: 0.4 + 0.6 * v }, { rotate: `${v * 180}deg` }],
-    };
-  });
-  return <Animated.View style={[styles.spark, { backgroundColor: color, borderRadius: i % 2 ? radius.pill : 0 }, s]} />;
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flex: 1 },
@@ -436,14 +437,12 @@ const styles = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 },
   skip: { minHeight: size.tap, paddingLeft: 4, paddingRight: 16, justifyContent: 'center' },
   dots: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 4 },
-  dot: { height: DOT },
   next: { minHeight: size.tap, minWidth: NEXT_MIN, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   hint: { marginTop: 8 },
   done: { paddingTop: 8, alignItems: 'stretch' },
   bigWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 8, marginBottom: 12 },
+  bigBox: { width: BIG, height: BIG },
   big: { width: BIG, height: BIG, alignItems: 'center', justifyContent: 'center' },
-  sparks: { position: 'absolute', top: '50%', left: '50%' },
-  spark: { position: 'absolute', width: 8, height: 8, marginLeft: -4, marginTop: -4 },
   lines: { gap: 8, marginTop: 16 },
   line: { padding: 12 },
   saved: { marginTop: 4 },
