@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Alert, BottomSheet, Button, Divider, KitText } from '../components/kit';
+import { Alert, BottomSheet, Button, KitText } from '../components/kit';
 import { onWaterChanged } from '../lib/waterEvents';
 import { emitRemindersChanged, onRemindersChanged, resyncReminders } from '../reminders';
 import type { ListItem } from '../reminders/overview';
@@ -67,7 +67,7 @@ function Body({ userId }: { userId: string }) {
     const time = hhmm(item.at);
     return (
       <View key={item.id}>
-        {i ? <Divider /> : null}
+        {i ? <View style={[styles.line, { backgroundColor: colors.line }]} /> : null}
         <View accessible accessibilityLabel={t(item.snoozed ? 'scheduled.itemSnoozed' : 'scheduled.item', { time, ml: item.ml })} style={styles.item}>
           <KitText role="bodySemi" tabular style={styles.grow}>{t('scheduled.item', { time, ml: item.ml })}</KitText>
           {item.snoozed ? (
@@ -113,6 +113,7 @@ const styles = StyleSheet.create({
   body: { gap: 16, paddingBottom: 8 },
   group: { gap: 8 },
   card: { paddingHorizontal: 16, paddingVertical: 4 },
+  line: { height: size.line },
   item: { minHeight: size.tap, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   tag: { paddingHorizontal: 8, paddingVertical: 4 },
   none: { paddingVertical: 12 },
