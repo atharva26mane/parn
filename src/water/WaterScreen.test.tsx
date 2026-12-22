@@ -5,7 +5,6 @@ import '../i18n';
 import { createTestDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { listLogsForDay } from '../db/logs';
-import { listBodySignalsForDay } from '../db/dailyLogs';
 import { saveProfile } from '../db/profile';
 import { dayKey } from '../lib/day';
 import { buildTheme, ThemeProvider } from '../theme/core';
@@ -13,10 +12,11 @@ import { MotionProvider } from '../theme/motion';
 import { WaterScreen } from './WaterScreen';
 import { ToastProvider } from '../components/kit';
 import { loadBottle, saveBottleSize, startBottleNow } from './bottleStore';
+import { loadQuickButtons } from './quickButtons';
 
 let mockDb: Db;
 jest.mock('../db/expoDb', () => ({ getDb: async () => mockDb, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
-jest.mock('../reminders/events', () => ({ emitRemindersChanged: jest.fn() }));
+jest.mock('../reminders/events', () => ({ emitRemindersChanged: jest.fn(), onRemindersChanged: () => () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../lib/id', () => {
   let n = 0;
@@ -45,13 +45,31 @@ beforeEach(async () => {
 afterEach(() => jest.useRealTimers());
 
 describe('water screen', () => {
-  it('shows the tank, the plan, the bottle and how you feel', async () => {
+  it('shows the tank, the plan and the bottle row; body signals live on the + sheet now, as in Daily Log Next', async () => {
     await show();
     await waitFor(() => expect(screen.getByTestId('water-tank')).toBeTruthy());
     expect(screen.getByTestId('water-plan')).toBeTruthy();
     expect(screen.getByTestId('water-bottle')).toBeTruthy();
-    expect(screen.getByTestId('water-signals')).toBeTruthy();
-    expect(screen.getByText(/not medical advice/)).toBeTruthy();
+    expect(screen.getByTestId('bottle-row')).toBeTruthy();
+    expect(screen.queryByTestId('bottle-plan')).toBeNull();
+    expect(screen.queryByTestId('water-signals')).toBeNull();
+    expect(screen.queryByText(/not medical advice/)).toBeNull();
+    // With motion off the plain water shows, and no live water runs.
+    expect(screen.queryByTestId('water-live')).toBeNull();
+    expect(screen.getByLabelText('Add 250 ml. Press and hold to change')).toBeTruthy();
+  });
+
+  it('a held quick button opens "Change this button", and the new amount is kept for this user', async () => {
+    await show();
+    await waitFor(() => expect(screen.getByTestId('water-quick-250')).toBeTruthy());
+    await fireEvent(screen.getByTestId('water-quick-250'), 'longPress');
+    await waitFor(() => expect(screen.getByText('Change this button')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('quick-preset-300'));
+    await fireEvent.press(screen.getByTestId('quick-save'));
+    await waitFor(() => expect(screen.getByTestId('water-quick-300')).toBeTruthy());
+    expect(screen.queryByTestId('water-quick-250')).toBeNull();
+    await waitFor(async () => expect(await loadQuickButtons(mockDb, U)).toEqual([100, 200, 300, 500]));
+    expect(await todayMl()).toBe(0);
   });
 
   it('logs a quick amount and offers undo', async () => {
@@ -106,11 +124,16 @@ describe('water screen', () => {
     await show();
     await waitFor(() => expect(screen.getByTestId('bottle-done')).toBeTruthy());
     expect(screen.queryByTestId('water-drank')).toBeNull();
-    expect(screen.getByText('Your bottle plan is on. Follow its steps on the bottle card.')).toBeTruthy();
+    expect(screen.getByText('Your bottle plan is on')).toBeTruthy();
+    expect(screen.getByText(/^Step 1 of \d+ · next \d+ ml at /)).toBeTruthy();
     expect(screen.getByText(/Drink to mark 1 by/)).toBeTruthy();
-    expect(screen.getByTestId('water-bottle-steps')).toBeTruthy();
-    expect(screen.getAllByText('Your bottle steps').length).toBeGreaterThan(0);
+    // The steps show once, in a closed fold inside the plan card.
+    expect(screen.getAllByText('Your bottle steps')).toHaveLength(1);
+    expect(screen.queryByTestId('water-bottle-steps')).toBeNull();
+    await fireEvent.press(screen.getByTestId('water-bottle-steps-toggle'));
+    expect(await screen.findByTestId('water-bottle-steps')).toBeTruthy();
     expect(screen.queryByTestId('water-coming-up')).toBeNull();
+    expect(screen.getByTestId('bottle-plan')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('bottle-done'));
     await waitFor(async () => expect(await todayMl()).toBeGreaterThan(0));
     const first = await todayMl();
@@ -121,18 +144,6 @@ describe('water screen', () => {
     await fireEvent.press(screen.getByTestId('bottle-log'));
     await waitFor(async () => expect(await todayMl()).toBe(500));
     expect((await loadBottle(mockDb, U, Date.now())).open).toBeNull();
-  });
-
-  it('logs a urine visit with one tap on its colour, and Undo takes it back', async () => {
-    await show();
-    await waitFor(() => expect(screen.getByTestId('urine-scale')).toBeTruthy());
-    expect(screen.getByLabelText('Log urine: Dark')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('urine-log-2'));
-    const urine = async () => (await listBodySignalsForDay(mockDb, U, dayKey(new Date()))).filter((x) => x.signal === 'urine');
-    await waitFor(async () => expect((await urine()).map((x) => x.level)).toEqual([2]));
-    await waitFor(() => expect(screen.getByText('Logged dark urine')).toBeTruthy());
-    await fireEvent.press(screen.getByText('Undo'));
-    await waitFor(async () => expect(await urine()).toEqual([]));
   });
 
   it('shows what is left, the time since the last drink, the plan card and the day bar', async () => {

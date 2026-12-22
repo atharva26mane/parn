@@ -1,27 +1,31 @@
-import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDb } from '../db';
-import { IconButton, Icons, KitText, PageHeader, useToast } from '../components/kit';
+import { getSetting, setSetting } from '../db/profile';
+import { CountDot, IconButton, Icons, PageHeader, useToast } from '../components/kit';
 import { haptic } from '../lib/haptics';
 import { emitWaterChanged } from '../lib/waterEvents';
-import { addBodySignals, deleteEntry } from '../db/dailyLogs';
-import type { UrineLevel } from '../logic/urine';
 import { emitRemindersChanged } from '../reminders/events';
 import { keepApart, logWater, removeWater } from '../lib/waterActions';
 import { formatTime } from '../lib/water';
 import { useTodayKey } from '../lib/useTodayKey';
 import { bottleState, type FinishChoice, type OpenBottle } from '../logic/bottle';
 import { useTheme } from '../theme/core';
-import { motion, useMotionEnabled } from '../theme/motion';
+import { pageEnter, useBellRing, useMotionEnabled } from '../theme/motion';
+import { useFocusReplayKey } from '../theme/useFocusReplayKey';
+import { useWaterBell } from './bell';
 import { BottleCard } from './BottleCard';
 import { BottleSheet, type BottleSheetMode } from './BottleSheet';
 import { finishBottle, finishIn, planRate, restToLog, saveBottleSize, saveOpen, startBottleNow, undoBottle } from './bottleStore';
+import { CELEBRATE_DELAY_MS, shouldCelebrate } from './fx';
 import { PlanCard } from './PlanCard';
-import { SignalsCard } from './SignalsCard';
-import { Tank } from './Tank';
+import { QuickButtonSheet } from './QuickButtonSheet';
+import { DEF_Q, loadQuickButtons, POUR_TIP_DELAY_MS, saveQuickButtons, setQuickButton, takePourTip } from './quickButtons';
+import { playPlop, shouldPlop } from './sound';
+import { Tank, type TankApi } from './Tank';
 import { waterTimeline } from './timeline';
 import { useWaterData } from './useWaterData';
 import { bestDay, dayMin, ghostLine } from './tankText';
@@ -30,10 +34,14 @@ import { scheduleFor } from '../plan';
 import { Shore } from './Shore';
 import { shells } from './walk';
 import { WaterWalk } from './WaterWalk';
+import { Fireflies } from './WaterFx';
+import { useAppActive, useScreenFocused } from './useLive';
+import { urineWhy } from './words';
 
 type Props = {
   userId: string;
-  onTrackSignal: () => void;
+  /** Kept for the tab's caller; body signals are tracked from the + sheet now (Track signal), as in Daily Log Next. */
+  onTrackSignal?: () => void;
   /** The bell: opens Updates (reminders due soon) on Home. */
   onOpenUpdates?: () => void;
   /** A shell on "Your week": opens that day in History. */
@@ -41,23 +49,35 @@ type Props = {
 };
 
 const MEALS: MealId[] = ['breakfast', 'lunch', 'dinner'];
+/** The day the goal was last celebrated, on this phone (DLN daily_log_goal_fx_v1). */
+const GOAL_FX_KEY = 'water.goalFx';
 
 /**
- * The Water screen, from Daily Log's water card: the tank with drag-to-pour and quick amounts, the day's plan
- * with the next sip and the timeline, the water bottle with "finish in" steps, and body signals.
+ * The Water screen, from Daily Log Next's Water view: the tank with live water, drag-to-pour and quick amounts, the
+ * water walk, the day's plan, and the water bottle (a row, and its plan card while it is open).
  */
-export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }: Props) {
+export function WaterScreen({ userId, onOpenUpdates, onOpenDay }: Props) {
   const { t, i18n } = useTranslation();
   const { colors, name: themeName } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const moving = useMotionEnabled();
+  const replay = useFocusReplayKey();
+  const focused = useScreenFocused();
+  const appActive = useAppActive();
   const today = useTodayKey();
   const { data, now, reload } = useWaterData(userId, today, true);
   const [sheet, setSheet] = useState<BottleSheetMode | null>(null);
   // "Drank it" held down: the step's planned ml, for the "How much did you drink?" sheet.
   const [stepMl, setStepMl] = useState(0);
   const setStep = (ml: number) => { setStepMl(ml); setSheet('step'); };
+  const [quick, setQuick] = useState<number[]>(DEF_Q.slice());
+  const [quickAt, setQuickAt] = useState<number | null>(null);
+  const [flies, setFlies] = useState<{ id: number; x: number; y: number } | null>(null);
+  const root = useRef<HostInstance>(null);
+  const tank = useRef<TankApi | null>(null);
+  const bell = useWaterBell(userId, today, now, true);
+  const ring = useBellRing(bell.count);
   const plan = data.plan;
   const total = plan?.consumedMl ?? data.logs.reduce((s, l) => s + l.amount_ml, 0);
   const goal = plan?.goalMl ?? 0;
@@ -77,12 +97,70 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
   const walkMeals = timeline ? MEALS.map((id) => ({ id, at: clockOn(timeline.start, data.meals[id]) })) : [];
   const sleepAt = data.settings ? scheduleFor(now, data.settings).sleepAt : timeline?.end ?? now;
   const next = timeline?.next ? { at: timeline.next.at, ml: timeline.next.ml } : plan?.nextSip ?? null;
+  const bottleSteps = bottleNow ? { done: bottleNow.steps.filter((x) => x.done).length, total: bottleNow.steps.length, next: bottleNow.target ? { ml: bottleNow.targetMl, at: new Date(bottleNow.target.at) } : null } : null;
+
+  // The quick buttons, per user on this phone.
+  useEffect(() => {
+    let live = true;
+    void getDb().then((db) => loadQuickButtons(db, userId)).then((q) => { if (live) setQuick(q); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [userId]);
+  const saveQuick = async (list: number[], message: string) => {
+    setQuickAt(null);
+    setQuick(list);
+    try {
+      await saveQuickButtons(await getDb(), userId, list);
+      toast({ message, kind: 'success' });
+    } catch {
+      haptic.warn();
+      toast({ message: t('water.saveFailed'), kind: 'warning' });
+    }
+  };
+
+  // A one-time tip about the gestures, 3.5 s after the Water tab first opens (DLN POUR_TIP).
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void getDb().then(takePourTip).then((first) => { if (first) toast({ message: t('waterScreen.pourTip'), kind: 'info' }); }).catch(() => undefined);
+    }, POUR_TIP_DELAY_MS);
+    return () => clearTimeout(id);
+    // Once per mount; the phone remembers that it was shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Watchers after every change of today's total (DLN WaterLayer): the goal celebration once a day, and the plop.
+  const lastDone = useRef<boolean | null>(null);
+  const lastTotal = useRef<number | null>(null);
+  const [bootAt] = useState(() => Date.now());
+  const inFront = useRef(focused);
+  useEffect(() => { inFront.current = focused; }, [focused]);
+  useEffect(() => {
+    if (!data.ready) return;
+    if (shouldPlop(lastTotal.current, total, Date.now() - bootAt)) playPlop();
+    lastTotal.current = total;
+    if (!(goal > 0)) return;
+    const done = total >= goal;
+    const was = lastDone.current;
+    lastDone.current = done;
+    // The celebration plays on the Water tab only; a goal reached elsewhere still gets the goal toast.
+    if (!inFront.current || !done || was !== false) return;
+    void (async () => {
+      const db = await getDb();
+      if (!shouldCelebrate(was, done, await getSetting(db, GOAL_FX_KEY), today)) return;
+      await setSetting(db, GOAL_FX_KEY, today);
+      setTimeout(() => {
+        haptic.success();
+        tank.current?.celebrate((x, y) => {
+          root.current?.measureInWindow((rx, ry) => { if (moving) setFlies({ id: Date.now(), x: x - rx, y: y - ry }); });
+        });
+      }, CELEBRATE_DELAY_MS);
+    })().catch(() => undefined);
+  }, [bootAt, data.ready, goal, moving, today, total]);
 
   /** `quick`: tank, plan and walk buttons (asked once whether it counts in an open bottle); false for a bottle step. */
-  const log = async (ml: number, quick = true) => {
+  const log = async (ml: number, quickTap = true) => {
     try {
       const before = total;
-      const r = await logWater(userId, ml, undefined, { quick });
+      const r = await logWater(userId, ml, undefined, { quick: quickTap });
       if (r.bottle === 'ask') {
         haptic.success();
         toast({ message: t('waterScreen.bottle.countedIn', { ml: fmt(ml) }), kind: 'success', actionLabel: t('waterScreen.bottle.keepApart'), onAction: () => void keepApart(userId, r.log.id).then(() => toast({ message: t('waterScreen.bottle.keptApart'), kind: 'success' })) });
@@ -157,55 +235,55 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
     void withDb(async (db) => { haptic.warn(); await saveOpen(db, userId, null); }, t('waterScreen.bottle.dropped'));
   };
 
-  /** One urine visit at this colour; the plan and the bottle steps follow it. 5 seconds to undo. */
-  const logUrine = async (level: UrineLevel) => {
-    try {
-      const db = await getDb();
-      const [row] = await addBodySignals(db, userId, { urine: level });
-      emitWaterChanged();
-      emitRemindersChanged();
-      await reload();
-      const name = t(`waterScreen.urine.level.${level}`);
-      toast({
-        message: t('waterScreen.urine.logged', { level: name.toLocaleLowerCase(i18n.language) }),
-        kind: 'success',
-        actionLabel: t('water.undo'),
-        onAction: () => void withDb(async (d) => { await deleteEntry(d, userId, 'body_signals', row.id); emitWaterChanged(); }, t('waterScreen.urine.removed')),
-      });
-    } catch {
-      haptic.warn();
-      toast({ message: t('water.saveFailed'), kind: 'warning' });
-    }
-  };
-
-  const enter = (i: number) => (moving ? FadeInDown.duration(motion.slow).delay(i * 60) : FadeIn.duration(motion.base));
+  // Every visit replays the cards' rise (DLN hx-anim), 40 ms apart.
+  const enter = (i: number) => pageEnter(i, moving);
+  const bellLabel = bell.count ? t('home.bellCount', { count: bell.count }) : t('home.bell');
   return (
-    <View style={[styles.fill, { backgroundColor: colors.bg }]}>
+    <View ref={root} style={[styles.fill, { backgroundColor: colors.bg }]}>
       <ScrollView contentContainerStyle={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 120 }]}>
-        <PageHeader
-          eyebrow={t('waterScreen.eyebrow')}
-          title={t('waterScreen.heading')}
-          right={onOpenUpdates ? <IconButton icon={Icons.Bell} label={t('home.bell')} onPress={onOpenUpdates} variant="raised" testID="water-bell" /> : undefined}
-        />
-        <Animated.View entering={enter(0)}>
-          <Tank total={total} goal={goal} onLog={(ml) => void log(ml)} since={drinks} ghost={ghost} crab={{ wakeAt: plan?.wakeAt ?? null, sleepAt: plan?.wakeAt ? sleepAt : null, behind: timeline?.status === 'behind', next: next ? { ...next, now: !!timeline?.due } : null }} />
+        <Animated.View key={`head-${replay}`} entering={enter(0)}>
+          <PageHeader
+            eyebrow={t('waterScreen.eyebrow')}
+            title={t('waterScreen.heading')}
+            right={onOpenUpdates ? (
+              <Animated.View style={ring}>
+                <IconButton icon={Icons.Bell} label={bellLabel} badge={bell.count ? <CountDot count={bell.count} label="" /> : null} onPress={() => { bell.open(); onOpenUpdates(); }} variant="raised" testID="water-bell" />
+              </Animated.View>
+            ) : undefined}
+          />
+        </Animated.View>
+        <Animated.View key={`tank-${replay}`} entering={enter(1)}>
+          <Tank
+            total={total}
+            goal={goal}
+            onLog={(ml) => void log(ml)}
+            since={drinks}
+            ghost={ghost}
+            quick={quick}
+            onHoldQuick={(i) => { haptic.tap(); setQuickAt(i); }}
+            live={focused && appActive}
+            replay={replay}
+            api={tank}
+            crab={{ wakeAt: plan?.wakeAt ?? null, sleepAt: plan?.wakeAt ? sleepAt : null, behind: timeline?.status === 'behind', next: next ? { ...next, now: !!timeline?.due } : null }}
+          />
         </Animated.View>
         {plan && timeline ? (
-          <Animated.View entering={enter(1)}>
-            <WaterWalk plan={plan} now={now} sleepAt={sleepAt} slotMin={data.settings?.slotMinutes ?? 60} meals={walkMeals} drinks={drinks} next={next} due={!!timeline.due} sips={timeline.planned.map((p) => ({ at: p.at, ml: p.ml }))} onLog={(ml) => void log(ml)} />
+          <Animated.View key={`walk-${replay}`} entering={enter(2)}>
+            <WaterWalk plan={plan} now={now} sleepAt={sleepAt} slotMin={data.settings?.slotMinutes ?? 60} meals={walkMeals} drinks={drinks} next={next} due={!!timeline.due} sips={timeline.planned.map((p) => ({ at: p.at, ml: p.ml }))} onLog={(ml) => void log(ml)} live={focused && appActive} />
           </Animated.View>
         ) : null}
         {plan ? (
-          <Animated.View entering={enter(2)}>
-            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} settings={data.settings} meals={data.meals} drinks={drinks} onLog={(ml) => void log(ml)} />
+          <Animated.View key={`plan-${replay}`} entering={enter(3)}>
+            <PlanCard plan={plan} reason={data.reason} timeline={timeline} now={now} bottleOpen={!!data.bottle.open} bottleSteps={bottleSteps} settings={data.settings} meals={data.meals} drinks={drinks} onLog={(ml) => void log(ml)} />
           </Animated.View>
         ) : null}
-        <Animated.View entering={enter(3)}>
+        <Animated.View key={`bottle-${replay}`} entering={enter(4)}>
           <BottleCard
             bottle={data.bottle}
             day={today}
             now={now}
             onSetup={() => setSheet(data.bottle.size ? 'size' : 'sizeThenStart')}
+            onChangeSize={() => setSheet('size')}
             onStart={() => void start()}
             onDone={(ml) => void log(ml, false)}
             onHoldDone={(ml) => setStep(ml)}
@@ -213,25 +291,30 @@ export function WaterScreen({ userId, onTrackSignal, onOpenUpdates, onOpenDay }:
             onFinishIn={(o, c) => void by(o, c)}
             onFinish={() => setSheet('finish')}
             onUndo={undoLast}
+            why={plan?.urine ? urineWhy(t, plan.urine) : null}
           />
         </Animated.View>
         {/* In Forest the shells live on Home's shore (Daily Log Next PR 42); other themes keep them here. */}
         {data.ready && themeName !== 'forest' ? (
-          <Animated.View entering={enter(4)}>
+          <Animated.View key={`shore-${replay}`} entering={enter(5)}>
             <Shore list={week} onOpenDay={(key) => onOpenDay?.(key)} />
           </Animated.View>
         ) : null}
-        <Animated.View entering={enter(5)}>
-          <SignalsCard signals={data.signals} plan={plan} onTrack={onTrackSignal} onUrine={(l) => void logUrine(l)} />
-        </Animated.View>
-        <KitText size="caption" tone="text3">{t('waterScreen.notMedical')}</KitText>
       </ScrollView>
       <BottleSheet mode={sheet} bottle={data.bottle} day={today} stepMl={stepMl} onLogStep={(ml) => { setSheet(null); void log(ml, false); }} onClose={() => setSheet(null)} onSaveSize={saveSize} onLog={finish} onChangeSize={() => setSheet('size')} onDrop={drop} />
+      <QuickButtonSheet
+        index={quickAt}
+        value={quickAt != null ? quick[quickAt] : 0}
+        onClose={() => setQuickAt(null)}
+        onSave={(i, ml) => void saveQuick(setQuickButton(quick, i, ml), t('waterScreen.quick.saved', { ml: fmt(ml) }))}
+        onReset={() => void saveQuick(DEF_Q.slice(), t('waterScreen.quick.resetDone'))}
+      />
+      {flies ? <Fireflies key={flies.id} x={flies.x} y={flies.y} onDone={() => setFlies(null)} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 16 },
+  body: { paddingHorizontal: 16, gap: 12 },
 });
