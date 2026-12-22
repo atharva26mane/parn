@@ -1,5 +1,35 @@
 import type { ExpoConfig } from 'expo/config';
 
+/**
+ * Over-the-air updates (EAS Update, docs/OTA.md). Paste the Project ID from expo.dev here: open the "parn"
+ * project, Project settings (or the project's Overview page), "ID" — a UUID like 1a2b3c4d-....
+ * While it is empty, updates stay off and builds behave exactly as before.
+ * Filling it in changes the app's native config, so build and install one new APK after setting it.
+ */
+export const EAS_PROJECT_ID = '';
+
+/** The updates part of the config: on only when EAS_PROJECT_ID is set. */
+export function otaConfig(id: string): Pick<ExpoConfig, 'updates' | 'runtimeVersion'> & { eas?: { projectId: string } } {
+  if (!id) return { updates: { enabled: false } };
+  return {
+    updates: {
+      url: `https://u.expo.dev/${id}`,
+      enabled: true,
+      // The phone looks for an update when Parn starts and uses it from the next start; the app also offers a
+      // Restart button on Home (src/updates).
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 0,
+      // Parn builds with prebuild + Gradle (not EAS Build), so the channel is sent as a header.
+      requestHeaders: { 'expo-channel-name': 'production' },
+    },
+    // An update only reaches APKs with the same native parts (packages, permissions, plugins).
+    runtimeVersion: { policy: 'fingerprint' },
+    eas: { projectId: id },
+  };
+}
+
+const ota = otaConfig(EAS_PROJECT_ID);
+
 const config: ExpoConfig = {
   name: 'Parn',
   slug: 'parn',
@@ -38,7 +68,11 @@ const config: ExpoConfig = {
       'android.permission.ACCESS_BACKGROUND_LOCATION',
     ],
   },
+  updates: ota.updates,
+  ...(ota.runtimeVersion ? { runtimeVersion: ota.runtimeVersion } : {}),
   plugins: [
+    // Over-the-air updates (see EAS_PROJECT_ID above). Off while the ID is empty.
+    'expo-updates',
     'expo-localization',
     ['expo-sqlite', { useSQLCipher: true }],
     // Parn owns the combined rules below, including SecureStore's required exclusion.
@@ -76,6 +110,7 @@ const config: ExpoConfig = {
     supabaseUrl: process.env.SUPABASE_URL ?? '',
     supabaseAnonKey: process.env.SUPABASE_ANON_KEY ?? '',
     googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID ?? '',
+    ...(ota.eas ? { eas: ota.eas } : {}),
   },
 };
 
