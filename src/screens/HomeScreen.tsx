@@ -28,6 +28,7 @@ import { ReviewCard } from '../track/ReviewCard';
 import { CopyBar } from '../home/CopyBar';
 import { ShoreStrip } from '../shore/ShoreStrip';
 import { FriendsCard } from '../social/FriendsCard';
+import { runBadges } from '../forest/badges';
 import { FriendsSheet } from '../social/FriendsSheet';
 import { onScreen } from '../shore/shore';
 import { useIsFocused } from '@react-navigation/native';
@@ -182,6 +183,19 @@ export function HomeScreen({ userId, restoreFailed, recoveryWaiting, recoveryNot
     emitDayChanged();
     toast({ message: t('home.todoDeleted'), kind: 'warning', actionLabel: t('home.undo'), onAction: () => void restoreEntry(db, userId, 'todos', id).then(emitDayChanged) });
   }, [toast, t, userId]);
+
+  // Badges (Daily Log Next runBadges): checked after each change; a badge earned today shows once, after the welcome.
+  useEffect(() => {
+    if (!data.ready || data.welcomeOpen) return;
+    let live = true;
+    void getDb()
+      .then((db) => runBadges(db, userId))
+      .then((r) => {
+        if (live && r.earned.length) toast({ message: t('forest.toast', { names: r.earned.map((id) => t(`forest.badge.${id}`)).join(', ') }), kind: 'success' });
+      })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [data.ready, data.welcomeOpen, data.total, data.todos, userId, today, toast, t]);
 
   // The shore only moves while someone can see it: Home is the open tab, the app is in front and it is on screen.
   const focused = useIsFocused();

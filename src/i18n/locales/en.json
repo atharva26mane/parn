@@ -3009,5 +3009,40 @@
       "emptyOpen": "Open the board once to load where everyone stands.",
       "hint": "Opens the friends board"
     }
+  },
+  "forest": {
+    "title": "Your forest",
+    "trees_one": "tree",
+    "trees_other": "trees",
+    "streak": "day streak",
+    "best": "best streak",
+    "badges": "Badges",
+    "badge": {
+      "first": "First Log",
+      "streak7": "7-Day Streak",
+      "comeback": "Comeback"
+    },
+    "hint": {
+      "first": "Log anything",
+      "streak7": "7 goal days in a row",
+      "comeback": "Log after 3 quiet days"
+    },
+    "earned": "Earned {{date}}",
+    "earnedTimes": "Earned {{date}}, {{n}} times",
+    "notEarned": "Not earned yet",
+    "tap": "Tap a tree to see that day.",
+    "future": "{{day}}: not here yet.",
+    "none": "{{day}}: before you started.",
+    "tree": "{{day}}: {{ml}} ml. Goal reached, a tree grew.",
+    "young": "{{day}}: {{ml}} ml. Close, a young tree.",
+    "grow": "{{day}}: {{ml}} ml. Today. Your tree grows as you drink.",
+    "dry": "{{day}}: {{ml}} ml. A dry day.",
+    "legendTree": "Goal reached",
+    "legendYoung": "Close (60%+)",
+    "legendDry": "Dry day",
+    "note": "Every day you reach your water goal, a tree grows here. Back rows are older weeks, the front row is this week.",
+    "label": "Your forest, the last 8 weeks",
+    "toast": "Badge earned: {{names}}",
+    "sub": "A tree for every day you reach your water goal"
   }
 }
