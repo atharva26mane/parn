@@ -77,6 +77,14 @@ describe('voice input', () => {
     expect(await screen.findByText('Allow the microphone for Parn in phone settings to speak')).toBeTruthy();
     mockSpeech.granted = true;
   });
+
+  it('starts listening by itself when opened from the + sheet mic', async () => {
+    mockSpeech.granted = true;
+    mockSpeech.started.length = 0;
+    await show({ listen: true });
+    await waitFor(() => expect(mockSpeech.started).toHaveLength(1));
+    await act(async () => mockSpeech.listeners.end?.({}));
+  });
 });
 
 describe('chat screen', () => {

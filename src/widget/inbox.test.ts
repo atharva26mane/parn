@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { buildLogNextUrl, LINK_OPEN } from './link';
+import { buildLogNextUrl, LINK_OPEN, LINK_OPEN_TODO, LINK_OPEN_WATER } from './link';
 
 const mockWrite = jest.fn(async (_t: unknown) => undefined);
 jest.mock('./diagnostics', () => ({ writeLastTap: (t: unknown) => mockWrite(t), readLastTap: jest.fn(), onLastTapChanged: jest.fn() }));
@@ -57,6 +57,21 @@ describe('widget link inbox', () => {
     const real = Date.now();
     const spy = jest.spyOn(Date, 'now').mockReturnValue(real + 5 * 60_000);
     expect(inbox.takePendingLink()).toBeNull();
+    spy.mockRestore();
+  });
+
+  it('a cold-start body tap that asks for Water or To-do is kept for the app, once, while fresh', async () => {
+    const { inbox, emit } = await start(LINK_OPEN_WATER);
+    expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ result: 'opened', reason: 'open_only' }));
+    expect(inbox.takePendingLink()).toBeNull();
+    expect(inbox.takePendingGo()).toBe('water');
+    expect(inbox.takePendingGo()).toBeNull();
+    emit(LINK_OPEN);
+    expect(inbox.takePendingGo()).toBeNull();
+    emit(LINK_OPEN_TODO);
+    const real = Date.now();
+    const spy = jest.spyOn(Date, 'now').mockReturnValue(real + 5 * 60_000);
+    expect(inbox.takePendingGo()).toBeNull();
     spy.mockRestore();
   });
 });
