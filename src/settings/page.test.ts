@@ -1,4 +1,4 @@
-import { cleanName, GOAL_MAX, GOAL_MIN, NAME_MAX, stepGoal } from './page';
+import { cleanName, GOAL_MAX, GOAL_MIN, NAME_MAX, nextTextScale, stepGoal, themeRowParts } from './page';
 
 describe('settings page rules', () => {
   test('a name is trimmed, single-spaced and kept to 24 letters', () => {
@@ -17,5 +17,20 @@ describe('settings page rules', () => {
   test('an odd goal snaps to the next 250 in the tapped direction', () => {
     expect(stepGoal(2600, 1)).toBe(2750);
     expect(stepGoal(2600, -1)).toBe(2500);
+  });
+});
+
+describe('settings rows', () => {
+  test('text size moves to the next size on each tap and wraps round', () => {
+    expect(nextTextScale('normal')).toBe('large');
+    expect(nextTextScale('large')).toBe('extraLarge');
+    expect(nextTextScale('extraLarge')).toBe('normal');
+    expect(nextTextScale('odd')).toBe('normal');
+  });
+
+  test('the theme row adds light or dark only when it is not Light', () => {
+    expect(themeRowParts('light')).toBe('name');
+    expect(themeRowParts('dark')).toBe('nameAndMode');
+    expect(themeRowParts('system')).toBe('nameAndMode');
   });
 });

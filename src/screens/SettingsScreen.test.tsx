@@ -1,3 +1,4 @@
+import { BackHandler } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../i18n';
@@ -10,6 +11,8 @@ import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { SettingsScreen } from './SettingsScreen';
 import { getCopyButtons } from '../home/copyButtons';
+import { getCategoryPrefs } from '../settings/categories';
+import { getCafCutoff } from '../track/trackLogic';
 
 let mockDb: Db;
 const mockStore = new Map<string, string>();
@@ -38,11 +41,20 @@ jest.mock('../reminders', () => ({
 }));
 jest.mock('../backup/files', () => ({ listWeekly: async () => [], shareBackup: async () => true, pickBackupText: async () => null, readWeekly: async () => null, saveWeekly: async () => undefined, removeWeekly: async () => undefined }));
 jest.mock('../widget/diagnostics', () => ({ readLastTap: async () => null, onLastTapChanged: () => () => undefined }));
-jest.mock('@react-native-community/datetimepicker', () => () => null);
+jest.mock('@react-native-community/datetimepicker', () => (p: { onChange: (e: unknown, d?: Date) => void }) => { mockTime = p.onChange; return null; });
 jest.mock('./WelcomeScreen', () => ({ WelcomeScreen: () => null }));
 jest.mock('./ScheduledRemindersScreen', () => ({ ScheduledRemindersScreen: () => null }));
 jest.mock('./GalleryScreen', () => ({ GalleryScreen: () => null }));
 jest.mock('../theme', () => ({ ...jest.requireActual('../theme'), usePreferences: () => mockPrefs }));
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
+  useIsFocused: () => true,
+  useFocusEffect: (cb: () => (() => void) | void) => { jest.requireActual<typeof import('react')>('react').useEffect(cb, [cb]); },
+}));
+const mockOnboarding = jest.fn();
+jest.mock('./onboarding/OnboardingScreen', () => ({ OnboardingScreen: (p: Record<string, unknown>) => { mockOnboarding(p); return null; } }));
+let mockTime: ((e: unknown, d?: Date) => void) | null = null;
 
 const theme = buildTheme({ name: 'forest', dark: false });
 const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>, onBeforeSignOut = jest.fn(), onOpenReminders = jest.fn()) =>
@@ -61,6 +73,10 @@ const show = (deleteAccount: (u: string) => Promise<'ok' | 'offline' | 'failed'>
 beforeEach(async () => {
   mockDb = await createTestDb();
   mockStore.clear();
+  mockNavigate.mockClear();
+  mockOnboarding.mockClear();
+  mockTime = null;
+  Object.values(mockPrefs).forEach((v) => { if (typeof v === 'function') (v as jest.Mock).mockClear(); });
 });
 
 describe('Settings', () => {
@@ -136,14 +152,93 @@ describe('Settings', () => {
     expect(screen.getByTestId('set-meal-dinner')).toHaveTextContent(/20:30/);
   });
 
-  it('opens the Reminders sheet from one row, as in Daily Log Next', async () => {
-    const open = jest.fn();
-    await show(async () => 'ok', jest.fn(), open);
-    expect(screen.getByTestId('set-remSheet')).toHaveTextContent(/Water and your own/);
-    expect(screen.queryByTestId('set-remOn')).toBeNull();
-    expect(screen.queryByTestId('set-remTest')).toBeNull();
-    await fireEvent.press(screen.getByTestId('set-remSheet'));
-    expect(open).toHaveBeenCalledTimes(1);
+  it('has no Reminders row (it is in More, as in Daily Log Next), and Alerts shows its summary', async () => {
+    await show(async () => 'ok');
+    expect(screen.queryByTestId('set-remSheet')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('set-alerts')).toHaveTextContent(/Normal for all|Call-like/));
+  });
+
+  it('closes to More with the X and with Android back', async () => {
+    const spy = jest.spyOn(BackHandler, 'addEventListener');
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-close'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('More');
+    const handler = spy.mock.calls.find((c) => c[0] === 'hardwareBackPress')?.[1] as (() => boolean) | undefined;
+    expect(handler?.()).toBe(true);
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+  });
+
+  it('shows the row values Daily Log Next shows', async () => {
+    await show(async () => 'ok');
+    expect(screen.getByTestId('set-backup')).toHaveTextContent(/Export \/ import/);
+    expect(screen.getByTestId('set-feedback')).toHaveTextContent(/Tell me what to fix/);
+    expect(screen.getByTestId('set-plan')).toHaveTextContent(/My planRedo questions/);
+    expect(screen.getByTestId('set-cats')).toHaveTextContent(/Add, rename, hide/);
+    await waitFor(() => expect(screen.getByTestId('set-bottle')).toHaveTextContent(/Not set/));
+    await waitFor(() => expect(screen.getByTestId('set-caf')).toHaveTextContent(/A gentle note after this time/));
+    expect(screen.getByTestId('set-theme')).toHaveTextContent(/Forest · Follow phone/);
+  });
+
+  it('says what the search did not find', async () => {
+    await show(async () => 'ok');
+    await fireEvent.changeText(screen.getByTestId('settings-search'), 'zzz');
+    expect(screen.getByText('Nothing matches "zzz".')).toBeTruthy();
+  });
+
+  it('moves text size to the next size on each tap, with no sheet', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-text'));
+    expect(mockPrefs.setTextScale).toHaveBeenCalledWith('large');
+    expect(screen.queryByTestId('text-sheet')).toBeNull();
+  });
+
+  it('picks a theme from three rows and closes the sheet', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-theme'));
+    expect(screen.getByText('Down into the earth to a foundry')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('theme-volcano'));
+    expect(mockPrefs.setThemeName).toHaveBeenCalledWith('volcano');
+    await waitFor(() => expect(screen.queryByTestId('theme-volcano')).toBeNull());
+  });
+
+  it('keeps light, dark or follow phone as a smaller choice in the Theme sheet', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-theme'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Dark' }));
+    expect(mockPrefs.setMode).toHaveBeenCalledWith('dark');
+  });
+
+  it('sets the caffeine cutoff with a time box', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-caf'));
+    const d = new Date();
+    d.setHours(15, 30, 0, 0);
+    await act(async () => { mockTime?.({}, d); });
+    await waitFor(async () => expect(await getCafCutoff(mockDb, 'u1')).toBe('15:30'));
+  });
+
+  it('opens the bottle size from My water bottle', async () => {
+    await show(async () => 'ok');
+    await waitFor(() => expect(screen.getByTestId('set-bottle')).toHaveTextContent(/Not set/));
+    await fireEvent.press(screen.getByTestId('set-bottle'));
+    await waitFor(() => expect(screen.getByTestId('bottle-sheet')).toBeTruthy());
+  });
+
+  it('opens Categories and hides one on this phone', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-cats'));
+    await waitFor(() => expect(screen.getByTestId('cats-list')).toBeTruthy());
+    expect(screen.getByText('Always on')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Show Sleep' }));
+    await waitFor(async () => expect((await getCategoryPrefs(mockDb, 'u1')).hidden).toContain('sleep'));
+  });
+
+  it('opens the questions again in redo mode from My plan', async () => {
+    await show(async () => 'ok');
+    await fireEvent.press(screen.getByTestId('set-plan'));
+    await waitFor(() => expect(mockOnboarding).toHaveBeenCalled());
+    expect(mockOnboarding.mock.calls[0][0]).toMatchObject({ redo: true, userId: 'u1', initialStep: 0 });
   });
 
   it('opens Backup and restore from the Data group', async () => {
@@ -218,5 +313,6 @@ describe('Settings', () => {
     await fireEvent.press(screen.getByTestId('set-lock'));
     expect(screen.getByTestId('lock-switch')).toBeTruthy();
     expect(screen.queryByTestId('lock-change')).toBeNull();
+    expect(screen.queryByTestId('set-theme')).toBeTruthy();
   });
 });
