@@ -3,6 +3,7 @@ import { Alert, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { TabBar, ToastProvider, type TabKey } from '../components/kit';
+import { TabBlurTarget } from '../components/kit/TabBar';
 import { useTranslation } from 'react-i18next';
 import { HomeScreen } from '../screens/HomeScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
@@ -144,7 +145,7 @@ export function AppTabs({ name, email, userId, restoreFailed, recoveryWaiting, r
   return (
     <ToastProvider>
       <NavigationContainer ref={navigationRef} theme={{ ...DefaultTheme, dark: theme.dark, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, text: theme.colors.text, border: theme.colors.border, primary: theme.colors.primary } }}>
-        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }}>
+        <Tab.Navigator tabBar={(props) => <AppTabBar {...props} plusOpen={add.open} onPlus={() => openAdd()} />} screenOptions={{ headerShown: false }} screenLayout={({ children }) => <TabBlurTarget>{children}</TabBlurTarget>}>
           <Tab.Screen name="Home">{() => <HomeScreen name={name} userId={userId} restoreFailed={restoreFailed} recoveryWaiting={recoveryWaiting} recoveryNotice={recoveryNotice} onLogged={onLogged} onAdd={openAdd} onOpenWater={openWaterTab} onOpenReminders={openReminders} onOpenAlerts={openAlerts} onOpenPlans={openPlans} onOpenDay={openHistoryDay} invoke={supabaseInvoke} onLogSleep={() => gate.show(2)} onOpenCheckin={(slot) => gate.openDeck(slot, true)} todosSignal={todosSignal} updatesSignal={updatesSignal} trackSignal={trackSignal} />}</Tab.Screen>
           <Tab.Screen name="Water">{() => <WaterScreen userId={userId} onTrackSignal={trackFromWater} onOpenUpdates={openUpdates} onOpenDay={openHistoryDay} />}</Tab.Screen>
           <Tab.Screen name="History">{() => <HistoryScreen userId={userId} openDaySignal={historyDay} onGoToday={openHomeTab} />}</Tab.Screen>

@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useSyncExternalStore, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +22,47 @@ const FADE = 118;
 /** DLN pages leave 96 px plus the bottom safe area under their content, so nothing hides behind the bar. */
 export const TAB_BAR_SPACE = 96;
 
+/**
+ * DLN .edge-blur: four backdrop blurs (1.5, 3, 7 and 14 px), each strongest at the bottom. RN has no CSS mask, so each
+ * layer covers the part of the strip where DLN's mask is fully on (100%, 62%, 42%, 26% from the bottom; the first
+ * one's mask fades from 55%), and the page-colour fade on top hides their upper edges.
+ */
+export const BLUR_LAYERS = [
+  { px: 1.5, h: 0.78 },
+  { px: 3, h: 0.62 },
+  { px: 7, h: 0.42 },
+  { px: 14, h: 0.26 },
+] as const;
+
+type ViewRef = ComponentRef<typeof View>;
+// The screen content the blur reads (Android's blur needs a BlurTargetView around what it blurs). The focused tab
+// screen registers it through <TabBlurTarget>; without one the bar keeps the plain fade.
+let blurTarget: RefObject<ViewRef | null> | null = null;
+const blurSubs = new Set<() => void>();
+function setBlurTarget(t: RefObject<ViewRef | null> | null): void {
+  blurTarget = t;
+  blurSubs.forEach((f) => f());
+}
+function useBlurTarget(): RefObject<ViewRef | null> | null {
+  return useSyncExternalStore((f) => { blurSubs.add(f); return () => blurSubs.delete(f); }, () => blurTarget, () => null);
+}
+
+/**
+ * Wraps one tab screen so the tab bar can blur it (navigator `screenLayout`). Android only; elsewhere it adds nothing
+ * and the bar keeps the plain fade.
+ */
+export function TabBlurTarget({ children }: { children: ReactNode }) {
+  const ref = useRef<ViewRef>(null);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || Platform.OS !== 'android') return;
+    setBlurTarget(ref);
+    return () => { if (blurTarget === ref) setBlurTarget(null); };
+  }, [focused]);
+  if (Platform.OS !== 'android') return <>{children}</>;
+  return <BlurTargetView ref={ref} style={styles.fill}>{children}</BlurTargetView>;
+}
+
 /** Bottom padding a tab screen's scroll content needs so its last row clears the floating tab bar. */
 export function useTabBarSpace(): number {
   return TAB_BAR_SPACE + useSafeAreaInsets().bottom;
@@ -27,8 +70,9 @@ export function useTabBarSpace(): number {
 
 /**
  * Daily Log's .ds-tabbar: a floating rounded bar (64 tall, radius 28, deep shadow) with the round + (52) inside it.
- * It floats over the page; behind it a soft fade in the page colour lets content scroll away under it (DLN .edge-blur,
- * without the blur layers). Tabs: Home, Water, the +, History, More. The current tab turns the theme colour with a filled
+ * It floats over the page; behind it a soft fade in the page colour over four blur layers lets content scroll away under
+ * it (DLN .edge-blur). The blur shows on Android when the focused screen is wrapped in <TabBlurTarget>; otherwise
+ * (web, tests, an older build) only the fade shows. Tabs: Home, Water, the +, History, More. The current tab turns the theme colour with a filled
  * icon that lifts 1; a pressed tab's icon shrinks to 0.9 (the tab itself does not move). A count dot can sit on any tab.
  * The + turns into an x while its sheet is open.
  */
@@ -36,12 +80,27 @@ export function TabBar({ tabs, current, onTab, onPlus, plusLabel, plusOpen = fal
   const theme = useTheme();
   const { colors, radius } = theme;
   const insets = useSafeAreaInsets();
+  const target = useBlurTarget();
+  const fadeH = FADE + insets.bottom;
   // The + sits in the middle: with Home, Water, History, More that is two on each side, like Daily Log Next.
   const half = Math.ceil(tabs.length / 2);
   const item = (tab: { key: TabKey; label: string }) => <Tab key={tab.key} tab={tab} selected={tab.key === current} onPress={() => onTab(tab.key)} badge={badges[tab.key] ?? 0} />;
   return (
     <View style={[styles.outer, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-      <Svg pointerEvents="none" style={[styles.fade, { height: FADE + insets.bottom }]} width="100%" height={FADE + insets.bottom}>
+      {Platform.OS === 'android' && target ? BLUR_LAYERS.map((l) => (
+        <BlurView
+          key={l.px}
+          pointerEvents="none"
+          testID={`tab-blur-${l.px}`}
+          blurTarget={target}
+          blurMethod="dimezisBlurViewSdk31Plus"
+          intensity={l.px}
+          blurReductionFactor={1}
+          tint={theme.dark ? 'dark' : 'light'}
+          style={[styles.fade, { height: Math.round(fadeH * l.h) }]}
+        />
+      )) : null}
+      <Svg pointerEvents="none" style={[styles.fade, { height: fadeH }]} width="100%" height={fadeH}>
         <Defs>
           <LinearGradient id="tabFade" x1="0" y1="1" x2="0" y2="0">
             <Stop offset={0} stopColor={colors.bg} stopOpacity={1} />
@@ -93,6 +152,7 @@ function Tab({ tab, selected, onPress, badge }: { tab: { key: TabKey; label: str
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   outer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: { height: size.tabBar, flexDirection: 'row', alignItems: 'center' },
