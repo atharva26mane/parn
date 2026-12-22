@@ -4,6 +4,7 @@ import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { homeModel } from './model';
 import { NextUpCard } from './NextUp';
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../db/expoDb', () => ({ getDb: async () => null, lastDatabaseOpen: () => null, retryDatabaseOpen: async () => undefined, DatabaseRecoveryFailedError: class extends Error {} }));
 
 const day = '2026-12-12';
@@ -24,6 +25,48 @@ describe('Next up with a bottle open', () => {
     await fireEvent.press(screen.getByText('Drank it'));
     expect(onLog).toHaveBeenCalledWith(150);
     expect(screen.getByText('Bottle plan')).toBeTruthy();
+  });
+});
+
+describe('Next up bottle wording (DLN bottleStepText / bottleStepSub)', () => {
+  const info = { size: 1000, catchUp: false, left: 750, gap: 20, endAt: new Date(2026, 11, 12, 15, 0).getTime(), newBy: null as number | null, short: 0, stepAt: new Date(2026, 11, 12, 11, 30).getTime() };
+  const show = (b: typeof info, onLog = jest.fn()) =>
+    render(
+      <MotionProvider enabled={false}>
+        <ThemeProvider theme={buildTheme({ name: 'forest', dark: false })}>
+          <NextUpCard
+            model={homeModel({ now, today: day, plan: null, todos: [], reminders: [], bottle: { at: new Date(b.stepAt), ml: 250, mark: 2, due: false, info: b } })}
+            now={now}
+            onLog={onLog}
+            onDone={jest.fn()}
+            onOpenWater={jest.fn()}
+            onOpenTodos={jest.fn()}
+            onOpenReminders={jest.fn()}
+            bottle={{ size: 1000, open: null, last: null, loggedMl: 0 }}
+            day={day}
+          />
+        </ThemeProvider>
+      </MotionProvider>,
+    );
+  it('on plan: the mark, 12-hour time and how much from the bottle', async () => {
+    await show(info);
+    expect(screen.getByText('Drink to mark 2 by 11:30 am')).toBeTruthy();
+    expect(screen.getByText('250 ml from your 1000 ml bottle')).toBeTruthy();
+    expect(screen.getByText('11:30 am, in 30 min')).toBeTruthy();
+  });
+  it('catching up: how much by when, what is left and the new finish', async () => {
+    await show({ ...info, catchUp: true, newBy: new Date(2026, 11, 12, 15, 0).getTime() });
+    expect(screen.getByText('Drink 250 ml by 11:30 am')).toBeTruthy();
+    expect(screen.getByText('Catching up: 750 ml left, at most 250 ml every 20 min. New finish 3:00 pm.')).toBeTruthy();
+  });
+  it('holding Drank it asks how much was drunk, and logs that', async () => {
+    const onLog = jest.fn();
+    await show(info, onLog);
+    await fireEvent(screen.getByTestId('home-next-drank'), 'longPress');
+    expect(screen.getByText('How much did you drink?')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('bottle-step-125'));
+    await fireEvent.press(screen.getByTestId('bottle-step-log'));
+    expect(onLog).toHaveBeenCalledWith(125);
   });
 });
 
@@ -86,10 +129,10 @@ describe('Next up as in Daily Log Next', () => {
     const onOpenTodos = jest.fn();
     await show(homeModel({ now, today: day, plan: null, todos: [{ id: 't1', title: 'Call the bank', due_day_key: day, done: 0, time: '11:30' }], reminders: [] }), { onDone, onOpenTodos });
     expect(screen.getByText('To-do')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Mark done'));
-    expect(onDone).toHaveBeenCalledWith('t1');
     await fireEvent.press(screen.getByText('To-do list'));
     expect(onOpenTodos).toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Mark done'));
+    expect(onDone).toHaveBeenCalledWith('t1');
   });
 
   it('a reminder has only the quiet Reminders button', async () => {

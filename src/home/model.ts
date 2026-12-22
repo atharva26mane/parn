@@ -1,7 +1,7 @@
 // What Home shows next: the next thing to do, the rest of today in time order, and to-dos that are late.
 // Ported from Daily Log's Home (home-next: items, nextCard, row). Pure: the screen passes in today's data.
 import { dayMinutes, nowDayMinutes } from '../logic/checkinSlots';
-import { bottleState, type OpenBottle } from '../logic/bottle';
+import { bottleState, DEFAULT_GAP_MIN, type OpenBottle } from '../logic/bottle';
 import type { Plan } from '../plan/engine';
 import type { MealReason } from '../reminders/mealLink';
 import type { UrineNudge } from '../logic/urine';
@@ -13,7 +13,7 @@ export type HomeReminder = { id: string; title: string; time: string; repeat: 'o
 /** `at` is in day minutes (after midnight counts on, so 00:30 is 1470); null means any time today. */
 export type HomeItem =
   | { kind: 'water'; key: string; at: number; ml: number; due: boolean; why?: UrineNudge | null; src?: 'first' | 'glass' }
-  | { kind: 'bottle'; key: string; at: number; ml: number; mark: number; due: boolean }
+  | { kind: 'bottle'; key: string; at: number; ml: number; mark: number; due: boolean; info?: BottleInfo }
   | { kind: 'todo'; key: string; id: string; text: string; at: number | null }
   | { kind: 'reminder'; key: string; id: string; text: string; at: number; why?: MealReason | null };
 
@@ -25,8 +25,15 @@ export type HomeModel = { next: HomeItem | null; later: HomeItem[]; hidden: numb
 export const LATER_SIPS = 2;
 export const LATER_MAX = 8;
 
+/**
+ * What Next up says about the open bottle (DLN bottleStepText / bottleStepSub): its size, whether it is catching
+ * up (re-planned after falling behind), what is left, the gap between catch-up steps, when the last step is, a
+ * later finish when the plan moved it, and what can stay in the bottle when the steps stop 2 hours before bed.
+ */
+export type BottleInfo = { size: number; catchUp: boolean; left: number; gap: number; endAt: number; newBy: number | null; short: number; stepAt: number };
+
 /** The open bottle's next step for Home: the mark to drink to, by when, and how much that is. */
-export type HomeBottleStep = { at: Date; ml: number; mark: number; due: boolean };
+export type HomeBottleStep = { at: Date; ml: number; mark: number; due: boolean; info?: BottleInfo };
 
 const toDayMin = (d: Date) => nowDayMinutes(d);
 
@@ -35,7 +42,18 @@ export function homeBottleStep(open: OpenBottle | null, loggedMl: number, now: D
   if (!open) return null;
   const s = bottleState(open, now.getTime(), loggedMl);
   if (!s.target) return null;
-  return { at: new Date(s.target.at), ml: s.targetMl, mark: s.target.i + 1, due: s.target.at <= now.getTime() + 60_000 };
+  const last = s.steps[s.steps.length - 1];
+  const info: BottleInfo = {
+    size: open.size,
+    catchUp: !!open.re && s.target.i >= open.re.kept,
+    left: s.leftMl,
+    gap: open.re?.gap ?? open.gap ?? DEFAULT_GAP_MIN,
+    endAt: s.finishAt ?? open.by,
+    newBy: s.finishMoved && s.finishAt != null ? s.finishAt : null,
+    short: s.stopsEarly && last ? Math.max(0, open.size - last.mark) : 0,
+    stepAt: s.target.at,
+  };
+  return { at: new Date(s.target.at), ml: s.targetMl, mark: s.target.i + 1, due: s.target.at <= now.getTime() + 60_000, info };
 }
 const kindOrder = (x: HomeItem) => (x.kind === 'water' || x.kind === 'bottle' ? 0 : x.kind === 'reminder' ? 1 : 2);
 
@@ -79,7 +97,7 @@ export function homeModel(input: { now: Date; today: string; plan: Plan | null; 
   const open = items.filter((x) => x.at === null);
   const all = [...timed, ...open];
   const bottleItem: HomeItem | null = bottle
-    ? { kind: 'bottle', key: `b${bottle.at.getTime()}`, at: bottle.due ? nowMin : toDayMin(bottle.at), ml: bottle.ml, mark: bottle.mark, due: bottle.due }
+    ? { kind: 'bottle', key: `b${bottle.at.getTime()}`, at: bottle.due ? nowMin : toDayMin(bottle.at), ml: bottle.ml, mark: bottle.mark, due: bottle.due, ...(bottle.info ? { info: bottle.info } : {}) }
     : null;
   const planSip = items.some((x) => x.kind === 'water');
   const fb = !bottleItem && !planSip && input.glass ? fallbackGlass(input.glass, nowMin, all.length > 0) : null;

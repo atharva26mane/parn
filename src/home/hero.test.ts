@@ -1,8 +1,14 @@
 import en from '../i18n/locales/en.json';
 import hi from '../i18n/locales/hi.json';
 import mr from '../i18n/locales/mr.json';
-import { createHash } from 'crypto';
 import { heroDate, heroGreetingKey, heroLayers, heroPart, heroScene, layerXml, proverbIndex } from './hero';
+
+/** FNV-1a, a short fingerprint of a string. */
+function fnv(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
 
 describe('Home hero', () => {
   it('the same proverb as Daily Log Next on the same day, changing at 5 AM', () => {
@@ -35,13 +41,13 @@ describe('Home hero', () => {
 
   it('the scene string stays byte for byte as before it was cut into layers', () => {
     const want: Record<string, string> = {
-      forestdawn: '06b4d7cecb3c', forestday: '25f9f4561b52', forestdusk: 'b72c2714cc65', forestnight: 'fef836e0b3f0',
-      volcanodawn: 'cbb6e7c61cc6', volcanoday: '7b196d527333', volcanodusk: '952e0b9c8e54', volcanonight: '66e2ecb18dbf',
-      himalayadawn: '68cdded286cf', himalayaday: '5fef9390215b', himalayadusk: 'd12ab20a0f4e', himalayanight: '35dc761dc329',
+      forestdawn: '0ddb04a3', forestday: 'bd81f53e', forestdusk: 'f5241c34', forestnight: '00da9454',
+      volcanodawn: 'cbff5abb', volcanoday: 'd9799852', volcanodusk: '2e9f9046', volcanonight: '0da606ba',
+      himalayadawn: '91394de4', himalayaday: '8828c8f6', himalayadusk: '31753ba6', himalayanight: '1f290073',
     };
     for (const th of ['forest', 'volcano', 'himalaya'] as const)
       for (const pt of ['dawn', 'day', 'dusk', 'night'] as const)
-        expect(createHash('sha1').update(heroScene(th, pt)).digest('hex').slice(0, 12)).toBe(want[th + pt]);
+        expect(fnv(heroScene(th, pt))).toBe(want[th + pt]);
   });
 
   it('layers keep each moving part at its old depth', () => {

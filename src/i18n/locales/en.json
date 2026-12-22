@@ -83,7 +83,7 @@
     "todoEmpty": "Nothing on your list. Add one below.",
     "todoEmptyError": "Type a to-do first.",
     "todoDone": "Done: {{title}}",
-    "todoDeleted": "To-do deleted.",
+    "todoDeleted": "To-do deleted",
     "todoAddedFor": {
       "today": "Added for today.",
       "tomorrow": "Added for tomorrow.",
@@ -249,7 +249,7 @@
     "custom": {
       "open": "Customise Home",
       "title": "Customise Home",
-      "hint": "Show or hide each card and move it up or down. The top card stays on top.",
+      "hint": "Show or hide each card and move it up or down. The scene card stays on top.",
       "up": "Move {{name}} up",
       "down": "Move {{name}} down",
       "show": "Show {{name}}",
@@ -266,7 +266,7 @@
         "habits": "Habits",
         "meds": "Medicines",
         "shore": "Shore",
-        "friends": "Friends"
+        "friends": "Friends row"
       },
       "subs": {
         "today": "Water, to-dos and sleep at a glance",
@@ -280,8 +280,26 @@
         "habits": "Today's habits",
         "meds": "Today's medicines",
         "shore": "The sea rises with today's water (Forest theme)",
-        "friends": "Your place on the friends board"
+        "friends": "Your points this week"
       }
+    },
+    "bottleNext": {
+      "now": "Drink {{ml}} ml now",
+      "by": "Drink {{ml}} ml by {{time}}"
+    },
+    "bottleSub": {
+      "plan": "{{ml}} ml from your {{size}} ml bottle",
+      "catchUp": "Catching up: {{left}} ml left, at most {{max}} ml every {{gap}} min.",
+      "newFinish": "New finish {{time}}.",
+      "doneBy": "Done by {{time}}.",
+      "short": "No sips in the last 2 hours before bed, so the last one is at {{time}} and {{ml}} ml can stay in the bottle."
+    },
+    "health": {
+      "hide": "Hide for today"
+    },
+    "offline": {
+      "off": "You are offline. Entries stay on this phone and sync when you reconnect.",
+      "back": "Back online. Syncing now."
     }
   },
   "tabs": {

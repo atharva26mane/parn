@@ -28,6 +28,8 @@ import { firesOn, reminderOn } from '../reminders/sheet';
 import type { MealReason } from '../reminders/mealLink';
 import { loadBottle, type BottleData } from '../water/bottleStore';
 import { welcomeOpen } from '../welcome/rules';
+import { loadDiary } from '../db/diary';
+import { sleepHours } from '../dln/insights/trends';
 
 export type HomeData = {
   ready: boolean;
@@ -57,6 +59,8 @@ export type HomeData = {
   /** Urine visits logged today (the quick colour log and the widget). */
   urine: BodySignal[];
   bottle: BottleData;
+  /** Hours slept from today's sleep lines ("slept 11pm, woke 6:30"), the Today strip's fallback (DLN sleepHours); null when none. */
+  lineSleep: number | null;
 };
 
 export type CheckinBase = { routine: Routine; slots: SlotState; enabled: boolean; welcomeAnswered: boolean; eaten: Record<'breakfast' | 'lunch' | 'dinner', boolean> };
@@ -65,7 +69,7 @@ const EMPTY: HomeData = {
   ready: false, total: 0, goal: DEFAULT_GOAL_ML, units: { ...DEFAULT_UNITS }, water: [], food: [], meds: [], activity: [], notes: [],
   todos: [], reminders: [], week: {}, plan: null, reason: 'onSchedule', status: { pending: 0, lastSyncAt: null },
   routine: { wake: null, bed: null }, checkin: null, slots: { done: {} }, line: 0, sleep: null, welcomeOpen: false, feel: [], urine: [],
-  bottle: { size: 0, open: null, last: null, loggedMl: 0 },
+  bottle: { size: 0, open: null, last: null, loggedMl: 0 }, lineSleep: null,
 };
 
 export function useHomeData(userId: string, today: string, lineCount: number): { data: HomeData; now: Date; reload: () => Promise<void> } {
@@ -76,7 +80,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
     const db = await getDb();
     const current = new Date();
     const keys = weekKeys(today);
-    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals, welcome] = await Promise.all([
+    const [week, goal, units, water, food, meds, activity, notes, todos, reminders, status, bundle, profile, slots, line, sleep, feel, bottle, signals, welcome, diary] = await Promise.all([
       dayTotalsBetween(db, userId, keys[0], keys[6]),
       getDailyGoal(db, userId),
       getWaterUnits(db, userId),
@@ -97,7 +101,9 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       loadBottle(db, userId, current.getTime()),
       listBodySignalsForDay(db, userId, today),
       getCheckIn(db, userId, todayKey(current)),
+      loadDiary(db, userId, today, today).catch(() => ({})),
     ]);
+    const slept = sleepHours(diary, today);
     const base = await routineAndContext(userId, current);
     const checkin: CheckinBase = { routine: base.routine, slots: base.slots, enabled: base.enabled, welcomeAnswered: base.ctx.welcomeAnswered, eaten: { breakfast: base.ctx.eaten('breakfast'), lunch: base.ctx.eaten('lunch'), dinner: base.ctx.eaten('dinner') } };
     // Meal-linked reminders follow today's logged meals. Switched-off reminders, and ones whose days skip today, are left out.
@@ -108,6 +114,7 @@ export function useHomeData(userId: string, today: string, lineCount: number): {
       week: { ...week, [today]: water.reduce((s, l) => s + l.amount_ml, 0) }, plan: bundle.plan, reason: bundle.reason, status,
       routine: { wake: profile?.wake_time ?? null, bed: profile?.sleep_time ?? null }, checkin, slots, line, sleep, welcomeOpen: welcomeOpen(welcome, sleep), feel, bottle,
       urine: signals.filter((x) => x.signal === 'urine'),
+      lineSleep: Number.isFinite(slept) && slept > 0 ? slept : null,
     });
     setNow(current);
   }, [userId, today, lineCount]);
