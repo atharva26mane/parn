@@ -96,7 +96,7 @@ describe('Settings', () => {
   it('keeps Advanced closed until tapped, and a search finds rows inside it', async () => {
     await show(async () => 'ok');
     expect(screen.queryByTestId('set-contrast')).toBeNull();
-    expect(screen.getByTestId('set-advanced')).toHaveTextContent(/7 items/);
+    expect(screen.getByTestId('set-advanced')).toHaveTextContent(/9 items/);
     await fireEvent.press(screen.getByTestId('set-advanced'));
     expect(screen.getByTestId('set-contrast')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('set-advanced'));

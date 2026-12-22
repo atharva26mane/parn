@@ -3583,6 +3583,35 @@
       "sub": "Reminders still buzz when the phone is on silent.",
       "now": "Now",
       "toast": "That is how a reminder buzzes when the phone is on silent."
+    },
+    "wx": {
+      "title": "Weather sky",
+      "help": "Shows the weather where you are on past days in the Forest theme. Uses your rough location once, and Open-Meteo for the weather.",
+      "off": "Off",
+      "on": "On",
+      "value": "{{temp}}° · {{sky}}",
+      "kind": {
+        "clear": "clear",
+        "cloud": "cloud",
+        "fog": "fog",
+        "drizzle": "drizzle",
+        "rain": "rain",
+        "snow": "snow",
+        "storm": "storm"
+      },
+      "toast": {
+        "noGeo": "This phone cannot share its location",
+        "allow": "Allow location to see your weather",
+        "failed": "Could not get weather",
+        "denied": "Location was not allowed"
+      }
+    },
+    "tilt": {
+      "title": "Tilt test",
+      "help": "Checks that the phone reports its tilt, which moves the water.",
+      "idle": "Tap to test",
+      "line": "tilt {{tilt}} | motion {{n}} ({{x}})",
+      "reduced": "reduced motion ON"
     }
   }
 }
