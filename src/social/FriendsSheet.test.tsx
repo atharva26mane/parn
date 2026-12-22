@@ -10,6 +10,7 @@ import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
 import { FriendsSheet } from './FriendsSheet';
 import { FriendsCard } from './FriendsCard';
+import { inviteLink, joinCodeOf } from './inviteLink';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 let mockDb: Db;
@@ -123,4 +124,50 @@ it('the Home card asks to join, then shows my place from the kept board', async 
   await render(wrap(<FriendsCard userId="u1" today={TODAY} onOpen={onOpen} />));
   expect(await screen.findByText('You are number 2')).toBeTruthy();
   expect(screen.getByText('Ravi')).toBeTruthy();
+});
+
+describe('invites', () => {
+  it('reads the code from an invite link only', () => {
+    expect(joinCodeOf('parn://join?code=abcd2345')).toBe('ABCD2345');
+    expect(joinCodeOf('parn://join/ABCD-2345')).toBe('ABCD2345');
+    expect(joinCodeOf('parn://join?code=ABC')).toBeNull();
+    expect(joinCodeOf('parn://widget/open')).toBeNull();
+    expect(joinCodeOf('https://example.com/join?code=ABCD2345')).toBeNull();
+    expect(inviteLink('abcd-2345')).toBe('parn://join?code=ABCD2345');
+  });
+
+  it('someone new joins only the invited group, with a nickname', async () => {
+    const calls: [string, Record<string, unknown> | undefined][] = [];
+    let member = false;
+    const c: RpcClient = {
+      rpc(fn, args) {
+        calls.push([fn, args]);
+        const ok = (data: unknown) => Promise.resolve({ data, error: null });
+        if (fn === 'lb_me') return ok(member ? { member: true, nickname: 'Asha', anonymous: false, in_global: false } : { member: false });
+        if (fn === 'lb_group_peek') return ok([{ id: 'g1', name: 'Hub', code: 'ABCD2345', members: 3, inviter: 'Ravi', joined: false, is_full: false }]);
+        if (fn === 'lb_join') { member = true; return ok(null); }
+        if (fn === 'lb_join_group') return ok([{ id: 'g1', name: 'Hub', code: 'ABCD2345', members: 4 }]);
+        if (fn === 'lb_my_groups') return ok(member ? [{ id: 'g1', name: 'Hub', code: 'ABCD2345', members: 4 }] : []);
+        if (fn === 'lb_group_board') return ok([row(1, 'Asha', true)]);
+        return ok(null);
+      },
+    };
+    await render(wrap(<FriendsSheet visible onClose={jest.fn()} userId="u1" today={TODAY} client={c} joinCode="ABCD2345" />));
+    expect(await screen.findByText('Ravi invited you to Hub')).toBeTruthy();
+    expect(screen.getByText('3 members · weekly leaderboard')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('friends-invite-nick'), 'Asha');
+    await fireEvent.press(screen.getByTestId('friends-invite-join'));
+    expect(await screen.findByText('4 people · code ABCD2345')).toBeTruthy();
+    expect(calls.find((x) => x[0] === 'lb_join')?.[1]).toEqual({ p_nick: 'Asha', p_anon: false, p_global: false });
+    expect(calls.map((x) => x[0])).toContain('lb_join_group');
+  });
+
+  it('a bad code says so and offers Not now', async () => {
+    const c: RpcClient = { rpc: (fn) => Promise.resolve({ data: fn === 'lb_me' ? { member: false } : [], error: null }) };
+    await render(wrap(<FriendsSheet visible onClose={jest.fn()} userId="u1" today={TODAY} client={c} joinCode="ZZZZ9999" />));
+    expect(await screen.findByText('The code ZZZZ9999 was not found. Ask your friend for a new link.')).toBeTruthy();
+    expect(screen.queryByTestId('friends-invite-join')).toBeNull();
+    await fireEvent.press(screen.getByTestId('friends-invite-skip'));
+    expect(await screen.findByTestId('friends-join')).toBeTruthy();
+  });
 });

@@ -2973,7 +2973,7 @@
     "groupLine_other": "{{count}} people · code {{code}}",
     "invite": "Invite",
     "leaveGroup": "Leave group",
-    "shareText": "Join my group \"{{name}}\" on Parn and let's see who completes more of their day. Open Friends, tap Join with code and type {{code}}.",
+    "shareText": "Join my group \"{{name}}\" on Parn and let's see who completes more of their day. Tap {{link}} or open Friends, tap Join with code and type {{code}}.",
     "toastJoined": "You are on the leaderboard",
     "toastLeft": "You left the leaderboard",
     "toastLeftGlobal": "You left the global board. Your groups did not change",
@@ -3008,7 +3008,20 @@
       "emptyJoin": "Join the leaderboard to see where you stand with your friends. You can stay anonymous.",
       "emptyOpen": "Open the board once to load where everyone stands.",
       "hint": "Opens the friends board"
-    }
+    },
+    "inviteTitle": "{{inviter}} invited you to {{name}}",
+    "inviteTitleAnon": "You are invited to {{name}}",
+    "inviteMeta_one": "{{count}} member · weekly leaderboard",
+    "inviteMeta_other": "{{count}} members · weekly leaderboard",
+    "inviteJoin": "Join group",
+    "inviteNotNow": "Not now",
+    "inviteOnly": "Only this group sees you. You are not added to the global board.",
+    "inviteAlready": "You are already in {{name}}",
+    "inviteFull": "{{name}} is full. A group has at most 50 people.",
+    "inviteBad": "The code {{code}} was not found. Ask your friend for a new link.",
+    "inviteAs": "You will join as {{name}}.",
+    "inviteRow": "Invite a friend",
+    "inviteRowSub": "Make a group and share its code"
   },
   "forest": {
     "title": "Your forest",
