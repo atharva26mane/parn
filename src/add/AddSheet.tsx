@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { QuickTiles } from './QuickTiles';
 import type { PlusTileId } from './tiles';
 import { useTranslation } from 'react-i18next';
-import { AIInputBar, Alert, BottomSheet, Button, Chip, Icons, KitText, RowCard, useToast, type Tile } from '../components/kit';
+import { AIInputBar, Alert, BottomSheet, Button, Chip, Glyph, Icons, KitText, RowCard, useToast, type Tile } from '../components/kit';
+import type { IconProps } from '../components/kit/icons';
+import type { Invoke } from '../ai/client';
 import { AiMark } from '../components/AiMark';
 import { getDb, getWaterUnits, type Meal, favUsed, listFavs, type FavMeal } from '../db';
 import { haptic } from '../lib/haptics';
@@ -18,10 +20,10 @@ import { WaterPanel } from './WaterPanel';
 import { SignalPanel } from './SignalPanel';
 import { EntryPanel, catName } from './EntryPanel';
 import { WeightForm } from '../track/WeightForm';
-import { CafPanel } from '../track/CafPanel';
+import { CafRow } from '../track/CafPanel';
 import { mealFor } from '../home/cardSave';
 
-export type AddPanel = 'entry' | 'signal' | 'water' | 'weight' | 'caffeine';
+export type AddPanel = 'entry' | 'signal' | 'water' | 'weight';
 /** Open straight on one part: Add entry (a category picked first), Food for a meal (a check-in card), Track signal, Water. */
 export type AddTarget = { panel: 'entry'; pick?: string } | { panel: 'food'; meal?: Meal } | { panel: 'signal' } | { panel: 'water' } | { panel: 'weight' };
 
@@ -32,13 +34,18 @@ type Props = {
   onLogged: (result: LoggedResult) => void;
   /** Opens the chat, with the words typed or the suggestion tapped when there are some. */
   onOpenChat?: (text?: string) => void;
+  /** The mic in the Ask bar: opens the chat already listening (DLN ui.open('ai', { mic: true })). */
+  onOpenVoice?: () => void;
   onOpenTodos?: () => void;
-  onOpenReminders?: () => void;
+  /** Reminders; 'add' opens them at the add form (the Reminder tile, as in DLN). */
+  onOpenReminders?: (at?: 'add') => void;
   onOpenCheckIn?: () => void;
   onOpenPlans?: () => void;
   /** Opens Medicines or Habits on Home. */
   onOpenTrack?: (which: 'meds' | 'habits') => void;
   target?: AddTarget | null;
+  /** The AI call for Add entry's category pick (AI help on only); the app's own AI function when left out. */
+  invoke?: Invoke;
 };
 
 /** Daily Log Next's suggestions under the Ask bar; each one goes to the chat as written. */
@@ -46,11 +53,15 @@ const SUGG = ['water', 'todo', 'vitamins', 'sleep', 'day'] as const;
 /** Daily Log Next's nextSip when the plan has none. */
 const SIP_FALLBACK = 250;
 
-type Open = { panel: AddPanel | null; pick?: string; meal?: Meal };
+/** DLN's coffee cup for the Caffeine tile. */
+const Coffee = (p: IconProps) => <Glyph name="coffee" {...p} />;
+
+type Open = { panel: AddPanel | null; pick?: string; forced?: boolean; meal?: Meal };
 const fromTarget = (target?: AddTarget | null): Open => {
   if (!target) return { panel: null };
-  if (target.panel === 'food') return { panel: 'entry', pick: 'food', meal: target.meal };
-  if (target.panel === 'entry') return { panel: 'entry', pick: target.pick };
+  // A category asked for from outside the sheet (a card's +) is forced, as DLN's { cat }.
+  if (target.panel === 'food') return { panel: 'entry', pick: 'food', forced: true, meal: target.meal };
+  if (target.panel === 'entry') return { panel: 'entry', pick: target.pick, forced: !!target.pick };
   if (target.panel === 'weight') return { panel: 'weight' };
   return { panel: target.panel };
 };
@@ -59,7 +70,7 @@ const fromTarget = (target?: AddTarget | null): Open => {
  * Daily Log Next's + sheet: Ask AI with suggestions, the Track signal card, Quick tiles and Log by category.
  * Add entry and Track signal open inside the sheet. Whatever it saves gets a 5-second undo.
  */
-export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenTodos, onOpenReminders, onOpenCheckIn, onOpenPlans, onOpenTrack, target }: Props) {
+export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpenVoice, onOpenTodos, onOpenReminders, onOpenCheckIn, onOpenPlans, onOpenTrack, target, invoke }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const [open, setOpen] = useState<Open>({ panel: null });
@@ -68,6 +79,8 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
   const [units, setUnits] = useState<WaterUnits>({ ...DEFAULT_UNITS });
   const [sip, setSip] = useState(SIP_FALLBACK);
   const [favs, setFavs] = useState<FavMeal[]>([]);
+  const [cafOpen, setCafOpen] = useState(false);
+  // Swap for useCategories(userId).state (src/settings/categories.ts) once the settings lane's categories store is merged.
   const st = DEFAULT_STATE;
 
   // Each time the sheet opens: start clean (or on the asked-for part).
@@ -77,6 +90,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     if (visible) {
       setOpen(fromTarget(target));
       setFailed(false);
+      setCafOpen(false);
     }
   }
   useEffect(() => {
@@ -146,39 +160,37 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
     water: { key: 'water', label: t('add.quickTiles.water'), sub: t('add.quickTiles.ml', { ml: sip }), icon: Icons.Drop, color: 'catWater', onPress: () => void logSip() },
     entry: { key: 'entry', label: t('add.quickTiles.entry'), icon: Icons.PencilSimple, color: 'accent', onPress: () => setOpen({ panel: 'entry' }) },
     weight: { key: 'weight', label: t('add.quickTiles.weight'), icon: Icons.Scales, color: 'catBody', onPress: () => setOpen({ panel: 'weight' }) },
-    caffeine: { key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Icons.Flame, color: 'catFood', onPress: () => setOpen({ panel: 'caffeine' }) },
+    caffeine: { key: 'caffeine', label: t('add.quickTiles.caffeine'), icon: Coffee, color: 'catFood', hint: t('add.caf.hint'), onPress: () => { haptic.tick(); setCafOpen((o) => !o); } },
   };
   if (onOpenPlans) tiles.plans = { key: 'plans', label: t('add.quickTiles.plans'), icon: Icons.Target, color: 'accent', onPress: then(onOpenPlans) };
   if (onOpenTodos) tiles.todo = { key: 'todo', label: t('add.quickTiles.todo'), icon: Icons.ListChecks, color: 'catMove', onPress: then(onOpenTodos) };
-  if (onOpenReminders) tiles.reminder = { key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(onOpenReminders) };
+  if (onOpenReminders) tiles.reminder = { key: 'reminder', label: t('add.quickTiles.reminder'), icon: Icons.Bell, color: 'catFood', onPress: then(() => onOpenReminders('add')) };
   if (onOpenCheckIn) tiles.checkin = { key: 'checkin', label: t('add.quickTiles.checkin'), icon: Icons.Check, color: 'catMood', onPress: then(onOpenCheckIn) };
   if (onOpenTrack) {
     tiles.meds = { key: 'meds', label: t('add.quickTiles.meds'), icon: Icons.Pill, color: 'catMeds', onPress: then(() => onOpenTrack('meds')) };
     tiles.habits = { key: 'habits', label: t('add.quickTiles.habits'), icon: Icons.Star, color: 'accent', onPress: then(() => onOpenTrack('habits')) };
   }
 
-  const TITLES: Record<AddPanel, string> = { entry: 'add.entry.title', signal: 'add.track.title', water: 'add.quickTiles.water', weight: 'track.weight.title', caffeine: 'track.caf.title' };
+  const TITLES: Record<AddPanel, string> = { entry: 'add.entry.title', signal: 'add.track.title', water: 'add.quickTiles.water', weight: 'track.weight.title' };
   const title = open.panel ? t(TITLES[open.panel]) : undefined;
 
   const body = () => {
     switch (open.panel) {
       case 'entry':
-        return <EntryPanel userId={userId} units={units} pick={open.pick} meal={open.meal} busy={busy} onSave={(l: SaveOp[]) => void save(l)} onCancel={onClose} />;
+        return <EntryPanel userId={userId} units={units} st={st} pick={open.pick} forced={open.forced} meal={open.meal} busy={busy} favs={favs} invoke={invoke} onSave={(l: SaveOp[], note?: string) => void save(l, note)} onCancel={onClose} />;
       case 'signal':
-        return <SignalPanel onSave={(l: SaveOp[]) => void save(l)} />;
+        return <SignalPanel userId={userId} onAsk={onOpenChat ? (m) => { onClose(); onOpenChat(m); } : undefined} onDone={onClose} />;
       case 'water':
         return <WaterPanel userId={userId} onLogged={onLogged} onDone={onClose} />;
       case 'weight':
         return <WeightForm userId={userId} busy={busy} onSave={(op) => void save([op])} />;
-      case 'caffeine':
-        return <CafPanel userId={userId} onSave={(op, note) => void save([op], note)} />;
       default:
         return null;
     }
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={title} testID="add-sheet">
+    <BottomSheet visible={visible} onClose={onClose} title={title} testID="add-sheet" toasts>
       <View style={styles.wrap}>
         {failed ? <Alert tone="warn" title={t('water.saveFailed')} /> : null}
         {open.panel ? (
@@ -197,14 +209,14 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
                     <KitText size="label" tone="text2">{t('add.ask.text')}</KitText>
                   </View>
                 </View>
-                <AIInputBar onSend={(v) => { onClose(); onOpenChat(v); }} onEmptySend={then(() => onOpenChat())} placeholder={t('add.ask.placeholder')} testID="add-ask" />
+                <AIInputBar onSend={(v) => { onClose(); onOpenChat(v); }} onEmptySend={then(() => onOpenChat())} onMic={then(() => (onOpenVoice ? onOpenVoice() : onOpenChat()))} placeholder={t('add.ask.placeholder')} testID="add-ask" />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sugg} testID="add-sugg">
                   {SUGG.map((s) => <Chip key={s} variant="suggest" label={t(`add.sugg.${s}`)} onPress={then(() => onOpenChat(t(`add.sugg.${s}`)))} testID={`add-sugg-${s}`} />)}
                 </ScrollView>
               </View>
             ) : null}
             <RowCard title={t('add.track.title')} subtitle={t('add.track.sub')} icon={Icons.Thermometer} iconColor="catBody" onPress={() => setOpen({ panel: 'signal' })} testID="add-track" />
-            <QuickTiles userId={userId} tiles={tiles} />
+            <QuickTiles userId={userId} tiles={tiles} after={cafOpen ? <CafRow userId={userId} onSave={(op, note) => void save([op], note)} /> : null} />
             {favs.length ? (
               <>
                 <KitText size="label" role="bodyBold" tone="text2" header>{t('track.fav.title')}</KitText>
@@ -216,7 +228,7 @@ export function AddSheet({ visible, userId, onClose, onLogged, onOpenChat, onOpe
             <KitText size="label" role="bodyBold" tone="text2" header>{t('add.byCategory')}</KitText>
             <View style={styles.chips}>
               {visibleCategories(st).map((c) => (
-                <Chip key={c.id} label={catName(t, c)} dotColor={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id })} testID={`add-cat-${c.id}`} />
+                <Chip key={c.id} label={catName(t, c)} dotColor={categoryColor(st, c.id)} onPress={() => setOpen({ panel: 'entry', pick: c.id, forced: false })} testID={`add-cat-${c.id}`} />
               ))}
             </View>
           </>

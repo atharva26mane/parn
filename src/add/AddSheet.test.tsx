@@ -4,6 +4,7 @@ import '../i18n';
 import { ToastProvider } from '../components/kit';
 import { buildTheme, ThemeProvider } from '../theme/core';
 import { MotionProvider } from '../theme/motion';
+import type { Invoke } from '../ai/client';
 import { AddSheet, type AddTarget } from './AddSheet';
 
 const mockSave = jest.fn(async (_u: string, ops: unknown[]) => ops.map((_, i) => ({ table: 'notes', id: String(i) })));
@@ -15,6 +16,19 @@ const mockLines = jest.fn(async () => [
 ]);
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+let mockAiOn = false;
+jest.mock('../ai/aiPrefs', () => ({ getAiOn: async () => mockAiOn }));
+const mockSignals = jest.fn(async (_db: unknown, _u: string, input: Record<string, number>) => [{ id: 'bs1', ...input }]);
+const mockDelete = jest.fn(async () => undefined);
+jest.mock('../db/dailyLogs', () => ({ addBodySignals: (db: unknown, u: string, i: Record<string, number>) => mockSignals(db, u, i), deleteEntry: () => mockDelete() }));
+jest.mock('../reminders/events', () => ({ emitRemindersChanged: jest.fn() }));
+// The system time picker: one press picks mockPicked.
+let mockPicked = new Date(2026, 11, 13, 9, 0);
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
+  return ({ onChange }: { onChange: (e: { type: string }, d?: Date) => void }) => createElement(Pressable, { testID: 'time-picker', onPress: () => onChange({ type: 'set' }, mockPicked) });
+});
 jest.mock('../home/saveCards', () => ({ saveOps: (u: string, ops: unknown[]) => mockSave(u, ops), undoSaved: async () => undefined }));
 jest.mock('../lib/waterActions', () => ({ logWater: (u: string, ml: number) => mockLogWater(u, ml) }));
 jest.mock('../lib/planData', () => ({ loadPlan: async () => ({ plan: { nextSip: { ml: 300, at: new Date() } } }) }));
@@ -40,14 +54,14 @@ let mockFavs: { id: string; text: string; n: number }[] = [];
 const mockAdded: string[] = [];
 const mockUsed: string[] = [];
 const theme = buildTheme({ name: 'forest', dark: false });
-type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenTodos?: () => void; onOpenReminders?: () => void; onOpenCheckIn?: () => void; onOpenTrack?: (w: 'meds' | 'habits') => void; onLogged?: () => void; target?: AddTarget };
+type Extra = { onClose?: () => void; onOpenChat?: (text?: string) => void; onOpenVoice?: () => void; onOpenTodos?: () => void; onOpenReminders?: (at?: 'add') => void; onOpenCheckIn?: () => void; onOpenTrack?: (w: 'meds' | 'habits') => void; onLogged?: () => void; target?: AddTarget; invoke?: Invoke };
 const show = async (p: Extra = {}) =>
   await render(
     <GestureHandlerRootView>
       <MotionProvider enabled={false}>
         <ThemeProvider theme={theme}>
           <ToastProvider>
-            <AddSheet visible userId="u1" onClose={p.onClose ?? jest.fn()} onLogged={p.onLogged ?? jest.fn()} onOpenChat={p.onOpenChat} onOpenTodos={p.onOpenTodos} onOpenReminders={p.onOpenReminders} onOpenCheckIn={p.onOpenCheckIn} onOpenTrack={p.onOpenTrack} target={p.target} />
+            <AddSheet visible userId="u1" onClose={p.onClose ?? jest.fn()} onLogged={p.onLogged ?? jest.fn()} onOpenChat={p.onOpenChat} onOpenVoice={p.onOpenVoice} invoke={p.invoke} onOpenTodos={p.onOpenTodos} onOpenReminders={p.onOpenReminders} onOpenCheckIn={p.onOpenCheckIn} onOpenTrack={p.onOpenTrack} target={p.target} />
           </ToastProvider>
         </ThemeProvider>
       </MotionProvider>
@@ -55,7 +69,7 @@ const show = async (p: Extra = {}) =>
   );
 
 describe('+ sheet', () => {
-  beforeEach(() => { mockSave.mockClear(); mockLogWater.mockClear(); mockTiles = null; });
+  beforeEach(() => { mockSave.mockClear(); mockLogWater.mockClear(); mockSignals.mockClear(); mockTiles = null; mockAiOn = false; mockUsed.length = 0; });
 
   it('shows Ask AI, Track signal, the Quick tiles and Log by category, as in Daily Log Next', async () => {
     await show({ onOpenChat: jest.fn(), onOpenTodos: jest.fn(), onOpenReminders: jest.fn(), onOpenCheckIn: jest.fn() });
@@ -158,7 +172,9 @@ describe('+ sheet', () => {
     await fireEvent.press(screen.getByTestId('entry-save'));
     expect(screen.getByText(/How much water/)).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('entry-text'), '2 glasses');
-    await fireEvent.changeText(screen.getByTestId('entry-time'), '99:99');
+    mockPicked = new Date(Date.now() + 2 * 3600 * 1000);
+    await fireEvent.press(screen.getByTestId('entry-time'));
+    await fireEvent.press(screen.getByTestId('time-picker'));
     await fireEvent.press(screen.getByTestId('entry-save'));
     expect(mockSave).not.toHaveBeenCalled();
   });
@@ -178,13 +194,122 @@ describe('+ sheet', () => {
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'entry', cat: 'sleep', text: 'slept late', at: null }]));
   });
 
-  it('saves How I feel answers from Track signal, with tips', async () => {
-    await show();
+  it('Track signal: Save N signals, then the Saved view with tips, the next sip and Ask AI', async () => {
+    const onOpenChat = jest.fn();
+    const onClose = jest.fn();
+    await show({ onOpenChat, onClose });
     await fireEvent.press(screen.getByTestId('add-track'));
+    expect(screen.getByText('Tap what you notice')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('signal-thirst-2'));
-    expect(screen.getByText('These are simple tips, not medical advice.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('signal-urine-5'));
+    await fireEvent.press(screen.getByTestId('signal-mood-3'));
+    expect(screen.getByText('Amber.')).toBeTruthy();
+    expect(screen.getByText('Save 3 signals')).toBeTruthy();
+    expect(screen.getAllByText('These are simple tips, not medical advice.').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('signal-save'));
-    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'feel', answers: { thirst: 2 }, at: null }]));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'feel', answers: { thirst: 2, urine: 5, mood: 3 }, at: null }]));
+    expect(await screen.findByTestId('signal-done')).toBeTruthy();
+    expect(screen.getByText('Urine amber, thirst very, mood good')).toBeTruthy();
+    expect(screen.getByText('What helps now')).toBeTruthy();
+    expect(screen.getByText(/Dark urine usually means/)).toBeTruthy();
+    expect(await screen.findByText('Next: 300 ml now')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('signal-ask'));
+    expect(onOpenChat).toHaveBeenCalledWith('Track signal right now: urine amber, thirst very, mood good. What should I do in the next hour? Keep it short.');
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Track signal: tapping a choice again clears it, and Done closes the sheet', async () => {
+    const onClose = jest.fn();
+    await show({ onClose });
+    await fireEvent.press(screen.getByTestId('add-track'));
+    await fireEvent.press(screen.getByTestId('signal-headache-1'));
+    await fireEvent.press(screen.getByTestId('signal-headache-1'));
+    expect(screen.getByText('Tap what you notice')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('signal-note'), 'long screen day');
+    await fireEvent.press(screen.getByTestId('signal-save'));
+    expect(await screen.findByText('Your note')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('signal-finish'));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Track signal: the Quick log logs a bathroom visit in one tap', async () => {
+    await show({ target: { panel: 'signal' } });
+    await fireEvent.press(screen.getByTestId('urine-quick-3'));
+    await waitFor(() => expect(mockSignals).toHaveBeenCalledWith(expect.anything(), 'u1', { urine: 3 }));
+    expect((await screen.findAllByText(/Logged: dark urine at/)).length).toBeGreaterThan(0);
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it('the mic opens the chat listening, and Reminder opens the add form', async () => {
+    const onOpenVoice = jest.fn();
+    const onOpenReminders = jest.fn();
+    const onClose = jest.fn();
+    await show({ onOpenChat: jest.fn(), onOpenVoice, onOpenReminders, onClose });
+    await fireEvent.press(screen.getByLabelText(/speak|voice|mic/i));
+    expect(onOpenVoice).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('tile-reminder'));
+    expect(onOpenReminders).toHaveBeenCalledWith('add');
+  });
+
+  it('Add entry: with AI on, Save shows the AI pick and saves only after a tap', async () => {
+    mockAiOn = true;
+    const invoke: Invoke = async () => ({ data: { text: '{"category":"symptoms"}' }, error: null });
+    await show({ invoke });
+    await fireEvent.press(screen.getByTestId('tile-entry'));
+    expect(await screen.findByText(/AI will pick/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'felt off after the meeting');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(await screen.findByText('AI suggests: Symptoms')).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('entry-ai-use'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'entry', cat: 'symptoms', text: 'felt off after the meeting', at: null }]));
+  });
+
+  it('Add entry: when the AI is unsure it asks you to pick, and AI off saves by the words', async () => {
+    mockAiOn = true;
+    const invoke: Invoke = async () => ({ data: { text: '{"category":"unsure"}' }, error: null });
+    await show({ invoke });
+    await fireEvent.press(screen.getByTestId('tile-entry'));
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'felt off after the meeting');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(await screen.findByText("Didn't get that. Pick a category, then Save.")).toBeTruthy();
+    expect(mockSave).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('entry-cat-notes'));
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [{ table: 'note', text: 'felt off after the meeting', at: null }]));
+  });
+
+  it('Add entry: a category from a card hints at it and lists only its lines; favourite meals fill the line', async () => {
+    mockFavs = [{ id: 'f1', text: 'Poha with tea', n: 3 }];
+    await show({ target: { panel: 'entry', pick: 'symptoms' } });
+    expect(screen.getByPlaceholderText(/^Symptoms: /)).toBeTruthy();
+    expect(await screen.findByText('Headache')).toBeTruthy();
+    expect(screen.queryByText('Poha')).toBeNull();
+    expect(screen.queryByTestId('entry-favs')).toBeNull();
+    mockFavs = [];
+  });
+
+  it('Add entry: favourite meal chips under the star fill a food line', async () => {
+    mockFavs = [{ id: 'f1', text: 'Poha with tea', n: 3 }];
+    await show();
+    await fireEvent.press(screen.getByTestId('tile-entry'));
+    await fireEvent.press(await screen.findByTestId('entry-fav-f1'));
+    expect(screen.getByDisplayValue('Poha with tea')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'food', text: 'Poha with tea' })]));
+    mockFavs = [];
+  });
+
+  it('Add entry: the time comes from the time picker', async () => {
+    mockPicked = new Date(Date.now() - 3600 * 1000);
+    await show({ target: { panel: 'entry', pick: 'notes' } });
+    await fireEvent.changeText(screen.getByTestId('entry-text'), 'call home');
+    await fireEvent.press(screen.getByTestId('entry-time'));
+    await fireEvent.press(screen.getByTestId('time-picker'));
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith('u1', [expect.objectContaining({ table: 'note', text: 'call home', at: expect.any(Date) })]));
   });
   it('saves a weight (waist optional) as a weight line, and says what is wrong with a bad box', async () => {
     await show();

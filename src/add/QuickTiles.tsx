@@ -1,15 +1,33 @@
 // The + sheet's Quick tiles (Daily Log Next features/add/QuickTiles, PR 36): the tiles the user picked, in their
 // order; the rest under a "More" row. Edit picks the tiles and their order (kept on the phone, per user).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getDb } from '../db';
 import { Button, Icons, IconButton, KitText, Switch, Tappable, TileGrid, type Tile } from '../components/kit';
 import { useTheme } from '../theme';
+import { motion, useMotionEnabled } from '../theme/motion';
 import { size } from '../theme/tokens';
 import { isDefaultPlus, loadPlusLayout, movePlusTile, plusLayout, plusSplit, savePlusLayout, showPlusTile, type PlusLayout, type PlusTileId } from './tiles';
 
-export function QuickTiles({ userId, tiles }: { userId: string; tiles: Partial<Record<PlusTileId, Tile>> }) {
+/** The More row's caret turns over when open (DLN .qa-more-row.is-open svg: 180°, 120 ms ease-out). Still with motion off. */
+function Caret({ open, color }: { open: boolean; color: string }) {
+  const animate = useMotionEnabled();
+  const deg = useSharedValue(open ? 180 : 0);
+  useEffect(() => {
+    deg.set(animate ? withTiming(open ? 180 : 0, { duration: motion.fast, easing: motion.ease }) : open ? 180 : 0);
+  }, [animate, deg, open]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${deg.get()}deg` }] }));
+  return (
+    <Animated.View style={style}>
+      <Icons.CaretDown size={size.iconSm} color={color} />
+    </Animated.View>
+  );
+}
+
+/** `after` shows under the tiles (DLN: the Caffeine row opens right under them). */
+export function QuickTiles({ userId, tiles, after }: { userId: string; tiles: Partial<Record<PlusTileId, Tile>>; after?: ReactNode }) {
   const { t } = useTranslation();
   const { colors, radius } = useTheme();
   const [layout, setLayout] = useState<PlusLayout>(() => plusLayout(null));
@@ -72,10 +90,11 @@ export function QuickTiles({ userId, tiles }: { userId: string; tiles: Partial<R
             >
               <KitText role="bodySemi">{t('add.tiles.more')}</KitText>
               <KitText size="label" tone="text2" numberOfLines={1} style={styles.grow}>{pick(more).map((x) => x.label).join(', ')}</KitText>
-              <Icons.CaretDown size={size.iconSm} color={colors.text3} />
+              <Caret open={moreOpen} color={colors.text3} />
             </Tappable>
           ) : null}
           {moreOpen && more.length ? <TileGrid tiles={pick(more)} /> : null}
+          {after}
         </>
       )}
     </View>
