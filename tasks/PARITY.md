@@ -8,8 +8,8 @@ This file is the short, area-by-area map that the owner's plan of 19 Dec asks fo
 
 | In Parn? | Areas |
 |---|---|
-| Yes (done) | 41 |
-| Partly | 1 |
+| Yes (done) | 42 |
+| Partly | 0 |
 | No (missing) | 2 |
 | Left out on purpose | 4 (admin approval, Snippets, data move from Daily Log; water plan v1, left out on purpose) |
 
@@ -53,14 +53,14 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 | To-dos: groups, swipe, AI add | `lib/todos/*` | yes | Done in Phase 5e: "In 2 weeks" and "This month" choices (the server allows both since 0012), and the sheet in groups: Overdue, Today, Tomorrow, This week, In 2 weeks, Later, Done. Swipe was already there. | 5 |
 | Plans | `lib/plans/*`, `features/plans` | yes | Phase 5g: plans sheet, a plan's steps (tick, to-do, remove, add), Delete plan, Write my own, Plans tile and Home strip; phone table synced with `plans` (0012). Phase 5h: the AI's plan cards, Start with AI and Adjust with AI. | 5 |
 | Insights and trends | `lib/insights/*` | yes | Weight trend (Phase 5a) and stool trend (Phase 5f) done. | 5 |
-| Badges and weekly summary | `lib/rewards/*` | partly | Weekly summary done. Badges show in the weekly summary; Daily Log Next's badge row and "new badge" note live in the Forest sheet, so they come with the shore. | 7 |
+| Badges and weekly summary | `lib/rewards/*` | yes | Weekly summary done. First Log, 7-Day Streak and Comeback are checked after each change on Home, with a "Badge earned" note once; the badge row is in Your forest (More), with a tree for every goal day over 8 weeks. | 7 |
 | PIN lock | `lib/lock/*` | yes | Nothing (`src/lock`). | done |
 | Backup | `lib/backup/backup.ts`, `weekly.ts` | yes | Export, import and weekly phone copies (PR 55), the same as Daily Log Next, which also keeps its weekly copies on the phone. | done |
 | Copy Today with a switch | `lib/copy/*` | yes | Settings → App → "Show copy buttons" (off at first) shows Copy today and Last 3 days at the bottom of Home. | 6 |
 | Share today as a picture | `lib/share/todayCard.ts`, `features/share` (PR 33) | yes | More → Share today: a 1080 x 1350 picture in the current theme (water ring, to-dos, sleep, days in a row, trees) with a preview and Share. | 6 |
 | Settings in groups with search, Advanced closed | `lib/settings/*`, `features/settings` (PR 35, 37) | yes | Account, Profile, Water and meals, Reminders and alerts, Tracking, Appearance, Data, About, then Advanced (closed; a search opens it). The tiles left Settings: Insights is in More, Updates is the bell on Home. | 6 |
 | Themes: Forest, Volcano, Himalaya; light, dark, follow device | `lib/settings/theme.ts`, `design/tokens.css` | yes | Nothing (`src/theme`). | done |
-| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Friends and Share today are in it; your forest and Invite join it with their phases. | 6 |
+| More tab (Home, Water, +, History, More) | `lib/home/tabs.ts`, `features/more` (PR 30) | yes | More lists Insights, Plans, Reminders, Medicines, Habits and Weight, then Settings (More stays lit there). Your forest, Friends and Share today are in it; Invite joins it with its phase. | 6 |
 | + sheet with Edit tiles | `lib/plus/tiles.ts` (PR 36) | yes | Edit on the Quick tiles: switch each tile on, move it up or down, Reset. The rest sit under More. | 6 |
 | Invite a friend | `lib/social/invite.ts` | no | Invite link (no server change needed for the share text). | 7 |
 | Widgets | `lib/nativeBridge/*`, `android-shell/native/java/*Widget.java` | yes | Next sip and urine done earlier. Phase 2 added Quick water (your glass, cup and katori in one tap), Body signals (urine, lips, sweat) and Today (three rings: water, to-dos done, sleep last night). Daily Log Next's timeline and to-do widgets are covered by the water widget's large size and Home. | done |
@@ -128,6 +128,7 @@ PR 27 AI follow-ups and corrections · PR 30 More tab · PR 32 History calendar 
 - 19 Dec (Phase 7b): the shore is drawn as a picture (SVG with a moving crab), not with WebGL. WebGL on Android needs a new native 3D package (expo-gl) and a GPU path that can fail on some phones, and the plan says the shore must never crash Home; the picture keeps every part of the behaviour (tide, 7 shells, crab, switch) with no new package. The crab and sea stand still when the phone asks for less motion or Move the shore is off.
 - 21 Dec (Phase 7b): the crab also stops while nobody can see it: when Home is not the open tab, when the app is in the background, and when the shore is scrolled off screen.
 - 22 Dec (Phase 7): leaderboard database (0016 and 0016b) is live. Invite codes are 8 characters (Daily Log Next uses 6), there is no admin approval, the functions the app calls run with the caller's rights and pass the call to private ones, and a group passes to its longest-standing member when the owner leaves or deletes their account.
+- 22 Dec (Phase 7e): Your forest opens from More (Daily Log Next opens it from a Home strip; Parn's Home already has the shore and the friends card). The trees are Daily Log Next's own drawing shown with SvgXml, with a tap area over each day. Badges are kept in a phone setting and checked on Home after each change.
 - 19 Dec (Phase 7b): in Forest the week's shells move from the Water tab to Home's shore, as in Daily Log Next. Volcano and Himalaya have no shore on Home, so they keep the shells card on the Water tab.
 
 ## Database asks (each needs the owner's yes, add-only)
