@@ -6,7 +6,7 @@ import type { ExpoConfig } from 'expo/config';
  * While it is empty, updates stay off and builds behave exactly as before.
  * Filling it in changes the app's native config, so build and install one new APK after setting it.
  */
-export const EAS_PROJECT_ID = '';
+export const EAS_PROJECT_ID = '8797aa23-a671-4a59-8820-29faa491ff6a';
 
 /** The updates part of the config: on only when EAS_PROJECT_ID is set. */
 export function otaConfig(id: string): Pick<ExpoConfig, 'updates' | 'runtimeVersion'> & { eas?: { projectId: string } } {
@@ -33,6 +33,7 @@ const ota = otaConfig(EAS_PROJECT_ID);
 const config: ExpoConfig = {
   name: 'Parn',
   slug: 'parn',
+  owner: '26_atharva',
   version: '1.0.0',
   // Lets the home screen widget's "Log next sip" button open the app (parn://widget/log-next).
   scheme: 'parn',
